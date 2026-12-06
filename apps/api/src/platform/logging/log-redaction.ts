@@ -39,6 +39,12 @@ export const PERSONAL_DATA_KEYS = [
   'pin',
   'password',
   'token',
+  'accessToken',
+  'refreshToken',
+  'resetToken',
+  'apiKey',
+  'authorization',
+  'cookie',
   'secret',
 ] as const;
 

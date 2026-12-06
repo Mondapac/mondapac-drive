@@ -37,7 +37,7 @@ module and job names, statuses and counts.
 | `drive_dispatch_assignments_recent{market}` | worker | Jobs assigned in the last hour |
 | `drive_dispatch_time_to_assign_seconds{market,quantile}` | worker | From when a job could be dispatched to its assignment, last hour: `0.5`, `0.9`, `1` (max); 0 when none |
 | `drive_dispatch_jobs{market,status}` | worker | Jobs `WAITING`, `OFFERING`, `EXHAUSTED` (no courier took it) now |
-| `drive_process_*`, `drive_metrics_dropped_series_total` | both | Memory, heap, uptime, role; label sets refused by the series cap (should stay 0) |
+| `drive_process_*`, `drive_metrics_dropped_series_total` | both | Memory, heap, uptime; label sets refused by the series cap (should stay 0) |
 
 The domain gauges are measured by worker jobs (`fleet.report-metrics`,
 `fleet.watch-stuck-jobs`, `dispatch.report-metrics`), so only the worker reports them and a
@@ -72,10 +72,13 @@ limits (at the time of writing roughly 10k active metric series, 50 GB of logs a
 retention; check https://grafana.com/pricing/ before relying on them). Drive's metrics are well
 under 1k series for one Market.
 
-1. Create a free Grafana Cloud stack in an Australian region if offered (owner's account).
+1. Create a free Grafana Cloud stack **in an Australian region** (owner's account). Logs carry
+   delivery, courier and correlation ids that the database links to people, so a stack outside
+   Australia needs an APP 8 (cross-border disclosure) assessment recorded before go-live.
    Under *Connections*, create an access token with `metrics:write` and `logs:write` only.
 2. Run Grafana Alloy on the pilot VM, next to the api and worker, on the same private network.
-   Set `METRICS_PORT=9464` and `METRICS_HOST=0.0.0.0` on both services, and do not publish 9464.
+   Set `METRICS_PORT=9464` and `METRICS_HOST=0.0.0.0` on both services, do not publish 9464, and
+   in the VM firewall allow 9464 from the private network only.
 3. Alloy config (`/etc/alloy/config.alloy`), with the endpoints and token from step 1:
 
    ```alloy
@@ -95,13 +98,26 @@ under 1k series for one Market.
        basic_auth { username = env("GRAFANA_PROM_USER") password = env("GRAFANA_TOKEN") }
      }
    }
-   // Container logs: use loki.source.docker (Compose) or loki.source.journal (systemd).
-   loki.source.docker "drive" {
-     host       = "unix:///var/run/docker.sock"
-     targets    = discovery.docker.drive.targets
+   // Logs of the api and worker only, from the journal (Docker's `journald` log driver, or
+   // systemd services). Never mount the Docker socket into Alloy: it is root on the VM.
+   loki.relabel "drive" {
      forward_to = [loki.write.cloud.receiver]
+     rule {
+       source_labels = ["__journal_container_name", "__journal__systemd_unit"]
+       regex         = ".*drive-(api|worker).*"
+       action        = "keep"
+     }
+     rule {
+       source_labels = ["__journal_container_name", "__journal__systemd_unit"]
+       regex         = ".*drive-(api|worker).*"
+       target_label  = "service"
+       replacement   = "drive-$1"
+     }
    }
-   discovery.docker "drive" { host = "unix:///var/run/docker.sock" }
+   loki.source.journal "drive" {
+     relabel_rules = loki.relabel.drive.rules
+     forward_to    = [loki.write.cloud.receiver]
+   }
    loki.write "cloud" {
      endpoint {
        url = env("GRAFANA_LOKI_URL")
@@ -110,10 +126,15 @@ under 1k series for one Market.
    }
    ```
 
-   The job names must stay `drive-api` and `drive-worker`: the alert rules use them.
+   The job names must stay `drive-api` and `drive-worker`: the alert rules use them. Only the
+   api and worker logs leave the VM: the database, Uptime Kuma and other containers are not
+   shipped (their logs bypass Drive's redaction). Set the containers' log driver to `journald`
+   (Compose: `logging: { driver: journald }`) and name them `drive-api` and `drive-worker`.
 4. Import [alerts/drive-alerts.rules.yml](alerts/drive-alerts.rules.yml): Grafana Alerting ->
    *Alert rules* -> import from a Prometheus rules file, or
-   `mimirtool rules load alerts/drive-alerts.rules.yml` with the stack's address and token.
+   `mimirtool rules load alerts/drive-alerts.rules.yml` with the stack's address and a separate
+   rules token (`rules:write`), short-lived, used only for this and deleted afterwards. Never
+   reuse Alloy's token.
 5. Add one log alert rule on Loki: `sum(count_over_time({service=~"drive.*"} | json | alert="true" [5m])) > 0`,
    with the line's `msg` in the notification.
 6. Contact point: the on-call email and, for `severity=page`, an SMS or push app. Test it with
@@ -126,8 +147,9 @@ Uptime Kuma is a self-hosted uptime checker (one container, its own small databa
 1. Run it on the VM on a port bound to localhost or the admin VPN only; set an admin password
    on first start.
 2. Monitors: HTTP(s) on the public `https://<api host>/health/ready` every 60 s (alert after
-   2 failures); HTTP keyword on `http://worker:9464/metrics` for `drive_process_info` (the
-   worker is up and serving metrics), from inside the private network.
+   2 failures); HTTP keyword on `http://worker:9464/metrics` (the
+   worker is up and serving metrics), from inside the private network. Use the keyword
+   `drive_process_uptime_seconds`.
 3. Notifications: email or a push app. It sends no metric or log alerts: use Option A for those,
    or at minimum read the worker log for `alert: true` lines daily during the pilot.
 
