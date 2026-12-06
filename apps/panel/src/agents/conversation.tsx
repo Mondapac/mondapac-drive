@@ -109,7 +109,12 @@ export function Composer({
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-2" noValidate>
+    <form
+      method="post"
+      onSubmit={(event) => void submit(event)}
+      className="flex flex-col gap-2"
+      noValidate
+    >
       <label htmlFor={id} className="text-sm font-medium">
         {t('agents.messages.write')}
       </label>

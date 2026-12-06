@@ -57,6 +57,7 @@ export function ForgotPasswordForm() {
   }
   return (
     <form
+      method="post"
       ref={formRef}
       onSubmit={(event) => void submit(event)}
       noValidate

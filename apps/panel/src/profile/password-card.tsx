@@ -88,6 +88,7 @@ export function PasswordCard({
   return (
     <Card title={t('password-title')}>
       <form
+        method="post"
         ref={formRef}
         className="flex flex-col gap-4 sm:max-w-md"
         onSubmit={(event) => void submit(event)}

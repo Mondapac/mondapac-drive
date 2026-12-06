@@ -142,6 +142,7 @@ export function DialogForm<T>({
         }
       >
         <form
+          method="post"
           id={formId}
           onSubmit={(event) => void submit(event)}
           className="flex flex-col gap-4"

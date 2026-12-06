@@ -105,6 +105,7 @@ export function DispatchPanel({
             <Banner tone="attention">{t('dispatch.no-couriers')}</Banner>
           ) : (
             <form
+              method="post"
               onSubmit={(event) => void assign(event)}
               className="flex flex-col gap-4"
               noValidate

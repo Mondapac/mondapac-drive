@@ -101,7 +101,12 @@ export function FormButton<T>({
           </>
         }
       >
-        <form id={formId} onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
+        <form
+          method="post"
+          id={formId}
+          onSubmit={(event) => void submit(event)}
+          className="flex flex-col gap-4"
+        >
           <TextField
             label={copy.label}
             help={copy.help}

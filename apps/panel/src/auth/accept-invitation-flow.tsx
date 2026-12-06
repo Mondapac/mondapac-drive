@@ -249,6 +249,7 @@ export function AcceptInvitationFlow({
   if (step === 'details') {
     return (
       <form
+        method="post"
         onSubmit={(event) => void continueToSecret(event)}
         noValidate
         className="flex flex-col gap-5"
@@ -289,7 +290,12 @@ export function AcceptInvitationFlow({
 
   if (step === 'secret' && enrolment !== null) {
     return (
-      <form onSubmit={(event) => void accept(event)} noValidate className="flex flex-col gap-5">
+      <form
+        method="post"
+        onSubmit={(event) => void accept(event)}
+        noValidate
+        className="flex flex-col gap-5"
+      >
         <FocusHeading key={enrolment.tag}>{t('accept.secret.title')}</FocusHeading>
         <p className="text-fg-secondary">{t('accept.secret.body')}</p>
         {problemMessage ? <ProblemBanner message={problemMessage} /> : null}

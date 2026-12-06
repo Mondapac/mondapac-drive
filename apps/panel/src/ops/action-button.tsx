@@ -127,7 +127,13 @@ export function ActionButton({
           </>
         }
       >
-        <form id={formId} onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        <form
+          method="post"
+          id={formId}
+          onSubmit={submit}
+          className="flex flex-col gap-4"
+          noValidate
+        >
           <p>{confirm.body}</p>
           {confirm.reason === undefined ? null : (
             <TextField
