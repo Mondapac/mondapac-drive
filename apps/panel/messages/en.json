@@ -35,7 +35,9 @@
     "webhooks": "Webhooks",
     "live-map": "Live map",
     "payouts": "Payouts",
-    "fleet": "Fleet"
+    "fleet": "Fleet",
+    "agents": "Agents",
+    "agent-inbox": "Agent inbox"
   },
   "home": {
     "title": "Home",
@@ -48,7 +50,9 @@
     "team": "Admins, their roles and what each role may do.",
     "live-map": "See couriers on the road and the deliveries that need attention.",
     "payouts": "Courier payouts that are held or need a decision, and each courier's balance.",
-    "fleet": "Approve applicants, review courier documents and look after their vehicles."
+    "fleet": "Approve applicants, review courier documents and look after their vehicles.",
+    "agents": "Agents who refer shops: their rates, shops, statements and join codes.",
+    "agent-inbox": "Conversations with agents and the issues they flag."
   },
   "home-now": {
     "title": "Needs you now",
@@ -1527,6 +1531,15 @@
       },
       "tracking": {
         "map": "Live map"
+      },
+      "agents": {
+        "agent": "Agents",
+        "rate": "Agent rates",
+        "codes": "Agent join codes",
+        "referral": "Agent referrals",
+        "sales": "Shop net sales",
+        "statement": "Agent statements",
+        "conversation": "Agent conversations"
       }
     },
     "delivery": {
@@ -1675,6 +1688,46 @@
           "label": "View the live map"
         }
       }
+    },
+    "agents": {
+      "agent": {
+        "view": {
+          "label": "View agents, their shops, statements and conversations"
+        },
+        "manage": {
+          "label": "Suspend and reinstate agents"
+        }
+      },
+      "rate": {
+        "set": {
+          "label": "Change an agent's commission rate"
+        }
+      },
+      "codes": {
+        "issue": {
+          "label": "Issue and revoke agent join codes"
+        }
+      },
+      "referral": {
+        "manage": {
+          "label": "Add, move and end shop referrals"
+        }
+      },
+      "sales": {
+        "import": {
+          "label": "Import shops' net sales"
+        }
+      },
+      "statement": {
+        "settle": {
+          "label": "Close months, approve statements and record payment"
+        }
+      },
+      "conversation": {
+        "reply": {
+          "label": "Message agents and handle their issues"
+        }
+      }
     }
   },
   "row-action": "{action}: {item}",
@@ -1683,5 +1736,483 @@
     "fleet": "Fleet profile",
     "payouts": "Payouts",
     "delivery": "Current delivery"
+  },
+  "agents": {
+    "title": "Agents",
+    "intro": "Agents refer shops to the marketplace and earn a share of those shops' net sales.",
+    "you": "You",
+    "cancel": "Cancel",
+    "keep": "Keep",
+    "reason": "Reason",
+    "reason-help": "Kept in the audit log.",
+    "reason-required": "Say why.",
+    "day-invalid": "Enter a date like 2026-12-01.",
+    "no-access": {
+      "title": "You don't have access to agents",
+      "body": "Your role doesn't include it."
+    },
+    "tabs": {
+      "label": "Agent hub",
+      "agents": "Agents",
+      "codes": "Join codes",
+      "statements": "Statements",
+      "inbox": "Inbox"
+    },
+    "filter": {
+      "label": "Agent status",
+      "all": "All",
+      "active": "Active",
+      "suspended": "Suspended"
+    },
+    "page": {
+      "first": "First page",
+      "next": "Next page"
+    },
+    "label": {
+      "agent": "Agent",
+      "status": "Status",
+      "rate": "Rate",
+      "shops": "Referred shops",
+      "accrued-month": "Accrued this month",
+      "joined": "Joined",
+      "from": "Starts",
+      "set-by": "Set by",
+      "shop": "Shop",
+      "since": "Since",
+      "until": "Until",
+      "period": "Month",
+      "net-sales": "Net sales",
+      "commission": "Commission",
+      "sales": "Sales",
+      "when": "When",
+      "trail": "History",
+      "actions": "Actions",
+      "bound-to": "For",
+      "issued": "Issued",
+      "expires": "Expires",
+      "subject": "Subject",
+      "flags": "Issues",
+      "last-message": "Last message"
+    },
+    "status": {
+      "agent": {
+        "active": "Active",
+        "suspended": "Suspended"
+      },
+      "statement": {
+        "accrued": "Accrued",
+        "approved": "Approved",
+        "paid": "Paid"
+      },
+      "code": {
+        "issued": "Open",
+        "redeemed": "Used",
+        "revoked": "Revoked",
+        "expired": "Expired"
+      },
+      "flag": {
+        "open": "Open",
+        "acknowledged": "Being handled",
+        "resolved": "Resolved"
+      }
+    },
+    "list": {
+      "caption": "Agents",
+      "empty": {
+        "title": "No agents yet",
+        "body": "Issue a join code to someone who will refer shops; they join with it."
+      }
+    },
+    "detail": {
+      "title": "Agent",
+      "back": "All agents"
+    },
+    "rate": {
+      "value": "{rate} %",
+      "next": "{rate} % from {when}",
+      "set": {
+        "button": "Change rate…",
+        "title": "Change the commission rate",
+        "intro": "The new rate applies to sales from the day it starts. Sales before then keep the rate they earned.",
+        "rate": "Rate (%)",
+        "rate-help": "A percentage of the shops' net sales, up to two decimals, for example 2.5.",
+        "rate-invalid": "Enter a percentage from 0 to 100 with at most two decimals.",
+        "from": "Starts on (optional)",
+        "from-help": "Leave empty to start now. A day starts at midnight in the Market's time zone.",
+        "action": "Change rate",
+        "done": "Rate changed."
+      },
+      "history": {
+        "title": "Rate history",
+        "caption": "Commission rates, newest first",
+        "empty": "No rate on record.",
+        "later": "Starts later",
+        "at-join": "At join",
+        "an-admin": "an admin",
+        "set-by": "{who}, {when}"
+      }
+    },
+    "suspend": {
+      "button": "Suspend…",
+      "title": "Suspend {name}?",
+      "body": "They can still sign in and see their figures, but cannot message or raise issues. Commission keeps accruing until their referrals end.",
+      "done": "{name} is suspended."
+    },
+    "reinstate": {
+      "button": "Reinstate…",
+      "title": "Reinstate {name}?",
+      "body": "They can use the whole agent portal again.",
+      "done": "{name} is active again."
+    },
+    "referrals": {
+      "title": "Referred shops",
+      "caption": "Shops this agent referred",
+      "ongoing": "Ongoing",
+      "ended-ended": "Ended {when}",
+      "ended-reassigned": "Moved to another agent {when}",
+      "empty": {
+        "title": "No shops yet",
+        "body": "Link the shops this agent referred, by their marketplace seller id."
+      }
+    },
+    "referral": {
+      "add": {
+        "button": "Add shop…",
+        "title": "Add a referred shop",
+        "shop": "Marketplace seller id",
+        "shop-help": "The shop's seller id from the marketplace.",
+        "shop-invalid": "Enter the seller id: letters, digits, dashes or underscores.",
+        "from": "Since (optional)",
+        "from-help": "Leave empty to start now. The Market sets how far back it may go.",
+        "action": "Add shop",
+        "done": "Shop added."
+      },
+      "reassign": {
+        "button": "Move…",
+        "title": "Move {shop} to another agent",
+        "intro": "This referral ends now and the other agent's starts now. Sales before now stay with this agent.",
+        "to": "New agent",
+        "pick": "Choose an agent",
+        "pick-invalid": "Choose the agent to move the shop to.",
+        "action": "Move shop",
+        "done": "Shop moved."
+      },
+      "end": {
+        "button": "End…",
+        "title": "End the referral of {shop}?",
+        "body": "The agent earns nothing on this shop's sales from now on.",
+        "done": "Referral ended."
+      }
+    },
+    "statements": {
+      "title": "Statements",
+      "intro": "Commission by agent and month. Close a month to make its statements, then approve and record payment.",
+      "caption": "Statements, newest first",
+      "filter": "Statement status",
+      "filter-accrued": "To approve",
+      "filter-approved": "To pay",
+      "filter-paid": "Paid",
+      "filter-all": "All",
+      "lines": "{count, plural, one {# sale} other {# sales}}",
+      "reference": "Ref. {ref}",
+      "empty": {
+        "title": "No statements",
+        "body": "Statements appear once a month is closed."
+      },
+      "close": {
+        "button": "Close a month…",
+        "title": "Close a month into statements",
+        "intro": "Each agent gets a statement for commission not on a statement yet. Closing a month again only adds sales that arrived since.",
+        "period": "Month",
+        "period-help": "Year and month, for example 2026-11. The month must have ended.",
+        "period-invalid": "Enter a month like 2026-11.",
+        "action": "Close month",
+        "done": "Month closed."
+      }
+    },
+    "statement": {
+      "title": "Statement",
+      "back": "Back to the agent",
+      "created": "Made {when}",
+      "approved": "Approved {when}",
+      "paid": {
+        "button": "Mark paid…",
+        "title": "Record payment for {period}",
+        "intro": "Drive does not move this money yet: pay the agent, then record the payment here.",
+        "reference": "Payment reference",
+        "reference-help": "The bank or payment provider's reference.",
+        "reference-required": "Enter the payment reference.",
+        "action": "Mark paid",
+        "done": "Statement marked paid."
+      },
+      "approve": {
+        "button": "Approve…",
+        "title": "Approve the statement for {period}?",
+        "body": "{amount} becomes due to the agent. Record the payment once it is made.",
+        "done": "Statement approved."
+      }
+    },
+    "lines": {
+      "title": "Sales on this statement",
+      "caption": "Commission lines",
+      "empty": "No sales on this statement.",
+      "order": "Order {id}"
+    },
+    "codes": {
+      "title": "Join codes",
+      "intro": "A code lets one person join as an agent. It works once, for the address or phone it was issued to, until it expires.",
+      "caption": "Join codes, newest first",
+      "rate": "Starts at {rate} %",
+      "default-rate": "Starts at the Market's default rate",
+      "empty": {
+        "title": "No codes issued",
+        "body": "Issue a code and give it to the new agent yourself."
+      },
+      "issue": {
+        "button": "Issue join code…",
+        "title": "Issue a join code",
+        "intro": "Only the person with this email address or phone can join with it.",
+        "contact": "Email or phone",
+        "contact-help": "A phone in international form, for example +61 400 000 000.",
+        "contact-invalid": "Enter an email address, or a phone starting with + and the country code.",
+        "expiry": "Valid for",
+        "expiry-24": "1 day",
+        "expiry-72": "3 days",
+        "expiry-168": "7 days",
+        "rate": "Starting rate (%, optional)",
+        "rate-help": "Leave empty for the Market's default rate.",
+        "action": "Issue code"
+      },
+      "issued": {
+        "title": "Join code issued",
+        "body": "Copy the code now and give it to the agent ({contact}). It is not shown again.",
+        "label": "Join code",
+        "expires": "Valid until {when}.",
+        "copy": "Copy code",
+        "copied": "Copied",
+        "done": "Done"
+      },
+      "revoke": {
+        "button": "Revoke…",
+        "title": "Revoke this code?",
+        "body": "The code for {contact} stops working at once.",
+        "done": "Code revoked."
+      }
+    },
+    "inbox": {
+      "title": "Agent inbox",
+      "intro": "Conversations with agents. Open issues come first.",
+      "filter": "Show",
+      "filter-open": "Open issues",
+      "filter-all": "All conversations",
+      "thread-title": "Conversation",
+      "back": "Agent inbox",
+      "back-with": "Agent inbox ({name})"
+    },
+    "threads": {
+      "title": "Conversations",
+      "caption": "Conversations, latest first",
+      "unknown-agent": "An agent",
+      "about-shop": "About shop {shop}",
+      "unread": "{count, plural, one {# new} other {# new}}",
+      "open-flags": "{count, plural, one {# open issue} other {# open issues}}",
+      "no-flags": "None open",
+      "empty": {
+        "title": "Nothing here",
+        "body": "No conversation matches."
+      },
+      "start": {
+        "button": "New message…",
+        "title": "Start a conversation",
+        "subject": "Subject",
+        "subject-required": "Enter a subject.",
+        "shop": "About a shop (optional)",
+        "no-shop": "No particular shop",
+        "body": "Message",
+        "action": "Send",
+        "done": "Message sent."
+      }
+    },
+    "messages": {
+      "title": "Messages",
+      "list": "Messages, oldest first",
+      "empty": "No messages yet.",
+      "you": "You",
+      "team": "Mondapac team",
+      "agent": "Agent",
+      "meta": "{who} · {when}",
+      "write": "Write a message",
+      "send": "Send",
+      "required": "Write a message first.",
+      "read-only": "You can read this conversation but not reply."
+    },
+    "flags": {
+      "title": "Issues",
+      "none": "No issues raised.",
+      "raised": "Raised by {by}, {when}",
+      "by": {
+        "admin-agent": "the agent",
+        "admin-admin": "the team",
+        "agent-agent": "you",
+        "agent-admin": "the Mondapac team"
+      },
+      "raise": {
+        "button": "Raise an issue…",
+        "title": "Raise an issue",
+        "intro": "An issue stays open until the team resolves it.",
+        "label": "What is wrong?",
+        "required": "Describe the issue.",
+        "action": "Raise issue",
+        "done": "Issue raised."
+      },
+      "acknowledge": {
+        "button": "Take it",
+        "done": "You are handling this issue."
+      },
+      "resolve": {
+        "button": "Resolve…",
+        "title": "Resolve this issue?",
+        "body": "\"{title}\" is marked resolved; the agent sees it.",
+        "done": "Issue resolved."
+      }
+    },
+    "earnings": {
+      "caption": "Earnings by month, newest first"
+    },
+    "error": {
+      "agents": {
+        "agent-state": "This agent's status changed. Reload the page.",
+        "agent-not-found": "This agent was not found.",
+        "code-state": "This code is no longer open.",
+        "shop-already-referred": "Another agent already holds this shop. Move it from that agent instead.",
+        "referral-ended": "This referral has already ended.",
+        "statement-state": "This statement's status changed. Reload the page.",
+        "thread-not-found": "This conversation was not found."
+      }
+    }
+  },
+  "portal": {
+    "name": "Agent portal",
+    "badge": "Agent account",
+    "suspended": "Your agent account is suspended. You can see your figures; contact the team to talk about it.",
+    "showcase": {
+      "title": "Grow halal shops, share in their sales",
+      "cards": {
+        "one": {
+          "name": "Refer shops",
+          "detail": "Bring sellers to the marketplace"
+        },
+        "two": {
+          "name": "Earn commission",
+          "detail": "A share of their net sales"
+        },
+        "three": {
+          "name": "Talk to the team",
+          "detail": "Messages and issues in one place"
+        }
+      }
+    },
+    "nav": {
+      "home": "Home",
+      "earnings": "Earnings",
+      "statements": "Statements",
+      "messages": "Messages"
+    },
+    "sign-in": {
+      "page-title": "Agent sign in",
+      "title": "Sign in as an agent",
+      "submit": "Sign in",
+      "join": "Have a join code? Join as an agent",
+      "missing": "Enter your email address and password.",
+      "notice": {
+        "session-ended": "Your session ended. Sign in again.",
+        "signed-out": "You signed out.",
+        "joined": "You joined. Sign in with your email address and password."
+      }
+    },
+    "join": {
+      "page-title": "Join as an agent",
+      "title": "Join as an agent",
+      "intro": "Use the join code the Mondapac team gave you. It works once.",
+      "code": "Join code",
+      "code-help": "Spaces and dashes don't matter.",
+      "code-invalid": "Enter the join code you were given.",
+      "email-help": "You sign in with this address. If the code was sent to your email, use that address.",
+      "email-invalid": "Enter a valid email address.",
+      "phone": "Mobile phone (if the code was given for your phone)",
+      "phone-help": "International form, for example +61 400 000 000.",
+      "phone-invalid": "Enter the phone starting with + and the country code.",
+      "name": "Your name",
+      "name-required": "Enter your name.",
+      "password-help": "{min} to {max} characters.",
+      "password-length": "Use {min} to {max} characters.",
+      "submit": "Join",
+      "have-account": "Already joined? Sign in"
+    },
+    "redeem": {
+      "title": "Finish joining",
+      "body": "Your account is not an agent yet. Enter your join code to finish.",
+      "invalid": "Enter your join code, and the phone in international form if the code was given for it.",
+      "submit": "Finish joining"
+    },
+    "home": {
+      "title": "Home",
+      "hello": "Welcome, {name}.",
+      "figures": "This month",
+      "accrued": "Earned this month",
+      "accrued-scope": "Commission not on a statement yet",
+      "rate": "Your rate",
+      "rate-scope": "Of your shops' net sales",
+      "shops": "Your shops",
+      "shops-scope": "Shops you referred, now",
+      "shops-title": "My shops"
+    },
+    "earnings": {
+      "title": "Earnings",
+      "intro": "Your shops' net sales and your commission, month by month, over the last twelve months."
+    },
+    "statements": {
+      "title": "Statements",
+      "intro": "Each month's commission. The team approves a statement, then pays it."
+    },
+    "statement": {
+      "title": "Statement",
+      "back": "All statements"
+    },
+    "messages": {
+      "title": "Messages",
+      "intro": "Talk to the Mondapac team, and raise an issue when something is wrong.",
+      "thread-title": "Conversation",
+      "back": "All messages"
+    },
+    "error": {
+      "unknown": "Something went wrong. Try again.",
+      "network": "Could not reach the server. Check your connection and try again.",
+      "request": {
+        "throttled": "Too many attempts. Try again in {minutes} min.",
+        "csrf": "Your session changed. Reload the page and try again."
+      },
+      "access": {
+        "unavailable": "The service is not available right now. Try again shortly."
+      },
+      "credentials": {
+        "invalid": "That email address and password don't match an agent account."
+      },
+      "account": {
+        "disabled": "This account is turned off. Contact the Mondapac team."
+      },
+      "validation": {
+        "failed": "Check the fields and try again."
+      },
+      "password": {
+        "rejected": "Choose a different password: this one is too common or too close to your details."
+      },
+      "agents": {
+        "code-rejected": "That code doesn't work. It may be wrong, used, expired, or for another address or phone.",
+        "join-email-taken": "An agent account already uses this address. Sign in, then enter your code.",
+        "already-joined": "You have already joined.",
+        "agent-state": "Your account's status changed. Reload the page."
+      }
+    }
   }
 }

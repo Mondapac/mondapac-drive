@@ -6,6 +6,14 @@ import { resourceOf } from './role-name.ts';
 // The keys a platform role can hold (the admin population of each module's permissions). A role
 // editor that falls back to "View" under "Line" leaves an admin guessing what they grant.
 const ADMIN_KEYS = [
+  'agents.agent.view',
+  'agents.agent.manage',
+  'agents.rate.set',
+  'agents.codes.issue',
+  'agents.referral.manage',
+  'agents.sales.import',
+  'agents.statement.settle',
+  'agents.conversation.reply',
   'delivery.delivery.view',
   'delivery.delivery.dispatch',
   'delivery.delivery.cancel',

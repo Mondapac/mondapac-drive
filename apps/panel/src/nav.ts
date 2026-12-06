@@ -1,4 +1,5 @@
 import type { NavConfig } from '@mondapac-drive/ui';
+import { AGENT_PERMISSION } from './agents/types.ts';
 
 // The operations panel's nav (marketplace panels IA 3.1). Each item shows only to an admin who
 // holds one of its keys; the API checks every call again.
@@ -53,6 +54,20 @@ export const adminNav: NavConfig = {
       labelKey: 'nav.webhooks',
       href: '/webhooks',
       anyOf: ['notifications.webhook-call.resend'],
+    },
+    {
+      id: 'agents',
+      icon: 'briefcase',
+      labelKey: 'nav.agents',
+      href: '/agents',
+      anyOf: [AGENT_PERMISSION.view, AGENT_PERMISSION.codesIssue],
+    },
+    {
+      id: 'agent-inbox',
+      icon: 'inbox',
+      labelKey: 'nav.agent-inbox',
+      href: '/agents/inbox',
+      anyOf: [AGENT_PERMISSION.conversationReply],
     },
     {
       id: 'team',
