@@ -20,6 +20,8 @@ decision.
 - [x] Security sweep: no Critical or High issue; the shared rate-limit bucket behind Caddy is
       fixed, admin routes are closed on the public API address, tracking tokens are out of logs.
 - [x] Deploy images and one-VM stack, S3 storage and key management adapters (packages 52, 53).
+- [x] Metrics, alert rules and log redaction of personal data (package 58); agent hub backend
+      and panel (packages 56, 57).
 
 ## 2. Must be done before the first real delivery (blocking)
 
@@ -27,8 +29,6 @@ Code (Claude's threads):
 
 - [ ] Merge the recipient tracking page (PR #62) and put its container on the private network
       ([#72](https://github.com/Mondapac/mondapac-drive/issues/72)).
-- [ ] Merge observability (PR #67): log redaction of personal data and the alert rules.
-- [ ] Merge the agent hub panel (PR #64), or leave the agent hub switched off for the pilot.
 - [ ] Panel sign-in forms must post, never put a password in the address bar
       ([#70](https://github.com/Mondapac/mondapac-drive/issues/70)).
 

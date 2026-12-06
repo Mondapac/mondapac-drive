@@ -1,6 +1,6 @@
 # Pre-pilot security sweep (package 59, 2026-12-06)
 
-Hassan (security-tester) reviewed the whole system on `main` at 5c764dc plus package 59's changes,
+Hassan (security-tester) reviewed the whole system, then package 59's own pull request (approve with follow-ups, all done), on `main` at 5c764dc plus package 59's changes,
 before any real courier or recipient data. Not covered: the code of PRs still open that day (#62
 recipient tracking page, #64 agent panel, #67 observability); only their deploy interaction.
 
@@ -28,6 +28,10 @@ is fit for a closed pilot once the items under "Blocks the pilot" below are done
 | S59-09 | Low | `next` 16.4.2, `multer` 2.4.0 advisories (not reachable / low) | Open, [#75](https://github.com/Mondapac/mondapac-drive/issues/75) |
 | S59-10 | Low | `AGENTS_KEY` missing from env template, generator and go-live | **Fixed in package 59** |
 | S59-11 | Info | `/health/ready` public and uncapped | **Fixed in package 59** (Caddy 404; `/health` stays for uptime monitors) |
+| S59-13 | Info | Dot segments in the raw path could slip past the Caddy matcher, which sees the cleaned path (no current route reachable) | **Fixed in package 59** (Caddy 400 on `/.` and `%2e`) |
+| S59-14 | Low | Upper-case tracking paths and `Referer` headers kept tokens in Caddy's log | **Fixed in package 59**; the tracking page (#62) should also send `Referrer-Policy: no-referrer` |
+| S59-15 | Medium (tooling) | The e2e and load scripts passed real provider keys from a developer's shell to the stack | **Fixed in package 59** (provider variables dropped, as the dev seed does) |
+| S59-16 | Low | Without the service-area filter, busy or other-area couriers could fill the nearest-positions list | **Fixed in package 59** (positions over-fetched 3x, capped by the Market) |
 | S59-12 | Info | Anyone who knows a courier's email can lock that courier out for an hour (account bucket) | Accepted for a closed pilot; alert on account blocks |
 
 ## OWASP Top 10 (2021)
@@ -42,5 +46,5 @@ is fit for a closed pilot once the items under "Blocks the pilot" below are done
 | A06 Vulnerable components | Partial (#75) |
 | A07 Identification and authentication | Pass once #70 is fixed (edge buckets fixed) |
 | A08 Software and data integrity | Pass (signed webhooks, raw-body checks, audit chain) |
-| A09 Logging and monitoring | Pass once #67 merges (log redaction, alerts) |
+| A09 Logging and monitoring | Pass (#67 merged: log redaction, alerts) |
 | A10 SSRF | Pass |

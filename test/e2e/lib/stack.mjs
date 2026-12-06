@@ -3,6 +3,7 @@
 // each simulated phone sends its own address in the edge header. Refuses to start unless the
 // database and Redis are local and the database name ends in _dev or _test (the dev seed's guard).
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,10 +18,33 @@ export const EDGE_ENV = {
   EDGE_CLIENT_ADDRESS_HEADER: 'x-drive-edge-client',
 };
 
-/** The dev seed's own refusal (NODE_ENV, database name, local hosts); null when allowed. */
-export function localRefusal(env = process.env) {
-  const { devSeedRefusal } = requireApi('./dev-seed/guard.js');
-  return devSeedRefusal(env);
+/**
+ * The dev seed's own refusal (NODE_ENV, database name, local hosts); null when the run may go
+ * on. When it may, the outbound provider variables (Twilio, Stripe, Expo, the Markets' routing
+ * keys) are removed from this process's environment, which the API, the worker and the
+ * in-process operator inherit: a load run never sends a real SMS, push or provider call
+ * (Hassan S59-15, as the dev seed does).
+ */
+export function prepareLocalRun(env = process.env) {
+  const { devSeedRefusal, dropOutboundProviders } = requireApi('./dev-seed/guard.js');
+  const refusal = devSeedRefusal(env);
+  if (refusal !== null) return refusal;
+  const routingKeys = [];
+  for (const market of (env.HOSTED_MARKETS ?? '')
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean)) {
+    try {
+      const file = readFileSync(path.join(env.MARKET_CONFIG_DIR ?? '', `${market}.json`), 'utf8');
+      for (const match of file.matchAll(/"apiKeyEnv"\s*:\s*"([A-Z][A-Z0-9_]*)"/g)) {
+        routingKeys.push(match[1]);
+      }
+    } catch {
+      // no local Market file: nothing to drop for it
+    }
+  }
+  dropOutboundProviders(env, routingKeys);
+  return null;
 }
 
 function child(role, env, logs) {

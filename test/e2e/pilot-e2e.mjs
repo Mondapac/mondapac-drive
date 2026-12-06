@@ -15,7 +15,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DriveHttp, DriveRequestError, pause, waitFor } from './lib/http.mjs';
 import { openOperator } from './lib/operator.mjs';
-import { localRefusal, requireApi, ROOT, startStack } from './lib/stack.mjs';
+import { prepareLocalRun, requireApi, ROOT, startStack } from './lib/stack.mjs';
 import { signInAdmin, signInCourier } from './lib/sessions.mjs';
 
 const args = process.argv.slice(2);
@@ -28,7 +28,7 @@ if (market === undefined || !/^[A-Z]{2}$/.test(market)) {
   process.stderr.write('usage: pilot-e2e --market <id> [--port <n>] [--logs]\n');
   process.exit(1);
 }
-const refusal = localRefusal();
+const refusal = prepareLocalRun();
 if (refusal !== null) {
   process.stderr.write(`pilot-e2e refused: ${refusal}\n`);
   process.exit(1);

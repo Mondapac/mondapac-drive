@@ -15,7 +15,7 @@ import path from 'node:path';
 import { DriveHttp, DriveRequestError, pause } from '../../test/e2e/lib/http.mjs';
 import { marketConfig, onboardCourier, startMailCatcher } from '../../test/e2e/lib/onboarding.mjs';
 import { signInAdmin } from '../../test/e2e/lib/sessions.mjs';
-import { localRefusal, ROOT, startStack } from '../../test/e2e/lib/stack.mjs';
+import { prepareLocalRun, ROOT, startStack } from '../../test/e2e/lib/stack.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => {
@@ -33,7 +33,7 @@ const COURIERS = Number(flag('couriers', '200'));
 const MINUTES = Number(flag('minutes', '3'));
 const BOOKINGS_PER_MINUTE = Number(flag('bookings-per-minute', '12'));
 const QUOTES_PER_BOOKING = 3;
-const refusal = localRefusal();
+const refusal = prepareLocalRun();
 if (refusal !== null) {
   process.stderr.write(`pilot-day refused: ${refusal}\n`);
   process.exit(1);
