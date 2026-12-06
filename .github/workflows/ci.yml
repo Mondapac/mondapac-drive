@@ -282,12 +282,8 @@ jobs:
       - name: Write the local Market configuration
         run: node scripts/dev-config.mjs >> "$GITHUB_ENV"
 
-      # The worker relays events once the seed's own loop has stopped: without it, a fleet job the
-      # seed's assignment created just before the seed exited is never ended, and the smoke run's
-      # "go offline" meets 409 fleet.shift.active-delivery (package 58, PR #67).
-      - name: Start the API and the worker
+      - name: Start the API
         run: |
-          APP_ROLE=worker node apps/api/dist/main > worker.log 2>&1 &
           APP_ROLE=api PORT=3100 node apps/api/dist/main > api.log 2>&1 &
           for attempt in $(seq 1 30); do
             curl --silent --fail http://localhost:3100/health/ready > /dev/null && exit 0
@@ -296,19 +292,37 @@ jobs:
           echo "API did not become ready" >&2
           exit 1
 
+      # A worker runs during each smoke run, after the seed (whose own loop sends its mails to an
+      # in-process catcher, so no other worker may run during the seed): without it, a fleet job
+      # the seed's assignment created just before the seed exited is never ended, and "go
+      # offline" meets 409 fleet.shift.active-delivery (package 58, PR #67).
       - name: Seed and smoke-run ZZ
         env:
           DEV_SEED_SKIP_BUILD: '1'
         run: |
           pnpm dev:seed --market ZZ --samples 0
+          APP_ROLE=worker node apps/api/dist/main >> worker.log 2>&1 &
+          worker=$!
+          for attempt in $(seq 1 30); do
+            [ "$(grep -c worker.started worker.log)" -ge 1 ] && break
+            sleep 1
+          done
           pnpm smoke:courier --market ZZ
+          kill -TERM "$worker"; wait "$worker" || true
 
       - name: Seed and smoke-run AU
         env:
           DEV_SEED_SKIP_BUILD: '1'
         run: |
           pnpm dev:seed --market AU --samples 0
+          APP_ROLE=worker node apps/api/dist/main >> worker.log 2>&1 &
+          worker=$!
+          for attempt in $(seq 1 30); do
+            [ "$(grep -c worker.started worker.log)" -ge 2 ] && break
+            sleep 1
+          done
           pnpm smoke:courier --market AU
+          kill -TERM "$worker"; wait "$worker" || true
 
       # A second seed of the same database refuses, and so does a database without the suffix
       # or an environment that is not development or test: the seed never runs elsewhere.
