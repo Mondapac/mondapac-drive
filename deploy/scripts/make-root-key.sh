@@ -29,6 +29,12 @@ fi
 
 umask 077
 mkdir -p "$dir"
+if [ -L "$dir" ] || [ -L "$file" ]; then
+  echo "make-root-key: $dir or the key file is a symlink; refusing" >&2
+  exit 1
+fi
+# noclobber: the write fails rather than follow or replace anything planted since the check.
+set -C
 printf '%s:%s\n' "$id" "$(openssl rand -base64 32 | tr -d '\n')" > "$file"
 chown 1000:1000 "$dir" "$file"
 chmod 700 "$dir"

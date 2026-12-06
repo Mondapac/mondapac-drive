@@ -89,7 +89,8 @@ panel and the api: the api trusts the panel's signed client address from this su
    `REDIS_URL=rediss://:<secrets/redis/password>@redis:6379` and
    `NODE_EXTRA_CA_CERTS=/run/drive-ca/redis-ca.crt` in `drive.env`.
 5. **Root key** (`KEY_MANAGEMENT=sealed-root-key`, package 53): `sudo deploy/scripts/make-root-key.sh`
-   once, then **back the file up offline at once**: losing it loses every encrypted personal
+   once, then **back the file up offline at once** (it lives in a git-ignored folder of the
+   checkout, so `git clean -fdx` would delete it): losing it loses every encrypted personal
    field. It stays on the VM only, mounted read-only into the api and worker. (With
    `KEY_MANAGEMENT=aws-kms`, set the `AWS_KMS_*` variables of go-live.md instead.) Set the
    `OBJECT_STORE_*` group in `drive.env` when the owner's bucket exists; until then uploads of
@@ -179,7 +180,7 @@ Edit the env file, then recreate only the services that read it
 
 | Secret | How | Effect |
 | --- | --- | --- |
-| `CLIENT_ADDRESS_KEYS` / `BFF_CLIENT_ADDRESS_*` | Add a second key (`panel-2:172.30.1.0/24:<new>`, separated by `;`) to drive.env, recreate api; switch panel.env to `panel-2`, recreate panel; remove `panel-1`, recreate api | None if done in this order |
+| `CLIENT_ADDRESS_KEYS` / `BFF_CLIENT_ADDRESS_*` | Add a second key (`panel-2:172.30.1.2/32:<new>`, separated by `;`) to drive.env, recreate api; switch panel.env to `panel-2`, recreate panel; remove `panel-1`, recreate api | None if done in this order |
 | Database passwords | `generate-secrets.sh` for new passwords and verifiers; re-run `bootstrap-production.sql` with both verifiers (it sets both roles together); update `drive.env` and `migrate.env`; recreate api and worker; after a leak also end old sessions: `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename IN ('drive_api','drive_migrator')` | Sessions opened with the old password stay open until ended |
 | `postgres` superuser (local-db) | `ALTER ROLE postgres PASSWORD '<SCRAM verifier>'` as postgres, then update `postgres.env` (the file is read only when the volume is first created) | None |
 | Redis password | Write the new password into `secrets/redis/password` keeping its owner and mode (`sudo install -o 999 -g 999 -m 400`), recreate redis, update `REDIS_URL`, recreate api and worker | Live positions are rebuilt from the next courier pings |

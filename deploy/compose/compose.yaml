@@ -147,7 +147,7 @@ services:
     init: true
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:noexec,nosuid,size=64m
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
@@ -179,6 +179,12 @@ services:
     profiles: [local-redis]
     image: mirror.gcr.io/library/redis:7-alpine
     restart: unless-stopped
+    # The image drops to its redis user only for a bare `redis-server` command; this one starts
+    # with sh, so the user is set here (Hassan, re-review finding 1).
+    user: '999:999'
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     command:
       - sh
       - -c

@@ -102,7 +102,11 @@ BEGIN
     JOIN pg_catalog.pg_roles member ON member.oid = m.member
     JOIN pg_catalog.pg_roles grp ON grp.oid = m.roleid
    WHERE member.rolname IN ('drive_app', 'drive_migrator')
-      OR (member.rolname = 'drive_api' AND grp.rolname <> 'drive_app');
+      OR (member.rolname = 'drive_api' AND grp.rolname <> 'drive_app')
+      -- Nobody else may hold the application's privileges or own the database through them; the
+      -- administrative role running this file is exempt (managed services grant it on CREATE ROLE).
+      OR (grp.rolname IN ('drive_app', 'drive_migrator')
+          AND member.rolname NOT IN ('drive_api', current_user));
   IF stray IS NOT NULL THEN
     RAISE EXCEPTION 'unexpected role memberships: %', stray
       USING HINT = 'REVOKE them as the administrative role, then run this file again.';
