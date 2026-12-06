@@ -174,6 +174,44 @@ describe('outbox', () => {
     });
   });
 
+  it('asks for a new photo when the phone evicted the waiting one', async () => {
+    const { outbox, deliveryId, mock } = await setUp();
+    await outbox.enqueue(deliveryId, {
+      type: 'delivered',
+      proof: { kind: 'photo-file', file: { uri: 'file:///gone.jpg', mimeType: 'image/jpeg' } },
+    });
+    await outbox.drain();
+    expect(outbox.snapshot().entries).toEqual([]);
+    expect(outbox.snapshot().refusals[0]?.error.code).toBe('delivery.proof-photo-unknown');
+    expect(mock.inspect.events()).toEqual([]);
+  });
+
+  it('forgets a send still in flight when the courier signs out', async () => {
+    const { api, outbox, deliveryId, mock, onSessionRejected } = await setUp();
+    let answer: (value: void) => void = () => undefined;
+    deviceFiles.add('file:///photo.jpg');
+    jest.spyOn(api, 'uploadProofPhoto').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve({ photoRef: 'late-ref' });
+        }),
+    );
+    const record = jest.spyOn(api, 'recordEvent');
+    await outbox.enqueue(deliveryId, {
+      type: 'delivered',
+      proof: { kind: 'photo-file', file: { uri: 'file:///photo.jpg', mimeType: 'image/jpeg' } },
+    });
+    const running = outbox.drain();
+    await outbox.clear();
+    answer();
+    await running;
+    // Nothing more goes out under whoever signs in next, and nothing is kept.
+    expect(record).not.toHaveBeenCalled();
+    expect(onSessionRejected).not.toHaveBeenCalled();
+    expect(outbox.snapshot()).toMatchObject({ entries: [], refusals: [] });
+    expect(mock.inspect.events()).toEqual([]);
+  });
+
   it('starts from the queue kept by the last run and empties it at sign-out', async () => {
     deviceFiles.add('file:///kept.jpg');
     const kept: OutboxEntry[] = [
@@ -206,7 +244,7 @@ describe('outbox on the device', () => {
       uri: 'file:///cache/ImageManipulator/proof.jpg',
       mimeType: 'image/jpeg',
     });
-    expect(kept.uri).toBe('file:///documents/outbox-photos/proof.jpg');
+    expect(kept.uri).toBe('file:///cache/outbox-photos/proof.jpg');
     expect([...deviceFiles]).toEqual([kept.uri]);
 
     const entry: OutboxEntry = {

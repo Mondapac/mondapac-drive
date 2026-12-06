@@ -53,6 +53,8 @@ export interface OutboxStorage {
   keepPhoto(file: PhotoFile): PhotoFile;
   /** Deletes a photo the outbox kept (uploaded, refused or signed out). */
   dropPhoto(file: PhotoFile): void;
+  /** Whether a kept photo is still there (the phone may evict caches to free space). */
+  hasPhoto(file: PhotoFile): boolean;
 }
 
 /** A failure worth trying again: no answer, a timeout, or a server that is busy or down. */
@@ -143,6 +145,8 @@ export function createOutbox({ api, clock, storage, onSessionRejected }: Deps): 
   let refusals: readonly OutboxRefusal[] = [];
   let retryAt: number | null = null;
   let running: Promise<void> | null = null;
+  // Advanced by clear() (sign-out): a send still in flight from before stops and is forgotten.
+  let generation = 0;
   let snapshot: OutboxSnapshot = { entries, refusals, retryAt };
   const listeners = new Set<() => void>();
 
@@ -179,17 +183,21 @@ export function createOutbox({ api, clock, storage, onSessionRejected }: Deps): 
   const withoutHead = (entry: OutboxEntry) => (isHead(entry) ? entries.slice(1) : entries);
 
   /** Sends the first entry; returns once it is on the server (sent now, or already there). */
-  const send = async (entry: OutboxEntry): Promise<void> => {
+  const send = async (entry: OutboxEntry, started: number): Promise<void> => {
     let event = entry.event;
     if (event.type === 'delivered' && event.proof.kind === 'photo-file') {
       const file = event.proof.file;
+      // Evicted by the phone: the server never had it, so the courier takes it again.
+      if (!storage.hasPhoto(file)) throw new ApiError(410, 'delivery.proof-photo-unknown');
       const { photoRef } = await api.uploadProofPhoto(entry.deliveryId, file);
       const uploaded: QueuedEvent = { ...event, proof: { kind: 'photo', photoRef } };
       event = uploaded;
+      if (started !== generation) return;
       // The reference replaces the file in the queue before the file goes (security review L2).
       if (isHead(entry)) await persist([{ ...entries[0]!, event: uploaded }, ...entries.slice(1)]);
       storage.dropPhoto(file);
     }
+    if (started !== generation) return;
     try {
       await api.recordEvent(entry.deliveryId, toJobEvent(event));
     } catch (error) {
@@ -202,12 +210,15 @@ export function createOutbox({ api, clock, storage, onSessionRejected }: Deps): 
   };
 
   const run = async () => {
+    const started = generation;
     while (entries.length > 0) {
       const entry = entries[0]!;
       try {
-        await send(entry);
+        await send(entry, started);
+        if (started !== generation) return;
         await persist(withoutHead(entry));
       } catch (error) {
+        if (started !== generation) return;
         if (error instanceof ApiError && error.status === 401) {
           retryAt = null;
           publish();
@@ -223,6 +234,7 @@ export function createOutbox({ api, clock, storage, onSessionRejected }: Deps): 
           publish();
           return;
         }
+        // A missing photo is not retryable: it was refused as unknown above.
         await refuse(
           entry,
           error instanceof ApiError ? error : new ApiError(0, 'outbox.unexpected'),
@@ -265,6 +277,7 @@ export function createOutbox({ api, clock, storage, onSessionRejected }: Deps): 
       publish();
     },
     async clear() {
+      generation += 1;
       for (const entry of entries) dropPhotoOf(entry);
       refusals = [];
       retryAt = null;

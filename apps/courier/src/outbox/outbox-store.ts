@@ -7,8 +7,10 @@ import type { OutboxEntry, OutboxStorage } from './outbox';
 
 /**
  * The queue lives in the platform keystore with the session (it names deliveries and may hold a
- * failure note); a waiting proof photo lives in the app's own documents folder, outside the
- * cache that is swept at start, until it is uploaded or the courier signs out.
+ * failure note). A waiting proof photo moves to a cache folder of its own: caches are never in
+ * an iCloud or Android backup (security review M1), and the start-up sweep only empties the
+ * camera's folders. It stays until it is uploaded or the courier signs out; if the phone evicts
+ * it to free space first, the outbox asks for a new photo.
  */
 const QUEUE_KEY = 'mondapac.courier.outbox';
 const PHOTO_FOLDER = 'outbox-photos';
@@ -42,7 +44,7 @@ const queue = z.array(
 );
 
 function photoFolder(): Directory {
-  return new Directory(Paths.document, PHOTO_FOLDER);
+  return new Directory(Paths.cache, PHOTO_FOLDER);
 }
 
 export const deviceOutboxStorage: OutboxStorage = {
@@ -78,6 +80,13 @@ export const deviceOutboxStorage: OutboxStorage = {
   dropPhoto(file: PhotoFile) {
     discardPhoto(file.uri);
   },
+  hasPhoto(file: PhotoFile) {
+    try {
+      return new File(file.uri).exists;
+    } catch {
+      return false;
+    }
+  },
 };
 
 /** Deletes every photo the outbox kept: sign-out, and a start with an empty queue. */
@@ -103,6 +112,7 @@ export function memoryOutboxStorage(initial: readonly OutboxEntry[] = []): Outbo
     },
     keepPhoto: (file) => file,
     dropPhoto: (file) => discardPhoto(file.uri),
+    hasPhoto: (file) => deviceOutboxStorage.hasPhoto(file),
     saved: () => saved,
   };
 }

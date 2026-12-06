@@ -136,8 +136,10 @@ choosing the developer locale "English (XA)" shows a development build in pseudo
 - A delivery proved by PIN never queues: the server checks the PIN while the courier is still at
   the door. Without signal the app says so and offers the photo, which can wait. No PIN is
   stored on the phone.
-- A waiting proof photo moves from the cache to the app's documents folder (the cache is swept
-  at start) and is deleted once uploaded, or at sign-out with the rest of the outbox.
+- A waiting proof photo moves from the camera's cache folders (swept at start) to a cache folder
+  of the outbox's own, which no iCloud or Android backup copies. It is deleted once uploaded,
+  or at sign-out with the rest of the outbox. If the phone evicts it first, the job screen asks
+  for a new photo.
 - The same update for the same delivery is queued once, and the slide or button stays busy
   while a send runs, so nothing is submitted twice.
 
@@ -175,7 +177,7 @@ Stable `testID`s (Android `resource-id`) for the emulator walk (`release/ui-walk
   answers 404; once fleet names a different delivery the device copy is dropped.
 - Payouts: `GET /payouts/courier/me/summary` (`{ today, week, deliveriesToday }` in the
   Market's time zone, the week from Monday) and `GET …/me/balance?limit=20` (`{ balance:
-  { amount, tax, total }, entries }`, newest first; amounts are signed, a payout is negative).
+{ amount, tax, total }, entries }`, newest first; amounts are signed, a payout is negative).
   The Earnings screen shows both; an entry kind the app does not know shows as "Other".
 
 - Notifications: `PUT /notifications/courier/me/push-device { token, platform }` (an Expo push
