@@ -115,8 +115,8 @@ describe.each(MARKETS)('actors of market %s (identity design 4; foundations 3.4)
 });
 
 describe('ActorContext', () => {
-  it('names the three populations of Drive', () => {
-    expect(POPULATIONS).toEqual(['admin', 'merchant', 'courier']);
+  it('names the four populations of Drive', () => {
+    expect(POPULATIONS).toEqual(['admin', 'merchant', 'courier', 'agent']);
   });
 
   it('is a closed union on kind: a switch over it is exhaustive', () => {

@@ -38,6 +38,8 @@ export const COURIER_ACCOUNT_VIEW = platform('identity.courier-account.view', fa
 export const COURIER_ACCOUNT_INVITE = platform('identity.courier-account.invite', false);
 /** Disable and re-enable a courier account; disabling signs the courier out everywhere. */
 export const COURIER_ACCOUNT_DISABLE = platform('identity.courier-account.disable', false);
+/** See agents' (marketers') names and sign-in addresses, for the agent hub's admin screens. */
+export const AGENT_ACCOUNT_VIEW = platform('identity.agent-account.view', false);
 
 /** List merchants and their API keys (never a key's secret). */
 export const MERCHANT_VIEW = platform('identity.merchant.view', false);
@@ -62,6 +64,7 @@ export const IDENTITY_PERMISSIONS = declarePermissions('identity', [
   COURIER_ACCOUNT_VIEW,
   COURIER_ACCOUNT_INVITE,
   COURIER_ACCOUNT_DISABLE,
+  AGENT_ACCOUNT_VIEW,
   MERCHANT_VIEW,
   MERCHANT_CREATE,
   MERCHANT_SUSPEND,

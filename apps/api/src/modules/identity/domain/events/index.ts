@@ -1,4 +1,16 @@
-import { defineEvent, eventField, POPULATIONS } from '@mondapac-drive/shared-kernel';
+import { defineEvent, eventField, type Population } from '@mondapac-drive/shared-kernel';
+
+/**
+ * The populations the v1 account events name. The agent population (handoff 56) came later:
+ * its accounts' status, name and role changes record no identity event (the agent hub keeps its
+ * own), so the v1 field lists stay as their consumers know them.
+ */
+export const EVENT_POPULATIONS_V1 = ['admin', 'merchant', 'courier'] as const;
+export type EventPopulationV1 = (typeof EVENT_POPULATIONS_V1)[number];
+
+/** Whether a v1 account event may name the population. */
+export const inV1Events = (population: Population): population is EventPopulationV1 =>
+  (EVENT_POPULATIONS_V1 as readonly string[]).includes(population);
 import type { EventDefinition } from '@mondapac-drive/shared-kernel';
 
 /** The purposes of a one-time link (identity design 3.7; data design 3.7). */
@@ -47,7 +59,7 @@ export const AccountDisplayNameChanged = defineEvent({
   aggregateType: 'account',
   payload: {
     accountId: eventField.id(),
-    population: eventField.enumOf(POPULATIONS),
+    population: eventField.enumOf(EVENT_POPULATIONS_V1),
   },
 });
 
@@ -133,7 +145,7 @@ export const AccountDisabled = defineEvent({
   aggregateType: 'account',
   payload: {
     accountId: eventField.id(),
-    population: eventField.enumOf(POPULATIONS),
+    population: eventField.enumOf(EVENT_POPULATIONS_V1),
   },
 });
 
@@ -143,11 +155,11 @@ export const AccountEnabled = defineEvent({
   aggregateType: 'account',
   payload: {
     accountId: eventField.id(),
-    population: eventField.enumOf(POPULATIONS),
+    population: eventField.enumOf(EVENT_POPULATIONS_V1),
   },
 });
 
-/** The scopes of a role, as an event names them. */
+/** The scopes of a role, as an event names them (v1: agent-scope roles record no event). */
 export const ROLE_ASSIGNMENT_SCOPES = ['platform', 'merchant', 'courier'] as const;
 
 /**

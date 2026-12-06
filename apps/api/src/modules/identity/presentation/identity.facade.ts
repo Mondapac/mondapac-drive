@@ -5,7 +5,14 @@ import type { ContactEmailOf } from '../application/use-cases/contact-email-of.u
 import type { DescribeActor } from '../application/use-cases/describe-actor.use-case';
 import type { IsActiveCourier } from '../application/use-cases/is-active-courier.use-case';
 import type { LiveSessionsOf } from '../application/use-cases/live-sessions-of.use-case';
-import type { ActorDescription, IdentityFacade } from '../contracts/identity.facade';
+import type { AgentAccounts } from '../application/use-cases/agent-accounts.use-case';
+import type { RegisterAgentAccount } from '../application/use-cases/register-agent-account.use-case';
+import type {
+  ActorDescription,
+  AgentAccountView,
+  IdentityFacade,
+  RegisterAgentAccountRefusal,
+} from '../contracts/identity.facade';
 
 /** The use cases behind the facade, one per method. */
 export interface IdentityFacadeUseCases {
@@ -13,6 +20,8 @@ export interface IdentityFacadeUseCases {
   readonly contactEmailOf: ContactEmailOf;
   readonly isActiveCourier: IsActiveCourier;
   readonly liveSessionsOf: LiveSessionsOf;
+  readonly registerAgentAccount: RegisterAgentAccount;
+  readonly agentAccounts: AgentAccounts;
 }
 
 /**
@@ -61,5 +70,37 @@ export class IdentityFacadeImplementation implements IdentityFacade {
     Result<ReadonlySet<string>, AccessDenied | { readonly code: 'identity.unavailable' }>
   > {
     return this.useCases.liveSessionsOf.execute(context, { accountId, sessionIds });
+  }
+
+  async ownEmail(context: CallContext): Promise<Result<string, AccessDenied>> {
+    const result = await this.useCases.describeActor.execute(context, {});
+    if (!result.ok) return err(result.error);
+    return ok(result.value.email);
+  }
+
+  registerAgentAccount(
+    context: CallContext,
+    input: {
+      readonly codeId: string;
+      readonly email: string;
+      readonly displayName: string;
+      readonly password: string;
+    },
+  ): Promise<
+    Result<{ readonly accountId: Id<'Account'> }, AccessDenied | RegisterAgentAccountRefusal>
+  > {
+    return this.useCases.registerAgentAccount.execute(context, input);
+  }
+
+  agentAccounts(
+    context: CallContext,
+    accountIds: readonly string[],
+  ): Promise<
+    Result<
+      ReadonlyMap<string, AgentAccountView>,
+      AccessDenied | { readonly code: 'validation.failed' }
+    >
+  > {
+    return this.useCases.agentAccounts.execute(context, { accountIds });
   }
 }

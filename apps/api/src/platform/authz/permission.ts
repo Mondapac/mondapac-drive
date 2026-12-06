@@ -22,7 +22,7 @@ export function isDeclarablePermissionKey(key: unknown): key is string {
  * The scopes of a permission, one per population: `platform` for admins, `merchant` and
  * `courier` for those populations.
  */
-export const PERMISSION_SCOPES = ['platform', 'merchant', 'courier'] as const;
+export const PERMISSION_SCOPES = ['platform', 'merchant', 'courier', 'agent'] as const;
 export type PermissionScope = (typeof PERMISSION_SCOPES)[number];
 
 /**

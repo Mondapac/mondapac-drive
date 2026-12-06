@@ -14,7 +14,8 @@
  * - Webhook `/agents/webhooks/net-sales`: the marketplace, signed like Drive's own webhooks.
  *
  * Errors are the platform's `{ code, message?, details? }`; the codes each route can answer are
- * listed beside it. Lists are newest first unless said otherwise and page with an opaque
+ * listed beside it. Every route may also answer 409 agents.conflict (changed meanwhile: read and
+ * retry), and 403 access.denied without the route's key. Lists are newest first unless said otherwise and page with an opaque
  * `cursor` -> `nextCursor` (null at the end), `limit` 1..100, default 50.
  */
 
@@ -74,8 +75,10 @@ export interface AgentJoined {
 
 /**
  * `POST /agents/me/redeem {code, phone?}` for a signed-in agent account that is not an agent yet
- * (a join that stopped half-way). 201 {@link AgentJoined}; 422 agents.code-rejected; 409
- * agents.already-joined.
+ * (a join that stopped half-way). The code must have been issued to the account's own address
+ * (or to `phone`). 201 {@link AgentJoined}; 422 agents.code-rejected; 409 agents.already-joined;
+ * 429 request.throttled (the same per-address limit as join). Codes are 60 random bits bound to
+ * one address or phone, so guessing one is not a practical attack.
  */
 export interface RedeemRequest {
   readonly code: string;
@@ -127,9 +130,10 @@ export interface AgentDetail extends AgentSummary {
 
 /**
  * `POST /agents/admin/agents/:agentId/rate` (key agents.rate.set, protected) 200
- * {@link AgentDetail}. `effectiveFrom` is an instant not in the past (absent = now); a change
- * never rewrites accruals already made. 400 validation.failed (rate outside 0..Market
- * `agents.maxRateBps`, effectiveFrom in the past); 404.
+ * {@link AgentDetail}. `effectiveFrom` is an ISO instant or a day `YYYY-MM-DD` (its start in the
+ * Market's time zone; today means now), not in the past; absent = now. A change never rewrites
+ * accruals already made. 400 validation.failed (rate outside 0..Market `agents.maxRateBps`,
+ * effectiveFrom in the past); 404 agents.agent-not-found.
  */
 export interface SetRateRequest {
   readonly rateBps: number;
@@ -138,9 +142,9 @@ export interface SetRateRequest {
 
 /**
  * `POST /agents/admin/agents/:agentId/suspend` and `/reinstate` (key agents.agent.manage) 200
- * {@link AgentDetail}; body `{ reason?: string }` (<= 500 chars, audited). A suspended agent
- * cannot use `/agents/me/*` except `GET /agents/me`; accruals continue until the referrals end.
- * 409 agents.agent-state.
+ * {@link AgentDetail}; body `{ reason?: string }` (<= 500 chars, accepted but not stored: the
+ * audit row records who and when). A suspended agent gets 403 agents.suspended on `/agents/me/*`
+ * except `GET /agents/me`; accruals continue until the referrals end. 409 agents.agent-state.
  */
 export interface SuspendRequest {
   readonly reason?: string;
@@ -181,7 +185,10 @@ export interface CodeSummary {
   readonly agentId: string | null;
 }
 
-/** `POST /agents/admin/codes/:codeId/revoke` 200 {@link CodeSummary}; 409 agents.code-state. */
+/**
+ * `POST /agents/admin/codes/:codeId/revoke` 200 {@link CodeSummary}; 404 agents.code-not-found;
+ * 409 agents.code-state.
+ */
 
 // ---------------------------------------------------------------------------------------------
 // admin: referrals (key agents.referral.manage, protected; reads need agents.agent.view)
@@ -198,8 +205,9 @@ export interface Referral {
 }
 
 /**
- * `POST /agents/admin/agents/:agentId/referrals` 201 {@link Referral}. `startsAt` absent = now;
- * not before now minus Market `agents.referralBackdateDays`. 409 agents.shop-already-referred
+ * `POST /agents/admin/agents/:agentId/referrals` 201 {@link Referral}. `startsAt` is an ISO
+ * instant or a day `YYYY-MM-DD` (its start in the Market's time zone); absent = now; not before
+ * now minus Market `agents.referralBackdateDays`, not in the future. 409 agents.shop-already-referred
  * (another active referral holds the shop: reassign it instead); 409 agents.agent-state.
  */
 export interface CreateReferralRequest {
@@ -209,14 +217,15 @@ export interface CreateReferralRequest {
 
 /**
  * `POST /agents/admin/referrals/:referralId/reassign` 201 {@link Referral} (the new one): ends
- * this referral now and starts one for `agentId` now. Audited. 409 agents.referral-ended.
+ * this referral now and starts one for `agentId` now. Audited. `reason` is accepted, not stored.
+ * 404 agents.referral-not-found; 409 agents.referral-ended.
  */
 export interface ReassignReferralRequest {
   readonly agentId: string;
   readonly reason?: string;
 }
 
-/** `POST /agents/admin/referrals/:referralId/end` `{ reason? }` 200 {@link Referral}. */
+/** `POST /agents/admin/referrals/:referralId/end` `{ reason? }` (not stored) 200 {@link Referral}. */
 
 /** `GET /agents/admin/referrals?shopId&agentId&active&cursor&limit` -> {@link Page}<{@link Referral}>. */
 
@@ -228,13 +237,16 @@ export interface ReassignReferralRequest {
  * negative `netSales` under a new `id`. Sent by the marketplace to
  * `POST /agents/webhooks/net-sales` (headers `Drive-Timestamp`, `Drive-Signature: v1=<hex>` =
  * HMAC-SHA256 over `<timestamp>.<raw body>` with the shared secret, `Drive-Event-Id` = `id`,
- * 300 s window) -> 200 `{ recorded: boolean }` (false = seen before, same content), 409
- * agents.sale-conflict (same id, other content), 401 webhook.signature-invalid, 422
- * agents.sale-currency (not the Market's currency).
+ * 300 s window, `x-market-id`) -> 200 `{ recorded: boolean }` (false = seen before, same
+ * content), 409 agents.sale-conflict (same id, other content), 401 webhook.signature-invalid,
+ * 422 agents.sale-currency (not the Market's currency), 503 agents.webhook-disabled (no secret
+ * configured).
  */
 export interface NetSalesFact {
   readonly id: string;
   readonly type: 'marketplace.shop-net-sales.v1';
+  /** The Market code, equal to `x-market-id`: the signature covers the body, not the header. */
+  readonly market: string;
   readonly shopId: string;
   /** One of `orderId` (a seller order) or `period` (`YYYY-MM-DD/YYYY-MM-DD`, a summary). */
   readonly orderId?: string;
@@ -244,9 +256,11 @@ export interface NetSalesFact {
 }
 
 /**
- * `POST /agents/admin/sales/import` (key agents.sales.import, protected), `text/csv` body with
- * header `id,shopId,orderId,netSalesMinor,currency,occurredAt` (at most 5000 rows). The rows go
- * through the same rules as the webhook. 200 {@link SalesImportResult}; 400 with the bad rows.
+ * `POST /agents/admin/sales/import` (key agents.sales.import, protected), JSON body `{ csv }`:
+ * the CSV text with header `id,shopId,orderId,netSalesMinor,currency,occurredAt`, at most 1000
+ * rows (and the 64 KiB JSON body limit). The rows go through the same rules as the webhook. 200
+ * {@link SalesImportResult}: bad rows are listed in `rejected`, the good ones recorded; 400
+ * validation.failed for a wrong header or too many rows.
  */
 export interface SalesImportResult {
   readonly recorded: number;
@@ -392,10 +406,17 @@ export interface IssueFlag {
  * - `POST /agents/admin/flags/:flagId/acknowledge { assigneeAccountId? }` -> IssueFlag
  * - `POST /agents/admin/flags/:flagId/resolve { note? }` -> IssueFlag
  * - `GET /agents/admin/stream` -> SSE of {@link ConversationSignal}
+ * - `GET /agents/admin/threads/:threadId` -> {@link ThreadDetail}; 404 agents.thread-not-found
  * Agent routes: the same under `/agents/me/` (threads, messages, flags), scoped to oneself; an
- * agent may raise a flag but only an admin acknowledges or resolves it; `GET /agents/me/stream`.
- * Until the stream lands, poll `messages?after=`.
+ * agent may raise a flag but only an admin acknowledges or resolves it; `GET /agents/me/threads`
+ * -> Page<ConversationThread>; `GET /agents/me/threads/:threadId` -> {@link ThreadDetail};
+ * `GET /agents/me/stream`. Until the stream lands, poll `messages?after=`. (Second pull request.)
  */
+export interface ThreadDetail {
+  readonly thread: ConversationThread;
+  readonly flags: readonly IssueFlag[];
+}
+
 export interface StartThreadRequest {
   readonly subject: string;
   readonly shopId?: string;

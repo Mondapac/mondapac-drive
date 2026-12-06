@@ -1,5 +1,65 @@
 [
   {
+    "type": "agents.agent-joined.v1",
+    "aggregateType": "agent",
+    "fields": {
+      "agentId": "id",
+      "accountId": "id",
+      "codeId": "id"
+    }
+  },
+  {
+    "type": "agents.agent-status-changed.v1",
+    "aggregateType": "agent",
+    "fields": {
+      "agentId": "id",
+      "status": "enumOf(active|suspended)"
+    }
+  },
+  {
+    "type": "agents.rate-set.v1",
+    "aggregateType": "agent-rate",
+    "fields": {
+      "rateId": "id",
+      "agentId": "id",
+      "rateBps": "integer",
+      "effectiveFrom": "instant"
+    }
+  },
+  {
+    "type": "agents.referral-ended.v1",
+    "aggregateType": "referral",
+    "fields": {
+      "referralId": "id",
+      "agentId": "id",
+      "reason": "enumOf(ended|reassigned)"
+    }
+  },
+  {
+    "type": "agents.referral-started.v1",
+    "aggregateType": "referral",
+    "fields": {
+      "referralId": "id",
+      "agentId": "id"
+    }
+  },
+  {
+    "type": "agents.statement-approved.v1",
+    "aggregateType": "statement",
+    "fields": {
+      "statementId": "id",
+      "agentId": "id"
+    }
+  },
+  {
+    "type": "agents.statement-paid.v1",
+    "aggregateType": "statement",
+    "fields": {
+      "statementId": "id",
+      "agentId": "id"
+    }
+  },
+  {
     "type": "delivery.booked.v1",
     "aggregateType": "delivery",
     "fields": {
