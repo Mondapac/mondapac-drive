@@ -1743,9 +1743,6 @@
     "you": "You",
     "cancel": "Cancel",
     "keep": "Keep",
-    "reason": "Reason",
-    "reason-help": "Kept in the audit log.",
-    "reason-required": "Say why.",
     "day-invalid": "Enter a date like 2026-12-01.",
     "no-access": {
       "title": "You don't have access to agents",

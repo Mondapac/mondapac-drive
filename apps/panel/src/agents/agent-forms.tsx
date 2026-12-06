@@ -179,22 +179,14 @@ export function ReassignReferralButton({
             ...agents.map((agent) => ({ value: agent.agentId, label: agent.name })),
           ],
         },
-        {
-          kind: 'text',
-          name: 'reason',
-          label: t('reason'),
-          help: t('reason-help'),
-          maxLength: 500,
-        },
       ]}
       path={`agents/admin/referrals/${referralId}/reassign`}
       check={(values) => {
         const agentId = values.agentId ?? '';
-        const reason = (values.reason ?? '').trim();
         const errors: Record<string, string> = {};
         if (!agents.some((agent) => agent.agentId === agentId))
           errors.agentId = t('referral.reassign.pick-invalid');
-        return result(errors, { agentId, ...(reason === '' ? {} : { reason }) });
+        return result(errors, { agentId });
       }}
       csrfToken={csrfToken}
     />

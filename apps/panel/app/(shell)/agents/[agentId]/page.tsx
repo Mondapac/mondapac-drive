@@ -113,11 +113,6 @@ export default async function AgentPage({ params }: { params: Promise<{ agentId:
                           body: t('agents.suspend.body'),
                           action: t('agents.suspend.button'),
                           keep: t('agents.keep'),
-                          reason: {
-                            label: t('agents.reason'),
-                            help: t('agents.reason-help'),
-                            required: t('agents.reason-required'),
-                          },
                         }}
                         errorScope="agents"
                       />

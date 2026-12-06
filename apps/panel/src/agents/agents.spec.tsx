@@ -288,7 +288,7 @@ describe('referrals', () => {
     ...over,
   });
 
-  it('moves a shop to another active agent, with an optional reason', async () => {
+  it('moves a shop to another active agent', async () => {
     call.mockResolvedValue({ ok: true, status: 201, body: {} });
     const other = '0190a000-0000-7000-8000-00000000a002';
     show(
