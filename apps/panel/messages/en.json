@@ -2087,7 +2087,9 @@
         "shop-already-referred": "Another agent already holds this shop. Move it from that agent instead.",
         "referral-ended": "This referral has already ended.",
         "statement-state": "This statement's status changed. Reload the page.",
-        "thread-not-found": "This conversation was not found."
+        "thread-not-found": "This conversation was not found.",
+        "conflict": "Someone changed this at the same time. Reload and try again.",
+        "suspended": "This agent is suspended."
       }
     }
   },
@@ -2211,7 +2213,9 @@
         "code-rejected": "That code doesn't work. It may be wrong, used, expired, or for another address or phone.",
         "join-email-taken": "An agent account already uses this address. Sign in, then enter your code.",
         "already-joined": "You have already joined.",
-        "agent-state": "Your account's status changed. Reload the page."
+        "agent-state": "Your account's status changed. Reload the page.",
+        "conflict": "Something changed at the same time. Reload and try again.",
+        "suspended": "Your agent account is suspended."
       }
     }
   }

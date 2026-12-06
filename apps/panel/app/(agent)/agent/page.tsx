@@ -22,8 +22,12 @@ export default async function AgentHomePage() {
       activeId="home"
       title={t('portal.home.title')}
       render={async (session, me) => {
-        const shops = await serverGet<{ readonly items: readonly Referral[] }>('agents/me/shops');
-        if (shops.kind === 'signed-out') redirect('/agent/session-ended');
+        // A suspended agent may read only `agents/me` (403 agents.suspended elsewhere).
+        const shops =
+          me.status === 'active'
+            ? await serverGet<{ readonly items: readonly Referral[] }>('agents/me/shops')
+            : null;
+        if (shops?.kind === 'signed-out') redirect('/agent/session-ended');
         return (
           <div className="flex flex-col gap-6">
             <p className="text-fg-secondary">
@@ -57,21 +61,23 @@ export default async function AgentHomePage() {
                 scope={t('portal.home.shops-scope')}
               />
             </StatGrid>
-            <section className="flex flex-col gap-3" aria-labelledby="shops-heading">
-              <h2 id="shops-heading" className="text-lg font-semibold">
-                {t('portal.home.shops-title')}
-              </h2>
-              {shops.kind === 'ok' ? (
-                <ReferralsTable
-                  referrals={shops.body.items}
-                  otherAgents={[]}
-                  canManage={false}
-                  csrfToken={session.csrfToken}
-                />
-              ) : (
-                <p className="text-fg-muted">{t('identity.error.unknown')}</p>
-              )}
-            </section>
+            {shops === null ? null : (
+              <section className="flex flex-col gap-3" aria-labelledby="shops-heading">
+                <h2 id="shops-heading" className="text-lg font-semibold">
+                  {t('portal.home.shops-title')}
+                </h2>
+                {shops.kind === 'ok' ? (
+                  <ReferralsTable
+                    referrals={shops.body.items}
+                    otherAgents={[]}
+                    canManage={false}
+                    csrfToken={session.csrfToken}
+                  />
+                ) : (
+                  <p className="text-fg-muted">{t('identity.error.unknown')}</p>
+                )}
+              </section>
+            )}
           </div>
         );
       }}
