@@ -363,6 +363,40 @@ export function RaiseFlagButton({
   );
 }
 
+/** Resolves an issue flag, with an optional note the agent sees (1..1000 characters). */
+export function ResolveFlagButton({
+  flagId,
+  title,
+  csrfToken,
+}: {
+  readonly flagId: string;
+  readonly title: string;
+  readonly csrfToken: string;
+}) {
+  const t = useTranslations('agents');
+  const row = useTranslations();
+  return (
+    <DialogForm
+      copy={{
+        button: t('flags.resolve.button'),
+        name: rowName(row, t('flags.resolve.button'), title),
+        title: t('flags.resolve.title'),
+        intro: t('flags.resolve.intro'),
+        action: t('flags.resolve.action'),
+        cancel: t('cancel'),
+        done: t('flags.resolve.done'),
+      }}
+      fields={[{ kind: 'textarea', name: 'note', label: t('flags.resolve.note'), maxLength: 1000 }]}
+      path={`agents/admin/flags/${flagId}/resolve`}
+      check={(values) => {
+        const note = (values.note ?? '').trim();
+        return { ok: true, body: note === '' ? {} : { note } };
+      }}
+      csrfToken={csrfToken}
+    />
+  );
+}
+
 export function checkThread(
   values: Values,
   messages: { readonly subject: string; readonly body: string },

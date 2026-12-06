@@ -18,9 +18,6 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     // Drive live map: couriers near a point, once and as a server-sent event stream.
     'tracking/admin/couriers/nearest',
     'tracking/admin/map/stream',
-    // Agent hub (package 57): each side's live signals (ids only) as a server-sent event stream.
-    'agents/admin/stream',
-    'agents/me/stream',
   ]),
   PUT: new Set([
     // The signed-in admin's own display name (profile).

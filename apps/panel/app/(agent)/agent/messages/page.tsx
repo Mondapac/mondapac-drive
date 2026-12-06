@@ -33,7 +33,7 @@ export default async function AgentMessagesPage() {
             : [];
         return (
           <div className="flex flex-col gap-4">
-            <LiveRefresh stream="agents/me/stream" />
+            <LiveRefresh />
             <div>
               <StartThreadButton
                 path="agents/me/threads"

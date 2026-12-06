@@ -65,7 +65,7 @@ export function cursorParam(raw: string | string[] | undefined): string | null {
 const MAX_MESSAGE_PAGES = 10;
 
 /**
- * A thread's messages, oldest first, page by page with `after` (the last id read). Null when
+ * A thread's messages, oldest first, page by page with `after` (the page's nextCursor). Null when
  * the first read fails; `signed-out` when the session ended.
  */
 export async function threadMessages(
@@ -76,15 +76,16 @@ export async function threadMessages(
   let after: string | null = null;
   for (let page = 0; page < MAX_MESSAGE_PAGES; page += 1) {
     const query: string = after === null ? '' : `&after=${encodeURIComponent(after)}`;
-    const answer = await serverGet<{ readonly items: readonly ConversationMessage[] }>(
-      `${base}/threads/${threadId}/messages?limit=100${query}`,
-    );
+    const answer = await serverGet<{
+      readonly items: readonly ConversationMessage[];
+      readonly nextCursor: string | null;
+    }>(`${base}/threads/${threadId}/messages?limit=100${query}`);
     if (answer.kind === 'signed-out') return 'signed-out';
     if (answer.kind !== 'ok') return page === 0 ? null : rows;
     rows.push(...answer.body.items);
-    const last = answer.body.items.at(-1);
-    if (answer.body.items.length < 100 || last === undefined) break;
-    after = last.messageId;
+    // The API's nextCursor is the `after` of the next page; null on the last page.
+    if (answer.body.nextCursor === null || answer.body.items.length === 0) break;
+    after = answer.body.nextCursor;
   }
   return rows;
 }

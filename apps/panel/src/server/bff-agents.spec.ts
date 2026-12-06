@@ -96,21 +96,12 @@ describe('relay: agent hub', () => {
   });
 
   it.each(['agents/admin/stream', 'agents/me/stream'])(
-    'streams %s through without buffering, query dropped',
+    'has no agent hub stream to relay (%s answers 404)',
     async (path) => {
-      const fetchImpl = vi.fn<typeof fetch>(() =>
-        Promise.resolve(
-          new Response('data: {}\n\n', {
-            status: 200,
-            headers: { 'content-type': 'text/event-stream' },
-          }),
-        ),
-      );
-      const request = send('GET', `${path}?token=x`);
-      const response = await relay(config, request, path.split('/'), fetchImpl);
-      expect(response.headers.get('content-type')).toBe('text/event-stream');
-      expect(response.headers.get('cache-control')).toBe('no-store, no-transform');
-      expect(fetchImpl).toHaveBeenCalledWith(`http://api.test/${path}`, expect.anything());
+      const fetchImpl = ok();
+      const response = await relay(config, send('GET', path), path.split('/'), fetchImpl);
+      expect(response.status).toBe(404);
+      expect(fetchImpl).not.toHaveBeenCalled();
     },
   );
 });

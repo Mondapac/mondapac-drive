@@ -9,7 +9,7 @@ import type { ConversationMessage, ConversationThread, IssueFlag } from './types
 /**
  * One conversation for either side: the subject (and shop), the issue flags, the messages and
  * the composer. Admins work the flags; agents raise them and read their state. The page keeps
- * itself current through the side's event stream, else by polling.
+ * itself current by polling (the API has no push stream yet).
  */
 export async function ThreadView({
   side,
@@ -37,7 +37,7 @@ export async function ThreadView({
   const base = side === 'admin' ? 'agents/admin' : 'agents/me';
   return (
     <div className="flex flex-col gap-6">
-      <LiveRefresh stream={`${base}/stream`} />
+      <LiveRefresh />
       <BackLink href={back.href} label={back.label} />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">

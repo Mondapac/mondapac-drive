@@ -30,7 +30,7 @@ import { ReferralsTable, StatementsTable } from './agent-sections.tsx';
 import { AgentsTable } from './agents-table.tsx';
 import { MessageList } from './conversation.tsx';
 import { FlagsList } from './flags-list.tsx';
-import { LiveRefresh, POLL_MILLISECONDS, REFRESH_DEBOUNCE_MILLISECONDS } from './live-refresh.tsx';
+import { LiveRefresh, POLL_MILLISECONDS } from './live-refresh.tsx';
 import { codeOf, joinErrors, JoinForm } from './portal-forms.tsx';
 import type { AgentSummary, IssueFlag, Referral, StatementSummary } from './types.ts';
 
@@ -439,6 +439,7 @@ describe('conversation', () => {
       raisedBy: 'agent',
       raisedAt: '2026-12-05T00:00:00Z',
       assigneeAccountId: null,
+      resolutionNote: null,
       updatedAt: '2026-12-05T00:00:00Z',
     };
     show(await FlagsList({ flags: [flag], canHandle: true, csrfToken: 'csrf-5' }));
@@ -461,47 +462,65 @@ describe('conversation', () => {
     expect(screen.getByText('Open')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
+
+  it('resolves a flag with an optional note and shows the note as plain text', async () => {
+    call.mockResolvedValue({ ok: true, status: 200, body: {} });
+    const flag: IssueFlag = {
+      flagId: FLAG,
+      threadId: 't',
+      agentId: AGENT,
+      title: 'Late payout',
+      status: 'acknowledged',
+      raisedBy: 'agent',
+      raisedAt: '2026-12-05T00:00:00Z',
+      assigneeAccountId: 'me',
+      resolutionNote: null,
+      updatedAt: '2026-12-05T00:00:00Z',
+    };
+    show(await FlagsList({ flags: [flag], canHandle: true, csrfToken: 'csrf-6' }));
+    expect(screen.queryByRole('button', { name: /^Take it/u })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Resolve: Late payout' }));
+    fireEvent.change(screen.getByLabelText('Note (optional)'), {
+      target: { value: '  Paid on Monday  ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Resolve issue' }));
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith(
+        'POST',
+        `agents/admin/flags/${FLAG}/resolve`,
+        { note: 'Paid on Monday' },
+        'csrf-6',
+      ),
+    );
+    cleanup();
+    const note = '<b>Paid</b> on Monday';
+    show(
+      await FlagsList({
+        flags: [{ ...flag, status: 'resolved', resolutionNote: note }],
+        canHandle: true,
+        csrfToken: 'c',
+        side: 'agent',
+      }),
+    );
+    expect(screen.getByText(`Resolution: ${note}`)).toBeTruthy();
+    expect(document.querySelector('b')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
 });
 
 describe('live updates', () => {
-  class FakeSource {
-    static last: FakeSource | null = null;
-    onmessage: (() => void) | null = null;
-    onerror: (() => void) | null = null;
-    closed = false;
-    constructor(readonly url: string) {
-      FakeSource.last = this;
-    }
-    close() {
-      this.closed = true;
-    }
-  }
-
-  it('reads the page again once after a burst of events, and polls when the stream fails', () => {
+  it('reads the page again on a fixed poll, and stops when it unmounts', () => {
     vi.useFakeTimers();
-    const { unmount } = render(
-      <LiveRefresh stream="agents/admin/stream" eventSourceImpl={FakeSource as never} />,
-    );
-    const source = FakeSource.last as FakeSource;
-    expect(source.url).toBe('/api/agents/admin/stream');
+    const { unmount } = render(<LiveRefresh />);
     act(() => {
-      source.onmessage?.();
-      source.onmessage?.();
-      source.onmessage?.();
-      vi.advanceTimersByTime(REFRESH_DEBOUNCE_MILLISECONDS);
-    });
-    expect(router.refresh).toHaveBeenCalledTimes(1);
-    act(() => {
-      source.onerror?.();
       vi.advanceTimersByTime(POLL_MILLISECONDS * 2);
     });
-    expect(source.closed).toBe(true);
-    expect(router.refresh).toHaveBeenCalledTimes(3);
+    expect(router.refresh).toHaveBeenCalledTimes(2);
     unmount();
     act(() => {
       vi.advanceTimersByTime(POLL_MILLISECONDS * 2);
     });
-    expect(router.refresh).toHaveBeenCalledTimes(3);
+    expect(router.refresh).toHaveBeenCalledTimes(2);
   });
 });
 
