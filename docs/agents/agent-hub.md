@@ -55,3 +55,15 @@ import feeds sales.
 Market file section `agents`: `defaultRateBps`, `maxRateBps`, `codeTtlHours`, `codeMaxTtlHours`,
 `referralBackdateDays`; `allowedOrigins.agent`; `identity.sessions.agent`. Environment:
 `AGENTS_KEY` (required outside development and test), `AGENTS_SALES_WEBHOOK_SECRET` (optional).
+
+## Conversation
+
+An agent and the admins talk in threads: the agent's general threads, or one about a shop (an
+agent may name only a shop it referred). Admins share one side and one read marker. Each thread
+keeps its unread count per side and its count of unresolved flags, so lists need no count query.
+Reading a thread's last page of messages marks it read for the reader's side. Either side raises
+an issue flag; only admins acknowledge it (optionally naming who takes it on) and resolve it,
+with a note the agent sees. Messages are plain text (no markup, no control characters), at most
+4000 characters, and stay as written: they are the record, so nothing here is audited or
+published as an event. There is no push stream yet: clients poll `messages?after=<last id>` and
+the thread list's `unread`.

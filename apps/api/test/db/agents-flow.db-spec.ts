@@ -436,6 +436,203 @@ describe('agent hub (database integration)', () => {
       expect(again.status).toBe(409);
     });
 
+    it('keeps a conversation between one agent and the admins, with unread counts and flags', async () => {
+      clock.set(START);
+      admin = await actors.admin(origin.origin);
+      const agent = await join();
+      const other = await join();
+      type ThreadWire = { threadId: string; unread: number; openFlags: number; shopId: unknown };
+
+      // The agent writes about a shop only if it referred it.
+      const notMine = await call(code, 'post', '/agents/me/threads', agent.headers, {
+        subject: 'Payout question',
+        shopId: `shop-${randomUUID().slice(0, 8)}`,
+        body: 'Hello',
+      });
+      expect(notMine.status).toBe(400);
+      const started = await call(code, 'post', '/agents/me/threads', agent.headers, {
+        subject: '  Payout question  ',
+        body: 'When is March paid?',
+      });
+      expect(started.status).toBe(201);
+      const thread = started.body as ThreadWire;
+      expect(thread).toEqual(expect.objectContaining({ unread: 0, openFlags: 0, shopId: null }));
+
+      // The admins see one unread message; the other agent sees nothing of it.
+      const inbox = await call(
+        code,
+        'get',
+        `/agents/admin/threads?agentId=${agent.agentId}`,
+        admin.headers,
+      );
+      expect((inbox.body as { items: ThreadWire[] }).items).toEqual([
+        expect.objectContaining({ threadId: thread.threadId, unread: 1 }),
+      ]);
+      for (const path of [
+        `/agents/me/threads/${thread.threadId}`,
+        `/agents/me/threads/${thread.threadId}/messages`,
+      ]) {
+        const response = await call(code, 'get', path, other.headers);
+        expect(response.status).toBe(404);
+        expect((response.body as { code: string }).code).toBe('agents.thread-not-found');
+      }
+      const intrude = await call(
+        code,
+        'post',
+        `/agents/me/threads/${thread.threadId}/messages`,
+        other.headers,
+        { body: 'Hi' },
+      );
+      expect(intrude.status).toBe(404);
+      expect(
+        (await call(code, 'get', '/agents/me/threads', other.headers)).body as { items: unknown[] },
+      ).toEqual({ items: [], nextCursor: null });
+
+      // Reading marks it read for the admins; the reply is unread for the agent.
+      const read = await call(
+        code,
+        'get',
+        `/agents/admin/threads/${thread.threadId}/messages`,
+        admin.headers,
+      );
+      expect(read.status).toBe(200);
+      expect((read.body as { items: { body: string; author: string }[] }).items).toEqual([
+        expect.objectContaining({ body: 'When is March paid?', author: 'agent' }),
+      ]);
+      clock.set(START.add({ minutes: 1 }));
+      const reply = await call(
+        code,
+        'post',
+        `/agents/admin/threads/${thread.threadId}/messages`,
+        admin.headers,
+        { body: 'On 2 April.' },
+      );
+      expect(reply.status).toBe(201);
+      const admins = await call(
+        code,
+        'get',
+        `/agents/admin/threads/${thread.threadId}`,
+        admin.headers,
+      );
+      expect((admins.body as { thread: ThreadWire }).thread.unread).toBe(0);
+      const mine = await call(code, 'get', `/agents/me/threads/${thread.threadId}`, agent.headers);
+      expect((mine.body as { thread: ThreadWire }).thread.unread).toBe(1);
+      const after = (read.body as { items: { messageId: string }[] }).items[0]!.messageId;
+      const newer = await call(
+        code,
+        'get',
+        `/agents/me/threads/${thread.threadId}/messages?after=${after}`,
+        agent.headers,
+      );
+      expect((newer.body as { items: { body: string }[] }).items.map((m) => m.body)).toEqual([
+        'On 2 April.',
+      ]);
+      const reread = await call(
+        code,
+        'get',
+        `/agents/me/threads/${thread.threadId}`,
+        agent.headers,
+      );
+      expect((reread.body as { thread: ThreadWire }).thread.unread).toBe(0);
+
+      // A flag: the agent raises it, only admins acknowledge and resolve it.
+      const raised = await call(
+        code,
+        'post',
+        `/agents/me/threads/${thread.threadId}/flags`,
+        agent.headers,
+        { title: 'Missing commission' },
+      );
+      expect(raised.status).toBe(201);
+      const flagId = (raised.body as { flagId: string }).flagId;
+      expect([401, 403, 404]).toContain(
+        (await call(code, 'post', `/agents/admin/flags/${flagId}/resolve`, agent.headers, {}))
+          .status,
+      );
+      const flagged = await call(code, 'get', '/agents/admin/threads?flag=open', admin.headers);
+      expect((flagged.body as { items: ThreadWire[] }).items).toContainEqual(
+        expect.objectContaining({ threadId: thread.threadId, openFlags: 1 }),
+      );
+      const acknowledged = await call(
+        code,
+        'post',
+        `/agents/admin/flags/${flagId}/acknowledge`,
+        admin.headers,
+        { assigneeAccountId: admin.accountId },
+      );
+      expect(acknowledged.status).toBe(200);
+      expect(acknowledged.body).toEqual(
+        expect.objectContaining({ status: 'acknowledged', assigneeAccountId: admin.accountId }),
+      );
+      const assigned = await call(
+        code,
+        'get',
+        `/agents/admin/flags?status=acknowledged&assignee=${admin.accountId}`,
+        admin.headers,
+      );
+      expect((assigned.body as { items: { flagId: string }[] }).items).toEqual([
+        expect.objectContaining({ flagId }),
+      ]);
+      const resolved = await call(
+        code,
+        'post',
+        `/agents/admin/flags/${flagId}/resolve`,
+        admin.headers,
+        {
+          note: 'Added to April.',
+        },
+      );
+      expect(resolved.status).toBe(200);
+      const twice = await call(
+        code,
+        'post',
+        `/agents/admin/flags/${flagId}/resolve`,
+        admin.headers,
+        {},
+      );
+      expect(twice.status).toBe(409);
+      expect((twice.body as { code: string }).code).toBe('agents.flag-state');
+      const detail = await call(
+        code,
+        'get',
+        `/agents/me/threads/${thread.threadId}`,
+        agent.headers,
+      );
+      expect(detail.body).toEqual({
+        thread: expect.objectContaining({ openFlags: 0 }) as unknown,
+        flags: [expect.objectContaining({ status: 'resolved', resolutionNote: 'Added to April.' })],
+      });
+      expect(
+        ((await call(code, 'get', '/agents/me/flags', other.headers)).body as { items: unknown[] })
+          .items,
+      ).toEqual([]);
+
+      // Plain text only, within its bounds.
+      for (const body of ['   ', 'x'.repeat(4001), 'bell\u0007']) {
+        const refused = await call(
+          code,
+          'post',
+          `/agents/me/threads/${thread.threadId}/messages`,
+          agent.headers,
+          { body },
+        );
+        expect(refused.status).toBe(400);
+      }
+
+      // An admin opens a thread about a shop with the agent.
+      const opened = await call(
+        code,
+        'post',
+        `/agents/admin/agents/${agent.agentId}/threads`,
+        admin.headers,
+        { subject: 'New shop', shopId: 'any-shop', body: 'Welcome' },
+      );
+      expect(opened.status).toBe(201);
+      expect(opened.body).toEqual(expect.objectContaining({ shopId: 'any-shop', unread: 0 }));
+      const list = await call(code, 'get', '/agents/me/threads', agent.headers);
+      expect((list.body as { items: ThreadWire[] }).items.map((t) => t.unread)).toEqual([1, 0]);
+    });
+
     it('answers 404 for an unknown or malformed id', async () => {
       for (const id of [randomUUID(), 'not-an-id']) {
         const response = await call(code, 'get', `/agents/admin/agents/${id}`, admin.headers);

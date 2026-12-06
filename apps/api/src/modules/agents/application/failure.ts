@@ -33,8 +33,9 @@ export async function refusingBrokenRules<T>(
 /** The refusal of an actor of the wrong population, after the gate admitted its keys. */
 export const ACCESS_DENIED: AgentsFailure = Object.freeze({ code: 'access.denied' });
 
-export const notFound = (what: 'agent' | 'code' | 'referral' | 'statement'): AgentsFailure =>
-  Object.freeze({ code: `agents.${what}-not-found` });
+export const notFound = (
+  what: 'agent' | 'code' | 'referral' | 'statement' | 'thread' | 'flag',
+): AgentsFailure => Object.freeze({ code: `agents.${what}-not-found` });
 
 /** Page sizes of every list: 1 to 100, default 50. */
 export const MAX_PAGE = 100;

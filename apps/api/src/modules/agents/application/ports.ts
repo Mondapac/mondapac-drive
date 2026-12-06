@@ -9,6 +9,7 @@ import type {
 import type { Agent, AgentStatus } from '../domain/agent';
 import type { CodeStatus, ContactKind, VerificationCode } from '../domain/codes';
 import type { CommissionLine, NetSale, SaleSource } from '../domain/commission';
+import type { Flag, FlagStatus, Message, Side, Thread } from '../domain/conversation';
 import type { RateChange } from '../domain/rates';
 import type { Referral } from '../domain/referral';
 import type { Statement, StatementStatus } from '../domain/statement';
@@ -186,6 +187,60 @@ export interface AgentAccounts {
 }
 
 /** A Market's agent-hub settings: its `agents` section, currency and time zone. */
+/** Threads newest activity first; flags newest first; messages oldest first. */
+export interface ConversationRepository {
+  addThread(market: MarketContext, thread: Thread): Promise<void>;
+  findThread(market: MarketContext, id: Id<'Thread'>): Promise<Thread | null>;
+  /** By last message, newest first, after the thread `after` (the cursor), at most `limit`. */
+  listThreads(
+    market: MarketContext,
+    query: {
+      readonly agentId?: string;
+      readonly withOpenFlags?: boolean;
+      readonly after?: string;
+      readonly limit: number;
+    },
+  ): Promise<Thread[]>;
+  /**
+   * Adds the message, moves the thread's last activity to it and counts it unread for the
+   * other side; the author's side has read the thread then.
+   */
+  addMessage(market: MarketContext, message: Message): Promise<void>;
+  /** Oldest first, after the message `after`, at most `limit`. */
+  messages(
+    market: MarketContext,
+    threadId: Id<'Thread'>,
+    query: { readonly after?: string; readonly limit: number },
+  ): Promise<Message[]>;
+  /**
+   * `side` has read the thread at `now`, up to the message of `upTo`: nothing happens when a
+   * later message arrived meanwhile.
+   */
+  markRead(
+    market: MarketContext,
+    threadId: Id<'Thread'>,
+    side: Side,
+    now: Temporal.Instant,
+    upTo: Temporal.Instant,
+  ): Promise<void>;
+  /** Adds an open flag and counts it on its thread. */
+  addFlag(market: MarketContext, flag: Flag): Promise<void>;
+  findFlag(market: MarketContext, id: Id<'Flag'>): Promise<Flag | null>;
+  /** Writes the flag at the version read; a flag now resolved is no longer counted open. */
+  saveFlag(market: MarketContext, flag: Flag, before: Flag): Promise<void>;
+  flagsOf(market: MarketContext, threadId: Id<'Thread'>): Promise<Flag[]>;
+  listFlags(
+    market: MarketContext,
+    query: {
+      readonly statuses?: readonly FlagStatus[];
+      readonly assigneeAccountId?: string;
+      readonly agentId?: string;
+      readonly after?: string;
+      readonly limit: number;
+    },
+  ): Promise<Flag[]>;
+}
+
 export interface AgentsSettings {
   readonly currency: string;
   readonly timeZone: string;
@@ -208,3 +263,4 @@ export const CODE_SECRETS = Symbol('CODE_SECRETS');
 export const SALES_WEBHOOK_VERIFIER = Symbol('SALES_WEBHOOK_VERIFIER');
 export const AGENT_ACCOUNTS = Symbol('AGENT_ACCOUNTS');
 export const AGENTS_SETTINGS = Symbol('AGENTS_SETTINGS');
+export const CONVERSATION_REPOSITORY = Symbol('CONVERSATION_REPOSITORY');

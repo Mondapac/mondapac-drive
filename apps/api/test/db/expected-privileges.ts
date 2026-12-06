@@ -343,6 +343,29 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
       ],
     },
     'agents.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
+    'agents.threads': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: [
+        'admin_read_at',
+        'agent_read_at',
+        'last_message_at',
+        'open_flags',
+        'unread_by_admin',
+        'unread_by_agent',
+      ],
+    },
+    'agents.messages': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'agents.flags': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: [
+        'assignee_account_id',
+        'resolution_note',
+        'resolved_at',
+        'status',
+        'updated_at',
+        'version',
+      ],
+    },
     // Prisma's own bookkeeping, owned by the migration role; nothing for the application.
     'public._prisma_migrations': { table: [], columnUpdate: [] },
   },
