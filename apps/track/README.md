@@ -10,12 +10,16 @@ Market's support number. It reads one API route, `GET /tracking/links/:token` (a
 
 - No sign-in, no cookies (the proxy drops any the browser sends), no third-party scripts or
   analytics. Strict nonce CSP (`src/security-headers.ts`); the only other origins are the map
-  tiles'. `Referrer-Policy: no-referrer`, `noindex`, `no-store`.
+  tiles'. `style-src 'unsafe-inline'` is accepted (React style attributes and MapLibre need it;
+  scripts stay nonce-only). `Referrer-Policy: no-referrer`, `noindex`, `no-store`.
 - The courier's surname, phone and id never reach the page. The position is rounded to about
   11 m by the API and shown only from pickup until drop-off, and not while the courier carries
   another delivery past pickup. Once the delivery ends, the page shows the outcome only.
+- The merchant's order reference is shown as the merchant sent it, until the link expires;
+  merchants must not put personal details in it.
 - An unknown, expired or malformed token shows one page, after a response-time floor
-  (`REFUSAL_FLOOR_MS`), so the page is no token oracle.
+  (`REFUSAL_FLOOR_MS`), and the live channel ends with one code for both, so the page is no
+  token oracle.
 - Each address may load 60 pages or live channels a minute (`src/rate-limit.ts`), in front of
   the API's own per-address limit; the server signs the address for the API (ADR-0037).
 

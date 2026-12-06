@@ -83,11 +83,14 @@ describe.each(TEST_MARKETS)('tracking link controller in market %s', (code) => {
     expect(events.at(-1)?.data).toEqual(delivered);
   });
 
-  it('ends the stream with the code of a refusal', async () => {
-    const { controller } = controllerOf([ok(running), err({ code: 'tracking.link-expired' })]);
-    const events = await lastValueFrom(
-      controller.stream(context, TOKEN, new AbortController().signal).pipe(toArray()),
-    );
-    expect(events.at(-1)).toEqual({ type: 'end', data: { code: 'tracking.link-expired' } });
-  });
+  it.each(['tracking.link-expired', 'tracking.link-not-found'])(
+    'ends the stream with one code for every refusal (%s), so no oracle',
+    async (code) => {
+      const { controller } = controllerOf([ok(running), err({ code })]);
+      const events = await lastValueFrom(
+        controller.stream(context, TOKEN, new AbortController().signal).pipe(toArray()),
+      );
+      expect(events.at(-1)).toEqual({ type: 'end', data: { code: 'tracking.link-unavailable' } });
+    },
+  );
 });

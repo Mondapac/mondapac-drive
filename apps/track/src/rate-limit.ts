@@ -16,13 +16,18 @@ export function fixedWindowLimiter(
   let counts = new Map<string, number>();
   return {
     take(key, nowMs) {
-      if (nowMs - windowStart >= windowMs || counts.size >= maxKeys) {
+      if (nowMs - windowStart >= windowMs) {
         windowStart = nowMs;
         counts = new Map();
       }
-      const used = counts.get(key) ?? 0;
-      if (used >= limit) return false;
-      counts.set(key, used + 1);
+      const used = counts.get(key);
+      if (used === undefined && counts.size >= maxKeys) {
+        // Full: forget the oldest addresses only, never every bucket (Hassan L2, 54).
+        const oldest = counts.keys().next().value;
+        if (oldest !== undefined) counts.delete(oldest);
+      }
+      if ((used ?? 0) >= limit) return false;
+      counts.set(key, (used ?? 0) + 1);
       return true;
     },
   };

@@ -39,8 +39,9 @@ const PHASES: ReadonlySet<string> = new Set([...RUNNING_PHASES, ...FINAL_PHASES]
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+/** A non-empty string of at most `max` code points (as the API counts them). */
 const text = (value: unknown, max: number): string | undefined =>
-  typeof value === 'string' && value.length > 0 && value.length <= max ? value : undefined;
+  typeof value === 'string' && value.length > 0 && [...value].length <= max ? value : undefined;
 const finite = (value: unknown, min: number, max: number): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
     ? value

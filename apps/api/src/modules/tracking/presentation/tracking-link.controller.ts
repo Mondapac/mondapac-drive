@@ -35,10 +35,16 @@ function present(view: TrackingPageView) {
 const goesOn = (result: Result<TrackingPageView, { readonly code: string }>): boolean =>
   result.ok && !isFinalPhase(result.value.phase);
 
+/**
+ * The one code a stream ends with, whatever the refusal: a stream of an unknown link and of an
+ * expired one read alike, so the public page relaying it is no token oracle (Hassan L1, 54).
+ */
+const STREAM_ENDED = 'tracking.link-unavailable';
+
 function eventOf(result: Result<TrackingPageView, { readonly code: string }>): MessageEvent {
   return result.ok
     ? { type: 'view', data: present(result.value) }
-    : { type: 'end', data: { code: result.error.code } };
+    : { type: 'end', data: { code: STREAM_ENDED } };
 }
 
 /**
@@ -76,7 +82,8 @@ export class TrackingLinkController {
     description:
       'A `view` event every few seconds (Market setting) while the delivery runs. The view ' +
       'of an ended delivery (phase delivered, not_delivered or cancelled) is the last event; ' +
-      'when the link expires, one `end` event with the code. Then the stream closes. At most ' +
+      'when the link expires or is unknown, one `end` event with the code ' +
+      '`tracking.link-unavailable`. Then the stream closes. At most ' +
       'three streams of one link are open at once (429 `tracking.too-many-streams`).',
   })
   stream(
