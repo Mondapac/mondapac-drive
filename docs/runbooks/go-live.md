@@ -50,6 +50,8 @@ Not secrets, but they must hold the real values before go-live (a code change, r
   (`*.drive.mondapac.test` today).
 - `fleet.courierApp.supportPhone`: the real AU support line (placeholder `+61700000000`;
   **owner**).
+- `tracking.recipientSupportPhone`: the number the recipient's tracking page offers
+  (placeholder `+61700000000`; **owner**).
 - `events.inboxRetentionDays` (30): handled inbox rows are purged after this many days
   (`platform.inbox-retention`).
 
@@ -62,6 +64,20 @@ Not secrets, but they must hold the real values before go-live (a code change, r
 | `PANEL_LOCALE`, `PANEL_MARKET_NAME`, `PANEL_SUPPORT_EMAIL`, `PANEL_PASSWORD_LENGTH` | What the panel shows per Market | Kazem, from the owner |
 | `PANEL_MAP_STYLE_URL`, `PANEL_MAP_ORIGINS` | The live map's tile style and the hosts its tiles load from (CSP) | Owner (map provider account) → Kazem |
 | `PANEL_MAP_CENTERS`, `PANEL_MAP_ZOOM` | The map's starting view per Market | Kazem |
+
+## Recipient tracking page (`apps/track`, package 54)
+
+Serves `notifications.sms.trackingPageUrl` (`https://track.mondapac.com.au/t/{token}`). It
+calls the API like the panel's BFF: its network joins `TRUSTED_BFF_CIDRS` and its signing key
+joins `CLIENT_ADDRESS_KEYS`, so the API's limits count each recipient, not the page server.
+
+| Variable | What it is for | Who |
+| --- | --- | --- |
+| `API_BASE_URL` | The API the page calls | Kazem |
+| `TRACK_HOSTS` | `origin=MARKET` pairs (`https://track.mondapac.com.au=AU`) | Kazem |
+| `TRACK_TIME_ZONE`, `TRACK_LOCALE` | The arrival window's time zone (`Australia/Brisbane`) and language (`en`) | Kazem |
+| `BFF_CLIENT_ADDRESS_KEY_ID`, `BFF_CLIENT_ADDRESS_SECRET` | Signs the recipient's address for the API; required on a real host | Kazem |
+| `TRACK_MAP_STYLE_URL`, `TRACK_MAP_ORIGINS`, `TRACK_MAP_ZOOM` | Optional map (a key restricted to the track host). Unset: the page describes the courier in words | Owner (map provider) → Kazem |
 
 ## Courier app (`apps/courier`, EAS builds)
 

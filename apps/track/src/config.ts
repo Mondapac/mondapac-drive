@@ -141,7 +141,11 @@ let cached: TrackConfig | undefined;
 
 /** The configuration of this process, read once; throws when it is missing or malformed. */
 export function trackConfig(): TrackConfig {
-  cached ??= parseTrackConfig(process.env);
+  if (cached === undefined) {
+    const config = parseTrackConfig(process.env);
+    assertClientAddressForwarding(config);
+    cached = config;
+  }
   return cached;
 }
 
