@@ -6,17 +6,17 @@ pilot API.
 
 ## Identity
 
-| Field | Value |
-| --- | --- |
-| App name | Mondapac Courier |
-| Subtitle (iOS, 30 chars) | Deliveries for Mondapac couriers |
-| Short description (Play, 80 chars) | Take delivery jobs, navigate to stops and prove each delivery. |
-| Category | Business (both stores) |
-| Bundle id / package | `com.mondapac.drive.courier` (preview: `….preview`, dev: `….development`) |
-| Audience | Couriers invited by Mondapac operations; not for the public. Age rating 4+ / Everyone. |
-| Support URL, marketing URL | **Owner** |
-| Privacy policy URL | **Owner** (must cover the text below) |
-| Sign-in for review | **Owner**: a demo courier account on the pilot API, with a delivery it can take |
+| Field                              | Value                                                                                                                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App name                           | Mondapac Courier                                                                                                                                                                      |
+| Subtitle (iOS, 30 chars)           | Deliveries for Mondapac couriers                                                                                                                                                      |
+| Short description (Play, 80 chars) | Take delivery jobs, navigate to stops and prove each delivery.                                                                                                                        |
+| Category                           | Business (both stores)                                                                                                                                                                |
+| Bundle id / package                | `com.mondapac.drive.courier` (preview: `….preview`, dev: `….development`)                                                                                                             |
+| Audience                           | Couriers invited by Mondapac operations; not for the public. Age rating 4+ / Everyone.                                                                                                |
+| Support URL, marketing URL         | **Owner**                                                                                                                                                                             |
+| Privacy policy URL                 | From the Market config, `fleet.courierApp.privacyPolicyUrl` (AU placeholder `https://drive.mondapac.com/legal/courier-privacy`); **Owner**: publish the page, covering the text below |
+| Sign-in for review                 | **Owner**: a demo courier account on the pilot API, with a delivery it can take                                                                                                       |
 
 ## Full description
 
@@ -62,6 +62,8 @@ across other companies' apps; no data is sold.
   Photos (App Functionality, linked); Other User Content: courier documents (App Functionality,
   linked); Contact Info: email (App Functionality, linked); User ID
   (App Functionality, linked).
+  Full answers, field by field: [`data-safety.md`](data-safety.md). Summary:
+
 - Google Data safety: Location (precise, collected, not shared with third parties beyond
   service providers, required, background); Photos (collected, required for photo proof);
   Personal info: email; Files and docs: courier documents (licence, insurance); data encrypted in transit; deletion on request (**Owner**: the process).
@@ -71,12 +73,14 @@ across other companies' apps; no data is sold.
 
 ## Assets
 
-| Asset | File | Status |
-| --- | --- | --- |
-| App icon 1024 x 1024 | `store/assets/icon.png` | placeholder mark in the panel's primary colour |
-| Android adaptive icon foreground | `store/assets/adaptive-icon.png` | placeholder |
-| Splash mark | `store/assets/splash.png` | placeholder |
-| Play feature graphic 1024 x 500 | `store/assets/feature-graphic.png` | placeholder |
-| Screenshots: iPhone 6.9", Android phone | not yet | take from a preview build on the pilot API: sign-in, home online with an offer, job steps, proof, earnings |
+| Asset                                        | File                                                        | Status                                                                                                     |
+| -------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| App icon 1024 x 1024                         | `store/assets/icon.png`                                     | Night Drive mark (route to a drop-off pin, mint on near-black)                                             |
+| Android adaptive icon foreground, monochrome | `store/assets/adaptive-icon.png`, `adaptive-monochrome.png` | Night Drive, background `#0E1311`                                                                          |
+| Splash mark                                  | `store/assets/splash.png`                                   | Night Drive, background `#0E1311`                                                                          |
+| Notification icon (Android)                  | `store/assets/notification-icon.png`                        | white mark, tinted `#2BD48F`                                                                               |
+| Play feature graphic 1024 x 500              | `store/assets/feature-graphic.png`                          | Night Drive                                                                                                |
+| Screenshots: iPhone 6.9", Android phone      | not yet                                                     | take from a preview build on the pilot API: sign-in, home online with an offer, job steps, proof, earnings |
 
-Replace the placeholders when the Mondapac brand logo is final.
+All of these are drawn by `store/assets-src/make-icons.cjs`; redraw them from there when the
+Mondapac brand logo is final.

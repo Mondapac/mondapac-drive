@@ -72,7 +72,7 @@ jest.mock('expo-file-system', () => {
   const files = new Set<string>();
   const folders = new Set<string>();
   class File {
-    readonly uri: string;
+    uri: string;
     constructor(uri: string) {
       this.uri = uri;
     }
@@ -81,6 +81,12 @@ jest.mock('expo-file-system', () => {
     }
     delete() {
       if (!files.delete(this.uri)) throw new Error('file missing');
+    }
+    moveSync(folder: { uri: string; exists: boolean }) {
+      if (!folder.exists) throw new Error('folder missing');
+      this.delete();
+      this.uri = `${folder.uri}/${this.uri.split('/').at(-1)!}`;
+      files.add(this.uri);
     }
   }
   class Directory {
@@ -91,6 +97,9 @@ jest.mock('expo-file-system', () => {
     get exists() {
       return folders.has(this.uri);
     }
+    create() {
+      folders.add(this.uri);
+    }
     delete() {
       folders.delete(this.uri);
       for (const uri of files) if (uri.startsWith(`${this.uri}/`)) files.delete(uri);
@@ -99,7 +108,7 @@ jest.mock('expo-file-system', () => {
   return {
     File,
     Directory,
-    Paths: { cache: new Directory('file:///cache') },
+    Paths: { cache: new Directory('file:///cache'), document: new Directory('file:///documents') },
     __files: files,
     __folders: folders,
   };

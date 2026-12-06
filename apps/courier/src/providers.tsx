@@ -5,9 +5,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import { AppState } from 'react-native';
 import { ApiError, type CourierApi } from './api/client';
 import type { CourierSession, CourierSettings, SignInInput } from './api/schemas';
 import type { Clock } from './platform/clock/clock';
@@ -23,6 +26,13 @@ import {
   type LocationAccess,
 } from './location/tracking';
 import { setOnlineFlag } from './session/session-store';
+import {
+  createOutbox,
+  type Outbox,
+  type OutboxSnapshot,
+  type OutboxStorage,
+} from './outbox/outbox';
+import { deviceOutboxStorage, purgeOutboxPhotos } from './outbox/outbox-store';
 
 /** Background location while online; tests pass a fake. */
 export interface Tracking {
@@ -48,6 +58,7 @@ interface AppServices {
   readonly api: CourierApi;
   readonly clock: Clock;
   readonly tracking: Tracking;
+  readonly outbox: Outbox;
 }
 
 interface SessionState {
@@ -93,21 +104,46 @@ interface Props {
   readonly queryClient: QueryClient;
   readonly storage?: SessionStorage;
   readonly tracking?: Tracking;
+  /** Where job updates wait for signal; the keystore by default, tests pass one in memory. */
+  readonly outboxStorage?: OutboxStorage;
   readonly children: ReactNode;
 }
 
-export function AppProviders({ api, clock, queryClient, storage, tracking, children }: Props) {
+export function AppProviders({
+  api,
+  clock,
+  queryClient,
+  storage,
+  tracking,
+  outboxStorage,
+  children,
+}: Props) {
   const store = storage ?? secureSessionStorage;
   const location = tracking ?? deviceTracking;
   const [ready, setReady] = useState(false);
   const [session, setSession] = useState<CourierSession | null>(null);
+  // The outbox calls sign-out when the server rejects the session; sign-out is defined below.
+  const signOutRef = useRef<() => Promise<void>>(() => Promise.resolve());
+  const [outbox] = useState(() =>
+    createOutbox({
+      api,
+      clock,
+      storage: outboxStorage ?? deviceOutboxStorage,
+      onSessionRejected: () => void signOutRef.current(),
+    }),
+  );
 
   useEffect(() => {
     let active = true;
     void store
       .load()
       .catch(() => null)
-      .then((loaded) => {
+      .then(async (loaded) => {
+        // Updates left waiting by the last run belong to this session only.
+        if (loaded) {
+          await outbox.restore();
+          if (outbox.snapshot().entries.length === 0) purgeOutboxPhotos();
+        } else await outbox.clear().then(purgeOutboxPhotos, () => undefined);
         if (!active) return;
         setSession(loaded);
         setReady(true);
@@ -115,7 +151,7 @@ export function AppProviders({ api, clock, queryClient, storage, tracking, child
     return () => {
       active = false;
     };
-  }, [store]);
+  }, [store, outbox]);
 
   const signIn = useCallback(
     async (input: SignInInput) => {
@@ -126,13 +162,31 @@ export function AppProviders({ api, clock, queryClient, storage, tracking, child
     [api, store],
   );
 
-  const signOut = useCallback(async () => {
-    await location.stop().catch(() => undefined);
-    await api.signOut().catch(() => undefined);
-    await store.clear();
-    queryClient.clear();
-    setSession(null);
-  }, [api, store, queryClient, location]);
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  const readyRef = useRef(ready);
+  readyRef.current = ready;
+  const signingOut = useRef<Promise<void> | null>(null);
+  const signOut = useCallback(() => {
+    // One sign-out at a time: every screen's 401 lands here at once, and a screen still showing
+    // after the session is gone would otherwise sign out again on each refetch.
+    signingOut.current ??= (async () => {
+      await location.stop().catch(() => undefined);
+      await api.signOut().catch(() => undefined);
+      // Waiting updates and their photos go with the session (security review L2).
+      await outbox.clear().catch(() => undefined);
+      await store.clear();
+      queryClient.clear();
+      sessionRef.current = null;
+      setSession(null);
+    })().finally(() => {
+      signingOut.current = null;
+    });
+    return signingOut.current;
+  }, [api, store, queryClient, location, outbox]);
+  signOutRef.current = signOut;
+
+  useOutboxSender(outbox, clock, session !== null, queryClient);
 
   // A session the server rejects signs the courier out (and stops tracking) wherever it shows.
   useEffect(() => {
@@ -143,7 +197,9 @@ export function AppProviders({ api, clock, queryClient, storage, tracking, child
       if (
         event.type === 'updated' &&
         event.action?.type === 'error' &&
-        rejected(event.action.error)
+        rejected(event.action.error) &&
+        // Once signed out, a screen still on its way out has nothing left to sign out.
+        !(readyRef.current && sessionRef.current === null)
       ) {
         void signOut();
       }
@@ -156,7 +212,10 @@ export function AppProviders({ api, clock, queryClient, storage, tracking, child
     };
   }, [queryClient, signOut]);
 
-  const services = useMemo(() => ({ api, clock, tracking: location }), [api, clock, location]);
+  const services = useMemo(
+    () => ({ api, clock, tracking: location, outbox }),
+    [api, clock, location, outbox],
+  );
   const sessionState = useMemo(
     () => ({ ready, session, signIn, signOut }),
     [ready, session, signIn, signOut],
@@ -202,4 +261,57 @@ export function useSettings(): CourierSettings | undefined {
     queryFn: () => api.settings(),
     staleTime: 60 * 60 * 1000,
   }).data;
+}
+
+/**
+ * Sends waiting job updates: at start, when the app comes back to the foreground, and on a
+ * backoff timer while anything waits. Each update that reaches the server refreshes its job.
+ */
+function useOutboxSender(
+  outbox: Outbox,
+  clock: Clock,
+  signedIn: boolean,
+  queryClient: QueryClient,
+): void {
+  const { entries, retryAt } = useOutboxSnapshotOf(outbox);
+  const waiting = entries.length;
+  const previous = useRef(entries);
+
+  // A delivery whose updates all went through is fetched again, so its screen shows the server.
+  useEffect(() => {
+    const before = new Set(previous.current.map((entry) => entry.deliveryId));
+    previous.current = entries;
+    const still = new Set(entries.map((entry) => entry.deliveryId));
+    for (const deliveryId of before) {
+      if (!still.has(deliveryId)) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.job(deliveryId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.status });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.earnings });
+      }
+    }
+  }, [entries, queryClient]);
+
+  useEffect(() => {
+    if (!signedIn || waiting === 0) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void outbox.drain();
+    });
+    return () => subscription.remove();
+  }, [outbox, signedIn, waiting]);
+
+  useEffect(() => {
+    if (!signedIn || waiting === 0 || retryAt === null) return;
+    const timer = setTimeout(() => void outbox.drain(), Math.max(retryAt - clock.now(), 0));
+    return () => clearTimeout(timer);
+  }, [outbox, clock, signedIn, waiting, retryAt]);
+}
+
+function useOutboxSnapshotOf(outbox: Outbox): OutboxSnapshot {
+  return useSyncExternalStore(outbox.subscribe, outbox.snapshot, outbox.snapshot);
+}
+
+/** What waits to be sent, and what the server refused, for the banners and the job screen. */
+export function useOutbox(): OutboxSnapshot & { readonly outbox: Outbox } {
+  const { outbox } = useServices();
+  return { ...useOutboxSnapshotOf(outbox), outbox };
 }

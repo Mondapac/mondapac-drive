@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ShiftState } from '../api/schemas';
 import { OfferCard } from '../components/OfferCard';
@@ -9,7 +10,7 @@ import { devicePush } from '../push/device-push';
 import type { PushService } from '../push/push-service';
 import { useOfferPush } from '../push/use-offer-push';
 import { t, type TranslationKey } from '../i18n';
-import { queryKeys, useServices, useSession, useSettings } from '../providers';
+import { queryKeys, useOutbox, useServices, useSession, useSettings } from '../providers';
 import { Button } from '../ui/Button';
 import { errorMessage } from '../ui/errors';
 import { Notice } from '../ui/Notice';
@@ -36,6 +37,9 @@ interface Props {
   readonly onOfferPush?: () => void;
   /** The device's push notifications; tests pass a fake. */
   readonly push?: PushService;
+  /** Back from the location screen with access granted: carry on going online, once. */
+  readonly goOnline?: boolean;
+  readonly onWentOnline?: () => void;
 }
 
 export function HomeScreen({
@@ -44,11 +48,14 @@ export function HomeScreen({
   onNeedLocation,
   onOfferPush,
   push = devicePush,
+  goOnline = false,
+  onWentOnline,
 }: Props) {
   const { api, clock, tracking } = useServices();
   const { session, signOut } = useSession();
   const settings = useSettings();
   const queryClient = useQueryClient();
+  const { entries: waiting, outbox } = useOutbox();
 
   const styles = useStyles();
 
@@ -110,6 +117,15 @@ export function HomeScreen({
     },
   });
 
+  // Once per return from the location screen, and only from offline with the status known.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!goOnline || resumed.current || !status.data || shift.isPending) return;
+    resumed.current = true;
+    onWentOnline?.();
+    if (status.data.shift === 'offline' && !status.data.activeDeliveryId) shift.mutate('online');
+  }, [goOnline, status.data, shift, onWentOnline]);
+
   const shiftState = status.data?.shift ?? 'offline';
   const error = shift.error ?? respond.error ?? status.error;
   const today = earnings.data && settings ? earnings.data : null;
@@ -135,6 +151,7 @@ export function HomeScreen({
       label={t('home.goOffline')}
       variant="secondary"
       busy={shift.isPending}
+      testID="home-go-offline"
       onPress={() => shift.mutate('offline')}
     />
   ) : (
@@ -142,6 +159,7 @@ export function HomeScreen({
       label={t('home.goOnline')}
       busy={shift.isPending}
       disabled={!status.data}
+      testID="home-go-online"
       onPress={() => shift.mutate('online')}
     />
   );
@@ -149,6 +167,7 @@ export function HomeScreen({
   return (
     <Screen
       title={t('home.title')}
+      testID="home-screen"
       footer={
         <>
           {shiftButton}
@@ -158,6 +177,7 @@ export function HomeScreen({
               variant="secondary"
               size="small"
               grow
+              testID="home-earnings"
               onPress={onOpenEarnings}
             />
             <Button
@@ -165,6 +185,7 @@ export function HomeScreen({
               variant="secondary"
               size="small"
               grow
+              testID="home-sign-out"
               onPress={() =>
                 // Offer pushes stop while the session is still valid, then the session ends.
                 void api
@@ -183,7 +204,7 @@ export function HomeScreen({
           <View
             style={[styles.light, shiftState === 'offline' ? styles.lightOff : styles.lightOn]}
           />
-          <Text accessibilityLiveRegion="polite" style={styles.shift}>
+          <Text accessibilityLiveRegion="polite" style={styles.shift} testID="home-shift-state">
             {t(SHIFT_LABEL[shiftState])}
           </Text>
         </View>
@@ -202,10 +223,29 @@ export function HomeScreen({
         )}
       </View>
 
+      {waiting.length > 0 ? (
+        <>
+          <Notice
+            tone="warning"
+            text={`${t('outbox.waiting', { count: waiting.length })} ${t('outbox.signOutWarning')}`}
+          />
+          <Button
+            label={t('outbox.sendNow')}
+            variant="secondary"
+            size="small"
+            testID="outbox-send-now"
+            onPress={() => void outbox.drain()}
+          />
+        </>
+      ) : null}
       {error && <Notice tone="danger" text={errorMessage(error)} />}
 
       {activeDeliveryId ? (
-        <Button label={t('home.activeJob')} onPress={() => onOpenJob(activeDeliveryId)} />
+        <Button
+          label={t('home.activeJob')}
+          testID="home-active-job"
+          onPress={() => onOpenJob(activeDeliveryId)}
+        />
       ) : (
         online &&
         offer.data &&

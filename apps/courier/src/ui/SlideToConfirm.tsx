@@ -22,6 +22,8 @@ interface Props {
   readonly onConfirm: () => void;
   readonly disabled?: boolean;
   readonly busy?: boolean;
+  /** Stable id of the track; the knob gets `<testID>-knob`. */
+  readonly testID?: string;
 }
 
 /**
@@ -29,7 +31,7 @@ interface Props {
  * across, so that a tap in a moving car does not record it. A screen reader confirms it with its
  * activate action (double tap).
  */
-export function SlideToConfirm({ label, onConfirm, disabled, busy }: Props) {
+export function SlideToConfirm({ label, onConfirm, disabled, busy, testID }: Props) {
   const styles = useStyles();
   const palette = useTheme();
   const inactive = disabled === true || busy === true;
@@ -77,6 +79,7 @@ export function SlideToConfirm({ label, onConfirm, disabled, busy }: Props) {
   return (
     <View
       accessible
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={t('slide.hint')}
@@ -91,6 +94,7 @@ export function SlideToConfirm({ label, onConfirm, disabled, busy }: Props) {
       </Text>
       <Animated.View
         {...responder.panHandlers}
+        testID={testID ? `${testID}-knob` : undefined}
         style={[styles.knob, { transform: [{ translateX: Animated.multiply(offset, sign) }] }]}
       >
         {busy ? (

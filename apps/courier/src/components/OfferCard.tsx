@@ -101,13 +101,19 @@ export function OfferCard({ offer, settings, clock, busy, onAccept, onDecline, o
         <Notice tone="warning" text={t('offer.expired')} />
       ) : (
         <View style={styles.actions}>
-          <SlideToConfirm label={t('offer.accept')} onConfirm={onAccept} busy={busy} />
+          <SlideToConfirm
+            label={t('offer.accept')}
+            onConfirm={onAccept}
+            busy={busy}
+            testID="offer-accept"
+          />
           <Button
             label={t('offer.decline')}
             variant="secondary"
             size="small"
             onPress={onDecline}
             disabled={busy}
+            testID="offer-decline"
           />
         </View>
       )}

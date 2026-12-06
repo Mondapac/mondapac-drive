@@ -292,7 +292,11 @@
       }
     ],
     "businessIdDocumentType": "abn",
-    "courierApp": { "supportPhone": "+61700000000", "distanceUnit": "km" }
+    "courierApp": {
+      "supportPhone": "+61700000000",
+      "distanceUnit": "km",
+      "privacyPolicyUrl": "https://drive.mondapac.com/legal/courier-privacy"
+    }
   },
   "payouts": {
     "earnings": {

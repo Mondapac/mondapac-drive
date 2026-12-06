@@ -659,6 +659,14 @@ const fleetSchema = z
       /** E.164, as the app dials it. */
       supportPhone: z.string().regex(/^\+[1-9][0-9]{6,14}$/, 'must be an E.164 phone number'),
       distanceUnit: z.enum(['km', 'mi']),
+      /**
+       * The courier privacy policy, linked from sign-in and the location disclosure. Read at
+       * build time by apps/courier/app.config.ts (the stores want it before sign-in).
+       */
+      privacyPolicyUrl: z
+        .string()
+        .regex(/^https:\/\/[^\s#]+$/, 'must be an absolute https URL')
+        .optional(),
     }),
   })
   .refine(
