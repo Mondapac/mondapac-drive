@@ -1,0 +1,43 @@
+# Caddy: the stack's only public entry (compose.yaml). Automatic HTTPS from Let's Encrypt for the
+# hosts in stack.env. Every proxied request carries the peer Caddy saw in X-Drive-Edge-Client,
+# overwriting whatever the client sent; the panel trusts that header from Caddy's address only
+# (EDGE_CIDRS).
+{
+	email {$ACME_EMAIL}
+}
+
+(common) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	log {
+		output stdout
+		format json
+	}
+}
+
+{$API_HOST} {
+	import common
+	# The API docs stay off the public edge even if API_DOCS_ENABLED is set by mistake.
+	@docs path /docs /docs/* /docs-json /docs-yaml
+	respond @docs 404
+	reverse_proxy api:3100 {
+		header_up X-Drive-Edge-Client {remote_host}
+	}
+}
+
+{$PANEL_HOST} {
+	import common
+	reverse_proxy panel:3002 {
+		header_up X-Drive-Edge-Client {remote_host}
+	}
+}
+
+{$TRACK_HOST} {
+	import common
+	reverse_proxy track:3003 {
+		header_up X-Drive-Edge-Client {remote_host}
+	}
+}
