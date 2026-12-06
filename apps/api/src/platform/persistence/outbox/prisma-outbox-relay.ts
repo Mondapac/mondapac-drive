@@ -12,6 +12,7 @@ import {
   type RelayTransaction,
 } from '../../events/event-bus';
 import { CONNECTION_WAIT_MS, DEFAULT_UNIT_TIMEOUT_MS } from '../../unit-of-work/unit-of-work';
+import { MetricsRegistry, type Counter, type Gauge } from '../../metrics/metrics-registry';
 import type { ModelMap } from '../model-map';
 import type { PrismaRoot } from '../prisma-root';
 
@@ -105,6 +106,8 @@ function eventOf(row: OutboxRecord, market: MarketContext): DomainEvent {
 export class PrismaOutboxRelay implements OutboxRelay {
   private readonly logger = new Logger('OutboxRelay');
   private readonly tables: readonly OutboxTable[];
+  private readonly oldestAge: Gauge;
+  private readonly publishedTotal: Counter;
 
   constructor(
     private readonly root: PrismaRoot,
@@ -113,8 +116,20 @@ export class PrismaOutboxRelay implements OutboxRelay {
     private readonly contexts: MarketContextFactory,
     private readonly bus: EventBus,
     private readonly clock: Clock,
+    metrics: MetricsRegistry = new MetricsRegistry(),
   ) {
     this.tables = outboxTablesOf(map);
+    // Handoff 58: outbox lag, per module outbox and Market, measured at every pass.
+    this.oldestAge = metrics.gauge(
+      'drive_outbox_oldest_unpublished_age_seconds',
+      'Age of the oldest unpublished outbox row the last relay pass claimed (0: none waiting)',
+      ['module', 'market'],
+    );
+    this.publishedTotal = metrics.counter(
+      'drive_outbox_published_total',
+      'Outbox events the relay published',
+      ['module', 'market'],
+    );
   }
 
   async runOnce(): Promise<RelayPass> {
@@ -159,11 +174,19 @@ export class PrismaOutboxRelay implements OutboxRelay {
           market.tenantId,
           RELAY_BATCH_SIZE,
         );
-        if (rows.length === 0) return 0;
+        const labels = { module: outbox.module, market: market.marketId };
+        if (rows.length === 0) {
+          this.oldestAge.set(labels, 0);
+          return 0;
+        }
 
         const events = rows.map((row) => eventOf(row, market));
         const now = this.clock.now();
         this.logLag(outbox, market, events[0]!, now);
+        this.oldestAge.set(
+          labels,
+          Math.max(0, now.epochMilliseconds - events[0]!.occurredAt.epochMilliseconds) / 1000,
+        );
         await this.bus.publish(events, transaction as unknown as RelayTransaction);
         await transaction.$executeRawUnsafe(
           `UPDATE "${schema}"."${table}" SET published_at = $1
@@ -173,6 +196,7 @@ export class PrismaOutboxRelay implements OutboxRelay {
           market.tenantId,
           events.map((event) => event.eventId),
         );
+        this.publishedTotal.inc(labels, rows.length);
         for (const event of events) {
           this.logger.debug({
             msg: 'outbox.event-published',
