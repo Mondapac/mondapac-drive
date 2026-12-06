@@ -274,4 +274,49 @@ describe('the client address behind a BFF (ADR-0037, integration)', () => {
       expect(fakes.records.map((record) => record.address)).toEqual(['127.0.0.1']);
     });
   });
+  // Package 59: behind the public edge (Caddy) the test client plays the edge, at 127.0.0.1.
+  describe('behind the public edge (EDGE_CIDRS)', () => {
+    const EDGE_ENV = {
+      EDGE_CIDRS: '127.0.0.1/32,::1/128',
+      EDGE_CLIENT_ADDRESS_HEADER: 'x-drive-edge-client',
+    };
+    const viaEdge = (address: string) => ({
+      'x-market-id': 'AU',
+      'x-drive-edge-client': address,
+    });
+
+    it('gives two clients behind the edge separate rate-limit buckets', async () => {
+      await boot(EDGE_ENV);
+      const { anonymousPerMinute } = NUMBERS.AU!;
+      const send = (address: string) =>
+        http().post('/test/client-address/anonymous').set(viaEdge(address)).send({});
+
+      for (let n = 0; n < anonymousPerMinute; n += 1)
+        expect((await send(CLIENT_A)).status).toBe(200);
+      expect((await send(CLIENT_A)).status).toBe(429);
+
+      expect((await send(CLIENT_B)).status).toBe(200);
+    });
+
+    it('records the address the edge wrote on a sign-in', async () => {
+      await boot(EDGE_ENV);
+      seed('AU');
+
+      const response = await signIn(viaEdge(CLIENT_A));
+
+      expect(response.status).toBe(200);
+      expect(fakes.records.map((record) => record.address)).toEqual([CLIENT_A]);
+    });
+
+    it('refuses an edge request without the header, reaching no identity code', async () => {
+      await boot(EDGE_ENV);
+      seed('AU');
+
+      const response = await signIn({ 'x-market-id': 'AU', 'x-forwarded-for': CLIENT_A });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual(UNTRUSTED);
+      expect(fakes.records).toEqual([]);
+    });
+  });
 });

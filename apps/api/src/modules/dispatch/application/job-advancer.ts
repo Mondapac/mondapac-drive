@@ -131,8 +131,11 @@ export class JobAdvancer {
       this.availability.findEligibleCouriers(context, needs),
       this.proximity.nearestCouriers(context, needs.pickup, {
         radiusMetres: settings.searchRadiusMetres,
-        limit: settings.candidateLimit,
-        serviceArea: needs.serviceAreaCode,
+        // Over-fetched: positions of couriers who are busy or of another service area may come
+        // first (Hassan S59-16); tracking caps the count by the Market's maximum.
+        limit: settings.candidateLimit * 3,
+        // No service-area filter on positions: the courier app's pings name none, so it would
+        // find nobody. Fleet's availability above keeps the job's service area (package 59).
       }),
     ]);
     return rankCandidates(needs, available, nearby, {

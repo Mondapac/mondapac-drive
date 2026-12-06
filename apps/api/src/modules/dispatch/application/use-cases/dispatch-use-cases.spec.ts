@@ -204,6 +204,19 @@ describe.each([
       expect(t.outbox.events).toEqual([]);
     });
 
+    it('finds couriers by position without a service area: the app pings name none (package 59)', async () => {
+      const t = setUp();
+      onShift(t.couriers, 2);
+      const asked = jest.spyOn(t.couriers, 'nearestCouriers');
+
+      await book(t);
+
+      expect(asked).toHaveBeenCalled();
+      for (const [, , options] of asked.mock.calls)
+        expect(options).not.toHaveProperty('serviceArea');
+      expect(await offeredTo(t)).toHaveLength(settings.waveSize);
+    });
+
     it('opens nothing for a delivery cancelled before its booking event arrived', async () => {
       const t = setUp();
       t.facts.book(deliveryId, { status: 'CANCELLED' });

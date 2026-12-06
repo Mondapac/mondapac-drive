@@ -65,7 +65,10 @@ import { AUTHORISATION_CHECK, type AuthorisationCheck } from '../../src/platform
 import { CLOCK } from '../../src/platform/clock/clock.module';
 import { ProviderSecret } from '../../src/platform/config/payment-provider';
 import { SubscriptionRegistry } from '../../src/platform/events/event-subscriptions';
-import { issueDelivery } from '../../src/platform/persistence/outbox/delivery-ledger';
+import {
+  deliverySettled,
+  issueDelivery,
+} from '../../src/platform/persistence/outbox/delivery-ledger';
 import { payoutMarkets } from '../support/payouts-markets';
 import { testAppConfig, TEST_MARKETS } from '../support/test-config';
 import { marketOf } from './persistence-support';
@@ -474,16 +477,21 @@ describe('courier pay and payouts (database integration)', () => {
       });
       // A delivery handed out as the dispatcher hands one out: in-process, so another spec
       // file's dispatcher (whose fakes know none of these couriers) never claims it.
-      const deliver = (event: ReturnType<typeof statusChanged>, attempt = 1) =>
-        subscriber.handle(
+      // Answers whether the dispatcher would count the delivery settled: an unsettled one is
+      // retried and dead-lettered as `delivery.not-consumed` (package 59).
+      const deliver = async (event: ReturnType<typeof statusChanged>, attempt = 1) => {
+        const issued = issueDelivery(
+          { eventId: event.eventId as Id<'event'>, subscriber: subscriber.name, attempt },
+          w.market,
+          () => clock.now(),
+        );
+        await subscriber.handle(
           event,
-          issueDelivery(
-            { eventId: event.eventId as Id<'event'>, subscriber: subscriber.name, attempt },
-            w.market,
-            () => clock.now(),
-          ),
+          issued,
           w.system() as Parameters<typeof subscriber.handle>[2],
         );
+        return deliverySettled(issued);
+      };
       const delivered = statusChanged('delivered', courierId);
       const rate = w.settings.earnings.vehicles.van!;
       const pay = BigInt(
@@ -491,11 +499,11 @@ describe('courier pay and payouts (database integration)', () => {
       );
 
       expect(subscriber.event.type).toBe('delivery.status-changed.v1');
-      await deliver(statusChanged('at-dropoff', courierId));
-      await deliver(statusChanged('delivered', null));
+      expect(await deliver(statusChanged('at-dropoff', courierId))).toBe(true);
+      expect(await deliver(statusChanged('delivered', null))).toBe(true);
       expect(await w.balanceOf(courierId)).toEqual(w.m(0n));
 
-      await deliver(delivered);
+      expect(await deliver(delivered)).toBe(true);
       // A redelivery of the same event, and another event for the same delivery, earn nothing.
       await deliver(delivered, 2);
       await deliver(statusChanged('delivered', courierId));

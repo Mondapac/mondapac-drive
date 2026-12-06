@@ -12,6 +12,7 @@ import {
   type ClientAddressKey,
   type ClientAddressTrust,
 } from './client-address-trust';
+import type { EdgeTrust } from './edge-address';
 
 /**
  * The client address of a request (ADR-0037). This file is the only reader of the socket's
@@ -19,7 +20,10 @@ import {
  * before the body parser, the guards and every controller, and {@link clientAddressFrom} hands
  * it to every reader (the rate limiter, identity's and sellers' presentation code).
  *
- * The address is the socket's, unless the request comes from a BFF network
+ * The peer is the socket's address or, when the socket is the public edge (`EDGE_CIDRS`), the
+ * one address the edge wrote in `EDGE_CLIENT_ADDRESS_HEADER` (edge-address.ts); an edge request
+ * without exactly one valid address there is refused. The address is the peer's, unless the
+ * request comes from a BFF network
  * (`TRUSTED_BFF_CIDRS`) with a fresh `x-client-address` proof under a key bound to that network.
  * Every other combination of a BFF network or a proof is refused with
  * `400 client-address.untrusted`, never answered with the socket's address (decision 3).
@@ -51,7 +55,10 @@ export type ClientAddressRefusal =
   | 'key-unknown'
   | 'key-source-mismatch'
   | 'stale'
-  | 'signature-invalid';
+  | 'signature-invalid'
+  | 'edge-header-missing'
+  | 'edge-header-repeated'
+  | 'edge-header-invalid';
 
 /** `v1;k=<keyId>;t=<unix-seconds>;a=<address>;s=<base64url, 43 characters>`. */
 const HEADER_FORMAT =
@@ -107,6 +114,8 @@ function lineCount(request: IncomingMessage, name: string): number {
 export interface ClientAddressOptions {
   /** `null` when `TRUSTED_BFF_CIDRS` and `CLIENT_ADDRESS_KEYS` are both empty: the feature is off. */
   readonly trust: ClientAddressTrust | null;
+  /** `null` when `EDGE_CIDRS` and `EDGE_CLIENT_ADDRESS_HEADER` are empty: no public edge. */
+  readonly edge?: EdgeTrust | null;
   /** The injected kernel Clock (ADR-0005): the only source of now. */
   readonly clock: Clock;
 }
@@ -115,6 +124,7 @@ export interface ClientAddressOptions {
 export function clientAddressResolver(options: ClientAddressOptions): RequestHandler {
   const logger = new Logger('ClientAddress');
   const { trust, clock } = options;
+  const edge = options.edge ?? null;
 
   const refuse = (
     request: IncomingMessage & { id?: unknown },
@@ -139,7 +149,29 @@ export function clientAddressResolver(options: ClientAddressOptions): RequestHan
       next();
       return;
     }
-    const socketAddress = request.socket.remoteAddress;
+    let socketAddress = request.socket.remoteAddress;
+    let fromEdge = false;
+    if (edge !== null) {
+      const peer = clientAddressOf(socketAddress);
+      const parsedPeer = peer === null ? null : parseIpAddress(peer);
+      if (parsedPeer !== null && edge.cidrs.some((cidr) => cidrContains(cidr, parsedPeer))) {
+        const edgeLines = lineCount(request, edge.header);
+        if (edgeLines === 0) return refuse(request, response, 'edge-header-missing', null);
+        const value = request.headers[edge.header];
+        if (edgeLines > 1 || typeof value !== 'string') {
+          return refuse(request, response, 'edge-header-repeated', null);
+        }
+        const address = value.trim();
+        const canonicalAddress = isIP(address) === 0 ? null : clientAddressOf(address);
+        if (canonicalAddress === null || parseIpAddress(canonicalAddress) === null) {
+          return refuse(request, response, 'edge-header-invalid', null);
+        }
+        // An edge peer is never a BFF (the networks may not overlap): the checks below treat the
+        // request as an outside client at the address the edge saw.
+        socketAddress = address;
+        fromEdge = true;
+      }
+    }
     const lines = lineCount(request, CLIENT_ADDRESS_HEADER);
 
     if (trust === null) {
@@ -151,7 +183,10 @@ export function clientAddressResolver(options: ClientAddressOptions): RequestHan
 
     const canonical = clientAddressOf(socketAddress);
     const source = canonical === null ? null : parseIpAddress(canonical);
-    const fromBff = source !== null && trust.bffCidrs.some((cidr) => cidrContains(cidr, source));
+    // Whether the peer is a BFF is decided by the socket alone: an address the edge wrote is never
+    // a BFF's, whatever network it names.
+    const fromBff =
+      !fromEdge && source !== null && trust.bffCidrs.some((cidr) => cidrContains(cidr, source));
     if (!fromBff) {
       if (lines > 0) return refuse(request, response, 'source-untrusted', null);
       resolved.set(request, socketAddress);

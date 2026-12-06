@@ -76,6 +76,10 @@ services:
     environment:
       APP_ROLE: api
       PORT: '3100'
+      # Caddy is the only edge; it overwrites this header with the peer it saw, so each courier
+      # and merchant keeps their own rate limits and sign-in throttles (package 59).
+      EDGE_CIDRS: 172.30.0.2/32
+      EDGE_CLIENT_ADDRESS_HEADER: x-drive-edge-client
     volumes:
       # The sealed root key file (KEY_MANAGEMENT=sealed-root-key; deploy/scripts/make-root-key.sh).
       - ./secrets/keys:/run/drive-keys:ro
