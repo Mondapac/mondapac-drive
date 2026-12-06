@@ -6,11 +6,9 @@ one-VM recipe in `deploy/compose/` is the pilot's cheapest path and the staging 
 end-to-end tests (package 59). Every variable is described in [go-live.md](go-live.md), which is
 the contract; this runbook says where each value goes.
 
-**Status (package 52, 2026-12-06):** the images build and the stack runs end to end (Caddy, api,
-worker, panel, migrations, PostgreSQL+PostGIS, Redis over TLS, `first-admin`) with
-`NODE_ENV=development`. A `NODE_ENV=production` start is refused until the production adapters of
-package 53 merge (subject keys, identity and rate-limit secrets: go-live.md "Local stand-ins").
-That refusal is on purpose; do not work around it.
+**Status (package 52, 2026-12-06):** the images build and the stack runs end to end in
+`NODE_ENV=production` (Caddy, api, worker, panel, migrations, PostgreSQL+PostGIS, Redis over TLS,
+the sealed root key of package 53, `first-admin`).
 
 ## What gets deployed
 
@@ -90,7 +88,13 @@ panel and the api: the api trusts the panel's signed client address from this su
    `--profile local-redis`: run `sudo deploy/scripts/make-redis-tls.sh` once, then set
    `REDIS_URL=rediss://:<secrets/redis/password>@redis:6379` and
    `NODE_EXTRA_CA_CERTS=/run/drive-ca/redis-ca.crt` in `drive.env`.
-5. **Migrate, then start:**
+5. **Root key** (`KEY_MANAGEMENT=sealed-root-key`, package 53): `sudo deploy/scripts/make-root-key.sh`
+   once, then **back the file up offline at once**: losing it loses every encrypted personal
+   field. It stays on the VM only, mounted read-only into the api and worker. (With
+   `KEY_MANAGEMENT=aws-kms`, set the `AWS_KMS_*` variables of go-live.md instead.) Set the
+   `OBJECT_STORE_*` group in `drive.env` when the owner's bucket exists; until then uploads of
+   courier documents and proof photos answer "unavailable".
+6. **Migrate, then start:**
    ```sh
    docker compose --env-file stack.env run --rm migrate
    docker compose --env-file stack.env up -d          # add --profile local-db / local-redis / track as used
@@ -98,7 +102,7 @@ panel and the api: the api trusts the panel's signed client address from this su
    curl -fsS https://$API_HOST/health/ready
    ```
    The worker seeds the roles at its first start (`identity.seed-roles`).
-6. **First admin** (go-live.md "Before the first courier signs in"):
+7. **First admin** (go-live.md "Before the first courier signs in"):
    ```sh
    sudo install -d -m 700 /var/log/mondapac-drive   # once
    docker compose --env-file stack.env run --rm \
@@ -110,7 +114,8 @@ panel and the api: the api trusts the panel's signed client address from this su
    The operator line (your user and host as claimed, the container's own, the command, Market and
    correlation id; never the address) goes to standard error and so into `operator.log`: it is the
    external operator record of platform-audit 9.2 until the log sink of package 58 exists. The
-   result is the last JSON line on standard output. Exit 0 issued, 2 declined (for example
+   result is the standard-output line that starts with `{"command":` (the api's own log lines
+   are mixed in). Exit 0 issued, 2 declined (for example
    `invitation.already-pending`), 1 refused. `reset-admin-second-factor` works the same way.
 
 ### Release (every new tag)
@@ -180,6 +185,7 @@ Edit the env file, then recreate only the services that read it
 | Redis password | Write the new password into `secrets/redis/password` keeping its owner and mode (`sudo install -o 999 -g 999 -m 400`), recreate redis, update `REDIS_URL`, recreate api and worker | Live positions are rebuilt from the next courier pings |
 | `NOTIFICATIONS_WEBHOOK_KEY` | New value, recreate api and worker | **Every merchant's webhook signing secret changes**: tell merchants first |
 | `DELIVERY_PIN_KEY` | New value, recreate api and worker | **PINs of open deliveries stop working**: rotate when none are open |
+| Sealed root key | Add a new first line to `secrets/keys/root-keys` (keep every old line; owner and mode stay 1000 and 400), recreate api and worker | Throttle and rate-limit counters reset; pending invitation acceptances are voided. Old keys can never be removed yet (go-live.md) |
 | Provider keys (Google Maps, Twilio, Stripe, Expo) | Create the new key at the provider, swap it in, recreate api and worker, then revoke the old one | None |
 | `STRIPE_WEBHOOK_SECRETS` | Add the new secret after a comma, recreate; remove the old one after Stripe switches | None |
 

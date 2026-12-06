@@ -77,6 +77,8 @@ services:
       APP_ROLE: api
       PORT: '3100'
     volumes:
+      # The sealed root key file (KEY_MANAGEMENT=sealed-root-key; deploy/scripts/make-root-key.sh).
+      - ./secrets/keys:/run/drive-keys:ro
       # Public CA certificates only (the local-redis CA); never a key.
       - ./secrets/ca:/run/drive-ca:ro
     networks:
@@ -92,6 +94,7 @@ services:
     environment:
       APP_ROLE: worker
     volumes:
+      - ./secrets/keys:/run/drive-keys:ro
       - ./secrets/ca:/run/drive-ca:ro
     # The worker serves no HTTP; its liveness is the `worker.heartbeat` log line (go-live.md).
     healthcheck:
