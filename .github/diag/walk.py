@@ -57,11 +57,18 @@ def tap(pattern, timeout=15):
 def fields():
     return [n for n in nodes() if n.get("class") == "android.widget.EditText"]
 
+def hide_keyboard():
+    if "mInputShown=true" in sh("shell", "dumpsys", "input_method"):
+        sh("shell", "input", "keyevent", "4")
+        time.sleep(1)
+
 def type_into(n, text):
     x, y = centre(n)
     sh("shell", "input", "tap", str(x), str(y))
-    time.sleep(0.5)
+    time.sleep(1.5)
     sh("shell", "input", "text", text)
+    time.sleep(0.5)
+    hide_keyboard()
 
 def system_dialogs():
     for _ in range(3):
@@ -79,9 +86,7 @@ if len(f) >= 2:
     type_into(f[0], "courier@demo.test")
     f = fields()
     type_into(f[1], "secret123")
-    sh("shell", "input", "keyevent", "111")
-    time.sleep(1)
-    tap(r"Sign in", 5) if len([n for n in nodes() if (n.get('text') or '') == 'Sign in']) < 2 else None
+    shot("01b-filled")
     # The title is also "Sign in": tap the last match (the button).
     ns = [n for n in nodes() if re.fullmatch("Sign in", n.get("text") or n.get("content-desc") or "")]
     if ns:
@@ -102,7 +107,16 @@ shot("05-online")
 system_dialogs()
 time.sleep(20)
 shot("06-offer")
-tap(r"Accept.*", 10)
+# Accept is a slide: swipe its knob across.
+for n in nodes():
+    if re.fullmatch("Accept", n.get("content-desc") or ""):
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+        y = (y1 + y2) // 2
+        sh("shell", "input", "swipe", str(x1 + 40), str(y), str(x2 - 10), str(y), "800")
+        note("swiped Accept")
+        break
+else:
+    note("NOT FOUND: Accept")
 time.sleep(6)
 shot("07-after-accept")
 sh("shell", "input", "keyevent", "4")
