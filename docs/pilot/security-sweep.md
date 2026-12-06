@@ -18,14 +18,14 @@ is fit for a closed pilot once the items under "Blocks the pilot" below are done
 | --- | --- | --- | --- |
 | Edge | High impact (availability) | Behind Caddy every courier and merchant shared one sign-in and rate-limit bucket: about 30 bad sign-ins would lock the whole fleet out | **Fixed in package 59** (`EDGE_CIDRS`, `EDGE_CLIENT_ADDRESS_HEADER`) |
 | S59-01 | Medium | Caddy's access log kept tracking tokens in URL paths | **Fixed in package 59** (log filter) |
-| S59-02 | Medium | Panel auth forms without `method="post"` can put a password in the URL before hydration | Open, [#70](https://github.com/Mondapac/mondapac-drive/issues/70), blocks the pilot |
+| S59-02 | Medium | Panel auth forms without `method="post"` can put a password in the URL before hydration | Fixed, [#70](https://github.com/Mondapac/mondapac-drive/issues/70) |
 | S59-03 | Medium | Admin and agent cookie routes reachable from the internet on the API host, bypassing the panel BFF | **Fixed at the edge in package 59** (Caddy 404); guard-level fix [#73](https://github.com/Mondapac/mondapac-drive/issues/73) |
 | S59-04 | Medium | No retention or purge of recipient personal data and proof photos (APP 11.2) | Open, [#71](https://github.com/Mondapac/mondapac-drive/issues/71); a written period and manual procedure block the pilot |
 | S59-05 | Medium | `track` container cannot prove client addresses in the stack once #62 merges | Open, [#72](https://github.com/Mondapac/mondapac-drive/issues/72), blocks the tracking page |
 | S59-06 | Low | `EDGE_CIDRS` accepted ranges up to /16 | **Fixed in package 59** (hosts only) |
 | S59-07 | Low | No end-to-end test of the edge setting | **Fixed in package 59** |
 | S59-08 | Low | Production accepts a remote database without verified TLS | Open, [#74](https://github.com/Mondapac/mondapac-drive/issues/74) |
-| S59-09 | Low | `next` 16.4.2, `multer` 2.4.0 advisories (not reachable / low) | Open, [#75](https://github.com/Mondapac/mondapac-drive/issues/75) |
+| S59-09 | Low | `next` 16.4.2, `multer` 2.4.0 advisories (not reachable / low) | `next` 16.4.6 done; `multer` open, [#75](https://github.com/Mondapac/mondapac-drive/issues/75) |
 | S59-10 | Low | `AGENTS_KEY` missing from env template, generator and go-live | **Fixed in package 59** |
 | S59-11 | Info | `/health/ready` public and uncapped | **Fixed in package 59** (Caddy 404; `/health` stays for uptime monitors) |
 | S59-13 | Info | Dot segments in the raw path could slip past the Caddy matcher, which sees the cleaned path (no current route reachable) | **Fixed in package 59** (Caddy 400 on `/.` and `%2e`) |
@@ -44,7 +44,7 @@ is fit for a closed pilot once the items under "Blocks the pilot" below are done
 | A04 Insecure design | Partial: no recipient data retention (#71) |
 | A05 Security misconfiguration | Partial: image digests not pinned (52b L6); admin origins set at go-live |
 | A06 Vulnerable components | Partial (#75) |
-| A07 Identification and authentication | Pass once #70 is fixed (edge buckets fixed) |
+| A07 Identification and authentication | Pass (#70 fixed, edge buckets fixed) |
 | A08 Software and data integrity | Pass (signed webhooks, raw-body checks, audit chain) |
 | A09 Logging and monitoring | Pass (#67 merged: log redaction, alerts) |
 | A10 SSRF | Pass |

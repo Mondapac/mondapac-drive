@@ -94,7 +94,12 @@ export function JobActions({
       {choices.length === 0 ? (
         <Banner tone="attention">{t('dispatch.no-couriers')}</Banner>
       ) : (
-        <form onSubmit={(event) => void assign(event)} className="flex flex-col gap-4" noValidate>
+        <form
+          method="post"
+          onSubmit={(event) => void assign(event)}
+          className="flex flex-col gap-4"
+          noValidate
+        >
           <Select
             label={t('dispatch.courier')}
             placeholder={t('dispatch.choose-courier')}

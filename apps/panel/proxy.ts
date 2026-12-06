@@ -1,10 +1,19 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { panelHostFor } from './src/server/bff.ts';
+import { panelConfig } from './src/server/config.ts';
+import { answerDocumentPost } from './src/server/document-post.ts';
 import { mapConfig } from './src/server/map-config.ts';
 import { securityHeaders } from './src/server/security-headers.ts';
 
 // Runs before every page and route (Next 16 "proxy"): sets the nonce and the security headers.
 // Access control is not decided here; the relay and the page do that (ADR-0034 decision 6).
 export function proxy(request: NextRequest) {
+  const refused = answerDocumentPost(
+    request.method,
+    request.nextUrl,
+    () => panelHostFor(panelConfig(), request.headers.get('host'))?.origin,
+  );
+  if (refused !== null) return refused;
   const nonce = btoa(crypto.randomUUID());
   const headers = securityHeaders(
     nonce,

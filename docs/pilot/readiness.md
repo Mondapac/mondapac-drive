@@ -29,8 +29,9 @@ Code (Claude's threads):
 
 - [ ] Merge the recipient tracking page (PR #62) and put its container on the private network
       ([#72](https://github.com/Mondapac/mondapac-drive/issues/72)).
-- [ ] Panel sign-in forms must post, never put a password in the address bar
-      ([#70](https://github.com/Mondapac/mondapac-drive/issues/70)).
+- [x] Panel sign-in forms must post, never put a password in the address bar
+      ([#70](https://github.com/Mondapac/mondapac-drive/issues/70)): every panel form posts, and a
+      page answers a no-JavaScript POST with a 303 back to itself.
 
 Owner decisions and accounts:
 

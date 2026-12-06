@@ -58,6 +58,7 @@ export function PreferencesCard({
   return (
     <Card title={t('prefs-title')}>
       <form
+        method="post"
         className="flex flex-col gap-4 sm:max-w-md"
         onSubmit={(event) => void submit(event)}
         noValidate
