@@ -8,11 +8,16 @@
 **/.env
 **/.env.*
 .dev/
-deploy/compose/*.env
-!deploy/compose/*.env.example
-deploy/compose/secrets/
-*.pem
-*.key
+**/*.pem
+**/*.key
+**/*.p12
+**/*.crt
+**/*.env.bak
+**/*.env~
+# Database dumps (runbook "Backups") and the deploy recipe: no image needs them (Hassan M4).
+**/*.dump
+**/*.sql.gz
+deploy/
 
 # Version control, editors, agents.
 .git/

@@ -56,30 +56,36 @@ panel and the api: the api trusts the panel's signed client address from this su
 
 ### First deploy
 
-1. A VM with Docker and the Compose plugin (2 vCPU, 4 GB RAM is enough for the pilot), DNS records
-   for the API, panel and tracking hosts pointing at it, and a firewall that allows 22 (your IP
+1. A VM with Docker and the Compose plugin (2 vCPU, 4 GB RAM is enough for the pilot), DNS A
+   records (IPv4 only, see "Known limits") for the API, panel and tracking hosts pointing at it, and a firewall that allows 22 (your IP
    only), 80 and 443.
 2. Copy the repository (or just `deploy/`) to the VM. In `deploy/compose/`:
    ```sh
    for f in stack drive panel migrate; do cp $f.env.example $f.env; done
    chmod 600 *.env
-   ../scripts/generate-secrets.sh   # paste each value into drive.env / panel.env; never save the output elsewhere
+   ../scripts/generate-secrets.sh   # paste each value where its comment says; never save the output elsewhere
    ```
+   The database passwords go into the URLs of `drive.env` (`drive_api`) and `migrate.env`
+   (`drive_migrator`); their SCRAM verifiers are for step 3 only. Edit the files with an editor
+   rather than `export`-ing values in the shell, so no secret lands in shell history.
    Fill in `stack.env` (tag, hosts, ACME e-mail), `drive.env`, `panel.env` and `migrate.env`.
    These files are git-ignored and must never be committed or copied into a ticket.
 3. **Database.** Managed PostgreSQL 17 with PostGIS (recommended), or `--profile local-db`
-   (then also `cp postgres.env.example postgres.env` and set its password). Create the database
-   and its roles once, as the administrative role:
+   (then also `cp postgres.env.example postgres.env` and set the generated `POSTGRES_PASSWORD`).
+   Create the database and its roles once, as the administrative role, passing the two
+   **verifiers** (never the passwords: the server never sees a plaintext password, so none can
+   reach its logs, `pg_stat_statements` or `pgaudit`):
    ```sh
    # local-db:
    docker compose --env-file stack.env --profile local-db up -d postgres
    docker compose --env-file stack.env exec -T postgres psql -U postgres -c 'CREATE DATABASE drive'
    docker compose --env-file stack.env exec -T postgres psql -U postgres -d drive \
-     -v api_password="$DRIVE_API_PASSWORD" -v migrator_password="$DRIVE_MIGRATOR_PASSWORD" \
+     -v api_verifier='SCRAM-SHA-256$4096:...' -v migrator_verifier='SCRAM-SHA-256$4096:...' \
      -f /drive-db/bootstrap-production.sql
    ```
    On a managed database run the same `deploy/db/bootstrap-production.sql` with `psql` and
-   `sslmode=verify-full`. It refuses to run without both passwords (24+ characters).
+   `sslmode=verify-full`. It refuses to run without two SCRAM verifiers, and refuses roles that
+   already carry unexpected memberships.
 4. **Redis.** Production requires `rediss://`. Use a managed Redis with TLS, or
    `--profile local-redis`: run `sudo deploy/scripts/make-redis-tls.sh` once, then set
    `REDIS_URL=rediss://:<secrets/redis/password>@redis:6379` and
@@ -94,14 +100,18 @@ panel and the api: the api trusts the panel's signed client address from this su
    The worker seeds the roles at its first start (`identity.seed-roles`).
 6. **First admin** (go-live.md "Before the first courier signs in"):
    ```sh
-   docker compose --env-file stack.env run --rm api \
-     node dist/identity-admin.js first-admin --market AU --email <owner's address>
+   sudo install -d -m 700 /var/log/mondapac-drive   # once
+   docker compose --env-file stack.env run --rm \
+     -e OPERATOR_OS_USER="$(id -un)" -e OPERATOR_HOST="$(hostname)" api \
+     node dist/identity-admin.js first-admin --market AU --email <owner's address> \
+     2> >(sudo tee -a /var/log/mondapac-drive/operator.log >&2)
    ```
-   The operator line (OS user, host, command, Market, correlation id; never the address) goes to
-   standard error; the result is the last JSON line on standard output. Exit 0 issued, 2 declined
-   (for example `invitation.already-pending`), 1 refused. Keep the operator line with the deploy
-   log: it is the external operator record of platform-audit 9.2 until the log sink of package 58
-   exists. `reset-admin-second-factor` works the same way.
+   (bash; `run --rm` deletes the container's own log, so the `tee` keeps the record on the host.)
+   The operator line (your user and host as claimed, the container's own, the command, Market and
+   correlation id; never the address) goes to standard error and so into `operator.log`: it is the
+   external operator record of platform-audit 9.2 until the log sink of package 58 exists. The
+   result is the last JSON line on standard output. Exit 0 issued, 2 declined (for example
+   `invitation.already-pending`), 1 refused. `reset-admin-second-factor` works the same way.
 
 ### Release (every new tag)
 
@@ -129,8 +139,11 @@ later release), so the old api keeps working between steps 5 and 6.
    `down.sql`. Run them newest first as the migration role, then remove their rows from
    `_prisma_migrations`:
    ```sh
-   psql "$MIGRATION_DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f prisma/migrations/<newest>/down.sql
-   psql "$MIGRATION_DATABASE_URL" -c "DELETE FROM _prisma_migrations WHERE migration_name = '<newest>'"
+   # local-db (on a managed database, the same with psql and a connection file, not a URL argument):
+   docker compose --env-file stack.env exec -T postgres psql -U drive_migrator -d drive \
+     -v ON_ERROR_STOP=1 -1 < ../../prisma/migrations/<newest>/down.sql
+   docker compose --env-file stack.env exec -T postgres psql -U drive_migrator -d drive \
+     -c "DELETE FROM _prisma_migrations WHERE migration_name = '<newest>'"
    ```
    A `down.sql` can drop data written since the release. Take a backup first, and ask Mojtaba
    (database) before running one in production. Never automate this.
@@ -139,12 +152,20 @@ later release), so the old api keeps working between steps 5 and 6.
 
 ### Backups (local-db only; a managed database does this itself)
 
+A dump holds every courier's and recipient's personal data: keep it out of the checkout, readable
+by root only, and encrypted before it leaves the VM.
+
 ```sh
-docker compose --env-file stack.env exec -T postgres pg_dump -U postgres -Fc drive > drive-$(date +%F).dump
+sudo install -d -m 700 /var/backups/mondapac-drive   # once
+docker compose --env-file stack.env exec -T postgres pg_dump -U postgres -Fc drive \
+  | sudo sh -c 'umask 077; cat > /var/backups/mondapac-drive/drive-$(date +%F).dump'
+# before copying off the VM: encrypt to the owner's public key, for example
+# age -r <owner's age public key> -o drive-<date>.dump.age drive-<date>.dump
 ```
 
-Run it daily from cron, keep 14 days, and copy the files off the VM (object storage of package 53).
-Test a restore into a scratch database once before the pilot starts.
+Run it daily from root's cron, keep 14 days, and copy only the encrypted files off the VM (object
+storage of package 53). Test a restore into a scratch database once before the pilot starts.
+`*.dump` is ignored by git and by the image build, in case one lands in the checkout anyway.
 
 ## Rotate secrets
 
@@ -154,8 +175,9 @@ Edit the env file, then recreate only the services that read it
 | Secret | How | Effect |
 | --- | --- | --- |
 | `CLIENT_ADDRESS_KEYS` / `BFF_CLIENT_ADDRESS_*` | Add a second key (`panel-2:172.30.1.0/24:<new>`, separated by `;`) to drive.env, recreate api; switch panel.env to `panel-2`, recreate panel; remove `panel-1`, recreate api | None if done in this order |
-| Database passwords | Re-run `bootstrap-production.sql` with the new passwords, update `drive.env` and `migrate.env`, recreate api and worker | Open connections end at the recreate |
-| Redis password | Replace `secrets/redis/password`, recreate redis, update `REDIS_URL`, recreate api and worker | Live positions are rebuilt from the next courier pings |
+| Database passwords | `generate-secrets.sh` for new passwords and verifiers; re-run `bootstrap-production.sql` with both verifiers (it sets both roles together); update `drive.env` and `migrate.env`; recreate api and worker; after a leak also end old sessions: `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename IN ('drive_api','drive_migrator')` | Sessions opened with the old password stay open until ended |
+| `postgres` superuser (local-db) | `ALTER ROLE postgres PASSWORD '<SCRAM verifier>'` as postgres, then update `postgres.env` (the file is read only when the volume is first created) | None |
+| Redis password | Write the new password into `secrets/redis/password` keeping its owner and mode (`sudo install -o 999 -g 999 -m 400`), recreate redis, update `REDIS_URL`, recreate api and worker | Live positions are rebuilt from the next courier pings |
 | `NOTIFICATIONS_WEBHOOK_KEY` | New value, recreate api and worker | **Every merchant's webhook signing secret changes**: tell merchants first |
 | `DELIVERY_PIN_KEY` | New value, recreate api and worker | **PINs of open deliveries stop working**: rotate when none are open |
 | Provider keys (Google Maps, Twilio, Stripe, Expo) | Create the new key at the provider, swap it in, recreate api and worker, then revoke the old one | None |
@@ -171,9 +193,17 @@ rotate first, then tell Hassan.
   Per-address rate limits and sign-in throttles of the courier app and merchant API then share one
   bucket. Fix before the pilot opens to many couriers: an api-side edge setting like the panel's
   `CLIENT_ADDRESS_SOURCE=edge` (follow-up for the platform owner; not in package 52's paths).
+- **IPv4 only.** Caddy's ports are published on IPv4 only and the DNS has no AAAA records: Docker's
+  IPv6 proxy would show Caddy the bridge gateway as every IPv6 client's address, so all IPv6 users
+  would share one panel sign-in throttle. Adding IPv6 means an IPv6 subnet on the `edge` network
+  (`enable_ipv6`) with the Docker daemon's `ip6tables`, then the AAAA records.
 - **One VM is one failure domain.** Fine for a pilot; the managed database keeps the data safe if
   the VM is lost, and a new VM is a `docker compose up` away.
 - The worker has no HTTP health check; watch for `worker.heartbeat` (go-live.md "Alerts").
+- Security follow-ups from the package 52 review (Hassan): pin third-party images by digest and
+  add memory and pid limits (L6); let `identity-admin` read `--email` from standard input so the
+  address stays out of shell history (L7); slim the `migrate` image to the Prisma CLI only (L9);
+  re-check Caddy's access log for tokens in URLs once the tracking page (package 54) lands.
 
 ## Provider options (owner's decision)
 

@@ -1,4 +1,5 @@
 import { TEST_MARKETS } from '../test/support/test-config';
+import { operatorIdentity } from './operator-identity';
 
 // The entry file of the operator command `identity-admin` in the api image (package 52): loaded
 // as `node dist/identity-admin.js` loads it, with Nest, the `.env` loader and the runner replaced.
@@ -116,5 +117,28 @@ describe.each(TEST_MARKETS)('identity-admin entry for market %s', (market) => {
     expect(runOperatorCommand).not.toHaveBeenCalled();
     expect(close).toHaveBeenCalled();
     expect(exit).toHaveBeenCalledWith(1);
+  });
+});
+
+describe('operatorIdentity', () => {
+  const local = { osUser: 'node', host: 'c0ffee' };
+
+  it('answers the container values when nothing is claimed', () => {
+    expect(operatorIdentity({}, local)).toEqual(local);
+  });
+
+  it('puts the claimed user and host in front of the container values', () => {
+    expect(
+      operatorIdentity({ OPERATOR_OS_USER: 'kazem', OPERATOR_HOST: 'drive-vm-1' }, local),
+    ).toEqual({
+      osUser: 'kazem (claimed; container node)',
+      host: 'drive-vm-1 (claimed; container c0ffee)',
+    });
+  });
+
+  it('drops a claim with characters outside the allowed set', () => {
+    expect(operatorIdentity({ OPERATOR_OS_USER: 'x"}\n{', OPERATOR_HOST: ' ' }, local)).toEqual(
+      local,
+    );
   });
 });

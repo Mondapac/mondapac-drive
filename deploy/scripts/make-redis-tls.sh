@@ -34,20 +34,21 @@ openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
   -subj '/CN=redis' -keyout "$redis_dir/redis.key" -out "$work/redis.csr" 2>/dev/null
 printf 'subjectAltName=DNS:redis\nextendedKeyUsage=serverAuth\n' > "$work/ext"
 openssl x509 -req -in "$work/redis.csr" -CA "$redis_dir/ca.crt" -CAkey "$work/ca.key" \
-  -CAcreateserial -days 825 -extfile "$work/ext" -out "$redis_dir/redis.crt" 2>/dev/null
+  -CAserial "$work/ca.srl" -CAcreateserial -days 825 -extfile "$work/ext" -out "$redis_dir/redis.crt" 2>/dev/null
 # Hex keeps the password URL-safe in REDIS_URL.
 openssl rand -hex 32 > "$redis_dir/password"
 cp "$redis_dir/ca.crt" "$ca_dir/redis-ca.crt"
 
-# The redis image runs as uid 999; the files stay unreadable to anyone else on the VM.
+# The redis image runs as uid 999: it alone may read the key and password (Hassan L2; gid 999 is
+# often a host group such as docker, so the files are owned by the user, not shared by group).
 chmod 644 "$redis_dir/ca.crt" "$redis_dir/redis.crt" "$ca_dir/redis-ca.crt"
-chmod 640 "$redis_dir/redis.key" "$redis_dir/password"
+chmod 400 "$redis_dir/redis.key" "$redis_dir/password"
 chmod 755 "$ca_dir"
 if [ "$(id -u)" = 0 ]; then
-  chgrp 999 "$redis_dir/redis.key" "$redis_dir/password"
-  chmod 750 "$redis_dir"
-  chgrp 999 "$redis_dir"
+  chown 999:999 "$redis_dir/redis.key" "$redis_dir/password"
+  chmod 711 "$redis_dir"
 else
-  echo "make-redis-tls: run as root (or chgrp 999) so the redis container can read the key" >&2
+  echo "make-redis-tls: run with sudo so the key and password can be given to uid 999" >&2
+  exit 1
 fi
 echo "make-redis-tls: written to $dir (the CA key was discarded)"
