@@ -3,6 +3,7 @@ import { parseMarketId } from '@mondapac-drive/shared-kernel';
 import type { MarketId } from '@mondapac-drive/shared-kernel';
 import { z } from 'zod';
 import { parseClientAddressTrust, type ClientAddressTrust } from '../http/client-address-trust';
+import { parseEdgeTrust, type EdgeTrust } from '../http/edge-address';
 import { parsePaymentProvider, type PaymentProviderConfig } from './payment-provider';
 
 // apps/api/{src|dist}/platform/config -> repository root
@@ -65,6 +66,10 @@ const envSchema = z.object({
   // and checked by parseClientAddressTrust below; a secret is never echoed.
   TRUSTED_BFF_CIDRS: z.string().optional(),
   CLIENT_ADDRESS_KEYS: z.string().optional(),
+  // The public edge (reverse proxy) and the header it overwrites with the peer it saw. Both empty
+  // or unset: no edge, the socket's address is the client's. Checked by parseEdgeTrust below.
+  EDGE_CIDRS: z.string().optional(),
+  EDGE_CLIENT_ADDRESS_HEADER: z.string().optional(),
   // Redis (route cache, live positions). Unset: each process keeps its own in-memory store.
   REDIS_URL: z
     .url({ protocol: /^rediss?$/, error: 'must be a redis:// or rediss:// URL' })
@@ -134,6 +139,11 @@ export interface AppConfig {
    * socket's. Holds secrets, which print as a marker only; read by `configureApp` alone.
    */
   readonly clientAddressTrust: ClientAddressTrust | null;
+  /**
+   * The public edge (`EDGE_CIDRS`, `EDGE_CLIENT_ADDRESS_HEADER`), or null: then every request's
+   * peer is its socket address. Read by `configureApp` alone.
+   */
+  readonly edgeTrust: EdgeTrust | null;
   /** `REDIS_URL`, or null: then caches stay in the process. May hold a password: never log it. */
   readonly redisUrl: string | null;
   /**
@@ -208,6 +218,12 @@ export function loadAppConfig(env: Record<string, string | undefined>): AppConfi
   }
   const clientAddress = parseClientAddressTrust(env.TRUSTED_BFF_CIDRS, env.CLIENT_ADDRESS_KEYS);
   issues.push(...clientAddress.issues);
+  const edge = parseEdgeTrust(
+    env.EDGE_CIDRS,
+    env.EDGE_CLIENT_ADDRESS_HEADER,
+    clientAddress.trust?.bffCidrs ?? [],
+  );
+  issues.push(...edge.issues);
   const paymentProvider = parsePaymentProvider(
     env.STRIPE_SECRET_KEY,
     env.STRIPE_WEBHOOK_SECRETS,
@@ -236,6 +252,7 @@ export function loadAppConfig(env: Record<string, string | undefined>): AppConfi
         ? null
         : path.resolve(parsed.data.OBJECT_STORE_DIR),
     clientAddressTrust: clientAddress.trust,
+    edgeTrust: edge.edge,
     redisUrl: parsed.data.REDIS_URL ?? null,
     paymentProvider: paymentProvider.config,
     metrics:

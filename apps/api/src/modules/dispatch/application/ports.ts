@@ -65,8 +65,12 @@ export interface CourierProximity {
     options: {
       readonly radiusMetres: number;
       readonly limit: number;
-      /** Only couriers whose latest position names this service area. */
-      readonly serviceArea: string;
+      /**
+       * Only couriers whose latest position names this service area. Dispatch leaves it unset:
+       * the courier app's pings carry no service area, and fleet's availability already keeps
+       * the couriers of the job's service area only (package 59 end-to-end run).
+       */
+      readonly serviceArea?: string;
     },
   ): Promise<readonly NearbyCourier[]>;
 }

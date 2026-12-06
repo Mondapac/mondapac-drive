@@ -12,6 +12,7 @@ import {
   type ClientAddressRefusal,
 } from './client-address';
 import { parseClientAddressTrust, type ClientAddressTrust } from './client-address-trust';
+import { parseEdgeTrust, type EdgeTrust } from './edge-address';
 
 // The HMAC and the comparison are wrapped so a test can see whether, and how, they ran.
 jest.mock('node:crypto', () => {
@@ -90,6 +91,7 @@ function run(
     lines?: readonly [string, string][];
     path?: string;
     trust?: ClientAddressTrust | null;
+    edge?: EdgeTrust | null;
     clock?: FixedClock;
   } = {},
 ): Outcome {
@@ -122,6 +124,7 @@ function run(
   let next = false;
   clientAddressResolver({
     trust: options.trust === undefined ? trust() : options.trust,
+    edge: options.edge ?? null,
     clock: options.clock ?? new FixedClock(AT_T),
   })(request, response, () => {
     next = true;
@@ -199,6 +202,134 @@ describe('clientAddressResolver (ADR-0037)', () => {
       expect(outcome.next).toBe(true);
       expect(clientOriginOf(outcome.address)).toBe(origin);
       expect(clientAddressOf(outcome.address)).toBe(stored);
+    });
+  });
+
+  describe('behind the public edge (EDGE_CIDRS)', () => {
+    const EDGE_HOST = '172.30.0.2';
+    function edge(): EdgeTrust {
+      const parsed = parseEdgeTrust('172.30.0.2/32', 'x-drive-edge-client', trust().bffCidrs);
+      if (parsed.edge === null) throw new Error(parsed.issues.join('\n'));
+      return parsed.edge;
+    }
+
+    it.each([
+      ['203.0.113.50', '203.0.113.50'],
+      ['2001:db8::7', '2001:db8::7'],
+      [' 198.51.100.9 ', '198.51.100.9'],
+    ])('takes the address the edge wrote (%p)', (written, address) => {
+      const outcome = run({
+        edge: edge(),
+        socket: EDGE_HOST,
+        lines: [['x-drive-edge-client', written]],
+      });
+
+      expect(outcome).toMatchObject({ next: true, address });
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('gives two clients behind the edge two different addresses', () => {
+      const a = run({
+        edge: edge(),
+        socket: EDGE_HOST,
+        lines: [['x-drive-edge-client', '203.0.113.1']],
+      });
+      const b = run({
+        edge: edge(),
+        socket: EDGE_HOST,
+        lines: [['x-drive-edge-client', '203.0.113.2']],
+      });
+
+      expect(a.address).not.toBe(b.address);
+    });
+
+    it('accepts the edge as an IPv4-mapped socket address', () => {
+      const outcome = run({
+        edge: edge(),
+        socket: '::ffff:172.30.0.2',
+        lines: [['x-drive-edge-client', '203.0.113.50']],
+      });
+
+      expect(outcome).toMatchObject({ next: true, address: '203.0.113.50' });
+    });
+
+    it.each<[string, readonly [string, string][], ClientAddressRefusal]>([
+      ['no header', [], 'edge-header-missing'],
+      [
+        'two header lines',
+        [
+          ['x-drive-edge-client', '203.0.113.1'],
+          ['x-drive-edge-client', '203.0.113.2'],
+        ],
+        'edge-header-repeated',
+      ],
+      ['a list', [['x-drive-edge-client', '203.0.113.1, 203.0.113.2']], 'edge-header-invalid'],
+      ['a host name', [['x-drive-edge-client', 'example.com']], 'edge-header-invalid'],
+      [
+        'an address with a port',
+        [['x-drive-edge-client', '203.0.113.1:443']],
+        'edge-header-invalid',
+      ],
+      ['an empty value', [['x-drive-edge-client', '']], 'edge-header-invalid'],
+    ])('refuses an edge request with %s', (_name, lines, reason) => {
+      const outcome = run({ edge: edge(), socket: EDGE_HOST, lines });
+
+      expectRefused(outcome, reason, null);
+    });
+
+    it('ignores the edge header from any other peer', () => {
+      const outcome = run({
+        edge: edge(),
+        socket: '198.51.100.20',
+        lines: [['x-drive-edge-client', '203.0.113.50']],
+      });
+
+      expect(outcome).toMatchObject({ next: true, address: '198.51.100.20' });
+    });
+
+    it('never lets a client behind the edge send a BFF proof', () => {
+      const outcome = run({
+        edge: edge(),
+        socket: EDGE_HOST,
+        lines: [
+          ['x-drive-edge-client', PANEL_HOST],
+          ['x-market-id', 'AU'],
+          ['x-client-address', proof('panel', '203.0.113.7', 'AU')],
+        ],
+      });
+
+      expectRefused(outcome, 'source-untrusted', null);
+    });
+
+    it('still proves the BFF address for the panel, which does not pass the edge', () => {
+      const outcome = run({
+        edge: edge(),
+        socket: PANEL_HOST,
+        lines: [
+          ['x-market-id', 'AU'],
+          ['x-client-address', proof('panel', '203.0.113.7', 'AU')],
+        ],
+      });
+
+      expect(outcome).toMatchObject({ next: true, address: '203.0.113.7' });
+    });
+
+    it('works with the BFF feature off', () => {
+      const parsed = parseEdgeTrust('172.30.0.2/32', 'x-drive-edge-client', []);
+      const outcome = run({
+        trust: null,
+        edge: parsed.edge,
+        socket: EDGE_HOST,
+        lines: [['x-drive-edge-client', '203.0.113.50']],
+      });
+
+      expect(outcome).toMatchObject({ next: true, address: '203.0.113.50' });
+    });
+
+    it('lets the health probes through without the header', () => {
+      const outcome = run({ edge: edge(), socket: EDGE_HOST, path: '/health' });
+
+      expect(outcome.next).toBe(true);
     });
   });
 

@@ -2,6 +2,7 @@ import { Temporal } from '@mondapac-drive/shared-kernel';
 import { expectSystemOnly, openGate } from '../../../../../test/support/system-only-denial';
 import { TEST_MARKETS } from '../../../../../test/support/test-config';
 import type { PayoutsDependencies } from '../dependencies';
+import { AcknowledgeDeliveryStatus } from './acknowledge-delivery-status.use-case';
 import { RecordDeliveryEarning } from './record-delivery-earning.use-case';
 import { RecordTip } from './record-tip.use-case';
 import { ReverseDeliveryEarning } from './reverse-delivery-earning.use-case';
@@ -26,6 +27,7 @@ describe.each(TEST_MARKETS)('payouts system use cases in %s', (code) => {
     const tip = new RecordTip(gate, untouchable);
     const reverse = new ReverseDeliveryEarning(gate, untouchable);
     const run = new RunPayouts(gate, untouchable);
+    const acknowledge = new AcknowledgeDeliveryStatus(gate, untouchable);
     const at = Temporal.Instant.from('2026-11-02T00:00:00Z');
 
     await expectSystemOnly(code, (context) =>
@@ -41,5 +43,6 @@ describe.each(TEST_MARKETS)('payouts system use cases in %s', (code) => {
     );
     await expectSystemOnly(code, (context) => reverse.execute(context, { deliveryId: 'd-1' }));
     await expectSystemOnly(code, (context) => run.execute(context, {}));
+    await expectSystemOnly(code, (context) => acknowledge.execute(context, { event: {} as never }));
   });
 });

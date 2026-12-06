@@ -28,6 +28,7 @@ describe('loadAppConfig', () => {
       mailCatcherUrl: null,
       objectStoreDir: null,
       clientAddressTrust: null,
+      edgeTrust: null,
       redisUrl: null,
       paymentProvider: null,
       metrics: null,

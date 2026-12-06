@@ -28,7 +28,9 @@
     "verify": "pnpm db:generate && pnpm typecheck && pnpm lint && pnpm boundaries && pnpm test && pnpm test:db && pnpm db:check-reversible",
     "boundaries": "pnpm --filter @mondapac-drive/api boundaries && node scripts/check-prisma-boundaries.mjs && node scripts/check-panel-boundaries.mjs",
     "verify:changed": "node scripts/ci/verify-changed.mjs",
-    "ui-walk:courier": "node scripts/ci/courier-ui-walk.mjs"
+    "ui-walk:courier": "node scripts/ci/courier-ui-walk.mjs",
+    "e2e:pilot": "node test/e2e/pilot-e2e.mjs",
+    "load:pilot": "node scripts/load/pilot-day.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

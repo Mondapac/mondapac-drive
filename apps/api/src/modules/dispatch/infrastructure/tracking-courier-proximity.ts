@@ -17,14 +17,14 @@ export class TrackingCourierProximity implements CourierProximity {
     options: {
       readonly radiusMetres: number;
       readonly limit: number;
-      readonly serviceArea: string;
+      readonly serviceArea?: string;
     },
   ): Promise<readonly NearbyCourier[]> {
     const found = await this.positions.nearest(context, {
       point,
       radiusMetres: options.radiusMetres,
       limit: options.limit,
-      serviceArea: options.serviceArea,
+      ...(options.serviceArea === undefined ? {} : { serviceArea: options.serviceArea }),
     });
     const nearby: NearbyCourier[] = [];
     for (const { position, distanceMetres } of found) {

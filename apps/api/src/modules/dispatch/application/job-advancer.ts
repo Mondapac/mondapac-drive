@@ -132,7 +132,8 @@ export class JobAdvancer {
       this.proximity.nearestCouriers(context, needs.pickup, {
         radiusMetres: settings.searchRadiusMetres,
         limit: settings.candidateLimit,
-        serviceArea: needs.serviceAreaCode,
+        // No service-area filter on positions: the courier app's pings name none, so it would
+        // find nobody. Fleet's availability above keeps the job's service area (package 59).
       }),
     ]);
     return rankCandidates(needs, available, nearby, {
