@@ -1,6 +1,4 @@
 import type { FactoryProvider } from '@nestjs/common';
-import type { AppConfig } from '../../../../platform/config/app-config';
-import { APP_CONFIG } from '../../../../platform/config/config.module';
 import { PrismaService } from '../../../../platform/persistence/prisma.service';
 import {
   SESSION_REPOSITORY,
@@ -20,7 +18,8 @@ import {
   THROTTLE_REPOSITORY,
   type ThrottleRepository,
 } from '../../application/ports/throttle.repository';
-import { HmacThrottleKeys, localThrottleSecret } from './hmac-throttle-keys';
+import { HmacThrottleKeys } from './hmac-throttle-keys';
+import { STACK_SECRETS, type StackSecrets } from '../../../../platform/subject-keys/stack-secrets';
 import { PrismaSessionRepository } from './prisma-session.repository';
 import { PrismaSignInRecordRepository } from './prisma-sign-in-record.repository';
 import { PrismaThrottleRepository } from './prisma-throttle.repository';
@@ -53,10 +52,10 @@ export const sessionProviders: readonly FactoryProvider[] = [
     useFactory: (): SessionTokens => new RandomSessionTokens(),
   },
   {
-    // The local stand-in of the throttle secret refuses production (H4; open until K1).
+    // The stack secret from KEY_MANAGEMENT; its local stand-in refuses production (H4).
     provide: THROTTLE_KEYS,
-    inject: [APP_CONFIG],
-    useFactory: (config: AppConfig): ThrottleKeys =>
-      new HmacThrottleKeys(localThrottleSecret(config)),
+    inject: [STACK_SECRETS],
+    useFactory: (secrets: StackSecrets): ThrottleKeys =>
+      new HmacThrottleKeys(secrets.secret('identity.throttle')),
   },
 ];

@@ -4,11 +4,8 @@ import { Reflector } from '@nestjs/core';
 import { Temporal } from '@mondapac-drive/shared-kernel';
 import { FixedClock, testMarketContext } from '@mondapac-drive/shared-kernel/testing';
 import type { Request, Response } from 'express';
-import {
-  TEST_MARKET_CONFIG_DIRS,
-  TEST_MARKET_IDS,
-  testAppConfig,
-} from '../../../test/support/test-config';
+import { TEST_MARKET_CONFIG_DIRS, TEST_MARKET_IDS } from '../../../test/support/test-config';
+import { localStackSecrets } from '../subject-keys/stack-secret-derivation';
 import { loadMarketConfigs } from '../market-config/market-config';
 import { clientAddressResolver } from '../http/client-address';
 import { MarketRegistry } from '../market-config/market-registry';
@@ -71,7 +68,7 @@ describe('RateLimitGuard fails closed (identity design 5.2 and 6.8)', () => {
     new Reflector(),
     markets,
     new MemoryRateLimitCounters(),
-    testAppConfig(),
+    localStackSecrets({ nodeEnv: 'test', nodeEnvExplicit: true }),
   );
   const unavailable = { status: 503, body: { statusCode: 503, code: 'access.unavailable' } };
 
@@ -98,7 +95,7 @@ describe('RateLimitGuard fails closed (identity design 5.2 and 6.8)', () => {
       new Reflector(),
       markets,
       { consume: () => Promise.reject(new Error('connection refused')) },
-      testAppConfig(),
+      localStackSecrets({ nodeEnv: 'test', nodeEnvExplicit: true }),
     );
     const request = resolvedRequest('203.0.113.10', 'test-correlation-0002');
     attachMarketContext(request, testMarketContext('AU', 'default'));
@@ -118,7 +115,7 @@ describe('RateLimitGuard fails closed (identity design 5.2 and 6.8)', () => {
           return counters.consume(limitClass, key);
         },
       },
-      testAppConfig(),
+      localStackSecrets({ nodeEnv: 'test', nodeEnvExplicit: true }),
     );
     const request = resolvedRequest('203.0.113.11');
     attachMarketContext(request, testMarketContext('AU', 'default'));

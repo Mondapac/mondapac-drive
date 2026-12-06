@@ -28,17 +28,21 @@ place. Those are marked **blocks start**.
 | `EXPO_ACCESS_TOKEN` | Push notifications for courier offers (package 33) | Owner (Expo account) → Kazem | Only after package 33 merges |
 | `TRUSTED_BFF_CIDRS`, `CLIENT_ADDRESS_KEYS` | Let the panel's BFF pass the real client address (rate limits, sign-in throttles) | Kazem | Both or neither |
 | `MAIL_CATCHER_URL` | Local Mailpit only | — | **Must be unset**; refused in production |
-| `OBJECT_STORE_DIR` | Local disk store for documents and proof photos | — | The deployed object store adapter is still to come: **blocks go-live** for courier documents and photos (Kazem + Hossein) |
+| `OBJECT_STORE_BUCKET`, `OBJECT_STORE_ENDPOINT`, `OBJECT_STORE_REGION` | S3-compatible store for courier documents and proof photos (AWS S3 `https://s3.ap-southeast-2.amazonaws.com` + `ap-southeast-2`, or Cloudflare R2 `https://<account>.r2.cloudflarestorage.com` + `auto`) | Owner (cloud account) → Kazem | Private bucket, no public access, versioning on. `https` only in production. Unset: uploads answer "unavailable" |
+| `OBJECT_STORE_ACCESS_KEY_ID`, `OBJECT_STORE_SECRET_ACCESS_KEY` (`OBJECT_STORE_SESSION_TOKEN`) | The store's credentials | Kazem | Scoped to this bucket only: `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, `s3:ListBucket` (without ListBucket a missing file reads as an error) |
+| `OBJECT_STORE_SSE` (`OBJECT_STORE_SSE_KMS_KEY_ID`) | Encryption at rest: `AES256` or `aws:kms` (AWS S3), `provider` (R2, which always encrypts) | Kazem | **Required in production**; `none` is refused |
+| `OBJECT_STORE_PATH_STYLE`, `OBJECT_STORE_TIMEOUT_MS` | `true` (default) for R2 and MinIO-style hosts; `false` for AWS virtual-hosted buckets. Timeout default 10000 | Kazem | |
+| `OBJECT_STORE_DIR` | Local disk stand-in for development | — | **Refused in production**; set the `OBJECT_STORE_BUCKET` group instead |
+| `KEY_MANAGEMENT` | What protects personal-data keys (subject keys) and derives the throttle and rate-limit secrets: `sealed-root-key` (single-VM pilot) or `aws-kms` | Kazem | **Blocks start** when unset: the local stand-ins refuse production |
+| `KEY_ROOT_KEYS_FILE` (or `KEY_ROOT_KEYS`) | With `sealed-root-key`: root keys, `<id>:<base64 of 32 random bytes>`, one per line, current first. Generate with `node -e "console.log('pilot-1:'+require('crypto').randomBytes(32).toString('base64'))"` | Kazem generates | File mode 600, owned by the service user (production refuses a file others can read); never in an image or the database. **Back it up offline**: losing it loses every encrypted personal field. Rotate by adding a new first line and keeping the old one |
+| `AWS_KMS_REGION`, `AWS_KMS_KEY_ID`, `AWS_KMS_HMAC_KEY_ID`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (`AWS_SESSION_TOKEN`, `AWS_KMS_ENDPOINT`, `AWS_KMS_TIMEOUT_MS`) | With `aws-kms`: a symmetric key for subject keys and an `HMAC_256` key for the stack secrets, both in `ap-southeast-2` | Owner (AWS account) → Kazem | Grant only `kms:Encrypt`, `kms:Decrypt` on the first and `kms:GenerateMac` on the second. Turn on automatic rotation for the symmetric key; never delete either |
 | `LOG_LEVEL` | `info` (the worker requires info, debug or trace) | Kazem | |
 | `API_DOCS_ENABLED` | Swagger UI | Kazem | `false` in production |
 | `PORT` | HTTP port of the api role | Kazem | |
 
-Local stand-ins that have no deployed adapter yet, and **block start** in production until one
-lands (Hossein builds the adapter, Kazem wires the key-management service):
-
-- subject key wrapping (`platform/subject-keys`, personal-data encryption keys);
-- the identity throttle secret and second-factor secrets (`identity` sessions and TOTP);
-- the rate-limit origin secret (`platform/rate-limit`).
+Subject key wrapping, the identity throttle and second-factor secrets and the rate-limit secret
+all come from `KEY_MANAGEMENT` (package 53). Their local stand-ins still **block start** in
+production, so a stack without `KEY_MANAGEMENT` does not start.
 
 ## Market configuration (`config/markets/AU.json`)
 
