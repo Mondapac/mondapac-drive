@@ -1,0 +1,47 @@
+# Build context of the Drive images (Dockerfile). Keep it small and free of secrets: nothing
+# below may reach an image layer.
+
+# Secrets and local state: never in an image.
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+.dev/
+deploy/compose/*.env
+!deploy/compose/*.env.example
+deploy/compose/secrets/
+*.pem
+*.key
+
+# Version control, editors, agents.
+.git/
+.github/
+.claude/
+.vscode/
+.idea/
+**/.DS_Store
+
+# Build output and dependencies are rebuilt inside the image.
+**/node_modules/
+**/dist/
+**/.next/
+**/coverage/
+**/*.tsbuildinfo
+apps/api/src/generated/
+apps/panel/public/maplibre/
+.object-store/
+*.rdb
+
+# Not part of any server image: the courier app (built with EAS), docs, tests.
+apps/courier/
+docs/
+# The panel's styles import the design tokens.
+!docs/design/tokens/
+test/
+apps/api/test/
+**/*.spec.ts
+**/*.spec.tsx
+**/*.test.ts
+**/*.test.tsx
+apps/panel/test/

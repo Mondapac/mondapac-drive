@@ -14,3 +14,7 @@ apps/api/src/generated/
 apps/panel/public/maplibre/
 # Local Market configuration and dev seed credentials (scripts/dev-config.mjs, pnpm dev:seed).
 .dev/
+
+# The one-VM stack's env files and generated secrets (deploy/compose, docs/runbooks/deploy.md).
+deploy/compose/*.env
+deploy/compose/secrets/

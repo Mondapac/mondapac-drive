@@ -1,0 +1,204 @@
+# Mondapac Drive on one VM (docs/runbooks/deploy.md): the pilot's cheapest path and the staging
+# stack of package 59. Production-like: the images of the repository's Dockerfile, Caddy for TLS,
+# every secret read from env files beside this file that are never committed (.gitignore,
+# .dockerignore). PostgreSQL+PostGIS and Redis are external services by default; the profiles
+# `local-db` and `local-redis` run them on the same VM instead.
+#
+#   cp stack.env.example stack.env      # image tag, host names, ACME e-mail (not secret)
+#   cp drive.env.example drive.env      # api and worker
+#   cp panel.env.example panel.env      # panel
+#   cp migrate.env.example migrate.env  # release job
+#   chmod 600 *.env; edit them (runbook "First deploy"), then:
+#   docker compose --env-file stack.env run --rm migrate
+#   docker compose --env-file stack.env up -d
+#
+# Networks: `edge` carries public traffic from Caddy to the api, panel and track. `bff` holds only
+# the panel and the api: the api trusts the panel's signed client address from that subnet alone
+# (TRUSTED_BFF_CIDRS), and the panel reaches the api there under the alias `api-bff`. `data` holds
+# the api, worker, migrate job and the optional database and Redis.
+name: mondapac-drive
+
+x-hardening: &hardening
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 20m
+      max-file: '5'
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in stack.env}
+      API_HOST: ${API_HOST:?set API_HOST in stack.env}
+      PANEL_HOST: ${PANEL_HOST:?set PANEL_HOST in stack.env}
+      TRACK_HOST: ${TRACK_HOST:-track.localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      edge:
+        ipv4_address: 172.30.0.2
+    depends_on:
+      api:
+        condition: service_healthy
+      panel:
+        condition: service_healthy
+
+  api:
+    <<: *hardening
+    image: ${DRIVE_REGISTRY:-mondapac-drive}/api:${DRIVE_TAG:?set DRIVE_TAG in stack.env}
+    env_file: [drive.env]
+    environment:
+      APP_ROLE: api
+      PORT: '3100'
+    volumes:
+      # Public CA certificates only (the local-redis CA); never a key.
+      - ./secrets/ca:/run/drive-ca:ro
+    networks:
+      edge: {}
+      bff:
+        aliases: [api-bff]
+      data: {}
+
+  worker:
+    <<: *hardening
+    image: ${DRIVE_REGISTRY:-mondapac-drive}/api:${DRIVE_TAG:?set DRIVE_TAG in stack.env}
+    env_file: [drive.env]
+    environment:
+      APP_ROLE: worker
+    volumes:
+      - ./secrets/ca:/run/drive-ca:ro
+    # The worker serves no HTTP; its liveness is the `worker.heartbeat` log line (go-live.md).
+    healthcheck:
+      disable: true
+    stop_grace_period: 30s
+    networks: [data]
+
+  panel:
+    <<: *hardening
+    image: ${DRIVE_REGISTRY:-mondapac-drive}/panel:${DRIVE_TAG:?set DRIVE_TAG in stack.env}
+    env_file: [panel.env]
+    tmpfs:
+      - /tmp
+      # next.config.ts loads next-intl's plugin, whose SWC native addon is copied to a user cache
+      # and run from there: a small executable tmpfs, since the image's file system is read-only.
+      - /home/node/.cache:exec,uid=1000,gid=1000,size=64m
+    environment:
+      PORT: '3002'
+      API_BASE_URL: http://api-bff:3100
+      # Caddy is the only edge; it overwrites this header with the peer it saw.
+      CLIENT_ADDRESS_SOURCE: edge
+      EDGE_CIDRS: 172.30.0.2/32
+      EDGE_CLIENT_ADDRESS_HEADER: x-drive-edge-client
+    networks: [edge, bff]
+
+  # The recipient tracking page (package 54). Start it with `--profile track` once its image exists.
+  track:
+    <<: *hardening
+    profiles: [track]
+    image: ${DRIVE_REGISTRY:-mondapac-drive}/track:${DRIVE_TAG:?set DRIVE_TAG in stack.env}
+    env_file: [track.env]
+    tmpfs:
+      - /tmp
+      # As for the panel (a Next.js config with SWC).
+      - /home/node/.cache:exec,uid=1000,gid=1000,size=64m
+    environment:
+      PORT: '3003'
+    networks: [edge]
+
+  # The release job: run it before every `up` that brings a new tag. It reads only
+  # MIGRATION_DATABASE_URL (migrate.env); the api and worker never see that URL.
+  migrate:
+    profiles: [release]
+    image: ${DRIVE_REGISTRY:-mondapac-drive}/migrate:${DRIVE_TAG:?set DRIVE_TAG in stack.env}
+    env_file: [migrate.env]
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: 'no'
+    networks: [data]
+
+  # Optional: PostgreSQL with PostGIS on this VM (profile local-db). Bootstrap it once with
+  # deploy/db/bootstrap-production.sql (runbook). Not published on any host port.
+  postgres:
+    profiles: [local-db]
+    image: postgis/postgis:17-3.5-alpine
+    restart: unless-stopped
+    env_file: [postgres.env]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../db:/drive-db:ro
+    shm_size: 256m
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [data]
+
+  # Optional: Redis with TLS on this VM (profile local-redis). The api requires rediss:// in
+  # production; deploy/scripts/make-redis-tls.sh writes the CA, certificate, key and password
+  # into secrets/redis/. Not published on any host port.
+  redis:
+    profiles: [local-redis]
+    image: mirror.gcr.io/library/redis:7-alpine
+    restart: unless-stopped
+    command:
+      - sh
+      - -c
+      - >-
+        exec redis-server --port 0 --tls-port 6379
+        --tls-cert-file /tls/redis.crt --tls-key-file /tls/redis.key
+        --tls-ca-cert-file /tls/ca.crt --tls-auth-clients no
+        --requirepass "$$(cat /tls/password)"
+        --appendonly yes
+    volumes:
+      - ./secrets/redis:/tls:ro
+      - redis-data:/data
+    networks: [data]
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          # Dynamic addresses from the upper half, so Caddy's fixed 172.30.0.2 is always free.
+          ip_range: 172.30.0.128/25
+  bff:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.1.0/24
+  data:
+    ipam:
+      config:
+        - subnet: 172.30.2.0/24
+
+volumes:
+  caddy-data:
+  caddy-config:
+  postgres-data:
+  redis-data:
