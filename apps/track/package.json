@@ -1,0 +1,35 @@
+{
+  "name": "@mondapac-drive/track",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Mondapac Drive recipient tracking page (track.<domain>/t/<token>, package 54): the link a recipient gets by SMS. Thin Next.js app with no sign-in, no cookies and no third-party scripts; it reads the API's token-scoped tracking link.",
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "node scripts/copy-maplibre-worker.mjs && node server.mjs --dev",
+    "build": "node scripts/copy-maplibre-worker.mjs && next build",
+    "start": "node server.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mondapac-drive/panel-server": "workspace:*",
+    "@mondapac-drive/ui": "workspace:*",
+    "maplibre-gl": "6.12.0",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.19.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "jsdom": "^30.1.2",
+    "tailwindcss": "4.3.3",
+    "typescript": "~6.0.3",
+    "vitest": "^4.0.0"
+  }
+}

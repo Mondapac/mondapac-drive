@@ -154,6 +154,7 @@ describe.each(TEST_MARKETS)('session use cases in market %s', (code) => {
         contactEmailOf: undefined as never,
         isActiveCourier: undefined as never,
         liveSessionsOf: undefined as never,
+        courierFirstNameOf: undefined as never,
         registerAgentAccount: undefined as never,
         agentAccounts: undefined as never,
       });

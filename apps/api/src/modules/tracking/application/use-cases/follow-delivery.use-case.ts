@@ -18,7 +18,7 @@ import {
 } from '../../domain/tracked-delivery';
 import { ACCESS_DENIED, isSystem } from '../callers';
 import { failure, type TrackingFailure } from '../failure';
-import type { DeliveryRoutes, TrackingRepository } from '../ports';
+import type { CourierNames, DeliveryRoutes, TrackingRepository } from '../ports';
 
 export interface FollowDeliveryInput {
   /** The event's delivery, handed on unchanged so the unit records it in tracking's inbox. */
@@ -34,6 +34,7 @@ export interface FollowDeliveryInput {
 export interface FollowDeliveryDependencies {
   readonly tracking: TrackingRepository;
   readonly routes: DeliveryRoutes;
+  readonly couriers: CourierNames;
   readonly unitOfWork: UnitOfWork;
   readonly clock: Clock;
 }
@@ -41,7 +42,7 @@ export interface FollowDeliveryDependencies {
 /**
  * Tracking follows the delivery lifecycle from delivery's events (handoff 26): booked starts
  * tracking, a status change moves the phase and the courier, and cancelled or DELIVERED ends it,
- * after which the customer link answers 410 `tracking.ended`. Each event is handled once
+ * after which the customer link shows the outcome only. Each event is handled once
  * (`runOnce`); a late or repeated one changes nothing. The first event of a delivery reads its
  * route from delivery before the unit opens. Rule `system`: only the subscribers call it.
  */
@@ -73,7 +74,7 @@ export class FollowDelivery extends UseCase<
       );
     }
     const { market } = context;
-    const { tracking, routes, unitOfWork, clock } = this.deps;
+    const { tracking, routes, couriers, unitOfWork, clock } = this.deps;
     const known = await unitOfWork.run(
       market,
       async () => ok(await tracking.findDelivery(market, input.deliveryId)),
@@ -88,10 +89,21 @@ export class FollowDelivery extends UseCase<
         return err(failure('tracking.delivery-not-found', 'Delivery has no route for it yet'));
       }
     }
+    // The courier's first name is identity's: read outside tracking's unit, when the event
+    // names a courier whose name tracking does not hold yet.
+    const knownState = known.value;
+    const courierFirstName =
+      typeof input.courierId === 'string' &&
+      (knownState === undefined ||
+        knownState.courierId !== input.courierId ||
+        knownState.courierFirstName === undefined)
+        ? await couriers.firstNameOf(context, input.courierId)
+        : undefined;
     const report = {
       deliveryVersion: input.aggregateVersion,
       status: input.status,
       ...(input.courierId === undefined ? {} : { courierId: input.courierId }),
+      ...(courierFirstName === undefined ? {} : { courierFirstName }),
     };
     const handled = await unitOfWork.runOnce(market, input.delivery, async () => {
       // Read again inside the unit: another event of the delivery may have started it since.

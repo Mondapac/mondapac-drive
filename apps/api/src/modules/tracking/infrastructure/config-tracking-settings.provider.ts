@@ -5,7 +5,8 @@ import type { TrackingSettings } from '../domain/tracking-settings';
 
 /**
  * {@link TrackingSettingsProvider} over the `tracking` section of `config/markets/<CODE>.json`,
- * validated at start-up by the platform's Market configuration.
+ * validated at start-up by the platform's Market configuration, and the PIN length of the
+ * `delivery` section.
  */
 export class ConfigTrackingSettingsProvider implements TrackingSettingsProvider {
   readonly #settings = new Map<MarketId, TrackingSettings>();
@@ -15,9 +16,12 @@ export class ConfigTrackingSettingsProvider implements TrackingSettingsProvider 
   get(marketId: MarketId): TrackingSettings {
     const cached = this.#settings.get(marketId);
     if (cached !== undefined) return cached;
+    const config = this.markets.get(marketId);
     const settings: TrackingSettings = Object.freeze({
       marketId,
-      ...this.markets.get(marketId).tracking,
+      ...config.tracking,
+      // Delivery's section, read only for the tracking page's PIN hint (package 54).
+      deliveryPinDigits: config.delivery.proofOfDelivery.pinLength,
     });
     this.#settings.set(marketId, settings);
     return settings;

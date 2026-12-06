@@ -9,3 +9,4 @@ prisma/migrations/
 .next/
 next-env.d.ts
 apps/panel/public/maplibre/
+apps/track/public/maplibre/

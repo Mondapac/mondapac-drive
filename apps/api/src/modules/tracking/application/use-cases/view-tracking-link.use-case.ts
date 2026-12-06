@@ -16,9 +16,11 @@ import {
 import {
   checkLinkOpen,
   customerView,
+  isFinalPhase,
   mayShowCourierPosition,
   type CustomerView,
 } from '../../domain/tracking-link';
+import type { TrackingSettings } from '../../domain/tracking-settings';
 import { failure, type TrackingFailure } from '../failure';
 import type {
   EtaProvider,
@@ -30,6 +32,16 @@ import type {
 
 /** The refusals of every tracking use case, for the entry points that map them. */
 export type { TrackingFailure };
+
+/**
+ * The recipient's tracking page (package 54): the {@link CustomerView} and what the Market says
+ * about help and proof: the support number, and, while the delivery runs, the length of the
+ * delivery PIN the courier will ask for (the PIN itself is only in the recipient's SMS).
+ */
+export type TrackingPageView = CustomerView & {
+  readonly supportPhone: string;
+  readonly pinDigits?: number;
+};
 
 export interface TrackingLinkRef {
   /** The token as the customer's link carries it. */
@@ -49,15 +61,15 @@ export interface ViewTrackingLinkDependencies {
 const MESSAGES: Readonly<Record<string, string>> = Object.freeze({
   'tracking.link-not-found': 'No such tracking link',
   'tracking.link-expired': 'The tracking link has expired',
-  'tracking.ended': 'The delivery has ended',
 });
 
 /**
  * What a customer's tracking link shows (no login: the token is the only credential). An unknown
- * or malformed token, an expired link and an ended delivery answer a refusal and nothing else.
+ * or malformed token and an expired link answer a refusal and nothing else; an ended delivery
+ * shows its outcome and reference only, until the link expires.
  * Rule `anonymous`: the body always runs with the Market's anonymous actor.
  */
-export class ViewTrackingLink extends UseCase<TrackingLinkRef, CustomerView, TrackingFailure> {
+export class ViewTrackingLink extends UseCase<TrackingLinkRef, TrackingPageView, TrackingFailure> {
   static override readonly access: AccessDeclaration = {
     name: 'tracking.view-tracking-link',
     rule: { kind: 'anonymous' },
@@ -78,7 +90,7 @@ export class ViewTrackingLink extends UseCase<TrackingLinkRef, CustomerView, Tra
   protected async handle(
     context: CallContext,
     input: TrackingLinkRef,
-  ): Promise<Result<CustomerView, TrackingFailure>> {
+  ): Promise<Result<TrackingPageView, TrackingFailure>> {
     const { market } = context;
     const { tracking, tokens, positions, eta, unitOfWork, clock } = this.deps;
     const hash = tokens.hashOf(input.token);
@@ -118,8 +130,17 @@ export class ViewTrackingLink extends UseCase<TrackingLinkRef, CustomerView, Tra
       }
     }
     const view = customerView(delivery, courier, etaSeconds, showPosition);
-    return view.ok ? ok(view.value) : refused(view.error.code);
+    if (!view.ok) return refused(view.error.code);
+    return ok(pageView(view.value, this.deps.settings.get(market.marketId)));
   }
+}
+
+function pageView(view: CustomerView, settings: TrackingSettings): TrackingPageView {
+  const pin =
+    settings.deliveryPinDigits === undefined || isFinalPhase(view.phase)
+      ? {}
+      : { pinDigits: settings.deliveryPinDigits };
+  return { ...view, supportPhone: settings.recipientSupportPhone, ...pin };
 }
 
 function refused(code: string): Result<never, TrackingFailure> {

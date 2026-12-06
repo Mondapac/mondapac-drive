@@ -185,9 +185,12 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     'dispatch.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     // The tracking module (20261025060000): only the status, courier and end of a tracked
     // delivery change; breadcrumbs and links are never edited. DELETE is the retention job's.
+    // 20261207054000 (package 54): the courier's first name changes with the courier; the order
+    // reference is written once, on insert.
     'tracking.tracked_deliveries': {
       table: ['DELETE', 'INSERT', 'SELECT'],
       columnUpdate: [
+        'courier_first_name',
         'courier_id',
         'delivery_version',
         'ended_at',

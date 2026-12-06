@@ -10,6 +10,9 @@ merchant API key (`Authorization: Bearer mk1_...`) and the Market header (`x-mar
 | `POST /delivery/deliveries` | Booking. Idempotent on (merchant, `externalReference`): a repeat answers 200 with the first delivery. |
 | `POST /delivery/deliveries/:id/cancel` | Cancel; 409 when no longer cancellable. |
 
+`externalReference` is shown to the recipient on the public tracking page (`apps/track`) until
+the link expires: send an order number, never a name, phone or address.
+
 ## Response time
 
 The marketplace gives one attempt 2.5 s and makes at most two. Drive budgets **2 s at p95** for

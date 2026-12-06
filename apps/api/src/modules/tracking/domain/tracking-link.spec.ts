@@ -7,6 +7,7 @@ import { startTracking, type TrackedStatus } from './tracked-delivery';
 import {
   checkLinkOpen,
   customerView,
+  isFinalPhase,
   issueTrackingLink,
   mayShowCourierPosition,
 } from './tracking-link';
@@ -57,22 +58,43 @@ describe.each(TEST_MARKET_IDS)('tracking link in market %s', (marketId) => {
 });
 
 describe('customer view', () => {
-  it('shows the phase only before pickup, even when the courier is known', () => {
-    expect(customerView(delivery('ASSIGNED'), courier, 600)).toEqual({
+  const named = (status: TrackedStatus, courierId = 'c-1') => ({
+    ...delivery(status, courierId),
+    reference: 'MP-1001',
+    courierFirstName: 'Amina',
+  });
+
+  it('shows the phase and the reference while nobody carries the delivery', () => {
+    expect(customerView({ ...named('DISPATCHING'), courierId: undefined }, courier, 600)).toEqual({
       ok: true,
-      value: { phase: 'heading_to_pickup' },
+      value: { phase: 'awaiting_courier', reference: 'MP-1001' },
     });
-    expect(customerView(delivery('DISPATCHING'), courier, 600)).toEqual({
+  });
+
+  it("shows the courier's first name and vehicle before pickup, but not the position", () => {
+    expect(customerView(named('ASSIGNED'), courier, 600)).toEqual({
       ok: true,
-      value: { phase: 'awaiting_courier' },
+      value: {
+        phase: 'heading_to_pickup',
+        reference: 'MP-1001',
+        courierFirstName: 'Amina',
+        vehicle: 'van',
+      },
+    });
+    expect(customerView(delivery('AT_PICKUP'), courier, 600)).toEqual({
+      ok: true,
+      value: { phase: 'heading_to_pickup', vehicle: 'van' },
     });
   });
 
   it('shows the ETA and the rounded courier position from pickup until drop-off', () => {
-    expect(customerView(delivery('PICKED_UP'), courier, 600)).toEqual({
+    expect(customerView(named('PICKED_UP'), courier, 600)).toEqual({
       ok: true,
       value: {
         phase: 'on_the_way',
+        reference: 'MP-1001',
+        courierFirstName: 'Amina',
+        vehicle: 'van',
         etaSeconds: 600,
         courier: { lat: -27.4812, lng: 153.0299, recordedAt: now },
       },
@@ -83,20 +105,35 @@ describe('customer view', () => {
 
   it('never shows another courier, nor the courier id or accuracy', () => {
     const view = customerView(delivery('PICKED_UP', 'c-2'), courier, 600);
-    expect(view).toEqual({ ok: true, value: { phase: 'on_the_way' } });
+    expect(view).toEqual({ ok: true, value: { phase: 'on_the_way', vehicle: 'van' } });
     const shown = customerView(delivery('PICKED_UP'), courier, 600);
     expect(JSON.stringify(shown)).not.toMatch(/c-1|accuracy/);
   });
 
-  it.each(['DELIVERED', 'CANCELLED', 'RETURNED', 'DELIVERY_FAILED'] as const)(
-    'shows nothing once the delivery is %s',
-    (status) => {
-      expect(customerView(delivery(status), courier, 600)).toEqual({
-        ok: false,
-        error: { code: 'tracking.ended' },
-      });
+  it.each([
+    ['DELIVERED', 'delivered'],
+    ['CANCELLED', 'cancelled'],
+    ['RETURNING', 'not_delivered'],
+    ['RETURNED', 'not_delivered'],
+    ['DELIVERY_FAILED', 'not_delivered'],
+  ] as const)(
+    'shows only the outcome and the reference once the delivery is %s',
+    (status, phase) => {
+      const view = customerView(named(status), courier, 600);
+      expect(view).toEqual({ ok: true, value: { phase, reference: 'MP-1001' } });
+      expect(view.ok && isFinalPhase(view.value.phase)).toBe(true);
     },
   );
+
+  it('calls no running phase final', () => {
+    for (const phase of [
+      'awaiting_courier',
+      'heading_to_pickup',
+      'on_the_way',
+      'arriving',
+    ] as const)
+      expect(isFinalPhase(phase)).toBe(false);
+  });
 
   it("hides the courier's position while they also carry another delivery past pickup", () => {
     const mine = delivery('PICKED_UP');
@@ -108,7 +145,7 @@ describe('customer view', () => {
     expect(mayShowCourierPosition(mine, [mine, another])).toBe(false);
     expect(customerView(mine, courier, 600, false)).toEqual({
       ok: true,
-      value: { phase: 'on_the_way', etaSeconds: 600 },
+      value: { phase: 'on_the_way', vehicle: 'van', etaSeconds: 600 },
     });
   });
 });
