@@ -9,9 +9,9 @@
 // Needs `adb` on PATH and one running emulator or device (ANDROID_SERIAL picks one of several).
 // Runs locally or in the courier build workflow (tags and manual runs): never on pull requests.
 //
-// Controls are found by their accessibility label (Android content-desc), which the app sets on
-// every Button, TextField and SlideToConfirm; the labels are read from the English strings, so a
-// copy change does not break the walk. The device language must be English. Fails with a
+// Controls are found by test ID (Android resource-id; list in apps/courier/README.md, "UI test
+// ids") and, for builds older than those IDs, by accessibility label (content-desc) read from the
+// English strings. The device language must be English. Fails with a
 // screenshot, the screen's view tree and the log in the output folder.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -55,6 +55,7 @@ function dump() {
       desc: attr('content-desc'),
       id: attr('resource-id'),
       enabled: attr('enabled') !== 'false',
+      checked: attr('checked') === 'true',
       x1,
       y1,
       x2,
@@ -66,37 +67,64 @@ function dump() {
   return { xml, nodes };
 }
 
-/** A node whose accessibility label or text is `label` (exactly). */
-function find(nodes, label) {
+/**
+ * A control by its test ID (Android resource-id, package 55's "UI test ids" in
+ * apps/courier/README.md) or, for builds older than those IDs, its accessibility label or text.
+ * @param {{ id?: string, label?: string }} target
+ */
+function find(nodes, { id, label }) {
+  const usable = nodes.filter((n) => n.enabled);
   return (
-    nodes.find((n) => n.desc === label && n.enabled) ??
-    nodes.find((n) => n.text === label && n.enabled)
+    (id && usable.find((n) => n.id === id || n.id.endsWith(`:id/${id}`))) ||
+    (label && (usable.find((n) => n.desc === label) ?? usable.find((n) => n.text === label))) ||
+    undefined
   );
 }
 
+const SYSTEM_ALLOW =
+  /permission_allow_(foreground_only_)?button$|permission_allow_button$|permission_allow_one_time_button$/;
+
+/**
+ * Screens that may stand between two steps, handled wherever they show: the Android permission
+ * prompt (notifications after sign-in on 13+, location if a grant was missed), the app's own
+ * location screens, and Android's "Allow all the time" settings page. Returns true if it acted.
+ */
+function clearInterruption(nodes) {
+  const allowAlways = nodes.find((n) => /allow_always_radio_button$/.test(n.id));
+  if (allowAlways) {
+    if (allowAlways.checked) adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
+    else tap(allowAlways);
+    return true;
+  }
+  const blocker =
+    nodes.find((n) => SYSTEM_ALLOW.test(n.id)) ??
+    find(nodes, { id: 'location-agree' }) ??
+    find(nodes, { id: 'location-background-continue' }) ??
+    find(nodes, { label: en.permissions.location.continue });
+  if (blocker) {
+    tap(blocker);
+    return true;
+  }
+  return false;
+}
+
 let lastXml = '';
-/** Waits for the first of `labels` on screen; returns the label and its node. */
-async function waitFor(labels, { timeoutMs = 30_000, what } = {}) {
-  const wanted = Array.isArray(labels) ? labels : [labels];
+/** Waits for the first of `targets` on screen and returns it with its node. */
+async function waitFor(targets, { timeoutMs = 30_000, what } = {}) {
+  const wanted = Array.isArray(targets) ? targets : [targets];
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const { xml, nodes } = dump();
     lastXml = xml;
-    // An Android permission dialog the pre-grants did not cover: allow while in use.
-    const allow = nodes.find((n) =>
-      /permission_allow_(foreground_only_)?button$|permission_allow_one_time_button$/.test(n.id),
-    );
-    if (allow && !wanted.some((label) => find(nodes, label))) {
-      adb('shell', 'input', 'tap', String(allow.cx), String(allow.cy));
-    } else {
-      for (const label of wanted) {
-        const node = find(nodes, label);
-        if (node) return { label, node };
-      }
+    for (const target of wanted) {
+      const node = find(nodes, target);
+      if (node) return { target, node };
     }
+    clearInterruption(nodes);
     await sleep(1000);
   }
-  throw new Error(`Timed out waiting for ${what ?? wanted.map((l) => `"${l}"`).join(' or ')}`);
+  const names = wanted.map((t) => t.id ?? `"${t.label}"`).join(' or ');
+  throw new Error(`Timed out waiting for ${what ?? names}`);
 }
 
 function tap(node) {
@@ -130,6 +158,7 @@ async function main() {
   for (const permission of [
     'android.permission.ACCESS_FINE_LOCATION',
     'android.permission.ACCESS_COARSE_LOCATION',
+    'android.permission.ACCESS_BACKGROUND_LOCATION',
     'android.permission.POST_NOTIFICATIONS',
   ]) {
     try {
@@ -141,57 +170,69 @@ async function main() {
   adb('logcat', '-c');
   adb('shell', 'monkey', '-p', pkg, '-c', 'android.intent.category.LAUNCHER', '1');
 
+  const ID = {
+    email: { id: 'sign-in-email', label: en.signIn.email },
+    password: { id: 'sign-in-password', label: en.signIn.password },
+    submit: { id: 'sign-in-submit', label: en.signIn.submit },
+    goOnline: { id: 'home-go-online', label: en.home.goOnline },
+    goOffline: { id: 'home-go-offline', label: en.home.goOffline },
+    earnings: { id: 'home-earnings', label: en.home.earnings },
+    earningsScreen: { id: 'earnings-screen', label: en.earnings.refresh },
+    earningsBack: { id: 'earnings-back' },
+    offerTitle: { label: en.offer.title },
+    accept: { id: 'offer-accept', label: en.offer.accept },
+    acceptKnob: { id: 'offer-accept-knob' },
+    job: { id: 'job-screen', label: en.job.arrivedAtPickup },
+    activeJob: { id: 'home-active-job', label: en.home.activeJob },
+  };
+
   console.log('1. Sign in');
-  const email = await waitFor(en.signIn.email, { timeoutMs: 60_000, what: 'the sign-in screen' });
+  const email = await waitFor(ID.email, { timeoutMs: 60_000, what: 'the sign-in screen' });
   tap(email.node);
   type('courier@demo.test');
-  const password = await waitFor(en.signIn.password);
-  tap(password.node);
+  tap((await waitFor(ID.password)).node);
   type('demo-password');
   adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); // closes the keyboard
   screenshot('sign-in');
-  tap((await waitFor(en.signIn.submit)).node);
+  tap((await waitFor(ID.submit)).node);
 
-  // The location screen shows when the app has not been allowed yet.
-  const home = await waitFor([en.home.goOnline, en.permissions.location.continue], {
-    what: 'the home screen',
-  });
-  if (home.label === en.permissions.location.continue) {
-    tap(home.node);
-    await waitFor(en.home.goOnline, { what: 'the home screen after the location screen' });
-  }
-  screenshot('home-offline');
+  // Notification and location prompts are cleared by waitFor on the way home. From package 55
+  // on, home may go online by itself once location is allowed.
+  await waitFor([ID.goOnline, ID.goOffline], { timeoutMs: 90_000, what: 'the home screen' });
+  screenshot('home');
 
   console.log('2. Earnings');
-  tap((await waitFor(en.home.earnings)).node);
-  await waitFor([en.earnings.balance, en.earnings.refresh, en.earnings.none], {
+  tap((await waitFor(ID.earnings)).node);
+  await waitFor([ID.earningsScreen, { label: en.earnings.balance }, { label: en.earnings.none }], {
     what: 'the earnings screen',
   });
   await sleep(1000);
   screenshot('earnings');
-  adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
+  const { nodes: onEarnings } = dump();
+  const back = find(onEarnings, ID.earningsBack);
+  if (back) tap(back);
+  else adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
 
   console.log('3. Go online');
-  tap((await waitFor(en.home.goOnline, { what: 'the home screen after earnings' })).node);
-  await waitFor([en.home.goOffline, en.offer.title], { what: 'the online state' });
+  const state = await waitFor([ID.goOnline, ID.goOffline, ID.accept], {
+    timeoutMs: 60_000,
+    what: 'the home screen after earnings',
+  });
+  if (state.target === ID.goOnline) tap(state.node);
+  await waitFor([ID.goOffline, ID.offerTitle, ID.accept], { what: 'the online state' });
   screenshot('online');
 
   console.log('4. Accept an offer');
-  const offer = await waitFor(en.offer.accept, { timeoutMs: 60_000, what: 'a delivery offer' });
+  const offer = await waitFor(ID.accept, { timeoutMs: 60_000, what: 'a delivery offer' });
   screenshot('offer');
-  const { node } = offer;
-  // SlideToConfirm: drag the handle from the left end to the right end.
-  adb(
-    'shell',
-    'input',
-    'swipe',
-    String(node.x1 + 24),
-    String(node.cy),
-    String(node.x2 - 8),
-    String(node.cy),
-    '900',
-  );
-  await waitFor([en.job.arrivedAtPickup, en.home.activeJob, en.job.title], {
+  // SlideToConfirm: drag the knob from where it sits to the right end of the track.
+  const { nodes: onOffer } = dump();
+  const knob = find(onOffer, ID.acceptKnob);
+  const track = offer.node;
+  const fromX = knob ? knob.cx : track.x1 + 24;
+  const y = knob ? knob.cy : track.cy;
+  adb('shell', 'input', 'swipe', String(fromX), String(y), String(track.x2 - 8), String(y), '900');
+  await waitFor([ID.job, ID.activeJob, { label: en.job.title }], {
     what: 'the accepted delivery',
   });
   await sleep(1000);

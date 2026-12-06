@@ -51,6 +51,9 @@ pnpm ui-walk:courier --apk courier-demo.apk   # the demo APK from the courier-de
 pnpm ui-walk:courier                          # the app already installed
 ```
 
-Needs `adb` on PATH and an English device language. It finds controls by their accessibility
-label (Android content-desc), read from `apps/courier/src/i18n/en.json`, so it needs no test IDs
-and survives copy changes. It also runs in "Courier app builds" after the demo launch check.
+Needs `adb` on PATH and an English device language. It finds controls by test ID (Android
+resource-id; the list is in `apps/courier/README.md`, "UI test ids", from package 55) and, for
+older builds, by accessibility label read from `apps/courier/src/i18n/en.json`. It clears the
+screens that can come between steps: Android's notification and location prompts, the app's two
+location screens and Android's "Allow all the time" page.
+It also runs in "Courier app builds" after the demo launch check.
