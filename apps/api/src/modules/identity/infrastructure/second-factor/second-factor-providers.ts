@@ -1,6 +1,4 @@
 import type { FactoryProvider } from '@nestjs/common';
-import type { AppConfig } from '../../../../platform/config/app-config';
-import { APP_CONFIG } from '../../../../platform/config/config.module';
 import { PrismaService } from '../../../../platform/persistence/prisma.service';
 import {
   CHALLENGE_TOKENS,
@@ -9,13 +7,13 @@ import {
   type EnrolmentSecretTags,
   type OpaqueTokens,
 } from '../../application/ports/second-factor-tokens';
-import { localThrottleSecret } from '../sessions/hmac-throttle-keys';
 import {
   CHALLENGE_TOKEN_PREFIX,
   HmacEnrolmentSecretTags,
   INVITATION_TOKEN_PREFIX,
   RandomPrefixedTokens,
 } from './second-factor-tokens';
+import { STACK_SECRETS, type StackSecrets } from '../../../../platform/subject-keys/stack-secrets';
 import {
   SUBJECT_KEY_SERVICE,
   type SubjectKeyService,
@@ -84,8 +82,8 @@ export const secondFactorProviders: readonly FactoryProvider[] = [
     // The acceptance's secret tag, keyed from the stack secret of 6.8 under its own label
     // (identity design 3.4, HF6). The local stand-in of that secret refuses production (H4).
     provide: ENROLMENT_SECRET_TAGS,
-    inject: [APP_CONFIG],
-    useFactory: (config: AppConfig): EnrolmentSecretTags =>
-      new HmacEnrolmentSecretTags(localThrottleSecret(config)),
+    inject: [STACK_SECRETS],
+    useFactory: (secrets: StackSecrets): EnrolmentSecretTags =>
+      new HmacEnrolmentSecretTags(secrets.secret('identity.throttle')),
   },
 ];

@@ -87,6 +87,12 @@ export class DiskObjectStore implements ObjectStore {
     }
     return found;
   }
+
+  /** The disk store has no link to sign: the caller streams the bytes. */
+  signedGetUrl(key: string): Promise<string | null> {
+    assertObjectKey(key);
+    return Promise.resolve(null);
+  }
 }
 
 /** Used when `OBJECT_STORE_DIR` is not set: every call says storage is unavailable. */
@@ -101,6 +107,9 @@ export class UnconfiguredObjectStore implements ObjectStore {
     return Promise.reject(new ObjectStoreUnavailableError());
   }
   list(): Promise<StoredObject[]> {
+    return Promise.reject(new ObjectStoreUnavailableError());
+  }
+  signedGetUrl(): Promise<string | null> {
     return Promise.reject(new ObjectStoreUnavailableError());
   }
 }
@@ -137,5 +146,9 @@ export class MemoryObjectStore implements ObjectStore {
         .slice(0, limit)
         .map((key) => ({ key, writtenAt: this.writtenAt.get(key)! })),
     );
+  }
+  signedGetUrl(key: string): Promise<string | null> {
+    assertObjectKey(key);
+    return Promise.resolve(null);
   }
 }
