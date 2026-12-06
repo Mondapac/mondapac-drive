@@ -39,6 +39,14 @@ starts the seed: it is a separate entry (`dist/dev-seed.js`) called only by `scr
 
 ## Run it locally
 
+On Windows, `run-local.cmd` in the repository root (a wrapper for `scripts/run-local.ps1`) does
+every step below in one go: it checks Node, Docker and pnpm, pulls main, installs and builds,
+creates `drive_dev` when missing, applies new migrations, seeds AU once, and starts the API, the
+worker and the panel in their own windows. Run it again at any time; `-Stop` closes the windows
+and `-Reset` drops `drive_dev` and seeds it again.
+
+By hand:
+
 ```sh
 # A fresh database with the suffix, bootstrapped and migrated.
 psql -U postgres -c 'CREATE DATABASE drive_dev TEMPLATE template1'
