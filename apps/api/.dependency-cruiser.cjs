@@ -310,12 +310,13 @@ module.exports = {
       name: 'subject-keys-only-through-the-port',
       comment:
         'A module reaches subject keys through the port (subject-key-service.ts) and its labels ' +
-        '(labels.ts) only: never the wrapper, the key store or the implementation.',
+        '(labels.ts), and the stack-secrets port (stack-secrets.ts) only: never the wrapper, the ' +
+        'key store, the derivations or the implementation.',
       severity: 'error',
       from: { path: '^src/(?:modules|verticals)/' },
       to: {
         path: '^src/platform/subject-keys/',
-        pathNot: '^src/platform/subject-keys/(?:subject-key-service|labels)\\.ts$',
+        pathNot: '^src/platform/subject-keys/(?:subject-key-service|labels|stack-secrets)\\.ts$',
       },
     },
     {
