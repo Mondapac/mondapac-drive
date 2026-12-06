@@ -82,7 +82,13 @@ export class SendOtherSessionsSignedOutMail extends UseCase<
     const account = loaded.value;
     const population = account?.state.population;
 
-    if (account !== null && population !== undefined && population !== 'merchant') {
+    // Agents have no mail templates yet (their portal's notices are a follow-up).
+    if (
+      account !== null &&
+      population !== undefined &&
+      population !== 'merchant' &&
+      population !== 'agent'
+    ) {
       const composed = this.deps.composer.compose(market, {
         template: 'other-sessions-signed-out',
         population,

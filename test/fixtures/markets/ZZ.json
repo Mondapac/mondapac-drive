@@ -17,7 +17,8 @@
   "allowedOrigins": {
     "admin": ["https://dispatch.zz.test"],
     "merchant": [],
-    "courier": []
+    "courier": [],
+    "agent": ["https://dispatch.zz.test"]
   },
   "identity": {
     "password": {
@@ -32,6 +33,10 @@
       "courier": {
         "idleTimeoutMinutes": 600,
         "absoluteLifetimeMinutes": 20160
+      },
+      "agent": {
+        "idleTimeoutMinutes": 30,
+        "absoluteLifetimeMinutes": 720
       }
     },
     "apiKeys": {
@@ -326,6 +331,13 @@
       "maxResults": 20
     },
     "etaRefreshSeconds": 30
+  },
+  "agents": {
+    "defaultRateBps": 700,
+    "maxRateBps": 2500,
+    "codeTtlHours": 48,
+    "codeMaxTtlHours": 168,
+    "referralBackdateDays": 10
   },
   "events": { "inboxRetentionDays": 14 }
 }

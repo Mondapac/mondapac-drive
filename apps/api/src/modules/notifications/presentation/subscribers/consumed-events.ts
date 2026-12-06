@@ -1,4 +1,4 @@
-import { defineEvent, eventField, POPULATIONS } from '@mondapac-drive/shared-kernel';
+import { defineEvent, eventField } from '@mondapac-drive/shared-kernel';
 
 // The dispatch and identity events notifications consumes for courier push, declared here as
 // their modules publish them: notifications imports neither module (dispatch's index exports its
@@ -24,7 +24,11 @@ export const DISPATCH_OFFER_SENT = defineEvent({
 export const IDENTITY_ACCOUNT_DISABLED = defineEvent({
   type: 'identity.account-disabled.v1',
   aggregateType: 'account',
-  payload: { accountId: eventField.id(), population: eventField.enumOf(POPULATIONS) },
+  // v1 names the populations it was published with; the agent population records no v1 event.
+  payload: {
+    accountId: eventField.id(),
+    population: eventField.enumOf(['admin', 'merchant', 'courier'] as const),
+  },
 });
 
 /** A password was replaced: every session (a reset) or every other one (a change) was revoked. */

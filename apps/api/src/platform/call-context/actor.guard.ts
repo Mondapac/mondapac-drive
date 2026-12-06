@@ -29,7 +29,8 @@ const STATUS: Readonly<Record<Refusal, number>> = {
 
 /**
  * The one transport each population's credential travels on (a security floor in code, never
- * in Market config): admins sign in to the panel with a cookie; couriers sign in from the app
+ * in Market config): admins sign in to the panel with a cookie, and so do agents to their portal
+ * in the panel app; couriers sign in from the app
  * and send `Authorization: Bearer <session token>`; merchants send `Authorization: Bearer
  * <API key>`. A session is bound to its transport, so a token of one never works on another.
  */
@@ -37,6 +38,7 @@ export const CREDENTIAL_TRANSPORT: Readonly<Record<Population, SessionTransport>
   admin: 'cookie',
   merchant: 'api-key',
   courier: 'bearer',
+  agent: 'cookie',
 });
 
 /** `Bearer <token>`, the token in the session alphabet (base64url). Nothing else is accepted. */

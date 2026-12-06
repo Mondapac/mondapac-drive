@@ -45,12 +45,16 @@ export interface SignInClient {
   readonly device?: DeviceCode | null;
 }
 
-/** The populations that sign in with a password: a courier alone, an admin with a factor. */
-type FlowPopulation = 'admin' | 'courier';
+/**
+ * The populations that sign in with a password: a courier or an agent alone, an admin with a
+ * factor.
+ */
+type FlowPopulation = 'admin' | 'courier' | 'agent';
 
 /**
- * A new courier session. The token goes to the courier app in the answer's body only (it sends
- * it back as `Authorization: Bearer`), never a log.
+ * A new courier or agent session. A courier's token goes to the courier app in the answer's body
+ * only (it sends it back as `Authorization: Bearer`); an agent's goes into the session cookie
+ * only. Never a log.
  */
 export interface SignedIn {
   readonly code: 'signed-in';
@@ -141,7 +145,7 @@ export class SignInFlow {
     }
   }
 
-  /** A courier's sign-in: a session, or a refusal. */
+  /** A courier's or an agent's sign-in: a session, or a refusal. */
   async run(
     context: CallContext,
     email: EmailAddress,
@@ -358,7 +362,8 @@ export class SignInFlow {
           marketId: market.marketId,
           accountId,
           population,
-          transport: 'bearer',
+          // The agent portal is a page of the panel app: a cookie, like an admin's.
+          transport: population === 'agent' ? 'cookie' : 'bearer',
           device: client.device ?? null,
           lifetime,
           now,

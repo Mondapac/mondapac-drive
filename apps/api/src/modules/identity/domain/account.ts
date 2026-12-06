@@ -15,6 +15,7 @@ import {
   AccountDisplayNameChanged,
   AccountOtherSessionsSignedOut,
   AccountPasswordChanged,
+  inV1Events,
 } from './events';
 
 /** Why a password was replaced: a reset link, or the holder's own change (identity design 3.7). */
@@ -138,6 +139,39 @@ export class Account {
         id,
         marketId,
         population,
+        email: Object.freeze({ typed: email.typed, normalized: email.normalized }),
+        displayName,
+        status: 'active',
+        emailVerifiedAt: now,
+        signedUpAt: now,
+        createdAt: now,
+        version: 1,
+        credential: Object.freeze({ passwordHash, changedAt: now }),
+      },
+      null,
+    );
+  }
+
+  /**
+   * A new agent (marketer) account, opened by the agent hub's join after it checked a
+   * verification code issued by a master admin (handoff 56). Active and verified at once: the
+   * code was issued to this person's address or phone, and no mail is ever sent to an agent yet.
+   */
+  static registerAgent(input: {
+    readonly id: Id<'Account'>;
+    readonly marketId: MarketId;
+    readonly email: EmailAddress;
+    readonly displayName: string;
+    readonly passwordHash: string;
+    readonly now: Temporal.Instant;
+  }): Account {
+    const { id, marketId, email, displayName, passwordHash, now } = input;
+    if (displayName.trim() === '') throw new AccountInvariantError('display-name-required');
+    return new Account(
+      {
+        id,
+        marketId,
+        population: 'agent',
         email: Object.freeze({ typed: email.typed, normalized: email.normalized }),
         displayName,
         status: 'active',
@@ -281,14 +315,17 @@ export class Account {
     if (state.displayName === displayName) return ok(false);
     const version = state.version + 1;
     this.#state = Object.freeze({ ...state, displayName, version });
-    this.#events.push(
-      AccountDisplayNameChanged.record({
-        aggregateId: state.id,
-        aggregateVersion: version,
-        occurredAt: now,
-        payload: { accountId: state.id, population: state.population },
-      }),
-    );
+    const population = state.population;
+    if (inV1Events(population)) {
+      this.#events.push(
+        AccountDisplayNameChanged.record({
+          aggregateId: state.id,
+          aggregateVersion: version,
+          occurredAt: now,
+          payload: { accountId: state.id, population },
+        }),
+      );
+    }
     return ok(true);
   }
 
@@ -367,12 +404,14 @@ export class Account {
     const version = this.#state.version + 1;
     this.#state = Object.freeze({ ...this.#state, status, version });
     const definition = status === 'disabled' ? AccountDisabled : AccountEnabled;
+    const population = this.#state.population;
+    if (!inV1Events(population)) return;
     this.#events.push(
       definition.record({
         aggregateId: this.#state.id,
         aggregateVersion: version,
         occurredAt: now,
-        payload: { accountId: this.#state.id, population: this.#state.population },
+        payload: { accountId: this.#state.id, population },
       }),
     );
   }

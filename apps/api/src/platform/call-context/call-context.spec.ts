@@ -63,10 +63,19 @@ class CourierController {
   sessionRoute(this: void): void {}
 }
 
+@RoutePopulation('agent')
+@Controller('agent')
+class AgentController {
+  anonymousRoute(this: void): void {}
+  @ReadsSession()
+  sessionRoute(this: void): void {}
+}
+
 const CONTROLLER_OF: Readonly<Record<Population, typeof AdminController>> = {
   admin: AdminController,
   merchant: MerchantController,
   courier: CourierController,
+  agent: AgentController,
 };
 
 /** The populations whose credential is an `Authorization: Bearer` header. */
@@ -448,7 +457,9 @@ describe.each(TEST_MARKETS)('the actor and CallContext of a request in %s', (cod
         authenticator.answer = other;
         const req = request({
           headers:
-            population === 'admin' ? { cookie: cookieOf('admin') } : { authorization: BEARER },
+            population === 'admin' || population === 'agent'
+              ? { cookie: cookieOf(population) }
+              : { authorization: BEARER },
         });
 
         await expect(
@@ -521,10 +532,11 @@ describe.each(TEST_MARKETS)('the actor and CallContext of a request in %s', (cod
               method: 'POST',
               headers: {
                 'sec-fetch-site': site,
-                ...(population === 'admin'
+                ...(population === 'admin' || population === 'agent'
                   ? {
+                      // The agent portal is a page of the admin panel's app.
                       origin: originOf('admin'),
-                      cookie: cookieOf('admin'),
+                      cookie: cookieOf(population),
                       'x-csrf-token': csrfTokenFor(TOKEN),
                     }
                   : handler === 'sessionRoute'
@@ -665,7 +677,7 @@ describe.each(TEST_MARKETS)('the actor and CallContext of a request in %s', (cod
               const config = markets.get(marketId);
               return [
                 marketId,
-                { ...config, allowedOrigins: { admin: [], merchant: [], courier: [] } },
+                { ...config, allowedOrigins: { admin: [], merchant: [], courier: [], agent: [] } },
               ] as const;
             }),
           ),

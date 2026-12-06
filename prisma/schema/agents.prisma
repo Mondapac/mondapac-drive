@@ -1,0 +1,205 @@
+// The agent (marketer) hub (handoff 56): agents who refer shops of the marketplace, the
+// verification codes they join with, the shops they referred, the shops' net sales and the
+// commission each sale earns, gathered into statements. Money is minor units (BigInt) plus a
+// currency. Every model carries marketId and tenantId, which the platform's market guard pins
+// on every query. Accounts, shops and orders of other systems are referenced by id only.
+
+/// One agent: an identity account of the `agent` population that joined with a code.
+model AgentsAgent {
+  id              String   @id @db.Uuid
+  marketId        String   @map("market_id") @db.VarChar(8)
+  tenantId        String   @map("tenant_id")
+  accountId       String   @map("account_id") @db.Uuid
+  /// active | suspended
+  status          String   @db.VarChar(16)
+  /// The verification code it joined with.
+  codeId          String   @map("code_id") @db.Uuid
+  joinedAt        DateTime @map("joined_at") @db.Timestamptz(6)
+  statusChangedAt DateTime @map("status_changed_at") @db.Timestamptz(6)
+  version         Int
+
+  @@unique([marketId, id])
+  @@unique([marketId, accountId])
+  @@map("agents")
+  @@schema("agents")
+}
+
+/// The rate history of an agent, append-only: a change starts at `effectiveFrom` and never
+/// rewrites a commission line already made.
+model AgentsRate {
+  id             String   @id @db.Uuid
+  marketId       String   @map("market_id") @db.VarChar(8)
+  tenantId       String   @map("tenant_id")
+  agentId        String   @map("agent_id") @db.Uuid
+  /// Basis points of net sales (100 = 1 %).
+  rateBps        Int      @map("rate_bps")
+  effectiveFrom  DateTime @map("effective_from") @db.Timestamptz(6)
+  setAt          DateTime @map("set_at") @db.Timestamptz(6)
+  /// The admin who set it; null for the rate given at join.
+  setByAccountId String?  @map("set_by_account_id") @db.Uuid
+
+  @@index([marketId, agentId, effectiveFrom])
+  @@map("agent_rates")
+  @@schema("agents")
+}
+
+/// A verification code a master admin issued. Only its keyed hash is stored, and the person's
+/// address or phone only as a keyed hash and a masked hint.
+model AgentsCode {
+  id                 String    @id @db.Uuid
+  marketId           String    @map("market_id") @db.VarChar(8)
+  tenantId           String    @map("tenant_id")
+  codeHash           Bytes     @map("code_hash")
+  /// email | phone
+  contactKind        String    @map("contact_kind") @db.VarChar(8)
+  contactHash        Bytes     @map("contact_hash")
+  contactHint        String    @map("contact_hint") @db.VarChar(40)
+  /// The starting rate; null means the Market's default at join.
+  rateBps            Int?      @map("rate_bps")
+  /// issued | redeemed | revoked (expired is computed from expiresAt)
+  status             String    @db.VarChar(16)
+  issuedByAccountId  String    @map("issued_by_account_id") @db.Uuid
+  issuedAt           DateTime  @map("issued_at") @db.Timestamptz(6)
+  expiresAt          DateTime  @map("expires_at") @db.Timestamptz(6)
+  /// A join in progress holds the code until then (so two joins cannot both use it).
+  reservedUntil      DateTime? @map("reserved_until") @db.Timestamptz(6)
+  reservationId      String?   @map("reservation_id") @db.Uuid
+  redeemedAt         DateTime? @map("redeemed_at") @db.Timestamptz(6)
+  agentId            String?   @map("agent_id") @db.Uuid
+  revokedAt          DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedByAccountId String?   @map("revoked_by_account_id") @db.Uuid
+  version            Int
+
+  @@unique([marketId, codeHash])
+  @@index([marketId, issuedAt])
+  @@map("verification_codes")
+  @@schema("agents")
+}
+
+/// A shop (a marketplace seller) an agent referred. One active referral per shop: a partial
+/// unique index in the migration.
+model AgentsReferral {
+  id                 String    @id @db.Uuid
+  marketId           String    @map("market_id") @db.VarChar(8)
+  tenantId           String    @map("tenant_id")
+  agentId            String    @map("agent_id") @db.Uuid
+  shopId             String    @map("shop_id") @db.VarChar(64)
+  startsAt           DateTime  @map("starts_at") @db.Timestamptz(6)
+  createdByAccountId String    @map("created_by_account_id") @db.Uuid
+  createdAt          DateTime  @map("created_at") @db.Timestamptz(6)
+  endedAt            DateTime? @map("ended_at") @db.Timestamptz(6)
+  /// ended | reassigned
+  endReason          String?   @map("end_reason") @db.VarChar(16)
+  endedByAccountId   String?   @map("ended_by_account_id") @db.Uuid
+  version            Int
+
+  @@index([marketId, shopId, startsAt])
+  @@index([marketId, agentId])
+  @@map("referrals")
+  @@schema("agents")
+}
+
+/// One net-sales fact of a shop, as the marketplace (or an admin's import) sent it. Never
+/// updated; (market_id, id) is the idempotency key, `content_hash` tells a replay from a clash.
+model AgentsSale {
+  marketId    String   @map("market_id") @db.VarChar(8)
+  tenantId    String   @map("tenant_id")
+  id          String   @db.VarChar(100)
+  shopId      String   @map("shop_id") @db.VarChar(64)
+  orderId     String?  @map("order_id") @db.VarChar(100)
+  period      String?  @db.VarChar(21)
+  netAmount   BigInt   @map("net_amount")
+  currency    String   @db.VarChar(3)
+  occurredAt  DateTime @map("occurred_at") @db.Timestamptz(6)
+  receivedAt  DateTime @map("received_at") @db.Timestamptz(6)
+  /// webhook | import
+  source      String   @db.VarChar(8)
+  contentHash Bytes    @map("content_hash")
+
+  @@id([marketId, id])
+  @@index([marketId, shopId, occurredAt])
+  @@map("sales")
+  @@schema("agents")
+}
+
+/// The commission one sale earned the agent that referred its shop then. Only `statement_id`
+/// ever changes, once.
+model AgentsCommissionLine {
+  id               String   @id @db.Uuid
+  marketId         String   @map("market_id") @db.VarChar(8)
+  tenantId         String   @map("tenant_id")
+  saleId           String   @map("sale_id") @db.VarChar(100)
+  agentId          String   @map("agent_id") @db.Uuid
+  referralId       String   @map("referral_id") @db.Uuid
+  shopId           String   @map("shop_id") @db.VarChar(64)
+  orderId          String?  @map("order_id") @db.VarChar(100)
+  netAmount        BigInt   @map("net_amount")
+  rateBps          Int      @map("rate_bps")
+  commissionAmount BigInt   @map("commission_amount")
+  currency         String   @db.VarChar(3)
+  occurredAt       DateTime @map("occurred_at") @db.Timestamptz(6)
+  recordedAt       DateTime @map("recorded_at") @db.Timestamptz(6)
+  statementId      String?  @map("statement_id") @db.Uuid
+
+  @@unique([marketId, saleId])
+  @@index([marketId, agentId, occurredAt])
+  @@index([marketId, statementId])
+  @@map("commission_lines")
+  @@schema("agents")
+}
+
+/// The commission lines of one agent gathered when a period was closed.
+model AgentsStatement {
+  id                  String    @id @db.Uuid
+  marketId            String    @map("market_id") @db.VarChar(8)
+  tenantId            String    @map("tenant_id")
+  agentId             String    @map("agent_id") @db.Uuid
+  /// YYYY-MM in the Market's time zone.
+  period              String    @db.VarChar(7)
+  totalAmount         BigInt    @map("total_amount")
+  currency            String    @db.VarChar(3)
+  lineCount           Int       @map("line_count")
+  /// accrued | approved | paid
+  status              String    @db.VarChar(16)
+  createdAt           DateTime  @map("created_at") @db.Timestamptz(6)
+  createdByAccountId  String    @map("created_by_account_id") @db.Uuid
+  approvedAt          DateTime? @map("approved_at") @db.Timestamptz(6)
+  approvedByAccountId String?   @map("approved_by_account_id") @db.Uuid
+  paidAt              DateTime? @map("paid_at") @db.Timestamptz(6)
+  paidByAccountId     String?   @map("paid_by_account_id") @db.Uuid
+  paymentReference    String?   @map("payment_reference") @db.VarChar(100)
+  version             Int
+
+  @@index([marketId, agentId, createdAt])
+  @@index([marketId, status, createdAt])
+  @@map("statements")
+  @@schema("agents")
+}
+
+/// The module's transactional outbox (platform persistence design 5), as every module's.
+model AgentsOutbox {
+  /// UUIDv7 stamped by the outbox writer.
+  eventId          String    @id @map("event_id") @db.Uuid
+  /// "agents.<subject>-<verb>.v<N>"; the CHECK refuses another module's type.
+  type             String
+  /// The instant the use case took from Clock (UTC).
+  occurredAt       DateTime  @map("occurred_at") @db.Timestamptz(6)
+  /// Market of the unit that wrote the event; stamped by the writer.
+  marketId         String    @map("market_id") @db.VarChar(8)
+  /// Tenant seam; stamped by the writer, no database default.
+  tenantId         String    @map("tenant_id")
+  aggregateType    String    @map("aggregate_type")
+  aggregateId      String    @map("aggregate_id") @db.Uuid
+  /// The aggregate's version after the change; unique per aggregate.
+  aggregateVersion Int       @map("aggregate_version")
+  correlationId    String    @map("correlation_id")
+  /// The consumed event that caused this one, or null.
+  causationId      String?   @map("causation_id") @db.Uuid
+  payload          Json      @db.JsonB
+  /// Set by the relay when the event was handed to the bus; the only column that changes.
+  publishedAt      DateTime? @map("published_at") @db.Timestamptz(6)
+
+  @@unique([marketId, aggregateId, aggregateVersion])
+  @@map("outbox")
+  @@schema("agents")
+}

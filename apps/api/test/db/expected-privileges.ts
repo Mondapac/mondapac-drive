@@ -38,6 +38,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
   schemas: {
     // No privilege for the application on `extensions` (see `extensions` below).
     extensions: [],
+    agents: ['USAGE'],
     delivery: ['USAGE'],
     identity: ['USAGE'],
     dispatch: ['USAGE'],
@@ -303,6 +304,45 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     'payouts.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
     // 20261027050000 (handoff 35): DELETE for platform.inbox-retention.
     'payouts.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    // The agent hub (20261207060100, handoff 56): rates, sales and the outbox envelope are
+    // append-only; the others change only the columns their state machines move.
+    'agents.agents': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: ['status', 'status_changed_at', 'version'],
+    },
+    'agents.agent_rates': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'agents.verification_codes': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: [
+        'agent_id',
+        'redeemed_at',
+        'reservation_id',
+        'reserved_until',
+        'revoked_at',
+        'revoked_by_account_id',
+        'status',
+        'version',
+      ],
+    },
+    'agents.referrals': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: ['end_reason', 'ended_at', 'ended_by_account_id', 'version'],
+    },
+    'agents.sales': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'agents.commission_lines': { table: ['INSERT', 'SELECT'], columnUpdate: ['statement_id'] },
+    'agents.statements': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: [
+        'approved_at',
+        'approved_by_account_id',
+        'paid_at',
+        'paid_by_account_id',
+        'payment_reference',
+        'status',
+        'version',
+      ],
+    },
+    'agents.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
     // Prisma's own bookkeeping, owned by the migration role; nothing for the application.
     'public._prisma_migrations': { table: [], columnUpdate: [] },
   },

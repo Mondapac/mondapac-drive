@@ -16,6 +16,25 @@ export interface ActorDescription {
   readonly secondFactorActive: boolean;
 }
 
+/** What an admin of the agent hub sees of an agent's account. Personal data: never logged. */
+export interface AgentAccountView {
+  readonly accountId: Id<'Account'>;
+  readonly displayName: string;
+  readonly email: string;
+  readonly status: 'active' | 'disabled';
+}
+
+/** Why opening an agent's account failed: identity's own codes, for the join to pass on. */
+export type RegisterAgentAccountRefusal =
+  | {
+      readonly code: 'validation.failed';
+      readonly fields: readonly { readonly path: string; readonly code: string }[];
+    }
+  | { readonly code: 'password.rejected'; readonly rule: string }
+  | { readonly code: 'identity.email-taken' }
+  | { readonly code: 'request.busy'; readonly retryAfterSeconds: number }
+  | { readonly code: 'access.unavailable' };
+
 /**
  * The public facade of `identity` (identity design 8.1). Every method takes the caller's
  * `CallContext` first, unchanged, and is a thin call of one use case, so the gate runs (PF 6.4
@@ -55,6 +74,45 @@ export interface IdentityFacade {
     accountId: Id<'Account'>,
     sessionIds: readonly string[],
   ): Promise<Result<ReadonlySet<string>, AccessDenied | { readonly code: 'identity.unavailable' }>>;
+
+  /**
+   * The caller's own sign-in address (rule `own-resources`): the agent hub checks it against a
+   * verification code bound to an email when a signed-in agent account redeems one. Personal
+   * data: used for one comparison, never logged or stored.
+   */
+  ownEmail(context: CallContext): Promise<Result<string, AccessDenied>>;
+
+  /**
+   * Opens an agent's account (handoff 56): active, verified, holding the agent system role.
+   * Rule `anonymous`: only the agents module's join calls it, after it found and reserved the
+   * person's verification code (`codeId`, the audit row's bound subject). The password is never
+   * logged; the answer is the new account id.
+   */
+  registerAgentAccount(
+    context: CallContext,
+    input: {
+      readonly codeId: string;
+      readonly email: string;
+      readonly displayName: string;
+      readonly password: string;
+    },
+  ): Promise<
+    Result<{ readonly accountId: Id<'Account'> }, AccessDenied | RegisterAgentAccountRefusal>
+  >;
+
+  /**
+   * Names, addresses and statuses of agent accounts by id (at most 100). Rule `permissions
+   * [identity.agent-account.view]`. Ids that name no agent account of the Market are absent.
+   */
+  agentAccounts(
+    context: CallContext,
+    accountIds: readonly string[],
+  ): Promise<
+    Result<
+      ReadonlyMap<string, AgentAccountView>,
+      AccessDenied | { readonly code: 'validation.failed' }
+    >
+  >;
 }
 
 /** Nest token of the {@link IdentityFacade}, provided and exported by `IdentityModule`. */
