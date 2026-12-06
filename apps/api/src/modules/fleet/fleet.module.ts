@@ -15,9 +15,11 @@ import type { FleetDependencies } from './application/fleet-dependencies';
 import {
   COURIER_JOB_REPOSITORY,
   COURIER_REPOSITORY,
+  FLEET_HEALTH_READS,
   FLEET_RULES,
   type CourierJobRepository,
   type CourierRepository,
+  type FleetHealthReads,
   type FleetRulesProvider,
 } from './application/ports';
 import {
@@ -60,6 +62,12 @@ import { fleetProviders } from './infrastructure/fleet-providers';
 import { AdminFleetController } from './presentation/admin-fleet.controller';
 import { CourierFleetController } from './presentation/courier-fleet.controller';
 import { sweepDocumentFilesJob } from './presentation/jobs/sweep-document-files.job';
+import {
+  reportFleetMetricsJob,
+  watchStuckJobsJob,
+} from './presentation/jobs/fleet-monitoring.jobs';
+import { ReadFleetHealth } from './application/use-cases/read-fleet-health.use-case';
+import { MetricsRegistry } from '../../platform/metrics/metrics-registry';
 import { deliveryJobSubscriptions } from './presentation/subscribers/delivery-jobs.subscriptions';
 
 /** The provider of a fleet use case: the gate and the fleet's dependencies. */
@@ -148,9 +156,25 @@ function fleetUseCase<U>(
     registerSubscriptionsFrom('fleet', [FollowDelivery], (follow: FollowDelivery) =>
       deliveryJobSubscriptions(follow),
     ),
-    registerJobsFrom('fleet', [SweepDocumentFiles], (sweep: SweepDocumentFiles) => [
-      sweepDocumentFilesJob(sweep),
-    ]),
+    {
+      provide: ReadFleetHealth,
+      inject: [USE_CASE_GATE, FLEET_HEALTH_READS, UNIT_OF_WORK, CLOCK],
+      useFactory: (
+        gate: UseCaseGate,
+        reads: FleetHealthReads,
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+      ) => new ReadFleetHealth(gate, { reads, unitOfWork, clock }),
+    },
+    registerJobsFrom(
+      'fleet',
+      [SweepDocumentFiles, ReadFleetHealth, MetricsRegistry],
+      (sweep: SweepDocumentFiles, health: ReadFleetHealth, metrics: MetricsRegistry) => [
+        sweepDocumentFilesJob(sweep),
+        reportFleetMetricsJob(health, metrics),
+        watchStuckJobsJob(health, metrics),
+      ],
+    ),
   ],
   exports: [FleetDirectory],
 })

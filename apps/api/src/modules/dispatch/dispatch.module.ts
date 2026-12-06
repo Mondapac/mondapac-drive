@@ -20,11 +20,13 @@ import { JobAdvancer } from './application/job-advancer';
 import {
   COURIER_ACCOUNTS,
   DELIVERY_FACTS,
+  DISPATCH_HEALTH_READS,
   DISPATCH_JOB_REPOSITORY,
   DISPATCH_SETTINGS,
   OFFER_EARNINGS,
   type CourierAccounts,
   type DeliveryFacts,
+  type DispatchHealthReads,
   type DispatchJobRepository,
   type DispatchSettingsProvider,
   type OfferEarnings,
@@ -44,6 +46,9 @@ import { DISPATCH_EVENTS } from './domain/events/dispatch-events';
 import { dispatchProviders } from './infrastructure/dispatch-providers';
 import { CourierOffersController, DispatcherController } from './presentation/dispatch.controller';
 import { advanceDispatchJobsJob } from './presentation/jobs/advance-dispatch-jobs.job';
+import { reportDispatchMetricsJob } from './presentation/jobs/report-dispatch-metrics.job';
+import { ReadDispatchHealth } from './application/use-cases/read-dispatch-health.use-case';
+import { MetricsRegistry } from '../../platform/metrics/metrics-registry';
 import { deliverySubscriptions } from './presentation/subscribers/delivery.subscriptions';
 
 /**
@@ -203,9 +208,24 @@ import { deliverySubscriptions } from './presentation/subscribers/delivery.subsc
         clock: Clock,
       ) => new RestartOffering(gate, { jobs, audit, unitOfWork, clock }),
     },
-    registerJobsFrom('dispatch', [AdvanceDispatchJobs], (advance: AdvanceDispatchJobs) => [
-      advanceDispatchJobsJob(advance),
-    ]),
+    {
+      provide: ReadDispatchHealth,
+      inject: [USE_CASE_GATE, DISPATCH_HEALTH_READS, UNIT_OF_WORK, CLOCK],
+      useFactory: (
+        gate: UseCaseGate,
+        reads: DispatchHealthReads,
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+      ) => new ReadDispatchHealth(gate, { reads, unitOfWork, clock }),
+    },
+    registerJobsFrom(
+      'dispatch',
+      [AdvanceDispatchJobs, ReadDispatchHealth, MetricsRegistry],
+      (advance: AdvanceDispatchJobs, health: ReadDispatchHealth, metrics: MetricsRegistry) => [
+        advanceDispatchJobsJob(advance),
+        reportDispatchMetricsJob(health, metrics),
+      ],
+    ),
     registerSubscriptionsFrom(
       'dispatch',
       [OpenDispatchJob, FollowDeliveryStatus, CancelDispatchJob],

@@ -116,6 +116,10 @@ import { SendPasswordChangedMail } from './application/use-cases/send-password-c
 import { SendSecondFactorMail } from './application/use-cases/send-second-factor-mail.use-case';
 import { SignInAdmin } from './application/use-cases/sign-in-admin.use-case';
 import { SignInCourier } from './application/use-cases/sign-in-courier.use-case';
+import { SignInAgent } from './application/use-cases/sign-in-agent.use-case';
+import { RegisterAgentAccount } from './application/use-cases/register-agent-account.use-case';
+import { AgentAccounts } from './application/use-cases/agent-accounts.use-case';
+import { AgentSessionController } from './presentation/agent-session.controller';
 import { SignOutOtherSessions } from './application/use-cases/sign-out-other-sessions.use-case';
 import { SignOut } from './application/use-cases/sign-out.use-case';
 import { StartAdminInvitationAcceptance } from './application/use-cases/start-admin-invitation-acceptance.use-case';
@@ -280,6 +284,7 @@ function useCaseProvider<D, U>(
     AdminMerchantsController,
     CourierSessionController,
     CourierProfileController,
+    AgentSessionController,
   ],
   providers: [
     PersistenceModule.outboxWriterFor('identity'),
@@ -791,6 +796,32 @@ function useCaseProvider<D, U>(
       clock: true,
       ids: true,
     }),
+    useCaseProvider(SignInAgent, {
+      unitOfWork: true,
+      accounts: true,
+      sessions: true,
+      throttles: true,
+      records: true,
+      hasher: true,
+      tokens: true,
+      keys: true,
+      policy: true,
+      clock: true,
+      ids: true,
+    }),
+    useCaseProvider(RegisterAgentAccount, {
+      unitOfWork: true,
+      accounts: true,
+      roles: true,
+      assignments: true,
+      hasher: true,
+      commonPasswords: true,
+      audit: true,
+      policy: true,
+      clock: true,
+      ids: true,
+    }),
+    useCaseProvider(AgentAccounts, { unitOfWork: true, accounts: true }),
     useCaseProvider(DisableCourierAccount, {
       unitOfWork: true,
       accounts: true,
@@ -873,12 +904,22 @@ function useCaseProvider<D, U>(
     roleEditorProvider(DeletePlatformRole),
     {
       provide: IDENTITY_FACADE,
-      inject: [DescribeActor, ContactEmailOf, IsActiveCourier, LiveSessionsOf, CourierFirstNameOf],
+      inject: [
+        DescribeActor,
+        ContactEmailOf,
+        IsActiveCourier,
+        LiveSessionsOf,
+        RegisterAgentAccount,
+        AgentAccounts,
+        CourierFirstNameOf,
+      ],
       useFactory: (
         describeActor: DescribeActor,
         contactEmailOf: ContactEmailOf,
         isActiveCourier: IsActiveCourier,
         liveSessionsOf: LiveSessionsOf,
+        registerAgentAccount: RegisterAgentAccount,
+        agentAccounts: AgentAccounts,
         courierFirstNameOf: CourierFirstNameOf,
       ) =>
         new IdentityFacadeImplementation({
@@ -886,6 +927,8 @@ function useCaseProvider<D, U>(
           contactEmailOf,
           isActiveCourier,
           liveSessionsOf,
+          registerAgentAccount,
+          agentAccounts,
           courierFirstNameOf,
         }),
     },

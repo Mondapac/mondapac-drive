@@ -27,6 +27,9 @@ export function assertObjectKey(key: string): void {
   if (!isValidObjectKey(key)) throw new Error('invalid object key');
 }
 
+/** The longest a signed read link may live: short, as it is a bearer link to a private file. */
+export const MAX_SIGNED_GET_SECONDS = 300;
+
 /** An object a listing found: its key and when it was last written. */
 export interface StoredObject {
   readonly key: string;
@@ -46,4 +49,15 @@ export interface ObjectStore {
    * no record names.
    */
   list(prefix: string, limit: number, after?: string): Promise<StoredObject[]>;
+  /**
+   * A link that reads the object directly from the store for `ttlSeconds` (1 to
+   * {@link MAX_SIGNED_GET_SECONDS}), or null when the adapter cannot sign one (the local disk
+   * store): then the caller streams the bytes itself. The link is a bearer credential to a
+   * private file: hand it only to a caller already authorised to read it, and never log it.
+   * It cannot be revoked before it expires. A caller (security review of its first use):
+   * sends it in a JSON body, never as a redirect (proxies log `Location`); answers with
+   * `Cache-Control: no-store` and `Referrer-Policy: no-referrer`; audits each link issued; and
+   * keeps the lifetime at 60 seconds or less unless there is a reason.
+   */
+  signedGetUrl(key: string, ttlSeconds: number): Promise<string | null>;
 }

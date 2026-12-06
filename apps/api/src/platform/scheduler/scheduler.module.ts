@@ -3,6 +3,7 @@ import type { IdGenerator } from '@mondapac-drive/shared-kernel';
 import { ID_GENERATOR } from '../ids/ids.module';
 import { MarketRegistry } from '../market-config/market-registry';
 import { MarketContextFactory } from '../market-context/market-context.factory';
+import { MetricsRegistry } from '../metrics/metrics-registry';
 import { JOB_LOCK, type JobLock } from './job-lock';
 import { JobRegistry } from './job-registry';
 import { Scheduler } from './scheduler';
@@ -17,14 +18,22 @@ import { Scheduler } from './scheduler';
     JobRegistry,
     {
       provide: Scheduler,
-      inject: [JobRegistry, JOB_LOCK, MarketRegistry, MarketContextFactory, ID_GENERATOR],
+      inject: [
+        JobRegistry,
+        JOB_LOCK,
+        MarketRegistry,
+        MarketContextFactory,
+        ID_GENERATOR,
+        { token: MetricsRegistry, optional: true },
+      ],
       useFactory: (
         registry: JobRegistry,
         lock: JobLock,
         markets: MarketRegistry,
         contexts: MarketContextFactory,
         ids: IdGenerator,
-      ) => new Scheduler(registry, lock, markets, contexts, ids),
+        metrics: MetricsRegistry | undefined,
+      ) => new Scheduler(registry, lock, markets, contexts, ids, undefined, metrics),
     },
   ],
   exports: [JobRegistry, Scheduler],

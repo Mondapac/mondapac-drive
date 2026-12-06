@@ -17,6 +17,7 @@ import { ConflictFilter } from './platform/http/conflict-filter';
 import { IdsModule } from './platform/ids/ids.module';
 import { LoggingModule } from './platform/logging/logging.module';
 import { MailModule } from './platform/mail/mail.module';
+import { MetricsModule } from './platform/metrics/metrics.module';
 import { StorageModule } from './platform/storage/storage.module';
 import { MarketConfigModule } from './platform/market-config/market-config.module';
 import { MarketContextGuard } from './platform/market-context/market-context.guard';
@@ -59,6 +60,8 @@ export class AppModule {
       imports: [
         ConfigModule.forRoot(options.config),
         LoggingModule.forRoot(options.logDestination),
+        // Handoff 58: the process's metrics registry and its internal listener.
+        MetricsModule,
         ClockModule,
         IdsModule,
         MarketConfigModule,

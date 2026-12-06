@@ -47,9 +47,11 @@ const SNAPSHOT = path.join(__dirname, 'audit-action-catalogue.snapshot.json');
  * actions (accounts, roles, sessions, merchants and API keys); dispatch (handoff 22) with a
  * dispatcher's assignments and restarts; notifications (package 25) with merchants' webhook
  * subscription changes and operators' re-sends; payouts (work package 24) with an operator's
- * ledger adjustment and the settling of an unresolved payout line.
+ * ledger adjustment and the settling of an unresolved payout line; agents (handoff 56) with
+ * verification codes, joins, rates, referrals, sales imports and statements.
  */
 const AUDITING_MODULES: readonly string[] = [
+  'AgentsModule',
   'DispatchModule',
   'FleetModule',
   'IdentityModule',
@@ -144,6 +146,9 @@ const MONEY_FIELD_ALLOW_LIST: readonly string[] = [
   // An operator's adjustment of a courier's own earnings: its amount and its tax (package 24).
   'payouts.adjustment.recorded.after.amount',
   'payouts.adjustment.recorded.after.tax',
+  // A statement's total: the sum of an agent's own commission lines (handoff 56).
+  'agents.statement.created.after.total',
+  'agents.statement.settled.after.total',
 ];
 
 /** Every field of every action, as `<action>.<side>.<field>` with its kind. */
@@ -379,6 +384,7 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
     await moduleRef.close();
 
     expect(binders.sort()).toEqual([
+      ['AgentsModule', 'agents'],
       ['DispatchModule', 'dispatch'],
       ['FleetModule', 'fleet'],
       ['IdentityModule', 'identity'],
@@ -405,6 +411,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
     await moduleRef.close();
 
     expect(found.map((entry) => [entry.module, entry.kind]).sort()).toEqual([
+      ['AgentsModule', 'actions'],
+      ['AgentsModule', 'writer'],
       ['DispatchModule', 'actions'],
       ['DispatchModule', 'writer'],
       ['FleetModule', 'actions'],
@@ -493,6 +501,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
 
     expect(offenders).toEqual([]);
     expect(calls.sort()).toEqual([
+      `${path.join('modules', 'agents', 'agents.module.ts')}: auditWriterFor('agents')`,
+      `${path.join('modules', 'agents', 'agents.module.ts')}: registerAuditActions('agents')`,
       `${path.join('modules', 'dispatch', 'dispatch.module.ts')}: auditWriterFor('dispatch')`,
       `${path.join('modules', 'dispatch', 'dispatch.module.ts')}: registerAuditActions('dispatch')`,
       `${path.join('modules', 'fleet', 'fleet.module.ts')}: auditWriterFor('fleet')`,

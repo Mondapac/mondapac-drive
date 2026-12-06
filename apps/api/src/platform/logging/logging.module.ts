@@ -9,6 +9,7 @@ import { pinoHttp, type HttpLogger } from 'pino-http';
 import type { AppConfig } from '../config/app-config';
 import { APP_CONFIG } from '../config/config.module';
 import { CORRELATION_ID_HEADER } from './correlation-id';
+import { LOG_REDACTION } from './log-redaction';
 import { LOG_FORMATTERS, LOG_HOOKS, LOG_SERIALIZERS } from './log-serializers';
 
 /**
@@ -37,6 +38,7 @@ function createHttpLogger(config: AppConfig, destination?: DestinationStream): H
     serializers: LOG_SERIALIZERS,
     hooks: LOG_HOOKS,
     formatters: LOG_FORMATTERS,
+    redact: LOG_REDACTION,
   };
   const logger = destination ? pino(options, destination) : pino(options);
   return pinoHttp({

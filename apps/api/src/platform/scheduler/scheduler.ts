@@ -4,6 +4,7 @@ import type { IdGenerator } from '@mondapac-drive/shared-kernel';
 import { createCallContext, systemActor } from '@mondapac-drive/shared-kernel/contexts';
 import type { MarketRegistry } from '../market-config/market-registry';
 import type { MarketContextFactory } from '../market-context/market-context.factory';
+import { MetricsRegistry, type Counter } from '../metrics/metrics-registry';
 import { jobLockKey, type JobLock, type JobLockOutcome } from './job-lock';
 import {
   DEFAULT_MAX_RUN_MS,
@@ -53,7 +54,18 @@ export class Scheduler {
     private readonly contexts: MarketContextFactory,
     private readonly ids: IdGenerator,
     private readonly jitter: Jitter = Math.random,
-  ) {}
+    metrics: MetricsRegistry = new MetricsRegistry(),
+  ) {
+    // Handoff 58: every run of a job per Market, so a job that stops running or keeps failing
+    // (the stuck-courier watch among them) shows on the dashboard and can alert.
+    this.runs = metrics.counter(
+      'drive_job_runs_total',
+      'Scheduled job runs per Market, by job and outcome (ok or failed)',
+      ['job', 'market', 'outcome'],
+    );
+  }
+
+  private readonly runs: Counter;
 
   async runJobOnce(name: string): Promise<JobRunResult> {
     const job = this.registry.get(name);
@@ -86,8 +98,10 @@ export class Scheduler {
         correlationId.value,
       );
       await job.run(context);
+      this.runs.inc({ job: job.name, market: marketId, outcome: 'ok' });
       return true;
     } catch (error) {
+      this.runs.inc({ job: job.name, market: marketId, outcome: 'failed' });
       this.logger.error({
         msg: 'job.failed',
         job: job.name,

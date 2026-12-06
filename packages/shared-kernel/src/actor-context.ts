@@ -35,7 +35,7 @@ export interface SystemActor extends Minted<'SystemActor'> {
  * operators and dispatchers, `merchant` a business that books deliveries (today through its API
  * keys), `courier` a person who carries them.
  */
-export const POPULATIONS = ['admin', 'merchant', 'courier'] as const;
+export const POPULATIONS = ['admin', 'merchant', 'courier', 'agent'] as const;
 export type Population = (typeof POPULATIONS)[number];
 
 /**

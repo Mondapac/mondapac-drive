@@ -16,3 +16,11 @@ apps/panel/public/maplibre/
 .dev/
 # Copied from maplibre-gl by apps/track/scripts/copy-maplibre-worker.mjs.
 apps/track/public/maplibre/
+
+# The one-VM stack's env files and generated secrets (deploy/compose, docs/runbooks/deploy.md).
+deploy/compose/*.env
+deploy/compose/*.env.bak
+deploy/compose/secrets/
+# Database dumps (docs/runbooks/deploy.md "Backups"): personal data, never committed.
+*.dump
+*.sql.gz

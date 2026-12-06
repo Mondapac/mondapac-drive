@@ -801,8 +801,8 @@ describe('the audit chain on the database (slice 6b)', () => {
       expect(await countRoles()).toBe(0);
       refusing.mockRestore();
       await app.get(SeedRoles).execute(system, {});
-      // One system role per scope: platform, merchant and courier.
-      expect(await countRoles()).toBe(3);
+      // One system role per scope: platform, merchant, courier and agent.
+      expect(await countRoles()).toBe(4);
       const { rows: seeded } = await owner.query(
         `SELECT 1 FROM platform.audit_log WHERE market_id = $1 AND action = 'identity.role.seeded'`,
         [code],

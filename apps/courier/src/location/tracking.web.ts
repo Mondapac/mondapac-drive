@@ -8,8 +8,16 @@ export function locationAccess(): Promise<LocationAccess> {
   return Promise.resolve('granted');
 }
 
-export function requestLocationAccess(): Promise<LocationAccess> {
+export function requestForegroundAccess(): Promise<LocationAccess> {
   return Promise.resolve('granted');
+}
+
+export function requestBackgroundAccess(): Promise<LocationAccess> {
+  return Promise.resolve('granted');
+}
+
+export function foregroundGranted(): Promise<boolean> {
+  return Promise.resolve(true);
 }
 
 export function openAppSettings(): Promise<void> {

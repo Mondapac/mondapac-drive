@@ -11,7 +11,7 @@ import { AccountRoleChanged, RoleCreated, RoleDeleted, RoleUpdated } from './eve
 import { isWellFormedText } from './well-formed-text';
 
 /** The scopes of a role, one per population (R2): `platform` is the admins'. */
-export const ROLE_SCOPES = ['platform', 'merchant', 'courier'] as const;
+export const ROLE_SCOPES = ['platform', 'merchant', 'courier', 'agent'] as const;
 export type RoleScope = (typeof ROLE_SCOPES)[number];
 
 /** `system` (R3), `default` (seeded, slice 8a) and `custom` (slice 10, 11). */
@@ -114,6 +114,16 @@ export interface SeedUpgrade {
   readonly removedKeys: readonly string[];
 }
 
+/**
+ * The scope a role event names. Agent-scope roles hold only the seeded agent role: the role
+ * editor makes none, so a custom role of that scope is a caller's bug (the v1 events predate
+ * the agent population and do not name it).
+ */
+function customRoleEventScope(scope: RoleScope): Exclude<RoleScope, 'agent'> {
+  if (scope === 'agent') throw new RoleInvariantError('scope');
+  return scope;
+}
+
 /** A state that breaks an invariant of 2.1 or 5.5: a bug of the caller or a corrupt row. */
 export class RoleInvariantError extends Error {
   override readonly name = 'RoleInvariantError';
@@ -145,6 +155,8 @@ export function scopeOfPopulation(population: Population): RoleScope {
       return 'merchant';
     case 'courier':
       return 'courier';
+    case 'agent':
+      return 'agent';
   }
 }
 
@@ -297,7 +309,7 @@ export class Role {
         occurredAt: now,
         payload: {
           roleId: id,
-          scope,
+          scope: customRoleEventScope(scope),
           addedKeys: role.#state.permissionKeys,
           removedKeys: [],
         },
@@ -368,7 +380,7 @@ export class Role {
           occurredAt: input.now,
           payload: {
             roleId: state.id,
-            scope: state.scope,
+            scope: customRoleEventScope(state.scope),
             addedKeys,
             removedKeys,
           },
@@ -397,7 +409,7 @@ export class Role {
         occurredAt: input.now,
         payload: {
           roleId: state.id,
-          scope: state.scope,
+          scope: customRoleEventScope(state.scope),
           addedKeys: [],
           removedKeys: state.permissionKeys.filter(input.isDeclared),
         },
@@ -593,19 +605,18 @@ export class RoleAssignment {
       assignedAt: now,
       version,
     });
-    this.#events.push(
-      AccountRoleChanged.record({
-        aggregateId: this.#state.id,
-        aggregateVersion: version,
-        occurredAt: now,
-        payload: {
-          accountId: account.id,
-          scope: role.state.scope,
-          previousRoleId,
-          roleId: role.state.id,
-        },
-      }),
-    );
+    const scope = role.state.scope;
+    // The v1 event predates the agent population, which has a single role: nothing to name.
+    if (scope !== 'agent') {
+      this.#events.push(
+        AccountRoleChanged.record({
+          aggregateId: this.#state.id,
+          aggregateVersion: version,
+          occurredAt: now,
+          payload: { accountId: account.id, scope, previousRoleId, roleId: role.state.id },
+        }),
+      );
+    }
     return 'changed';
   }
 

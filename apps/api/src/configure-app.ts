@@ -12,6 +12,8 @@ import { answerBodyError } from './platform/http/body-errors';
 import { clientAddressResolver } from './platform/http/client-address';
 import { securityHeaders } from './platform/http/security-headers';
 import { HTTP_LOGGER } from './platform/logging/logging.module';
+import { httpMetrics } from './platform/metrics/http-metrics';
+import { MetricsRegistry } from './platform/metrics/metrics-registry';
 
 /**
  * Options for creating the application, shared by the real server (main.ts) and the HTTP
@@ -52,6 +54,8 @@ export function configureApp(app: NestExpressApplication): void {
   app.set('trust proxy', false);
   app.enableShutdownHooks();
 
+  // Handoff 58: first, so a request refused anywhere below is counted too.
+  app.use(httpMetrics(app.get(MetricsRegistry)));
   app.use(app.get<HttpLogger>(HTTP_LOGGER));
   app.use(securityHeaders({ docsEnabled: config.apiDocsEnabled }));
   app.use(

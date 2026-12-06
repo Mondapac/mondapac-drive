@@ -17,7 +17,8 @@
   "allowedOrigins": {
     "admin": [],
     "merchant": [],
-    "courier": []
+    "courier": [],
+    "agent": []
   },
   "identity": {
     "password": {
@@ -32,6 +33,10 @@
       "courier": {
         "idleTimeoutMinutes": 1440,
         "absoluteLifetimeMinutes": 43200
+      },
+      "agent": {
+        "idleTimeoutMinutes": 30,
+        "absoluteLifetimeMinutes": 720
       }
     },
     "apiKeys": {
@@ -292,7 +297,11 @@
       }
     ],
     "businessIdDocumentType": "abn",
-    "courierApp": { "supportPhone": "+61700000000", "distanceUnit": "km" }
+    "courierApp": {
+      "supportPhone": "+61700000000",
+      "distanceUnit": "km",
+      "privacyPolicyUrl": "https://drive.mondapac.com/legal/courier-privacy"
+    }
   },
   "payouts": {
     "earnings": {
@@ -360,6 +369,13 @@
     },
     "etaRefreshSeconds": 60,
     "recipientSupportPhone": "+61700000000"
+  },
+  "agents": {
+    "defaultRateBps": 500,
+    "maxRateBps": 3000,
+    "codeTtlHours": 72,
+    "codeMaxTtlHours": 336,
+    "referralBackdateDays": 31
   },
   "events": { "inboxRetentionDays": 30 }
 }

@@ -1,0 +1,132 @@
+# Mondapac Drive go-live alerts (handoff 58), as Prometheus alerting rules.
+#
+# Provider-neutral: Prometheus, Grafana Cloud (Alerting -> import from a Prometheus rules file, or
+# `mimirtool rules load`), VictoriaMetrics vmalert and Grafana Alloy all read this format.
+# Metrics come from each process's internal /metrics port (METRICS_PORT); scrape jobs must be
+# named `drive-api` and `drive-worker` (docs/runbooks/observability.md). Log-only alerts (any
+# line with `alert: true`) are in observability.md, because they are matched on logs, not here.
+#
+# Every rule names its runbook. Thresholds are the pilot's first guesses: tune them on real data.
+groups:
+  - name: drive-availability
+    rules:
+      - alert: DriveApiDown
+        expr: up{job="drive-api"} == 0
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: 'An api instance has not answered a scrape for 2 minutes'
+          runbook: docs/runbooks/observability.md#an-api-or-worker-is-down
+
+      - alert: DriveWorkerDown
+        # Replaces "worker.heartbeat missing for 3 minutes" from the log.
+        expr: up{job="drive-worker"} == 0 or absent(up{job="drive-worker"})
+        for: 3m
+        labels: { severity: page }
+        annotations:
+          summary: 'No worker is answering: no events are relayed and no job runs'
+          runbook: docs/runbooks/observability.md#an-api-or-worker-is-down
+
+      - alert: DriveApiServerErrors
+        expr: |
+          sum(rate(drive_http_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(drive_http_requests_total[5m])), 0.001) > 0.05
+          and sum(rate(drive_http_requests_total[5m])) > 0.05
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: 'More than 5% of API requests answer 5xx'
+          runbook: docs/runbooks/observability.md#server-errors-or-slow-answers
+
+      - alert: DriveApiSlow
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(drive_http_request_duration_seconds_bucket{route!="unmatched"}[10m]))
+          ) > 2
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: '95th percentile API answer time above 2 s'
+          runbook: docs/runbooks/observability.md#server-errors-or-slow-answers
+
+  - name: drive-events
+    rules:
+      - alert: DriveEventDeadLettered
+        # The metric twin of the log line `event-delivery.dead` (alert: true).
+        expr: increase(drive_event_deliveries_total{outcome="dead"}[15m]) > 0
+        labels: { severity: page }
+        annotations:
+          summary: 'An event delivery to {{ $labels.module }} was dead-lettered in {{ $labels.market }}'
+          runbook: docs/runbooks/stuck-courier.md (fleet), else the owning module's runbook
+
+      - alert: DriveOutboxLagging
+        expr: max by (module, market) (drive_outbox_oldest_unpublished_age_seconds) > 60
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: 'The {{ $labels.module }} outbox of {{ $labels.market }} is more than a minute behind'
+          runbook: docs/runbooks/observability.md#outbox-lag
+
+      - alert: DriveScheduledJobFailing
+        expr: increase(drive_job_runs_total{outcome="failed"}[30m]) >= 3
+        labels: { severity: ticket }
+        annotations:
+          summary: 'Job {{ $labels.job }} failed 3 times in 30 minutes in {{ $labels.market }}'
+          runbook: docs/runbooks/observability.md#a-scheduled-job-keeps-failing
+
+      - alert: DriveStuckJobWatchNotRunning
+        # The stuck-courier watch itself must run, or its alert below can never fire.
+        expr: increase(drive_job_runs_total{job="fleet.watch-stuck-jobs",outcome="ok"}[45m]) == 0
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: 'fleet.watch-stuck-jobs has not completed in 45 minutes'
+          runbook: docs/runbooks/observability.md#a-scheduled-job-keeps-failing
+
+  - name: drive-operations
+    rules:
+      - alert: DriveCourierJobStuck
+        # Set every 15 minutes by fleet.watch-stuck-jobs, which also logs one alert line per job.
+        expr: max by (market) (drive_courier_jobs_stuck) > 0
+        labels: { severity: page }
+        annotations:
+          summary: '{{ $value }} courier job(s) open more than 12 hours in {{ $labels.market }}'
+          runbook: docs/runbooks/stuck-courier.md
+
+      - alert: DriveDispatchExhausted
+        # A job no courier accepted needs a dispatcher (panel: Deliveries -> Attention).
+        expr: max by (market) (drive_dispatch_jobs{status="EXHAUSTED"}) > 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: '{{ $value }} delivery(ies) in {{ $labels.market }} found no courier'
+          runbook: docs/runbooks/observability.md#deliveries-with-no-courier
+
+      - alert: DriveSlowToAssign
+        expr: max by (market) (drive_dispatch_time_to_assign_seconds{quantile="0.9"}) > 600
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: '1 in 10 deliveries in {{ $labels.market }} waits over 10 minutes for a courier'
+          runbook: docs/runbooks/observability.md#deliveries-with-no-courier
+
+      - alert: DriveLowOfferAcceptance
+        expr: |
+          sum by (market) (drive_dispatch_offers_recent{status="ACCEPTED"})
+            / clamp_min(sum by (market) (drive_dispatch_offers_recent{status=~"ACCEPTED|DECLINED|EXPIRED"}), 1)
+            < 0.3
+          and sum by (market) (drive_dispatch_offers_recent{status=~"ACCEPTED|DECLINED|EXPIRED"}) >= 20
+        for: 30m
+        labels: { severity: ticket }
+        annotations:
+          summary: 'Under 30% of offers accepted in the last hour in {{ $labels.market }}'
+          runbook: docs/runbooks/observability.md#deliveries-with-no-courier
+
+      - alert: DriveNoCouriersOnline
+        # Business hours only would be better; set the time window in the alerting tool.
+        expr: sum by (market) (drive_couriers_on_shift) == 0 and sum by (market) (drive_dispatch_jobs{status=~"WAITING|OFFERING"}) > 0
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: 'Deliveries are waiting in {{ $labels.market }} and no courier is on shift'
+          runbook: docs/runbooks/observability.md#deliveries-with-no-courier

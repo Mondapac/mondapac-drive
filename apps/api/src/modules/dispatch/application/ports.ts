@@ -143,3 +143,34 @@ export interface OfferEarnings {
   forOffer(context: CallContext, offer: OfferToPrice): Promise<Money | null>;
 }
 export const OFFER_EARNINGS = Symbol('OfferEarnings');
+
+/** One assignment for monitoring: when dispatching could start and when a courier took it. */
+export interface AssignmentTiming {
+  /** The later of the job's creation and its opening time (a scheduled delivery opens later). */
+  readonly readyAt: Temporal.Instant;
+  readonly assignedAt: Temporal.Instant;
+}
+
+/**
+ * Counts for operations monitoring (handoff 58): statuses, times and counts only, never a
+ * courier id or an address. Runs inside the caller's read-only unit.
+ */
+export interface DispatchHealthReads {
+  /** Offers sent at or after `since`, per offer status. */
+  offersSentSince(
+    market: MarketContext,
+    since: Temporal.Instant,
+  ): Promise<Readonly<Record<string, number>>>;
+  /** Jobs assigned at or after `since`, at most `limit`, newest first. */
+  assignedSince(
+    market: MarketContext,
+    since: Temporal.Instant,
+    limit: number,
+  ): Promise<readonly AssignmentTiming[]>;
+  /** Jobs per status, for the statuses given. */
+  jobsByStatus(
+    market: MarketContext,
+    statuses: readonly string[],
+  ): Promise<Readonly<Record<string, number>>>;
+}
+export const DISPATCH_HEALTH_READS = Symbol('DispatchHealthReads');

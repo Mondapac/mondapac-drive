@@ -6,6 +6,7 @@ import {
   COURIER_AVAILABILITY,
   COURIER_PROXIMITY,
   DELIVERY_FACTS,
+  DISPATCH_HEALTH_READS,
   DISPATCH_JOB_REPOSITORY,
   DISPATCH_SETTINGS,
   OFFER_EARNINGS,
@@ -20,6 +21,7 @@ import { DeliveryDispatchFacts } from './delivery-dispatch-facts';
 import { FleetCourierAvailability } from './fleet-courier-availability';
 import { IdentityCourierAccounts } from './identity-courier-accounts';
 import { PayoutsOfferEarnings } from './payouts-offer-earnings';
+import { PrismaDispatchHealthReads } from './prisma-dispatch-health.reads';
 import { PrismaDispatchJobRepository } from './prisma-dispatch-job.repository';
 import { TrackingCourierProximity } from './tracking-courier-proximity';
 
@@ -29,6 +31,11 @@ export const dispatchProviders: Provider[] = [
     provide: DISPATCH_JOB_REPOSITORY,
     inject: [PrismaService],
     useFactory: (prisma: PrismaService) => new PrismaDispatchJobRepository(prisma),
+  },
+  {
+    provide: DISPATCH_HEALTH_READS,
+    inject: [PrismaService],
+    useFactory: (prisma: PrismaService) => new PrismaDispatchHealthReads(prisma),
   },
   {
     provide: DISPATCH_SETTINGS,

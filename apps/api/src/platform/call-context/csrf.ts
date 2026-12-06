@@ -47,6 +47,8 @@ export const ORIGIN_HEADERS_REQUIRED: Readonly<Record<Population, boolean>> = Ob
   admin: true,
   merchant: false,
   courier: false,
+  // The agent portal lives in the panel app behind the same BFF as the admin panel.
+  agent: true,
 });
 
 /**

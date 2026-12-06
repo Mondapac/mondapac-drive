@@ -72,6 +72,11 @@ const envSchema = z.object({
   // Courier payouts' payment provider (payment-provider.ts). Both unset: no provider calls.
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRETS: z.string().optional(),
+  // Handoff 58: the internal metrics port (Prometheus text at /metrics). Unset: no metrics server.
+  METRICS_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  // The address it listens on: loopback unless the scraper runs on another host of a private
+  // network. The port is never published to the internet (docs/runbooks/observability.md).
+  METRICS_HOST: z.union([z.ipv4(), z.ipv6()]).default('127.0.0.1'),
 });
 
 /** The migration role's URL: read by the prisma CLI, the scripts and test setup only. */
@@ -137,6 +142,11 @@ export interface AppConfig {
    * module's provider adapter alone.
    */
   readonly paymentProvider: PaymentProviderConfig | null;
+  /**
+   * Where the internal metrics server listens (`METRICS_PORT`, `METRICS_HOST`), or null when
+   * `METRICS_PORT` is unset: then no metrics server starts (`platform/metrics/`).
+   */
+  readonly metrics: { readonly port: number; readonly host: string } | null;
 }
 
 /** The log levels a worker may run at: every one that still writes info lines. */
@@ -188,6 +198,14 @@ export function loadAppConfig(env: Record<string, string | undefined>): AppConfi
   ) {
     issues.push('REDIS_URL: must be a rediss:// (TLS) URL in production');
   }
+  if (
+    parsed.success &&
+    parsed.data.METRICS_PORT !== undefined &&
+    parsed.data.APP_ROLE === 'api' &&
+    parsed.data.METRICS_PORT === parsed.data.PORT
+  ) {
+    issues.push('METRICS_PORT: must differ from PORT (metrics are served on an internal port)');
+  }
   const clientAddress = parseClientAddressTrust(env.TRUSTED_BFF_CIDRS, env.CLIENT_ADDRESS_KEYS);
   issues.push(...clientAddress.issues);
   const paymentProvider = parsePaymentProvider(
@@ -220,5 +238,9 @@ export function loadAppConfig(env: Record<string, string | undefined>): AppConfi
     clientAddressTrust: clientAddress.trust,
     redisUrl: parsed.data.REDIS_URL ?? null,
     paymentProvider: paymentProvider.config,
+    metrics:
+      parsed.data.METRICS_PORT === undefined
+        ? null
+        : Object.freeze({ port: parsed.data.METRICS_PORT, host: parsed.data.METRICS_HOST }),
   });
 }

@@ -4,6 +4,7 @@ import { createMockCourierApi } from '../src/api/mock/mock-client';
 import type { CourierSession, CourierSettings, OnboardingRules } from '../src/api/schemas';
 import type { LocationAccess } from '../src/location/tracking';
 import { fakeClock } from '../src/platform/clock/clock';
+import { memoryOutboxStorage } from '../src/outbox/outbox-store';
 import { AppProviders, createQueryClient, type SessionStorage } from '../src/providers';
 
 export const START = Date.parse('2026-10-24T09:00:00Z');
@@ -44,7 +45,17 @@ export async function createHarness(
     start: jest.fn(() => Promise.resolve()),
     stop: jest.fn(() => Promise.resolve()),
   };
-  return { clock, mock, api: mock.api, session, storage, tracking, stored: () => stored };
+  const outboxStorage = memoryOutboxStorage();
+  return {
+    clock,
+    mock,
+    api: mock.api,
+    session,
+    storage,
+    tracking,
+    outboxStorage,
+    stored: () => stored,
+  };
 }
 export type Harness = Awaited<ReturnType<typeof createHarness>>;
 
@@ -64,6 +75,7 @@ export function renderWith(harness: Harness, ui: ReactElement) {
       queryClient={queryClient}
       storage={harness.storage}
       tracking={harness.tracking}
+      outboxStorage={harness.outboxStorage}
     >
       {ui}
     </AppProviders>,

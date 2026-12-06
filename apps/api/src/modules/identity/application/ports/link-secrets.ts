@@ -29,6 +29,8 @@ export interface LinkPages {
   readonly admin: 'sign-in' | 'accept-invitation' | 'enrol-second-factor' | 'reset-password';
   readonly courier: 'sign-in' | 'accept-invitation' | 'reset-password';
   readonly merchant: never;
+  /** No mail links an agent anywhere yet: the portal's password reset is a follow-up. */
+  readonly agent: never;
 }
 
 /** A page of {@link LinkPages}: of one population, or of any when none is named. */

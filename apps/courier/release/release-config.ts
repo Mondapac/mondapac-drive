@@ -106,3 +106,13 @@ function buildNumberFrom(raw: string | undefined): number {
   }
   return value;
 }
+
+/**
+ * The courier privacy policy of a Market file (`fleet.courierApp.privacyPolicyUrl`), or
+ * undefined when it has none or it is not https: the build then shows no link.
+ */
+export function privacyPolicyFrom(market: unknown): string | undefined {
+  const url = (market as { fleet?: { courierApp?: { privacyPolicyUrl?: unknown } } } | null)?.fleet
+    ?.courierApp?.privacyPolicyUrl;
+  return typeof url === 'string' && /^https:\/\/[^\s#]+$/.test(url) ? url : undefined;
+}

@@ -2,14 +2,13 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { HttpException, Inject, Injectable, Logger } from '@nestjs/common';
 import type { CanActivate, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { AppConfig } from '../config/app-config';
-import { APP_CONFIG } from '../config/config.module';
 import { MarketRegistry } from '../market-config/market-registry';
 import { isMarketContextExempt } from '../market-context/market-context.guard';
 import { marketContextOf } from '../market-context/market.decorator';
 import { clientAddressFrom } from '../http/client-address';
 import { clientOriginOf } from './client-origin';
-import { localRateLimitSecret, RateLimitOriginKeys } from './origin-keys';
+import { RateLimitOriginKeys } from './origin-keys';
+import { STACK_SECRETS, type StackSecrets } from '../subject-keys/stack-secrets';
 import { RATE_LIMIT_COUNTERS, type RateLimitCounters } from './rate-limit-counters';
 import { RATE_LIMIT_CLASS, type RateLimitClass } from './rate-limit.decorator';
 
@@ -52,9 +51,9 @@ export class RateLimitGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly markets: MarketRegistry,
     @Inject(RATE_LIMIT_COUNTERS) private readonly counters: RateLimitCounters,
-    @Inject(APP_CONFIG) config: AppConfig,
+    @Inject(STACK_SECRETS) secrets: StackSecrets,
   ) {
-    this.#originKeys = new RateLimitOriginKeys(localRateLimitSecret(config));
+    this.#originKeys = new RateLimitOriginKeys(secrets.secret('platform.rate-limit'));
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {

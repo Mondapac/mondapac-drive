@@ -25,7 +25,7 @@ export const TEST_LOCALE_CONFIG_DIRS = [
 ] as const;
 
 interface RawMarketFile {
-  allowedOrigins: Record<'admin' | 'merchant' | 'courier', string[]>;
+  allowedOrigins: Record<'admin' | 'merchant' | 'courier' | 'agent', string[]>;
   identity: { links: { targets: Partial<Record<'admin' | 'courier', Record<string, string>>> } };
 }
 
@@ -58,7 +58,8 @@ let panelDirs: readonly string[] | undefined;
  * empty until the dispatch panel's host is known, so the real AU file refuses them all (tested
  * in `test/route-population.e2e.spec.ts`, "applies the checked-in list"). Here an empty admin
  * list is filled with the origin of the admin link pages, the value the panel is expected to
- * configure; every other value is the checked-in one, and a list already set (ZZ) is kept.
+ * configure (and an empty agent list likewise: the agent portal is served by the panel); every
+ * other value is the checked-in one, and a list already set (ZZ) is kept.
  * Written once per test process to a temporary folder. Tests only: no path under `src/` may
  * import it.
  */
@@ -67,6 +68,8 @@ export function panelOriginMarketConfigDirs(): readonly string[] {
   const directory = mkdtempSync(path.join(tmpdir(), 'markets-panel-'));
   for (const [code, file] of readMarketFiles()) {
     if (file.allowedOrigins.admin.length === 0) file.allowedOrigins.admin = [panelOriginOf(file)];
+    // The agent portal is served by the same panel (handoff 56).
+    if (file.allowedOrigins.agent.length === 0) file.allowedOrigins.agent = [panelOriginOf(file)];
     writeFileSync(path.join(directory, `${code}.json`), JSON.stringify(file));
   }
   panelDirs = Object.freeze([directory]);

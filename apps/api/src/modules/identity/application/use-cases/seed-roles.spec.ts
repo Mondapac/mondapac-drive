@@ -87,7 +87,7 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
   it('creates the default roles of 5.6 with their keys, as shared rows (R9), once', async () => {
     await expect(seedRoles().execute(system, {})).resolves.toEqual({
       ok: true,
-      value: { created: 5, upgraded: 0 },
+      value: { created: 6, upgraded: 0 },
     });
 
     expect(roleOf('platform', 'dispatcher')).toMatchObject({
@@ -111,8 +111,9 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
     });
     expect(roleOf('merchant', 'merchant')).toMatchObject({ kind: 'system', permissionKeys: [] });
     expect(roleOf('courier', 'courier')).toMatchObject({ kind: 'system', permissionKeys: [] });
+    expect(roleOf('agent', 'agent')).toMatchObject({ kind: 'system', permissionKeys: [] });
     // One identity.role.seeded per created role, as the system, with its kind and version.
-    expect(fakes.audits).toHaveLength(5);
+    expect(fakes.audits).toHaveLength(6);
     expect(new Set(fakes.audits.map((a) => `${a.action}|${a.actor}|${a.marketId}`))).toEqual(
       new Set([`identity.role.seeded|system|${code}`]),
     );
@@ -125,9 +126,9 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
       ok: true,
       value: { created: 0, upgraded: 0 },
     });
-    expect(fakes.audits).toHaveLength(5);
+    expect(fakes.audits).toHaveLength(6);
     await seedRoles().execute(testCallContext(other, 'system', 'seed-roles-0002'), {});
-    expect([...fakes.roles.values()].filter((r) => r.marketId === market.marketId)).toHaveLength(5);
+    expect([...fakes.roles.values()].filter((r) => r.marketId === market.marketId)).toHaveLength(6);
   });
 
   it('upgrades a default role key by key, with one seed-applied row (Ali 2026-10-08)', async () => {
