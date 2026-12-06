@@ -4,7 +4,11 @@ import { sha256Hex, signRequest, type AwsCredentials } from '../storage/aws-sigv
 /** A KMS call failed: unreachable, refused or answered oddly. Never carries KMS's answer. */
 export class KmsUnavailableError extends Error {
   override readonly name = 'KmsUnavailableError';
-  constructor(readonly action: string) {
+  constructor(
+    readonly action: string,
+    /** KMS's HTTP status, or null when it was not reached or answered oddly. */
+    readonly status: number | null = null,
+  ) {
     super(`AWS KMS ${action} failed`);
   }
 }
@@ -18,6 +22,9 @@ export interface AwsKmsConfig {
 }
 
 type Fetch = typeof fetch;
+
+/** KMS answers are a few hundred bytes; anything far larger is not KMS. */
+const MAX_ANSWER_BYTES = 64 * 1024;
 
 /**
  * The three AWS KMS calls Drive makes (Encrypt, Decrypt, GenerateMac), over KMS's JSON API with
@@ -58,14 +65,21 @@ export class AwsKmsClient {
     } catch {
       throw new KmsUnavailableError(action);
     }
-    let parsed: unknown;
-    try {
-      parsed = await response.json();
-    } catch {
+    const length = Number(response.headers.get('content-length') ?? '0');
+    if (length > MAX_ANSWER_BYTES) {
+      await response.body?.cancel().catch(() => undefined);
       throw new KmsUnavailableError(action);
     }
+    let parsed: unknown;
+    try {
+      const text = await response.text();
+      if (text.length > MAX_ANSWER_BYTES) throw new Error('too long');
+      parsed = JSON.parse(text);
+    } catch {
+      throw new KmsUnavailableError(action, response.status === 200 ? null : response.status);
+    }
     if (response.status !== 200 || typeof parsed !== 'object' || parsed === null) {
-      throw new KmsUnavailableError(action);
+      throw new KmsUnavailableError(action, response.status === 200 ? null : response.status);
     }
     return parsed;
   }

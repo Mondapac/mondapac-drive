@@ -44,6 +44,9 @@ type Fetch = typeof fetch;
 
 const LIST_PAGE = 1000;
 
+/** The largest object read back: courier documents and proof photos are a few MB. */
+export const MAX_OBJECT_BYTES = 32 * 1024 * 1024;
+
 /**
  * The deployed object store: any S3-compatible service (AWS S3 in ap-southeast-2, Cloudflare R2,
  * MinIO). Requests are signed with SigV4 by hand (aws-sigv4.ts). Every failure, a timeout or an
@@ -64,6 +67,10 @@ export class S3ObjectStore implements ObjectStore {
     }
     if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(config.bucket)) {
       throw new TypeError('Invalid bucket name');
+    }
+    // A dotted bucket name does not match the store's wildcard certificate as a host name.
+    if (!config.pathStyle && config.bucket.includes('.')) {
+      throw new TypeError('A dotted bucket name needs path-style addressing');
     }
     this.#config = config;
   }
@@ -149,8 +156,14 @@ export class S3ObjectStore implements ObjectStore {
       await drain(response);
       throw new ObjectStoreUnavailableError();
     }
+    if (Number(response.headers.get('content-length') ?? '0') > MAX_OBJECT_BYTES) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new ObjectStoreUnavailableError();
+    }
     try {
-      return Buffer.from(await response.arrayBuffer());
+      const bytes = Buffer.from(await response.arrayBuffer());
+      if (bytes.length > MAX_OBJECT_BYTES) throw new Error('too large');
+      return bytes;
     } catch {
       throw new ObjectStoreUnavailableError();
     }
@@ -192,6 +205,8 @@ export class S3ObjectStore implements ObjectStore {
       }
       const last = page.objects.at(-1)?.key;
       if (!page.truncated || last === undefined || found.length >= limit) return found;
+      // A store that does not move forward would loop for ever.
+      if (startAfter !== undefined && last <= startAfter) throw new ObjectStoreUnavailableError();
       startAfter = last;
     }
   }

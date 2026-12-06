@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readFileSync } from 'node:fs';
 import type { Clock } from '@mondapac-drive/shared-kernel';
 import { Logger } from '@nestjs/common';
 import type { AppConfig } from '../config/app-config';
@@ -158,19 +158,36 @@ function rootKeysFrom(env: Env, local: boolean): RootKey[] {
   let text: string;
   if (set(env.KEY_ROOT_KEYS_FILE)) {
     const file = env.KEY_ROOT_KEYS_FILE;
+    let fd: number | undefined;
     try {
-      // Owner-only on POSIX hosts; Windows reports no such bits, and is a development host only.
-      if (!local && (statSync(file).mode & 0o077) !== 0) {
+      // Checked and read through one descriptor, so the file checked is the file read.
+      fd = openSync(file, 'r');
+      const info = fstatSync(fd);
+      // Owner-only and owned by this process's user on POSIX hosts; Windows reports no such
+      // bits, and is a development host only.
+      if (!local && (!info.isFile() || (info.mode & 0o077) !== 0)) {
         throw new KeyManagementConfigError(
-          'KEY_ROOT_KEYS_FILE must be readable by its owner only (chmod 600)',
+          'KEY_ROOT_KEYS_FILE must be a file readable by its owner only (chmod 600)',
         );
       }
-      text = readFileSync(file, 'utf8');
+      if (!local && process.getuid !== undefined && info.uid !== process.getuid()) {
+        throw new KeyManagementConfigError('KEY_ROOT_KEYS_FILE must be owned by the service user');
+      }
+      text = readFileSync(fd, 'utf8');
     } catch (error) {
       if (error instanceof KeyManagementConfigError) throw error;
       throw new KeyManagementConfigError('KEY_ROOT_KEYS_FILE cannot be read');
+    } finally {
+      if (fd !== undefined) closeSync(fd);
     }
   } else {
+    // An environment variable leaks through /proc, container inspection and child processes:
+    // development and test only (Hassan, package 53 M1).
+    if (!local) {
+      throw new KeyManagementConfigError(
+        'KEY_ROOT_KEYS is refused in production; use KEY_ROOT_KEYS_FILE',
+      );
+    }
     text = env.KEY_ROOT_KEYS!;
   }
   const entries = text

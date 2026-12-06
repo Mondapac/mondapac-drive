@@ -104,6 +104,12 @@ export function objectStoreChoice(
     throw new ObjectStoreConfigError('OBJECT_STORE_BUCKET is not a valid bucket name');
   }
 
+  if (env.OBJECT_STORE_PATH_STYLE === 'false' && bucket.includes('.')) {
+    throw new ObjectStoreConfigError(
+      'a dotted OBJECT_STORE_BUCKET needs OBJECT_STORE_PATH_STYLE=true',
+    );
+  }
+
   const sseName = set(env.OBJECT_STORE_SSE) ? env.OBJECT_STORE_SSE : local ? 'none' : undefined;
   let serverSideEncryption: ServerSideEncryption;
   switch (sseName) {

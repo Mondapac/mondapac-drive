@@ -68,7 +68,7 @@ describe('key management: the sealed root key', () => {
   it.each(MARKETS)('wraps and unwraps a data key of Market %s', async (market) => {
     const keys = keyManagementFrom(
       { KEY_MANAGEMENT: 'sealed-root-key', KEY_ROOT_KEYS: rootEntry('pilot-1') },
-      PROD,
+      TEST,
       clock,
     );
     const dataKey = randomBytes(32);
@@ -121,8 +121,8 @@ describe('key management: the sealed root key', () => {
 
   it('derives the same stack secrets in every process, one per label, none the stand-in', async () => {
     const env = { KEY_MANAGEMENT: 'sealed-root-key', KEY_ROOT_KEYS: rootEntry('r1') };
-    const a = await keyManagementFrom(env, PROD, clock).stackSecrets();
-    const b = await keyManagementFrom(env, PROD, clock).stackSecrets();
+    const a = await keyManagementFrom(env, TEST, clock).stackSecrets();
+    const b = await keyManagementFrom(env, TEST, clock).stackSecrets();
     const standIn = localStackSecrets(TEST);
     const seen = new Set<string>();
     for (const label of STACK_SECRET_LABELS) {
@@ -143,12 +143,25 @@ describe('key management: the sealed root key', () => {
       expect(keyManagementFrom(env, PROD, clock).kind).toBe('sealed-root-key');
       chmodSync(file, 0o644);
       expect(() => keyManagementFrom(env, PROD, clock)).toThrow('chmod 600');
+      expect(() => keyManagementFrom({ ...env, KEY_ROOT_KEYS_FILE: dir }, PROD, clock)).toThrow(
+        'Key management:',
+      );
       expect(() =>
         keyManagementFrom({ ...env, KEY_ROOT_KEYS_FILE: path.join(dir, 'missing') }, TEST, clock),
       ).toThrow('Key management: KEY_ROOT_KEYS_FILE cannot be read');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('refuses root keys in the environment in production (they leak through /proc)', () => {
+    expect(() =>
+      keyManagementFrom(
+        { KEY_MANAGEMENT: 'sealed-root-key', KEY_ROOT_KEYS: rootEntry('r1') },
+        PROD,
+        clock,
+      ),
+    ).toThrow('KEY_ROOT_KEYS is refused in production');
   });
 
   const secretKey = randomBytes(32);
@@ -162,7 +175,7 @@ describe('key management: the sealed root key', () => {
     ['a key of one repeated byte', { KEY_ROOT_KEYS: rootEntry('r1', Buffer.alloc(32, 7)) }],
   ])('refuses %s, never printing a key', (_name, extra) => {
     const message = messageOf(() =>
-      keyManagementFrom({ KEY_MANAGEMENT: 'sealed-root-key', ...extra }, PROD, clock),
+      keyManagementFrom({ KEY_MANAGEMENT: 'sealed-root-key', ...extra }, TEST, clock),
     );
     expect(message).toMatch(/^Key management: /);
     expect(message).not.toContain(secretKey.toString('base64').slice(0, 12));
@@ -291,6 +304,15 @@ describe('key management: AWS KMS', () => {
     expect(error).toBeInstanceOf(KmsUnavailableError);
     expect((error as Error).message).not.toContain('detail');
     await expect(keys.stackSecrets()).rejects.toBeInstanceOf(KmsUnavailableError);
+  });
+
+  it('reports an outage on unwrap as an outage, not as tampering', async () => {
+    const keys = keyManagementFrom(env, TEST, clock);
+    const wrapped = await keys.wrapper.wrap(binding('AU'), randomBytes(32));
+    kms.down = true;
+    await expect(keys.wrapper.unwrap(binding('AU'), wrapped)).rejects.toBeInstanceOf(
+      KmsUnavailableError,
+    );
   });
 
   it('refuses a request KMS cannot verify (wrong secret)', async () => {

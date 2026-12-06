@@ -1,5 +1,5 @@
 import { hkdfSync } from 'node:crypto';
-import type { AwsKmsClient } from './aws-kms-client';
+import { KmsUnavailableError, type AwsKmsClient } from './aws-kms-client';
 import { lengthPrefixed } from './envelope';
 import type { KeyBinding, KeyWrapper, WrappedKey } from './key-wrapper';
 import { DerivedStackSecrets, stackSecretInfo } from './stack-secret-derivation';
@@ -36,7 +36,8 @@ export class KmsKeyWrapper implements KeyWrapper {
     })) as { CiphertextBlob?: unknown };
     const blob = answer.CiphertextBlob;
     if (typeof blob !== 'string' || !BASE64.test(blob)) {
-      throw new SubjectKeyIntegrityError('unwrap');
+      // An odd answer from KMS, not a tampered row.
+      throw new KmsUnavailableError('Encrypt');
     }
     return {
       wrappedKey: `${FORMAT}.${Buffer.from(blob, 'base64').toString('base64url')}`,
@@ -62,8 +63,11 @@ export class KmsKeyWrapper implements KeyWrapper {
         EncryptionContext: contextOf(binding),
       })) as { Plaintext?: unknown };
       plaintext = answer.Plaintext;
-    } catch {
-      // KMS refuses a wrong context with an error; never an erasure (PF 4 row 7).
+    } catch (error) {
+      // An outage stays an outage, not an integrity alarm (Hassan, package 53 L2). KMS
+      // refuses a wrong context or a tampered blob with a 400, which the client reports alike,
+      // so a 400 counts as integrity; never an erasure (PF 4 row 7).
+      if (error instanceof KmsUnavailableError && error.status !== 400) throw error;
       throw new SubjectKeyIntegrityError('unwrap');
     }
     if (typeof plaintext !== 'string' || !BASE64.test(plaintext)) {

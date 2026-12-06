@@ -186,6 +186,27 @@ describe('S3ObjectStore (against a signature-checking S3 stand-in)', () => {
     expect(await store.list('AU/docs', 1)).toHaveLength(1);
   });
 
+  it('answers "unavailable" when a listing does not move forward', async () => {
+    const stuck = new S3ObjectStore(config, clock, () =>
+      Promise.resolve(
+        new Response(
+          '<ListBucketResult><IsTruncated>true</IsTruncated><Contents><Key>AU/docs/a</Key>' +
+            '<LastModified>2026-12-01T10:00:00.000Z</LastModified></Contents></ListBucketResult>',
+          { status: 200 },
+        ),
+      ),
+    );
+    await expect(stuck.list('AU/docs', 10, 'AU/docs/a')).rejects.toBeInstanceOf(
+      ObjectStoreUnavailableError,
+    );
+  });
+
+  it('refuses a dotted bucket with virtual-hosted addressing', () => {
+    expect(
+      () => new S3ObjectStore({ ...config, bucket: 'drive.files', pathStyle: false }, clock),
+    ).toThrow(TypeError);
+  });
+
   it('leaves out a key that is not in the key alphabet', async () => {
     s3.objects.set('AU/docs/evil.jpg', Buffer.from('x'));
     s3.objects.set('AU/docs/ok', Buffer.from('x'));
