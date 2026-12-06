@@ -240,8 +240,12 @@ jobs:
       - name: Write the local Market configuration
         run: node scripts/dev-config.mjs >> "$GITHUB_ENV"
 
-      - name: Start the API
+      # The worker relays events after the seed's own loop has stopped: without it, a fleet job the
+      # seed's assignment created just before the seed exited is never ended, and the smoke run's
+      # "go offline" meets 409 fleet.shift.active-delivery (package 58, PR #67).
+      - name: Start the API and the worker
         run: |
+          APP_ROLE=worker node apps/api/dist/main > worker.log 2>&1 &
           APP_ROLE=api PORT=3100 node apps/api/dist/main > api.log 2>&1 &
           for attempt in $(seq 1 30); do
             curl --silent --fail http://localhost:3100/health/ready > /dev/null && exit 0
@@ -283,3 +287,7 @@ jobs:
       - name: API log
         if: failure()
         run: tail -n 200 api.log || true
+
+      - name: Worker log
+        if: failure()
+        run: tail -n 200 worker.log || true
