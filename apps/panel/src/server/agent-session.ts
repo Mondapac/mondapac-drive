@@ -26,7 +26,10 @@ export async function requireAgentSession(): Promise<
 > {
   const read = await serverGet<AgentSession>('identity/agent/session');
   if (read.kind === 'ok') return { kind: 'ok', session: read.body };
-  if (read.kind === 'signed-out' || read.kind === 'forbidden') {
+  // A refused account (403, e.g. turned off) goes straight to sign-in, which says why on its
+  // next attempt; only a rejected cookie goes through the clearing route.
+  if (read.kind === 'forbidden') redirect('/agent/sign-in');
+  if (read.kind === 'signed-out') {
     const jar = await cookies();
     const hadSession = jar.getAll().some((c) => c.name.startsWith(AGENT_COOKIE_PREFIX));
     redirect(hadSession ? '/agent/session-ended' : '/agent/sign-in');

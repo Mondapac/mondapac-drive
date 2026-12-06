@@ -530,6 +530,8 @@ describe('joining with a code', () => {
       body: { code: 'agents.joined', agentId: AGENT },
     });
     show(<JoinForm passwordMin={15} passwordMax={128} />);
+    // Submitted before scripts run, the browser must POST: never the code in a GET query.
+    expect(document.querySelector('form')?.getAttribute('method')).toBe('post');
     fireEvent.change(screen.getByLabelText('Join code'), { target: { value: 'k7q2-m9xd' } });
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'new@example.com' } });
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Samira' } });

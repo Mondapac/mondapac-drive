@@ -68,7 +68,12 @@ export function AgentSignInForm({ notice }: { readonly notice: AgentSignInNotice
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-5">
+    <form
+      method="post"
+      onSubmit={(event) => void submit(event)}
+      noValidate
+      className="flex flex-col gap-5"
+    >
       {notice === null ? null : <Banner tone="info">{t(`portal.sign-in.notice.${notice}`)}</Banner>}
       {problem === null ? null : <ProblemBanner message={problem} />}
       <TextField
@@ -194,7 +199,12 @@ export function JoinForm({
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-5">
+    <form
+      method="post"
+      onSubmit={(event) => void submit(event)}
+      noValidate
+      className="flex flex-col gap-5"
+    >
       <p className="text-fg-secondary">{t('portal.join.intro')}</p>
       {problem === null ? null : <ProblemBanner message={problem} />}
       <TextField
@@ -258,6 +268,7 @@ export function JoinForm({
 export function RedeemForm({ csrfToken }: { readonly csrfToken: string }) {
   const t = useTranslations();
   const router = useRouter();
+  const throttle = useThrottle();
   const [code, setCode] = useState('');
   const [phone, setPhone] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
@@ -287,11 +298,15 @@ export function RedeemForm({ csrfToken }: { readonly csrfToken: string }) {
       router.refresh();
       return;
     }
+    setCode('');
+    if (result.failure.code === 'request.throttled')
+      throttle.start(result.failure.details?.retryAfterSeconds ?? 60);
     setProblem(portalProblem(t, result.failure));
   }
 
   return (
     <form
+      method="post"
       onSubmit={(event) => void submit(event)}
       noValidate
       className="flex max-w-md flex-col gap-5"
@@ -316,7 +331,7 @@ export function RedeemForm({ csrfToken }: { readonly csrfToken: string }) {
         onChange={(event) => setPhone(event.target.value)}
       />
       <div>
-        <Button type="submit" loading={pending}>
+        <Button type="submit" loading={pending} disabled={throttle.blocked}>
           {t('portal.redeem.submit')}
         </Button>
       </div>
