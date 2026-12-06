@@ -41,6 +41,7 @@ import { HandleProviderWebhook } from './application/use-cases/handle-provider-w
 import { ListPayoutLines } from './application/use-cases/list-payout-lines.use-case';
 import { EarningsQuote } from './application/use-cases/quote-offer-earning.use-case';
 import { RecordAdjustment } from './application/use-cases/record-adjustment.use-case';
+import { AcknowledgeDeliveryStatus } from './application/use-cases/acknowledge-delivery-status.use-case';
 import { RecordDeliveryEarning } from './application/use-cases/record-delivery-earning.use-case';
 import { RecordTip } from './application/use-cases/record-tip.use-case';
 import { ReverseDeliveryEarning } from './application/use-cases/reverse-delivery-earning.use-case';
@@ -135,6 +136,7 @@ function useCase<U>(
     PersistenceModule.auditWriterFor('payouts'),
     ...payoutsProviders,
     useCase(RecordDeliveryEarning),
+    useCase(AcknowledgeDeliveryStatus),
     useCase(RecordTip),
     useCase(RecordAdjustment),
     useCase(ReverseDeliveryEarning),
@@ -148,8 +150,11 @@ function useCase<U>(
     useCase(HandleProviderWebhook),
     useCase(EarningsQuote),
     registerJobsFrom('payouts', [RunPayouts], (run: RunPayouts) => [payoutJob(run)]),
-    registerSubscriptionsFrom('payouts', [RecordDeliveryEarning], (record: RecordDeliveryEarning) =>
-      deliveryEarningSubscriptions(record),
+    registerSubscriptionsFrom(
+      'payouts',
+      [RecordDeliveryEarning, AcknowledgeDeliveryStatus],
+      (record: RecordDeliveryEarning, acknowledge: AcknowledgeDeliveryStatus) =>
+        deliveryEarningSubscriptions(record, acknowledge),
     ),
   ],
   exports: [EarningsQuote],

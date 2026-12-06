@@ -49,8 +49,9 @@ function keepRawBody(request: Request & { rawBody?: Buffer }, _response: unknown
 export function configureApp(app: NestExpressApplication): void {
   const config = app.get<AppConfig>(APP_CONFIG);
   app.disable('x-powered-by');
-  // No proxy is trusted: `req.ip` is the socket's address, and nothing reads it. Behind a BFF the
-  // client address is proven by the BFF instead (ADR-0037); never `true` (slice 0 item 6).
+  // Express trusts no proxy: `req.ip` is the socket's address, and nothing reads it. Behind a BFF
+  // the client address is proven by the BFF (ADR-0037), behind the public edge it is the edge's
+  // header (EDGE_CIDRS, edge-address.ts); never `true` (slice 0 item 6).
   app.set('trust proxy', false);
   app.enableShutdownHooks();
 
@@ -59,7 +60,11 @@ export function configureApp(app: NestExpressApplication): void {
   app.use(app.get<HttpLogger>(HTTP_LOGGER));
   app.use(securityHeaders({ docsEnabled: config.apiDocsEnabled }));
   app.use(
-    clientAddressResolver({ trust: config.clientAddressTrust, clock: app.get<Clock>(CLOCK) }),
+    clientAddressResolver({
+      trust: config.clientAddressTrust,
+      edge: config.edgeTrust,
+      clock: app.get<Clock>(CLOCK),
+    }),
   );
   // The payment provider's webhook sends whole provider objects, which may pass 64 KiB (payouts
   // security review L4): a larger limit on that route only, keeping the exact bytes as `rawBody`

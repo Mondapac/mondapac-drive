@@ -12,9 +12,17 @@
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		-Server
 	}
+	# Tracking tokens travel in URL paths: the access log keeps the path with the token cut out
+	# along with anything after it (package 59, S59-01).
 	log {
 		output stdout
-		format json
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp "(?i)^([^?]*?/(?:tracking/links|t))/[^/?]+.*$" "${1}/:token"
+				request>headers>Referer delete
+			}
+		}
 	}
 }
 
@@ -23,6 +31,15 @@
 	# The API docs stay off the public edge even if API_DOCS_ENABLED is set by mistake.
 	@docs path /docs /docs/* /docs-json /docs-yaml
 	respond @docs 404
+	# The admin and agent cookie routes are for the panel only, which reaches the api on the bff
+	# network (api-bff): never from the internet (package 59, S59-03). `/health/ready` queries the
+	# database, so only probes inside the stack use it; an uptime monitor uses `/health` (S59-11).
+	# Dot segments in the raw path are never legitimate API paths: refused before the matcher
+	# below, which sees the cleaned path (Hassan S59-13).
+	@dotted expression `{http.request.orig_uri.path}.matches("(?i)(/\\.|%2e)")`
+	respond @dotted 400
+	@internal path_regexp "(?i)^/+(identity/+(admin|agent)|agents/+(admin|me|join)|[a-z-]+/+admin|health/+ready)(/|$)"
+	respond @internal 404
 	reverse_proxy api:3100 {
 		header_up X-Drive-Edge-Client {remote_host}
 	}

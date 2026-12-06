@@ -197,11 +197,16 @@ rotate first, then tell Hassan.
 
 ## Known limits of the one-VM recipe
 
-- **Client addresses on the public API.** The api does not trust `X-Forwarded-For` (`trust proxy`
-  is off), so behind Caddy every request that does not come through the panel has Caddy's address.
-  Per-address rate limits and sign-in throttles of the courier app and merchant API then share one
-  bucket. Fix before the pilot opens to many couriers: an api-side edge setting like the panel's
-  `CLIENT_ADDRESS_SOURCE=edge` (follow-up for the platform owner; not in package 52's paths).
+- **Client addresses on the public API.** Fixed in package 59: compose.yaml sets `EDGE_CIDRS` (Caddy's
+  fixed address) and `EDGE_CLIENT_ADDRESS_HEADER=x-drive-edge-client` on the api, so each courier
+  and merchant keeps their own rate limits and sign-in throttles. Express's `trust proxy` stays off
+  and `X-Forwarded-For` is never read. If Caddy's address changes, change `EDGE_CIDRS` with it:
+  otherwise every request through Caddy is refused with `client-address.untrusted`.
+- **What Caddy keeps off the public api host** (package 59): the admin and agent cookie routes
+  (`/identity/admin`, `/identity/agent`, `/agents/admin`, `/agents/me`, `/agents/join` and every
+  `/<module>/admin` path) answer 404 there, because only the panel uses them and it reaches the api
+  on the `bff` network. `/health/ready` answers 404 too; point an outside uptime monitor at
+  `/health`. Caddy's access log cuts tracking tokens out of `/tracking/links/...` and `/t/...`.
 - **IPv4 only.** Caddy's ports are published on IPv4 only and the DNS has no AAAA records: Docker's
   IPv6 proxy would show Caddy the bridge gateway as every IPv6 client's address, so all IPv6 users
   would share one panel sign-in throttle. Adding IPv6 means an IPv6 subnet on the `edge` network

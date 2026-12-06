@@ -35,6 +35,9 @@ cat <<EOF
 # drive.env
 NOTIFICATIONS_WEBHOOK_KEY=$(b64)
 DELIVERY_PIN_KEY=$(b64)
+AGENTS_KEY=$(b64)
+# Only once the marketplace signs net-sales webhooks; the same value goes to the marketplace.
+# AGENTS_SALES_WEBHOOK_SECRET=$(b64)
 CLIENT_ADDRESS_KEYS=panel-1:172.30.1.2/32:$client_address_secret;track-1:172.30.1.3/32:$track_address_secret
 # drive.env DATABASE_URL password (drive_api)
 DRIVE_API_PASSWORD=$api_password
