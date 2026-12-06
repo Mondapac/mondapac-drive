@@ -76,6 +76,16 @@ export interface IdentityFacade {
   ): Promise<Result<ReadonlySet<string>, AccessDenied | { readonly code: 'identity.unavailable' }>>;
 
   /**
+   * The first word of an active courier's display name, for the `system` caller only: the
+   * recipient's tracking page shows it while the delivery runs (package 54). `null` for any
+   * other account, all alike. Personal data: never logged or put in an event.
+   */
+  courierFirstNameOf(
+    context: CallContext,
+    accountId: Id<'Account'>,
+  ): Promise<Result<string | null, AccessDenied>>;
+
+  /**
    * The caller's own sign-in address (rule `own-resources`): the agent hub checks it against a
    * verification code bound to an email when a signed-in agent account redeems one. Personal
    * data: used for one comparison, never logged or stored.

@@ -64,7 +64,8 @@ const noDateConversion = [
 const TS = '{ts,mts,cts}';
 const SPEC_FILES = [`**/*.spec.${TS}`];
 // The operations panel and the shared UI package also hold .tsx (marketplace ADR-0033, ADR-0034).
-const PANEL_TSX = ['apps/panel/**/*.tsx', 'packages/ui/**/*.tsx'];
+// The recipient tracking page (apps/track, package 54) follows the panel's rules.
+const PANEL_TSX = ['apps/panel/**/*.tsx', 'packages/ui/**/*.tsx', 'apps/track/**/*.tsx'];
 // The courier app (React Native, Expo) is written in .ts and .tsx.
 const COURIER_TSX = ['apps/courier/**/*.tsx'];
 // The fixture tree is outside the globs below, so each block names its fixture files too.
@@ -346,6 +347,7 @@ export default tseslint.config(
       '**/.expo/**',
       // MapLibre's worker, copied unchanged by apps/panel/scripts/copy-maplibre-worker.mjs.
       'apps/panel/public/maplibre/**',
+      'apps/track/public/maplibre/**',
       // Deliberate violations used by apps/api/test/boundaries.spec.ts.
       '**/test/boundary-fixtures/**',
     ],
@@ -539,7 +541,7 @@ export default tseslint.config(
     // The operations panel (marketplace ADR-0033, ADR-0034): browser code. No raw colours (every
     // colour is a token), no physical left/right utilities (logical ones keep a right-to-left
     // Market working), no raw HTML injection. The panel config files run in Node.
-    files: ['apps/panel/**/*.{ts,tsx}', 'packages/ui/**/*.{ts,tsx}'],
+    files: ['apps/panel/**/*.{ts,tsx}', 'packages/ui/**/*.{ts,tsx}', 'apps/track/**/*.{ts,tsx}'],
     languageOptions: { globals: { ...globals.browser } },
     rules: {
       'no-restricted-syntax': ['error', ...panelSyntaxRules],

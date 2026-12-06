@@ -4,9 +4,11 @@ import {
   phaseOf,
   showsCourierToCustomer,
   type TrackedDelivery,
+  type TrackedStatus,
   type TrackingPhase,
 } from './tracked-delivery';
 import type { TrackingSettings } from './tracking-settings';
+import type { VehicleType } from './vehicle';
 
 /**
  * A customer tracking link. Only the hash of its token is stored; the token itself is shown once,
@@ -34,26 +36,54 @@ export function issueTrackingLink(
 }
 
 /**
- * Everything a tracking link shows: the phase and, from pickup until drop-off, the ETA and the
- * courier's position rounded to about 11 metres. Never the courier's id, name or trail, the
- * addresses or anything else of the delivery.
+ * What the recipient's page shows once the delivery has ended (package 54): the outcome only,
+ * never anything of the courier.
  */
-export type CustomerView =
-  | { readonly phase: 'awaiting_courier' | 'heading_to_pickup' }
-  | {
-      readonly phase: 'on_the_way' | 'arriving';
-      readonly etaSeconds?: number;
-      readonly courier?: {
-        readonly lat: number;
-        readonly lng: number;
-        readonly recordedAt: Temporal.Instant;
-      };
-    };
+export type FinalPhase = 'delivered' | 'not_delivered' | 'cancelled';
+
+/** The phase a tracking link shows: a running phase, or the outcome once it has ended. */
+export type CustomerPhase = Exclude<TrackingPhase, 'ended'> | FinalPhase;
+
+/**
+ * Everything a tracking link shows: the phase and the merchant's order reference; from
+ * assignment until drop-off the courier's first name and the vehicle; from pickup until
+ * drop-off the ETA and the courier's position rounded to about 11 metres. Never the courier's
+ * id, surname, phone or trail, the addresses or anything else of the delivery. Once the
+ * delivery has ended, the outcome and the reference only.
+ */
+export interface CustomerView {
+  readonly phase: CustomerPhase;
+  readonly reference?: string;
+  readonly courierFirstName?: string;
+  readonly vehicle?: VehicleType;
+  readonly etaSeconds?: number;
+  readonly courier?: {
+    readonly lat: number;
+    readonly lng: number;
+    readonly recordedAt: Temporal.Instant;
+  };
+}
+
+const FINAL_PHASES: ReadonlySet<CustomerPhase> = new Set([
+  'delivered',
+  'not_delivered',
+  'cancelled',
+]);
+
+/** Whether the page shows an outcome: nothing changes after it, so the live channel closes. */
+export function isFinalPhase(phase: CustomerPhase): phase is FinalPhase {
+  return FINAL_PHASES.has(phase);
+}
+
+/** The outcome of an ended delivery: delivered, cancelled, or not delivered (failed, returned). */
+export function finalPhaseOf(status: TrackedStatus): FinalPhase {
+  if (status === 'DELIVERED') return 'delivered';
+  if (status === 'CANCELLED') return 'cancelled';
+  return 'not_delivered';
+}
 
 export type LinkRefusal =
-  | { readonly code: 'tracking.link-not-found' }
-  | { readonly code: 'tracking.link-expired' }
-  | { readonly code: 'tracking.ended' };
+  { readonly code: 'tracking.link-not-found' } | { readonly code: 'tracking.link-expired' };
 
 /** Four decimal places: about 11 metres, enough to watch a courier approach. */
 const roundCoordinate = (value: number): number => Math.round(value * 10_000) / 10_000;
@@ -92,15 +122,27 @@ export function customerView(
   etaSeconds: number | undefined,
   showPosition = true,
 ): Result<CustomerView, LinkRefusal> {
+  const reference = delivery.reference === undefined ? {} : { reference: delivery.reference };
   const phase: TrackingPhase = phaseOf(delivery.status);
-  if (phase === 'ended' || delivery.endedAt !== undefined) return err({ code: 'tracking.ended' });
-  if (!showsCourierToCustomer(phase)) {
-    return ok({ phase: phase as 'awaiting_courier' | 'heading_to_pickup' });
+  if (phase === 'ended' || delivery.endedAt !== undefined) {
+    return ok({ phase: finalPhaseOf(delivery.status), ...reference });
   }
+  if (phase === 'awaiting_courier') return ok({ phase, ...reference });
+  const carried = {
+    ...reference,
+    ...(delivery.courierId !== undefined && delivery.courierFirstName !== undefined
+      ? { courierFirstName: delivery.courierFirstName }
+      : {}),
+    ...(delivery.courierId !== undefined && delivery.vehicle !== undefined
+      ? { vehicle: delivery.vehicle }
+      : {}),
+  };
+  if (!showsCourierToCustomer(phase)) return ok({ phase, ...carried });
   // Only the assigned courier's position, never another courier's.
   const shown = courier !== undefined && courier.courierId === delivery.courierId;
   return ok({
-    phase: phase as 'on_the_way' | 'arriving',
+    phase,
+    ...carried,
     ...(shown && etaSeconds !== undefined ? { etaSeconds } : {}),
     ...(shown && showPosition
       ? {

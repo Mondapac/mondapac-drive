@@ -75,6 +75,7 @@ import { CompleteAdminSignIn } from './application/use-cases/complete-admin-sign
 import { CompleteSecondFactorReplacement } from './application/use-cases/complete-second-factor-replacement.use-case';
 import { ConfirmSecondFactorEnrolment } from './application/use-cases/confirm-second-factor-enrolment.use-case';
 import { ContactEmailOf } from './application/use-cases/contact-email-of.use-case';
+import { CourierFirstNameOf } from './application/use-cases/courier-first-name-of.use-case';
 import { IsActiveCourier } from './application/use-cases/is-active-courier.use-case';
 import { LiveSessionsOf } from './application/use-cases/live-sessions-of.use-case';
 import { CreateMerchant } from './application/use-cases/create-merchant.use-case';
@@ -500,6 +501,10 @@ function useCaseProvider<D, U>(
       unitOfWork: true,
       accounts: true,
     }),
+    useCaseProvider(CourierFirstNameOf, {
+      unitOfWork: true,
+      accounts: true,
+    }),
     useCaseProvider(IsActiveCourier, {
       unitOfWork: true,
       accounts: true,
@@ -906,6 +911,7 @@ function useCaseProvider<D, U>(
         LiveSessionsOf,
         RegisterAgentAccount,
         AgentAccounts,
+        CourierFirstNameOf,
       ],
       useFactory: (
         describeActor: DescribeActor,
@@ -914,6 +920,7 @@ function useCaseProvider<D, U>(
         liveSessionsOf: LiveSessionsOf,
         registerAgentAccount: RegisterAgentAccount,
         agentAccounts: AgentAccounts,
+        courierFirstNameOf: CourierFirstNameOf,
       ) =>
         new IdentityFacadeImplementation({
           describeActor,
@@ -922,6 +929,7 @@ function useCaseProvider<D, U>(
           liveSessionsOf,
           registerAgentAccount,
           agentAccounts,
+          courierFirstNameOf,
         }),
     },
     registerJobsFrom(

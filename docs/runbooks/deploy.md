@@ -66,7 +66,9 @@ panel and the api: the api trusts the panel's signed client address from this su
    The database passwords go into the URLs of `drive.env` (`drive_api`) and `migrate.env`
    (`drive_migrator`); their SCRAM verifiers are for step 3 only. Edit the files with an editor
    rather than `export`-ing values in the shell, so no secret lands in shell history.
-   Fill in `stack.env` (tag, hosts, ACME e-mail), `drive.env`, `panel.env` and `migrate.env`.
+   Fill in `stack.env` (tag, hosts, ACME e-mail), `drive.env`, `panel.env` and `migrate.env`
+   (and `track.env` from `track.env.example` for the tracking page: it signs the client address
+   with its own `track-1` key from 172.30.1.3 on the bff network).
    These files are git-ignored and must never be committed or copied into a ticket.
 3. **Database.** Managed PostgreSQL 17 with PostGIS (recommended), or `--profile local-db`
    (then also `cp postgres.env.example postgres.env` and set the generated `POSTGRES_PASSWORD`).

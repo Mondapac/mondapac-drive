@@ -13,7 +13,7 @@ import { TRACKED_STATUSES } from '../../domain/tracked-delivery';
 import { trackedStatusOf } from '../../presentation/subscribers/delivery-lifecycle.subscriptions';
 import type { EventDelivery } from '../../../../platform/events/event-delivery';
 import type { DeliveryRoute } from '../../domain/tracked-delivery';
-import type { DeliveryRoutes } from '../ports';
+import type { CourierNames, DeliveryRoutes } from '../ports';
 import { FollowDelivery, type FollowDeliveryInput } from './follow-delivery.use-case';
 
 const deliveryId = '0195f000-0000-7000-8000-000000000001' as Id<'Delivery'>;
@@ -26,6 +26,9 @@ const deliveryOf = (subscriber = 'tracking.delivery-status-changed'): EventDeliv
   attempt: 1,
 });
 
+const otherCourier = '01990000-0000-7000-8000-0000000000c2';
+const NAMES: Readonly<Record<string, string>> = { [courier]: 'Amina', [otherCourier]: 'Omar' };
+
 function setup(route: DeliveryRoute | undefined) {
   const clock = newClock();
   const tracking = new InMemoryTrackingRepository();
@@ -36,12 +39,20 @@ function setup(route: DeliveryRoute | undefined) {
       return Promise.resolve(route);
     },
   };
+  const couriers: CourierNames & { calls: number } = {
+    calls: 0,
+    firstNameOf(_context, courierId) {
+      this.calls += 1;
+      return Promise.resolve(NAMES[courierId]);
+    },
+  };
   const unitOfWork = { ...directUnitOfWork, runOnce: fakeRunOnce() };
   return {
     clock,
     tracking,
     routes,
-    follow: new FollowDelivery(openGate(), { tracking, routes, unitOfWork, clock }),
+    couriers,
+    follow: new FollowDelivery(openGate(), { tracking, routes, couriers, unitOfWork, clock }),
   };
 }
 
@@ -109,6 +120,41 @@ describe.each(TEST_MARKETS)('FollowDelivery in market %s', (code) => {
       const after = await s.follow.execute(system, input(3, { status: 'RETURNING' }));
       expect(after.ok && after.value?.status).toBe(ending.status);
     }
+  });
+
+  it("keeps the order reference and the assigned courier's first name while it runs", async () => {
+    const s = setup({ ...route, reference: 'MP-1001' });
+    await s.follow.execute(system, input(1));
+    await s.follow.execute(system, input(2, { status: 'ASSIGNED', courierId: courier }));
+    await s.follow.execute(system, input(3, { status: 'PICKED_UP', courierId: courier }));
+    expect(s.couriers.calls).toBe(1);
+    expect(await s.tracking.findDelivery(market, deliveryId)).toMatchObject({
+      reference: 'MP-1001',
+      courierFirstName: 'Amina',
+    });
+    // A reassignment names the new courier; an unassignment drops the name.
+    await s.follow.execute(system, input(4, { status: 'ASSIGNED', courierId: otherCourier }));
+    expect((await s.tracking.findDelivery(market, deliveryId))?.courierFirstName).toBe('Omar');
+    await s.follow.execute(system, input(5, { status: 'DISPATCHING', courierId: null }));
+    const unassigned = await s.tracking.findDelivery(market, deliveryId);
+    expect(unassigned?.courierFirstName).toBeUndefined();
+    expect(unassigned?.reference).toBe('MP-1001');
+  });
+
+  it("drops the courier's name when the delivery ends", async () => {
+    const s = setup({ ...route, reference: 'MP-1002' });
+    await s.follow.execute(system, input(1, { status: 'ASSIGNED', courierId: courier }));
+    await s.follow.execute(system, input(2, { status: 'DELIVERED', courierId: courier }));
+    const ended = await s.tracking.findDelivery(market, deliveryId);
+    expect(ended?.courierFirstName).toBeUndefined();
+    expect(ended?.reference).toBe('MP-1002');
+  });
+
+  it('shows no name when identity gives none', async () => {
+    const s = setup(route);
+    const unknown = '01990000-0000-7000-8000-0000000000c9';
+    await s.follow.execute(system, input(1, { status: 'ASSIGNED', courierId: unknown }));
+    expect((await s.tracking.findDelivery(market, deliveryId))?.courierFirstName).toBeUndefined();
   });
 
   it('handles one event once', async () => {

@@ -2,18 +2,20 @@ import { Module, type FactoryProvider } from '@nestjs/common';
 import type { Clock } from '@mondapac-drive/shared-kernel';
 import { registerPermissions, USE_CASE_GATE, type UseCaseGate } from '../../platform/authz';
 import { CLOCK } from '../../platform/clock/clock.module';
-import { DeliveryModule, DeliveryDispatchView } from '../delivery';
-import { IdentityModule } from '../identity';
+import { DeliveryModule, DeliveryDispatchView, DeliveryReferences } from '../delivery';
+import { IDENTITY_FACADE, IdentityModule, type IdentityFacade } from '../identity';
 import { registerSubscriptionsFrom } from '../../platform/events/event-subscriptions';
 import { registerJobsFrom } from '../../platform/scheduler/job-registry';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../platform/unit-of-work/unit-of-work';
 import {
+  COURIER_NAMES,
   DELIVERY_ROUTES,
   ETA_PROVIDER,
   LIVE_POSITION_STORE,
   TRACKING_REPOSITORY,
   TRACKING_SETTINGS,
   TRACKING_TOKENS,
+  type CourierNames,
   type DeliveryRoutes,
   type EtaProvider,
   type LivePositionStore,
@@ -36,6 +38,7 @@ import {
 import { ViewTrackingLink } from './application/use-cases/view-tracking-link.use-case';
 import { TRACKING_PERMISSIONS } from './contracts/permissions';
 import { DeliveryDispatchRoutes } from './infrastructure/delivery-routes.adapter';
+import { IdentityCourierNames } from './infrastructure/identity-courier-names';
 import { trackingProviders } from './infrastructure/tracking-providers';
 import { AdminSessionCheck } from './presentation/admin-session-check';
 import { deliveryLifecycleSubscriptions } from './presentation/subscribers/delivery-lifecycle.subscriptions';
@@ -187,19 +190,33 @@ function positionUseCase<U>(
     },
     {
       provide: DELIVERY_ROUTES,
-      inject: [DeliveryDispatchView],
-      useFactory: (view: DeliveryDispatchView) => new DeliveryDispatchRoutes(view),
+      inject: [DeliveryDispatchView, DeliveryReferences],
+      useFactory: (view: DeliveryDispatchView, references: DeliveryReferences) =>
+        new DeliveryDispatchRoutes(view, references),
+    },
+    {
+      provide: COURIER_NAMES,
+      inject: [IDENTITY_FACADE],
+      useFactory: (identity: IdentityFacade) => new IdentityCourierNames(identity),
     },
     {
       provide: FollowDelivery,
-      inject: [USE_CASE_GATE, TRACKING_REPOSITORY, DELIVERY_ROUTES, UNIT_OF_WORK, CLOCK],
+      inject: [
+        USE_CASE_GATE,
+        TRACKING_REPOSITORY,
+        DELIVERY_ROUTES,
+        COURIER_NAMES,
+        UNIT_OF_WORK,
+        CLOCK,
+      ],
       useFactory: (
         gate: UseCaseGate,
         tracking: TrackingRepository,
         routes: DeliveryRoutes,
+        couriers: CourierNames,
         unitOfWork: UnitOfWork,
         clock: Clock,
-      ) => new FollowDelivery(gate, { tracking, routes, unitOfWork, clock }),
+      ) => new FollowDelivery(gate, { tracking, routes, couriers, unitOfWork, clock }),
     },
     registerSubscriptionsFrom('tracking', [FollowDelivery], (follow: FollowDelivery) =>
       deliveryLifecycleSubscriptions(follow),

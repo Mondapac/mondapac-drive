@@ -68,6 +68,7 @@ const TRACKING = {
   streamIntervalSeconds: 5,
   nearestCouriers: { maxRadiusMetres: 20000, maxResults: 50 },
   etaRefreshSeconds: 60,
+  recipientSupportPhone: '+61700000000',
 };
 
 const NOTIFICATIONS = {
@@ -251,6 +252,11 @@ describe('loadMarketConfigs', () => {
       'an ETA refresh of zero',
       { tracking: { ...TRACKING, etaRefreshSeconds: 0 } },
       /tracking\.etaRefreshSeconds/,
+    ],
+    [
+      'a recipient support number that is not E.164',
+      { tracking: { ...TRACKING, recipientSupportPhone: '07 0000 0000' } },
+      /tracking\.recipientSupportPhone/,
     ],
     [
       'a breadcrumb retention above a year',

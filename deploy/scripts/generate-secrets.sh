@@ -28,6 +28,7 @@ verifier() {
 }
 
 client_address_secret=$(b64)
+track_address_secret=$(b64)
 api_password=$(openssl rand -hex 24)
 migrator_password=$(openssl rand -hex 24)
 cat <<EOF
@@ -37,7 +38,7 @@ DELIVERY_PIN_KEY=$(b64)
 AGENTS_KEY=$(b64)
 # Only once the marketplace signs net-sales webhooks; the same value goes to the marketplace.
 # AGENTS_SALES_WEBHOOK_SECRET=$(b64)
-CLIENT_ADDRESS_KEYS=panel-1:172.30.1.2/32:$client_address_secret
+CLIENT_ADDRESS_KEYS=panel-1:172.30.1.2/32:$client_address_secret;track-1:172.30.1.3/32:$track_address_secret
 # drive.env DATABASE_URL password (drive_api)
 DRIVE_API_PASSWORD=$api_password
 # migrate.env MIGRATION_DATABASE_URL password (drive_migrator)
@@ -45,6 +46,9 @@ DRIVE_MIGRATOR_PASSWORD=$migrator_password
 # panel.env
 BFF_CLIENT_ADDRESS_KEY_ID=panel-1
 BFF_CLIENT_ADDRESS_SECRET=$client_address_secret
+# track.env
+BFF_CLIENT_ADDRESS_KEY_ID=track-1
+BFF_CLIENT_ADDRESS_SECRET=$track_address_secret
 # postgres.env (local-db only)
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 # For bootstrap-production.sql only (-v api_verifier=... -v migrator_verifier=...). A verifier
