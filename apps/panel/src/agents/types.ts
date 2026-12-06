@@ -167,6 +167,8 @@ export interface IssueFlag {
   readonly raisedBy: 'agent' | 'admin';
   readonly raisedAt: string;
   readonly assigneeAccountId: string | null;
+  /** The admin's note when resolving it; the agent sees it too. */
+  readonly resolutionNote: string | null;
   readonly updatedAt: string;
 }
 

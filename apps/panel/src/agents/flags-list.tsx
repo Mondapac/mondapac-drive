@@ -2,6 +2,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { ActionButton } from '../ops/action-button.tsx';
 import { rowName } from '../ops/row-name.ts';
 import { shortInstant } from '../shared/format.ts';
+import { ResolveFlagButton } from './agent-forms.tsx';
 import { StatusBadge } from './badges.tsx';
 import type { IssueFlag } from './types.ts';
 
@@ -41,6 +42,11 @@ export async function FlagsList({
                 when: shortInstant(flag.raisedAt, locale),
               })}
             </span>
+            {flag.resolutionNote !== null && flag.resolutionNote !== '' ? (
+              <span className="whitespace-pre-wrap break-words text-sm text-fg-muted">
+                {t('agents.flags.note', { note: flag.resolutionNote })}
+              </span>
+            ) : null}
           </div>
           <StatusBadge kind="flag" status={flag.status} />
           {canHandle && flag.status === 'open' ? (
@@ -54,20 +60,7 @@ export async function FlagsList({
             />
           ) : null}
           {canHandle && flag.status !== 'resolved' ? (
-            <ActionButton
-              label={t('agents.flags.resolve.button')}
-              name={rowName(t, t('agents.flags.resolve.button'), flag.title)}
-              path={`agents/admin/flags/${flag.flagId}/resolve`}
-              csrfToken={csrfToken}
-              done={t('agents.flags.resolve.done')}
-              confirm={{
-                title: t('agents.flags.resolve.title'),
-                body: t('agents.flags.resolve.body', { title: flag.title }),
-                action: t('agents.flags.resolve.button'),
-                keep: t('agents.keep'),
-              }}
-              errorScope="agents"
-            />
+            <ResolveFlagButton flagId={flag.flagId} title={flag.title} csrfToken={csrfToken} />
           ) : null}
         </li>
       ))}

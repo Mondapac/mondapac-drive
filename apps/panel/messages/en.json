@@ -2069,9 +2069,12 @@
       "resolve": {
         "button": "Resolve…",
         "title": "Resolve this issue?",
-        "body": "\"{title}\" is marked resolved; the agent sees it.",
+        "intro": "The agent sees the issue as resolved, with your note if you add one.",
+        "note": "Note (optional)",
+        "action": "Resolve issue",
         "done": "Issue resolved."
-      }
+      },
+      "note": "Resolution: {note}"
     },
     "earnings": {
       "caption": "Earnings by month, newest first"
@@ -2085,6 +2088,8 @@
         "referral-ended": "This referral has already ended.",
         "statement-state": "This statement's status changed. Reload the page.",
         "thread-not-found": "This conversation was not found.",
+        "flag-not-found": "This issue was not found.",
+        "flag-state": "This issue's status changed. Reload the page.",
         "conflict": "Someone changed this at the same time. Reload and try again.",
         "suspended": "This agent is suspended."
       }

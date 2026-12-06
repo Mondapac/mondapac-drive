@@ -51,7 +51,7 @@ export default async function AgentInboxPage({
         if (list.kind === 'signed-out') redirect('/session-ended');
         return (
           <>
-            <LiveRefresh stream="agents/admin/stream" />
+            <LiveRefresh />
             <div className="mb-4">
               <Tabs
                 label={t('agents.inbox.filter')}
