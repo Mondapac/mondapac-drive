@@ -13,13 +13,17 @@ export function proxy(request: NextRequest) {
     request.nextUrl,
     () => panelHostFor(panelConfig(), request.headers.get('host'))?.origin,
   );
-  if (refused !== null) return refused;
   const nonce = btoa(crypto.randomUUID());
   const headers = securityHeaders(
     nonce,
     process.env.NODE_ENV !== 'production',
     mapConfig().origins,
   );
+  if (refused !== null) {
+    // The same headers as every page (HSTS, nosniff, referrer policy) on the empty 303 or 404.
+    for (const [name, value] of Object.entries(headers)) refused.headers.set(name, value);
+    return refused;
+  }
   const forwarded = new Headers(request.headers);
   forwarded.set('x-nonce', nonce);
   forwarded.set('content-security-policy', headers['content-security-policy'] ?? '');
