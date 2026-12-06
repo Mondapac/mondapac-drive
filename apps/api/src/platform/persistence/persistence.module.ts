@@ -39,6 +39,7 @@ import { PrismaOutboxWriterFactory } from './outbox/prisma-outbox-writer';
 import { INBOX_PURGER, inboxRetentionJob, type InboxPurger } from '../events/inbox-retention';
 import { registerJobsFrom } from '../scheduler/job-registry';
 import { PrismaInboxPurger } from './outbox/prisma-inbox-purger';
+import { MetricsRegistry } from '../metrics/metrics-registry';
 import { PrismaRoot } from './prisma-root';
 import { parseSql } from './raw-reads/pg-parser';
 import { BIND_RAW_READ, RAW_READ_BASE, type RawReadBinder } from './raw-reads/prisma-raw-read-port';
@@ -109,25 +110,41 @@ const modelMap: ModelMap = MODEL_MAP;
     },
     {
       provide: EVENT_DISPATCHER,
-      inject: [PrismaRoot, MarketRegistry, MarketContextFactory, SubscriptionRegistry, CLOCK],
+      inject: [
+        PrismaRoot,
+        MarketRegistry,
+        MarketContextFactory,
+        SubscriptionRegistry,
+        CLOCK,
+        { token: MetricsRegistry, optional: true },
+      ],
       useFactory: (
         root: PrismaRoot,
         markets: MarketRegistry,
         contexts: MarketContextFactory,
         subscriptions: SubscriptionRegistry,
         clock: Clock,
-      ) => new PrismaEventDispatcher(root, markets, contexts, subscriptions, clock),
+        metrics: MetricsRegistry | undefined,
+      ) => new PrismaEventDispatcher(root, markets, contexts, subscriptions, clock, metrics),
     },
     {
       provide: OUTBOX_RELAY,
-      inject: [PrismaRoot, MarketRegistry, MarketContextFactory, EVENT_BUS, CLOCK],
+      inject: [
+        PrismaRoot,
+        MarketRegistry,
+        MarketContextFactory,
+        EVENT_BUS,
+        CLOCK,
+        { token: MetricsRegistry, optional: true },
+      ],
       useFactory: (
         root: PrismaRoot,
         markets: MarketRegistry,
         contexts: MarketContextFactory,
         bus: EventBus,
         clock: Clock,
-      ) => new PrismaOutboxRelay(root, modelMap, markets, contexts, bus, clock),
+        metrics: MetricsRegistry | undefined,
+      ) => new PrismaOutboxRelay(root, modelMap, markets, contexts, bus, clock, metrics),
     },
     {
       provide: INBOX_PURGER,

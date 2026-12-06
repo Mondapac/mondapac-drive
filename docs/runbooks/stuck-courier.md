@@ -16,8 +16,11 @@ Two signals, both set up at go-live ([go-live.md](go-live.md)):
 
 1. The worker's error line `event-delivery.dead` (`alert: true`) with a subscriber starting with
    `fleet.`.
-2. A job open too long. Run this every 15 minutes with a read-only monitoring role, and alert on
-   any row:
+2. A job open too long. The worker job `fleet.watch-stuck-jobs` (package 58) checks every 15
+   minutes and writes one error line `fleet.courier-job-stuck` (`alert: true`) per job, with the
+   `deliveryId` and `assignedAt`, and sets the metric `drive_courier_jobs_stuck` (rule
+   `DriveCourierJobStuck`). If that job is not running (rule `DriveStuckJobWatchNotRunning`), run
+   the same check by hand with a read-only monitoring role, and act on any row:
 
    ```sql
    SELECT market_id, delivery_id, assigned_at

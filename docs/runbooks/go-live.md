@@ -39,6 +39,7 @@ place. Those are marked **blocks start**.
 | `LOG_LEVEL` | `info` (the worker requires info, debug or trace) | Kazem | |
 | `API_DOCS_ENABLED` | Swagger UI | Kazem | `false` in production |
 | `PORT` | HTTP port of the api role | Kazem | |
+| `METRICS_PORT`, `METRICS_HOST` | Internal Prometheus `/metrics` listener of the api and the worker (package 58) | Kazem | Never published to the internet. `METRICS_HOST` defaults to `127.0.0.1`; `0.0.0.0` only on a private network. See [observability.md](observability.md) |
 
 Subject key wrapping, the identity throttle and second-factor secrets and the rate-limit secret
 all come from `KEY_MANAGEMENT` (package 53). Their local stand-ins still **block start** in
@@ -86,10 +87,17 @@ Not secrets, but they must hold the real values before go-live (a code change, r
 
 ## Alerts
 
+Set up collection and alerting as in [observability.md](observability.md) (free tier: Grafana
+Cloud + Alloy, optionally Uptime Kuma). The metric rules are in
+[alerts/drive-alerts.rules.yml](alerts/drive-alerts.rules.yml).
+
 | Alert | Source | Action |
 | --- | --- | --- |
-| A dead-lettered event (`msg: event-delivery.dead`, `alert: true`) | worker log | [stuck-courier.md](stuck-courier.md) when the subscriber is `fleet.*`; otherwise the owning module's runbook |
-| A courier job open for more than 12 hours | the monitoring query in [stuck-courier.md](stuck-courier.md), every 15 min | [stuck-courier.md](stuck-courier.md) |
+| A dead-lettered event (`msg: event-delivery.dead`, `alert: true`; rule `DriveEventDeadLettered`) | worker log and metrics | [stuck-courier.md](stuck-courier.md) when the subscriber is `fleet.*`; otherwise the owning module's runbook |
+| A courier job open for more than 12 hours (`fleet.courier-job-stuck`, `alert: true`; rule `DriveCourierJobStuck`) | the worker job `fleet.watch-stuck-jobs`, every 15 min | [stuck-courier.md](stuck-courier.md) |
 | Any other error line with `alert: true` (audit chain findings, `platform/audit/audit-alerts.ts`) | api and worker logs | Escalate to Hassan |
 | A payout line `unresolved` or `held` | the panel's payouts screen | [payouts-unresolved-line.md](payouts-unresolved-line.md) |
-| `worker.heartbeat` missing for 3 minutes | worker log | Restart the worker; check the database |
+| The worker is down (rule `DriveWorkerDown`; was: `worker.heartbeat` missing for 3 minutes) | metrics scrape | Restart the worker; check the database |
+| An api instance is down, 5xx above 5%, or slow (rules `DriveApiDown`, `DriveApiServerErrors`, `DriveApiSlow`) | metrics scrape | [observability.md](observability.md#an-api-or-worker-is-down) |
+| Outbox behind by a minute, a job failing (rules `DriveOutboxLagging`, `DriveScheduledJobFailing`) | metrics | [observability.md](observability.md#outbox-lag) |
+| Deliveries nobody takes, slow assignment, low acceptance, no courier on shift (rules `DriveDispatch*`, `DriveSlowToAssign`, `DriveLowOfferAcceptance`, `DriveNoCouriersOnline`) | metrics | [observability.md](observability.md#deliveries-with-no-courier) |

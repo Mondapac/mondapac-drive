@@ -19,6 +19,7 @@ import type {
 } from '../../events/event-subscriptions';
 import type { MarketRegistry } from '../../market-config/market-registry';
 import type { MarketContextFactory } from '../../market-context/market-context.factory';
+import { MetricsRegistry, type Counter } from '../../metrics/metrics-registry';
 import { CONNECTION_WAIT_MS, DEFAULT_UNIT_TIMEOUT_MS } from '../../unit-of-work/unit-of-work';
 import type { PrismaRoot } from '../prisma-root';
 import { deliverySettled, issueDelivery } from './delivery-ledger';
@@ -126,7 +127,25 @@ export class PrismaEventDispatcher implements EventDispatcher {
     private readonly contexts: MarketContextFactory,
     private readonly subscriptions: SubscriptionRegistry,
     private readonly clock: Clock,
-  ) {}
+    metrics: MetricsRegistry = new MetricsRegistry(),
+  ) {
+    // Handoff 58: every outcome of a delivery, and the dead letters the go-live alert watches.
+    this.outcomes = metrics.counter(
+      'drive_event_deliveries_total',
+      'Event deliveries to subscribers, by Market, subscribing module and outcome',
+      ['market', 'module', 'outcome'],
+    );
+  }
+
+  private readonly outcomes: Counter;
+
+  private count(row: DeliveryRecord, outcome: 'delivered' | 'retry' | 'dead'): void {
+    this.outcomes.inc({
+      market: row.market_id,
+      module: row.subscriber.split('.', 1)[0] ?? '',
+      outcome,
+    });
+  }
 
   async runOnce(): Promise<DispatchPass> {
     let claimed = 0;
@@ -247,6 +266,7 @@ export class PrismaEventDispatcher implements EventDispatcher {
       return this.fail(row, 'delivery.handler-failed');
     }
     if (!deliverySettled(delivery)) return this.fail(row, 'delivery.not-consumed');
+    this.count(row, 'delivered');
     this.logger.debug({ msg: 'event-delivery.delivered', ...this.fields(row) });
   }
 
@@ -262,6 +282,7 @@ export class PrismaEventDispatcher implements EventDispatcher {
         now,
         code,
       );
+      this.count(row, 'dead');
       // ADR-0006 decision 4: one error-level line, marked for alerting.
       this.logger.error({
         msg: 'event-delivery.dead',
@@ -272,6 +293,7 @@ export class PrismaEventDispatcher implements EventDispatcher {
       return;
     }
     await this.root.$executeRawUnsafe(FAILED, row.market_id, row.event_id, row.subscriber, code);
+    this.count(row, 'retry');
     this.logger.warn({ msg: 'event-delivery.failed', errorCode: code, ...this.fields(row) });
   }
 

@@ -30,6 +30,39 @@ describe('loadAppConfig', () => {
       clientAddressTrust: null,
       redisUrl: null,
       paymentProvider: null,
+      metrics: null,
+    });
+  });
+
+  describe('the internal metrics server (handoff 58)', () => {
+    it('is off unless METRICS_PORT is set, and listens on loopback by default', () => {
+      expect(loadAppConfig({ HOSTED_MARKETS: 'AU' }).metrics).toBeNull();
+      expect(loadAppConfig({ HOSTED_MARKETS: 'AU', METRICS_PORT: '9464' }).metrics).toEqual({
+        port: 9464,
+        host: '127.0.0.1',
+      });
+    });
+
+    it('takes a private address to listen on', () => {
+      expect(
+        loadAppConfig({ HOSTED_MARKETS: 'AU', METRICS_PORT: '9464', METRICS_HOST: '0.0.0.0' })
+          .metrics,
+      ).toEqual({ port: 9464, host: '0.0.0.0' });
+    });
+
+    it.each([
+      [{ METRICS_PORT: '3100' }, /METRICS_PORT: must differ from PORT/],
+      [{ METRICS_PORT: '0' }, /METRICS_PORT/],
+      [{ METRICS_PORT: '9464', METRICS_HOST: 'metrics.example.com' }, /METRICS_HOST/],
+    ])('refuses %p', (env, message) => {
+      expect(() => loadAppConfig({ HOSTED_MARKETS: 'AU', ...env })).toThrow(message);
+    });
+
+    it('lets a worker use the api port number, since it serves no HTTP', () => {
+      expect(
+        loadAppConfig({ HOSTED_MARKETS: 'AU', APP_ROLE: 'worker', METRICS_PORT: '3100' }).metrics
+          ?.port,
+      ).toBe(3100);
     });
   });
 

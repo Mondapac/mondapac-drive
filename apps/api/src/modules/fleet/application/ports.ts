@@ -126,3 +126,25 @@ export interface CourierAppSettings {
   readonly businessIdDocumentType: string | null;
 }
 export const FLEET_RULES = Symbol('FleetRulesProvider');
+
+/** A courier job still open long after its courier was assigned (handoff 58 item 3). */
+export interface OpenCourierJob {
+  readonly deliveryId: Id<'Delivery'>;
+  readonly assignedAt: Temporal.Instant;
+}
+
+/**
+ * Counts for operations monitoring (handoff 58): ids, times and counts only, never a courier's
+ * name, contact or position. Runs inside the caller's read-only unit.
+ */
+export interface FleetHealthReads {
+  /** Couriers of the Market per shift state, for the states other than `offline`. */
+  couriersOnShift(market: MarketContext): Promise<Readonly<Record<string, number>>>;
+  /** Open jobs assigned before `before`, oldest first, at most `limit`; and how many in all. */
+  openJobsAssignedBefore(
+    market: MarketContext,
+    before: Temporal.Instant,
+    limit: number,
+  ): Promise<{ readonly total: number; readonly oldest: readonly OpenCourierJob[] }>;
+}
+export const FLEET_HEALTH_READS = Symbol('FleetHealthReads');
