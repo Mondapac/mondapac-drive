@@ -19,6 +19,7 @@ const POPULATION_OF_SCOPE: Readonly<Record<RoleScope, Population>> = Object.free
   platform: 'admin',
   merchant: 'merchant',
   courier: 'courier',
+  agent: 'agent',
 });
 
 /** An account whose grant is read: who it is, as the actor context or the store says. */

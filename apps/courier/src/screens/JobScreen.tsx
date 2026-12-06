@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
-import { ApiError, type JobEvent, type ProofInput } from '../api/client';
+import { ApiError } from '../api/client';
 import type { CourierSettings, FailureReason, Job, Stop } from '../api/schemas';
 import { checkReading, needsColdChain } from '../domain/cold-chain';
 import { canReportFailure, currentStop, nextStep } from '../domain/job-flow';
@@ -12,8 +12,15 @@ import { FailureForm } from '../components/FailureForm';
 import { ProofOfDelivery, proofReady, type ProofDraft } from '../components/ProofOfDelivery';
 import { TemperatureEntry } from '../components/TemperatureEntry';
 import { discardPhoto } from '../pod/photo';
+import {
+  alreadyApplied,
+  outOfOrder,
+  retryable,
+  shownStatus,
+  type QueuedEvent,
+} from '../outbox/outbox';
 import { t } from '../i18n';
-import { queryKeys, useServices, useSettings } from '../providers';
+import { queryKeys, useOutbox, useServices, useSettings } from '../providers';
 import { Button } from '../ui/Button';
 import { errorMessage } from '../ui/errors';
 import { Notice } from '../ui/Notice';
@@ -64,6 +71,7 @@ function JobSteps({
   readonly onDone: () => void;
 }) {
   const { api } = useServices();
+  const { outbox, entries, refusals } = useOutbox();
   const queryClient = useQueryClient();
   const [reading, setReading] = useState('');
   const [proof, setProof] = useState<ProofDraft>({ kind: 'pin', pin: '' });
@@ -97,43 +105,110 @@ function JobSteps({
     setProof(next);
   };
 
+  // Updates still waiting for signal move the screen on as if they had arrived; the server's
+  // job takes over once they have.
+  const waiting = entries.filter((entry) => entry.deliveryId === job.id);
+  const refused = refusals.find((item) => item.deliveryId === job.id)?.error ?? null;
+  const waitingNow = () => outbox.snapshot().entries.some((entry) => entry.deliveryId === job.id);
+  const status = shownStatus(job.status, waiting);
+
+  /** After an update reached the server (`updated`) or the outbox (null). */
+  const settle = (updated: Job | null, temperatureCelsius: number | undefined) => {
+    if (updated) queryClient.setQueryData(queryKeys.job(job.id), updated);
+    if (temperatureCelsius !== undefined) setLastReading(temperatureCelsius);
+    setReading('');
+    setFailing(null);
+    if (updated && (updated.status === 'DELIVERED' || updated.status === 'DELIVERY_FAILED')) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.status });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.earnings });
+    }
+  };
+
+  /**
+   * A send whose answer was lost may still have arrived: a refusal as out of order is checked
+   * against the job before it is shown.
+   */
+  const sendNow = async (event: Parameters<typeof api.recordEvent>[1]): Promise<Job> => {
+    try {
+      return await api.recordEvent(job.id, event);
+    } catch (error) {
+      if (outOfOrder(error)) {
+        const current = await api.job(job.id);
+        if (alreadyApplied(current.status, event.type)) return current;
+      }
+      throw error;
+    }
+  };
+
   const record = useMutation({
-    mutationFn: async (event: JobEvent) => api.recordEvent(job.id, event),
-    onSuccess: (updated, event) => {
-      queryClient.setQueryData(queryKeys.job(job.id), updated);
-      if ('temperatureCelsius' in event && event.temperatureCelsius !== undefined) {
-        setLastReading(event.temperatureCelsius);
+    mutationFn: async (event: Exclude<QueuedEvent, { type: 'delivered' }>) => {
+      outbox.dismiss(job.id);
+      // Behind a waiting update, this one waits too: the server takes them in order.
+      if (!waitingNow()) {
+        try {
+          return await sendNow(event);
+        } catch (error) {
+          if (!retryable(error)) throw error;
+        }
       }
-      setReading('');
-      setFailing(null);
-      if (updated.status === 'DELIVERED' || updated.status === 'DELIVERY_FAILED') {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.status });
-        void queryClient.invalidateQueries({ queryKey: queryKeys.earnings });
-      }
+      await outbox.enqueue(job.id, event);
+      return null;
     },
+    onSuccess: (updated, event) =>
+      settle(updated, 'temperatureCelsius' in event ? event.temperatureCelsius : undefined),
   });
 
   const deliver = useMutation({
     mutationFn: async (temperatureCelsius: number | undefined) => {
-      let input: ProofInput;
+      outbox.dismiss(job.id);
+      const temperature = temperatureCelsius === undefined ? {} : { temperatureCelsius };
       if (proof.kind === 'pin') {
-        input = { kind: 'pin', pin: proof.pin };
-      } else {
-        const photo = proof.photo;
-        if (!photo) throw new Error('photo missing');
-        if (uploaded.current?.uri !== photo.uri) {
-          const { photoRef } = await api.uploadProofPhoto(job.id, photo);
-          uploaded.current = { uri: photo.uri, photoRef };
-          discardPhoto(photo.uri);
+        // The server checks the PIN while the courier is still at the door: it never queues.
+        if (waitingNow()) await outbox.drain();
+        if (waitingNow()) throw new ApiError(0, 'delivery.pin-needs-signal');
+        try {
+          return await sendNow({
+            type: 'delivered',
+            proof: { kind: 'pin', pin: proof.pin },
+            ...temperature,
+          });
+        } catch (error) {
+          if (retryable(error)) throw new ApiError(0, 'delivery.pin-needs-signal');
+          throw error;
         }
-        input = { kind: 'photo', photoRef: uploaded.current.photoRef };
       }
-      return record.mutateAsync({
+      const photo = proof.photo;
+      if (!photo) throw new Error('photo missing');
+      if (!waitingNow()) {
+        try {
+          if (uploaded.current?.uri !== photo.uri) {
+            const { photoRef } = await api.uploadProofPhoto(job.id, photo);
+            uploaded.current = { uri: photo.uri, photoRef };
+            discardPhoto(photo.uri);
+          }
+          return await sendNow({
+            type: 'delivered',
+            proof: { kind: 'photo', photoRef: uploaded.current.photoRef },
+            ...temperature,
+          });
+        } catch (error) {
+          if (!retryable(error)) throw error;
+        }
+      }
+      // No signal: the photo (or its reference, once uploaded) waits in the outbox.
+      const sent = uploaded.current?.uri === photo.uri ? uploaded.current.photoRef : null;
+      await outbox.enqueue(job.id, {
         type: 'delivered',
-        proof: input,
-        ...(temperatureCelsius === undefined ? {} : { temperatureCelsius }),
+        proof: sent ? { kind: 'photo', photoRef: sent } : { kind: 'photo-file', file: photo },
+        ...temperature,
       });
+      // The outbox owns the photo now: the draft lets go of it without deleting it.
+      uploaded.current = null;
+      latestProof.current = { kind: 'photo', photo: null };
+      setProof(latestProof.current);
+      return null;
     },
+    onSuccess: (updated, temperatureCelsius) => settle(updated, temperatureCelsius),
     onError: (error) => {
       if (!(error instanceof ApiError)) return;
       if (error.code === 'delivery.pin-locked') {
@@ -148,33 +223,56 @@ function JobSteps({
     },
   });
 
-  const step = nextStep(job.status);
-  const stopKind = currentStop(job.status);
+  const step = nextStep(status);
+  const stopKind = currentStop(status);
   const stop = stopKind === 'pickup' ? job.pickup : stopKind === 'dropoff' ? job.dropoff : null;
   const check = checkReading(job.parcel.temperature, reading, settings.coldChain);
   const readingOk = check.kind === 'ok' || check.kind === 'not-required';
   const temperatureCelsius = check.kind === 'ok' ? check.reading : undefined;
   const busy = record.isPending || deliver.isPending;
-  const error = record.error ?? deliver.error;
+  const error = record.error ?? deliver.error ?? refused;
+  const waitingNotice =
+    waiting.length > 0 ? (
+      <>
+        <Notice tone="warning" text={t('outbox.waiting', { count: waiting.length })} />
+        <Button
+          label={t('outbox.sendNow')}
+          variant="secondary"
+          size="small"
+          testID="outbox-send-now"
+          onPress={() => void outbox.drain()}
+        />
+      </>
+    ) : null;
 
   if (step === 'finished' || step === 'waiting') {
     return (
       <Screen
-        title={t(`job.status.${job.status}`)}
-        footer={<Button label={t('job.backHome')} onPress={onDone} />}
+        title={t(`job.status.${status}`)}
+        testID="job-screen"
+        footer={<Button label={t('job.backHome')} testID="job-back-home" onPress={onDone} />}
       >
-        <Notice tone={job.status === 'DELIVERED' ? 'success' : 'info'} text={t('job.finished')} />
+        {waiting.length > 0 ? (
+          <>
+            <Notice tone="warning" text={t('outbox.savedOnPhone')} />
+            {waitingNotice}
+          </>
+        ) : (
+          <Notice tone={status === 'DELIVERED' ? 'success' : 'info'} text={t('job.finished')} />
+        )}
       </Screen>
     );
   }
 
   const cold = needsColdChain(job.parcel.temperature) ? job.parcel.temperature : null;
+  const slideId = 'job-slide';
   const footer = failing ? null : (
     <>
       {step === 'arrive_at_pickup' && (
         <SlideToConfirm
           label={t('job.arrivedAtPickup')}
           busy={busy}
+          testID={slideId}
           onConfirm={() => record.mutate({ type: 'arrived_at_pickup' })}
         />
       )}
@@ -182,6 +280,7 @@ function JobSteps({
         <SlideToConfirm
           label={t('job.pickedUp')}
           busy={busy}
+          testID={slideId}
           disabled={!readingOk}
           onConfirm={() =>
             record.mutate({
@@ -195,6 +294,7 @@ function JobSteps({
         <SlideToConfirm
           label={t('job.arrivedAtDropoff')}
           busy={busy}
+          testID={slideId}
           onConfirm={() => record.mutate({ type: 'arrived_at_dropoff' })}
         />
       )}
@@ -203,16 +303,18 @@ function JobSteps({
         <Button
           label={t('job.deliver')}
           busy={busy}
+          testID="job-deliver"
           disabled={!readingOk || !proofReady(proof)}
           onPress={() => deliver.mutate(temperatureCelsius)}
         />
       )}
-      {canReportFailure(job.status) && (
+      {canReportFailure(status) && (
         <Button
           label={t('job.reportFailure')}
           variant="quiet"
           size="small"
           disabled={busy}
+          testID="job-report-failure"
           onPress={() => setFailing(check.kind === 'breach' ? { reason: 'cold_chain_breach' } : {})}
         />
       )}
@@ -221,7 +323,8 @@ function JobSteps({
 
   return (
     <Screen
-      title={t(`job.status.${job.status}`)}
+      title={t(`job.status.${status}`)}
+      testID="job-screen"
       eyebrow={t('job.progress', { step: STEP_NUMBER[step], total: STEPS })}
       banner={
         cold && (
@@ -251,6 +354,7 @@ function JobSteps({
         />
       )}
       {stop && <StopCard stop={stop} />}
+      {waitingNotice}
       {error && <Notice tone="danger" text={errorMessage(error)} />}
 
       {failing ? (

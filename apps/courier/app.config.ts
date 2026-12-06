@@ -1,7 +1,7 @@
 import type { ExpoConfig } from 'expo/config';
 import { withGradleProperties, type ConfigPlugin } from 'expo/config-plugins';
 import pkg from './package.json';
-import { resolveRelease } from './release/release-config.ts';
+import { privacyPolicyFrom, resolveRelease } from './release/release-config.ts';
 import en from './src/i18n/en.json';
 
 // The build's variant, version, API and Market come from its environment (eas.json profiles,
@@ -10,12 +10,19 @@ import en from './src/i18n/en.json';
 // The app's TypeScript has no Node types (React Native code must not lean on them); this file
 // alone runs in Node, so it declares the two it uses.
 declare const __dirname: string;
-declare function require(id: 'node:fs'): { existsSync: (path: string) => boolean };
+declare function require(id: 'node:fs'): {
+  existsSync: (path: string) => boolean;
+  readFileSync: (path: string, encoding: 'utf8') => string;
+};
 
-const { existsSync } = require('node:fs');
-const release = resolveRelease(process.env, pkg.version, (code) =>
-  existsSync(`${__dirname}/../../config/markets/${code}.json`),
-);
+const { existsSync, readFileSync } = require('node:fs');
+const marketFile = (code: string) => `${__dirname}/../../config/markets/${code}.json`;
+const release = resolveRelease(process.env, pkg.version, (code) => existsSync(marketFile(code)));
+// The Market's courier privacy policy, linked before sign-in (store rules); none in a demo.
+const privacyPolicyUrl =
+  release.marketId && existsSync(marketFile(release.marketId))
+    ? privacyPolicyFrom(JSON.parse(readFileSync(marketFile(release.marketId), 'utf8')))
+    : undefined;
 const easProjectId = process.env.EAS_PROJECT_ID?.trim();
 // Android's map is Google Maps and needs a key restricted to this app; without one the app shows
 // no map on Android (iOS uses Apple Maps, which needs none).
@@ -37,13 +44,51 @@ const config: ExpoConfig = {
       UIBackgroundModes: ['location'],
       ITSAppUsesNonExemptEncryption: false,
     },
+    // Apple's privacy manifest: the "required reason" APIs React Native and Expo use, and what
+    // the app collects (store/data-safety.md has the matching App Privacy answers).
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyTrackingDomains: [],
+      NSPrivacyAccessedAPITypes: [
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults',
+          NSPrivacyAccessedAPITypeReasons: ['CA92.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp',
+          NSPrivacyAccessedAPITypeReasons: ['C617.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime',
+          NSPrivacyAccessedAPITypeReasons: ['35F9.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace',
+          NSPrivacyAccessedAPITypeReasons: ['E174.1'],
+        },
+      ],
+      NSPrivacyCollectedDataTypes: [
+        'NSPrivacyCollectedDataTypePreciseLocation',
+        'NSPrivacyCollectedDataTypePhotosorVideos',
+        'NSPrivacyCollectedDataTypeEmailAddress',
+        'NSPrivacyCollectedDataTypeUserID',
+        'NSPrivacyCollectedDataTypeOtherUserContent',
+      ].map((type) => ({
+        NSPrivacyCollectedDataType: type,
+        NSPrivacyCollectedDataTypeLinked: true,
+        NSPrivacyCollectedDataTypeTracking: false,
+        NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+      })),
+    },
   },
   android: {
     package: release.applicationId,
     versionCode: release.buildNumber,
+    // The Night Drive mark (store/assets-src/make-icons.cjs); monochrome for themed icons.
     adaptiveIcon: {
       foregroundImage: './store/assets/adaptive-icon.png',
-      backgroundColor: '#0B6E4F',
+      monochromeImage: './store/assets/adaptive-monochrome.png',
+      backgroundColor: '#0E1311',
     },
     permissions: [
       'ACCESS_COARSE_LOCATION',
@@ -60,8 +105,10 @@ const config: ExpoConfig = {
     'expo-secure-store',
     [
       'expo-splash-screen',
-      { image: './store/assets/splash.png', imageWidth: 200, backgroundColor: '#0B6E4F' },
+      { image: './store/assets/splash.png', imageWidth: 200, backgroundColor: '#0E1311' },
     ],
+    // Offer pushes: the status-bar icon must be white on transparent; tinted Night Drive mint.
+    ['expo-notifications', { icon: './store/assets/notification-icon.png', color: '#2BD48F' }],
     [
       'expo-location',
       {
@@ -84,6 +131,7 @@ const config: ExpoConfig = {
   experiments: { typedRoutes: true },
   extra: {
     androidMaps: Boolean(androidMapsKey),
+    ...(privacyPolicyUrl ? { privacyPolicyUrl } : {}),
     ...(easProjectId ? { eas: { projectId: easProjectId } } : {}),
   },
   ...(process.env.EAS_OWNER?.trim() ? { owner: process.env.EAS_OWNER.trim() } : {}),

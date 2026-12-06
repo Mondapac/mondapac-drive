@@ -14,11 +14,12 @@ export function sessionCookieName(population: Population, marketId: MarketId): s
   return `__Host-session-${population}-${marketId}`;
 }
 
-/** Only the admin population signs in with a cookie (see `CREDENTIAL_TRANSPORT`). */
+/** Admins and agents sign in with a cookie (see `CREDENTIAL_TRANSPORT`). */
 const SAME_SITE: Readonly<Record<Population, 'Lax' | 'Strict'>> = Object.freeze({
   admin: 'Strict',
   merchant: 'Strict',
   courier: 'Strict',
+  agent: 'Strict',
 });
 
 /** The attributes every session cookie carries, set or cleared. */

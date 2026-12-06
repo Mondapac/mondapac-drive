@@ -69,8 +69,8 @@ pnpm --filter @mondapac-drive/courier prebuild:android`, then `./gradlew assembl
 | Apple Developer Program membership (organisation, D-U-N-S number) | iOS builds and the App Store | EAS manages the distribution certificate and provisioning profile once signed in; App Store Connect API key (`.p8`, key id, issuer id) stored in EAS for submit |
 | Google Play developer account (organisation) | Android store builds | the upload keystore is generated and held by EAS; a Play service-account JSON key stored in EAS for submit; the first upload of an app must be done by hand in the Play console |
 | Pilot API URL (https) and Market | preview and production builds | EAS environment variables per environment; CI variables `COURIER_PREVIEW_API_URL`, `COURIER_PREVIEW_MARKET_ID` |
-| Privacy policy, support URL, demo courier account | store review | `store/listing.md` |
-| Final logo | icon, splash, feature graphic | `store/assets/` |
+| Privacy policy page (the app links the Market's `fleet.courierApp.privacyPolicyUrl`), support URL, demo courier account, data deletion route | store review | `store/listing.md`, `store/data-safety.md` |
+| Final logo (the Night Drive mark is in place until then) | icon, splash, feature graphic | `store/assets-src/make-icons.cjs` draws `store/assets/` |
 | Two Google Maps Android API keys, both for Maps SDK for Android only: a production key restricted to the package and the Play upload and app-signing SHA-1s; a separate preview key with a low quota (the preview APK uses the public debug keystore, so its SHA-1 restriction protects little: rotate it if abused) | the live map on Android | production key: EAS secret `GOOGLE_MAPS_ANDROID_API_KEY`; preview key: CI secret of the same name |
 
 No signing key, keystore or service-account file goes in the repository (`.gitignore` blocks the

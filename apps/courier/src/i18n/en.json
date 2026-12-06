@@ -18,7 +18,8 @@
     "invalid": "Enter the email and password of your courier account.",
     "failed": "The email or password is not right.",
     "disabled": "This account is switched off. Contact support.",
-    "throttled": "Too many attempts. Wait a minute and try again."
+    "throttled": "Too many attempts. Wait a minute and try again.",
+    "privacyPolicy": "Privacy policy"
   },
   "home": {
     "title": "Today",
@@ -146,9 +147,17 @@
   "permissions": {
     "location": {
       "title": "Location while you are online",
-      "body": "While you are online, Mondapac Courier shares your location with dispatch so we can offer you nearby deliveries and show customers where their order is. It keeps doing this when the app is in the background or the screen is off. Sharing stops as soon as you go offline.",
-      "android": "On the next screens choose \"While using the app\", then \"Allow all the time\". A notification shows while your location is being shared.",
-      "ios": "On the next screens choose \"Allow While Using App\", then \"Change to Always Allow\".",
+      "disclosure": "Mondapac Courier collects your location to offer you nearby deliveries, to let dispatch follow each delivery and to show customers where their order is. It does this while you are online, even when the app is closed or not in use. It stops as soon as you go offline.",
+      "sharedWith": "Mondapac dispatch sees your location while you are online. The customer and the shop of a delivery you carry see where it is until it arrives.",
+      "agree": "Agree and continue",
+      "decline": "Not now",
+      "privacyPolicy": "Read the privacy policy",
+      "androidForeground": "On the next screen choose \"While using the app\".",
+      "iosForeground": "On the next screen choose \"Allow While Using App\".",
+      "backgroundTitle": "One more step: allow all the time",
+      "backgroundBody": "To keep offering you deliveries when the screen is off, the app needs your location all the time while you are online.",
+      "android": "On the next screen choose \"Allow all the time\". A notification shows while your location is being shared.",
+      "ios": "On the next screen choose \"Change to Always Allow\".",
       "continue": "Continue",
       "denied": "Location access is off. Open Settings and allow location \"All the time\" to go online.",
       "openSettings": "Open Settings",
@@ -177,7 +186,8 @@
     "deliveryInProgress": "Finish your active delivery before you go offline.",
     "noProfile": "Your courier profile is not set up yet. Contact support.",
     "notEligible": "Your account cannot take shifts right now. Contact support.",
-    "generic": "Something went wrong. Try again."
+    "generic": "Something went wrong. Try again.",
+    "pinNeedsSignal": "No signal. The PIN is checked online: try again when you have signal, or take a photo instead, which is sent later."
   },
   "onboarding": {
     "title": "Set up your courier account",
@@ -313,5 +323,11 @@
   "demo": {
     "ribbon": "Demo · sample data, nothing is sent",
     "signInHint": "This is a demo. Any email and password sign you in. Start the email with \"new\" (new@demo.test) to see courier sign-up. The customer's delivery PIN is {{pin}}."
+  },
+  "outbox": {
+    "waiting": "No signal. Updates saved on this phone: {{count}}. They are sent by themselves once the signal is back.",
+    "savedOnPhone": "Saved on this phone. It is sent as soon as there is signal.",
+    "sendNow": "Send now",
+    "signOutWarning": "Signing out now deletes the updates that have not been sent."
   }
 }

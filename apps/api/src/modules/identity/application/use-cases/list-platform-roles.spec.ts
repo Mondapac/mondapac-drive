@@ -375,7 +375,7 @@ describe.each(TEST_MARKETS)('ListPlatformRoles in market %s (slice 10a)', (code)
     }
   });
 
-  it('never lists a merchant or courier role or another Market’s role, and takes no parameter', async () => {
+  it('never lists a merchant, courier or agent role or another Market’s role, and takes no parameter', async () => {
     const { list } = setUp();
 
     const ids = (await catalogue(list, ROOT)).map((item) => item.roleId as string);
@@ -383,7 +383,7 @@ describe.each(TEST_MARKETS)('ListPlatformRoles in market %s (slice 10a)', (code)
     const populationRoles = [...roles.values()]
       .filter((r) => r.scope !== 'platform')
       .map((r) => r.id);
-    expect(populationRoles).toHaveLength(2);
+    expect(populationRoles).toHaveLength(3);
     for (const absent of [...populationRoles, ELSEWHERE_ROLE]) {
       expect(ids).not.toContain(absent);
     }

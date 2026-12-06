@@ -17,15 +17,28 @@ export async function locationAccess(): Promise<LocationAccess> {
 }
 
 /**
- * Asks for location in the order both platforms need: while-in-use first, then background
- * ("Allow all the time" on Android, "Always" on iOS). Called after the rationale screen.
+ * Asks for location while the app is in use: the first of the two prompts. Called only after
+ * the courier agreed to the prominent disclosure (LocationPermissionScreen).
  */
-export async function requestLocationAccess(): Promise<LocationAccess> {
+export async function requestForegroundAccess(): Promise<LocationAccess> {
   const foreground = await Location.requestForegroundPermissionsAsync();
-  if (!foreground.granted) return foreground.canAskAgain ? 'ask' : 'blocked';
+  if (foreground.granted) return 'granted';
+  return foreground.canAskAgain ? 'ask' : 'blocked';
+}
+
+/**
+ * Asks for location in the background ("Allow all the time" on Android, "Always" on iOS), once
+ * the while-in-use access is granted; Android 11 and later answer it on a system settings page.
+ */
+export async function requestBackgroundAccess(): Promise<LocationAccess> {
   const background = await Location.requestBackgroundPermissionsAsync();
-  if (!background.granted) return background.canAskAgain ? 'ask' : 'blocked';
-  return 'granted';
+  if (background.granted) return 'granted';
+  return background.canAskAgain ? 'ask' : 'blocked';
+}
+
+/** Whether the while-in-use access is already there, so the screen can go straight to step 2. */
+export async function foregroundGranted(): Promise<boolean> {
+  return (await Location.getForegroundPermissionsAsync()).granted;
 }
 
 export function openAppSettings(): Promise<void> {

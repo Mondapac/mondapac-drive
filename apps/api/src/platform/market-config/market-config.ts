@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { routingConfigSchema } from '../routing/routing-config';
 import { notificationsSchema } from './notifications-section';
 import { payoutsSchema } from './payouts-config';
+import { agentsSchema } from './agents-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 const TIME_ZONES = new Set(Intl.supportedValuesOf('timeZone'));
@@ -214,6 +215,11 @@ const identitySchema = z
       admin: adminSessionLifetimeSchema.optional(),
       /** The courier app: a shift-long idle timeout, re-sign-in at least monthly. */
       courier: sessionLifetimeSchema.optional(),
+      /**
+       * The agent portal (in the panel app): it shows money and shops, so the admin panel's
+       * bounds hold (at most 30 minutes idle, 12 hours absolute, never persistent).
+       */
+      agent: adminSessionLifetimeSchema.optional(),
     }),
     /**
      * Merchant API keys: how long a key lives from its issue, in days (at most two years). A key
@@ -413,19 +419,29 @@ function hostnameOf(value: string): string | null {
 /**
  * The origins whose browsers may send an unsafe request to this Market's routes, per population
  * of the route (marketplace identity design 6.4, HF14): an admin route checks only `admin`, a
- * merchant route only `merchant`, a courier route only `courier`. All three keys are required;
+ * merchant route only `merchant`, a courier route only `courier`, an agent route only `agent`. All
+ * four keys are required;
  * an empty list fails closed (every request with an `Origin` header is refused), and admin routes
  * also refuse a request without the header (in code, `csrf.ts`). The lists are disjoint by host
- * name, so the same host on another scheme or port is refused too.
+ * name, so the same host on another scheme or port is refused too, with one exception: the agent
+ * portal is part of the panel app, so `agent` may list the admin panel's origins.
  */
+const panelPair = (one: Population, other: Population): boolean =>
+  (one === 'agent' && other === 'admin') || (one === 'admin' && other === 'agent');
+
 const allowedOriginsSchema = z
-  .strictObject({ admin: originList, merchant: originList, courier: originList })
+  .strictObject({
+    admin: originList,
+    merchant: originList,
+    courier: originList,
+    agent: originList,
+  })
   .superRefine((lists, context) => {
     POPULATIONS.forEach((population, index) => {
       const earlier = new Set(
-        POPULATIONS.slice(0, index).flatMap((other) =>
-          lists[other].map(hostnameOf).filter((hostname) => hostname !== null),
-        ),
+        POPULATIONS.slice(0, index)
+          .filter((other) => !panelPair(population, other))
+          .flatMap((other) => lists[other].map(hostnameOf).filter((hostname) => hostname !== null)),
       );
       lists[population].forEach((origin, position) => {
         const hostname = hostnameOf(origin);
@@ -477,7 +493,7 @@ function checkOriginsAgainstLinkTargets(
       }
     }
     const otherHosts = new Set(
-      POPULATIONS.filter((other) => other !== population)
+      POPULATIONS.filter((other) => other !== population && !panelPair(population, other))
         .flatMap((other) => linkPagesOf(identity.links.targets[other]))
         .map(hostnameOf)
         .filter((hostname) => hostname !== null),
@@ -659,6 +675,14 @@ const fleetSchema = z
       /** E.164, as the app dials it. */
       supportPhone: z.string().regex(/^\+[1-9][0-9]{6,14}$/, 'must be an E.164 phone number'),
       distanceUnit: z.enum(['km', 'mi']),
+      /**
+       * The courier privacy policy, linked from sign-in and the location disclosure. Read at
+       * build time by apps/courier/app.config.ts (the stores want it before sign-in).
+       */
+      privacyPolicyUrl: z
+        .string()
+        .regex(/^https:\/\/[^\s#]+$/, 'must be an absolute https URL')
+        .optional(),
     }),
   })
   .refine(
@@ -708,6 +732,8 @@ const marketSchema = z
     fleet: fleetSchema,
     /** Courier earnings and payouts (payouts-config.ts). */
     payouts: payoutsSchema,
+    /** The agent (marketer) hub (agents-config.ts). */
+    agents: agentsSchema,
     events: eventsSchema,
   })
   .refine((market) => market.supportedLocales.includes(market.defaultLocale), {

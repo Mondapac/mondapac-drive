@@ -5,23 +5,14 @@ name: Courier app builds
 # signed with the debug key and cannot go to a store. Store builds go through EAS and run only
 # once the owner has set EXPO_TOKEN; without it the job says so and stops.
 
+# Heavy (about 45 runner minutes), so never per push or pull request (zero-GitHub-cost rule 4,
+# package 51): on a `courier-v*` release tag, or by hand (Actions > Courier app builds > Run
+# workflow) on main to refresh the demo link, or on a branch that changes the build files
+# (app.config.ts, eas.json, release/, store/) before merging it. Lint, typecheck and tests of the
+# app run in CI on every pull request that touches it.
 on:
   push:
-    branches: [main]
     tags: ['courier-v*']
-    paths:
-      - 'apps/courier/**'
-      - 'config/markets/**'
-      - 'pnpm-lock.yaml'
-      - '.github/workflows/courier-preview.yml'
-  pull_request:
-    paths:
-      - 'apps/courier/app.config.ts'
-      - 'apps/courier/eas.json'
-      - 'apps/courier/package.json'
-      - 'apps/courier/release/**'
-      - 'apps/courier/store/**'
-      - '.github/workflows/courier-preview.yml'
   workflow_dispatch:
 
 concurrency:
@@ -113,6 +104,8 @@ jobs:
           retention-days: 30
 
   # Each APK must open: installed on an Android emulator, started, and still running 30 s later.
+  # The demo APK then gets the UI walk (scripts/ci/courier-ui-walk.mjs): sign-in, earnings, go
+  # online and accept an offer, a screenshot of each. It needs no API: the demo runs on sample data.
   launch-check:
     name: Android ${{ matrix.variant }} APK opens
     needs: android-preview
@@ -145,7 +138,10 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: apps/courier/release/launch-check.sh "$(ls apk/*.apk | head -n 1)" com.mondapac.drive.courier.${{ matrix.variant }}
+          # The runner action runs each line of `script` on its own.
+          script: |
+            apps/courier/release/launch-check.sh "$(ls apk/*.apk | head -n 1)" com.mondapac.drive.courier.${{ matrix.variant }}
+            if [ "${{ matrix.variant }}" = demo ]; then node scripts/ci/courier-ui-walk.mjs --package com.mondapac.drive.courier.demo --out ui-walk; fi
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -154,10 +150,11 @@ jobs:
           path: |
             launch.png
             launch-logcat.txt
+            ui-walk/
           retention-days: 14
 
-  # A link anyone can open without a GitHub account (the owner chose this on 2026-10-26): the
-  # latest demo from main replaces the file on the rolling courier-demo prerelease. The demo
+  # A link anyone can open without a GitHub account (the owner chose this on 2026-10-26): a
+  # manual run on main replaces the file on the rolling courier-demo prerelease. The demo
   # holds only sample data. The tag matches no trigger above, so publishing builds nothing.
   publish-demo:
     name: Publish the demo APK

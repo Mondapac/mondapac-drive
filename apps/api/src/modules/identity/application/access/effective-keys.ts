@@ -2,7 +2,7 @@ import type { Id, Population } from '@mondapac-drive/shared-kernel';
 import { frozenKeySet, type SealedPermissionCatalogue } from '../../../../platform/authz';
 
 /** The scope of a permission (R2): one per population. */
-export type PermissionScopeOfRole = 'platform' | 'merchant' | 'courier';
+export type PermissionScopeOfRole = 'platform' | 'merchant' | 'courier' | 'agent';
 
 /**
  * The role an account holds, as the key rule needs it (identity design 2.1, 5.5): a system role
@@ -70,6 +70,7 @@ const SCOPE_OF: Readonly<Record<Population, PermissionScopeOfRole>> = Object.fre
   admin: 'platform',
   merchant: 'merchant',
   courier: 'courier',
+  agent: 'agent',
 });
 
 /**

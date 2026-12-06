@@ -1,5 +1,128 @@
 [
   {
+    "action": "agents.agent.joined",
+    "targetType": "agents.agent",
+    "targetId": "id",
+    "actors": ["anonymous", "authenticated"],
+    "before": null,
+    "after": {
+      "accountId": "id",
+      "boundSubjectId": "id",
+      "rateBps": "integer"
+    }
+  },
+  {
+    "action": "agents.agent.status-changed",
+    "targetType": "agents.agent",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "status": "enumOf(active|suspended)"
+    },
+    "after": {
+      "status": "enumOf(active|suspended)"
+    }
+  },
+  {
+    "action": "agents.code.issued",
+    "targetType": "agents.code",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "contactKind": "enumOf(email|phone)",
+      "expiresAt": "instant",
+      "rateBps": "optional(integer)"
+    }
+  },
+  {
+    "action": "agents.code.revoked",
+    "targetType": "agents.code",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "revokedAt": "instant"
+    }
+  },
+  {
+    "action": "agents.rate.set",
+    "targetType": "agents.agent",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "rateBps": "optional(integer)"
+    },
+    "after": {
+      "effectiveFrom": "instant",
+      "rateBps": "integer",
+      "rateId": "id"
+    }
+  },
+  {
+    "action": "agents.referral.ended",
+    "targetType": "agents.referral",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "agentId": "id"
+    },
+    "after": {
+      "endedAt": "instant",
+      "reason": "enumOf(ended|reassigned)",
+      "toReferralId": "optional(id)"
+    }
+  },
+  {
+    "action": "agents.referral.started",
+    "targetType": "agents.referral",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "agentId": "id",
+      "startsAt": "instant"
+    }
+  },
+  {
+    "action": "agents.sales.imported",
+    "targetType": "agents.import",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "duplicates": "integer",
+      "recorded": "integer",
+      "rejected": "integer"
+    }
+  },
+  {
+    "action": "agents.statement.created",
+    "targetType": "agents.statement",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "agentId": "id",
+      "lineCount": "integer",
+      "total": "money"
+    }
+  },
+  {
+    "action": "agents.statement.settled",
+    "targetType": "agents.statement",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "status": "enumOf(accrued|approved|paid)"
+    },
+    "after": {
+      "agentId": "id",
+      "status": "enumOf(accrued|approved|paid)",
+      "total": "money"
+    }
+  },
+  {
     "action": "dispatch.job.courier-assigned",
     "targetType": "dispatch.job",
     "targetId": "id",
@@ -171,7 +294,7 @@
       "boundSubjectId": "id",
       "founding": "boolean",
       "roleId": "id",
-      "scope": "enumOf(platform|merchant|courier)"
+      "scope": "enumOf(platform|merchant|courier|agent)"
     }
   },
   {
@@ -184,7 +307,7 @@
     },
     "after": {
       "roleId": "id",
-      "scope": "enumOf(platform|merchant|courier)"
+      "scope": "enumOf(platform|merchant|courier|agent)"
     }
   },
   {
@@ -347,7 +470,7 @@
     "before": null,
     "after": {
       "addedKeys": "listOf(permissionKey, max 40)",
-      "scope": "enumOf(platform|merchant|courier)"
+      "scope": "enumOf(platform|merchant|courier|agent)"
     }
   },
   {
@@ -357,7 +480,7 @@
     "actors": ["authenticated"],
     "before": {
       "removedKeys": "listOf(permissionKey, max 40)",
-      "scope": "enumOf(platform|merchant|courier)"
+      "scope": "enumOf(platform|merchant|courier|agent)"
     },
     "after": null
   },
@@ -383,7 +506,7 @@
     "before": null,
     "after": {
       "kind": "enumOf(system|default|custom)",
-      "scope": "enumOf(platform|merchant|courier)",
+      "scope": "enumOf(platform|merchant|courier|agent)",
       "seedVersion": "integer"
     }
   },
@@ -397,7 +520,7 @@
       "addedKeys": "listOf(permissionKey, max 40)",
       "removedKeys": "listOf(permissionKey, max 40)",
       "renamed": "boolean",
-      "scope": "enumOf(platform|merchant|courier)"
+      "scope": "enumOf(platform|merchant|courier|agent)"
     }
   },
   {

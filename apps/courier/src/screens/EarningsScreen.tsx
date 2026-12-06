@@ -36,6 +36,7 @@ export function EarningsScreen({ onBack }: { readonly onBack: () => void }) {
   return (
     <Screen
       title={t('earnings.title')}
+      testID="earnings-screen"
       footer={
         <View style={styles.row}>
           <Button
@@ -49,7 +50,14 @@ export function EarningsScreen({ onBack }: { readonly onBack: () => void }) {
               void balance.refetch();
             }}
           />
-          <Button label={t('common.back')} variant="secondary" size="small" grow onPress={onBack} />
+          <Button
+            label={t('common.back')}
+            variant="secondary"
+            size="small"
+            grow
+            testID="earnings-back"
+            onPress={onBack}
+          />
         </View>
       }
     >

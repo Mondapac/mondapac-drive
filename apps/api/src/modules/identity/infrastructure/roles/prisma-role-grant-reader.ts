@@ -3,7 +3,7 @@ import type { PrismaService } from '../../../../platform/persistence/prisma.serv
 import type { RoleGrant } from '../../application/access/effective-keys';
 import type { RoleGrantReader } from '../../application/ports/role-grant-reader';
 
-const SCOPES: ReadonlySet<string> = new Set(['platform', 'merchant', 'courier']);
+const SCOPES: ReadonlySet<string> = new Set(['platform', 'merchant', 'courier', 'agent']);
 const KINDS: ReadonlySet<string> = new Set(['system', 'default', 'custom']);
 
 /**

@@ -1,0 +1,277 @@
+import { HttpException } from '@nestjs/common';
+import {
+  parseId,
+  type Id,
+  type Money,
+  type Result,
+  type Temporal,
+} from '@mondapac-drive/shared-kernel';
+import { z, ZodError } from 'zod';
+import type { AgentDetail, AgentOverview } from '../application/use-cases/agents-admin.use-case';
+import type { StatementWithLines } from '../application/use-cases/statements.use-case';
+import type * as Wire from '../contracts/http';
+import { statusOf, type VerificationCode } from '../domain/codes';
+import type { CommissionLine } from '../domain/commission';
+import type { RateChange } from '../domain/rates';
+import type { Referral } from '../domain/referral';
+import type { Statement } from '../domain/statement';
+
+/** The status of each refusal; any other code is a broken domain rule (422). */
+const STATUS: Readonly<Record<string, number>> = Object.freeze({
+  'validation.failed': 400,
+  'password.rejected': 400,
+  'webhook.signature-invalid': 401,
+  'access.unauthenticated': 401,
+  'access.denied': 403,
+  'agents.suspended': 403,
+  'agents.agent-not-found': 404,
+  'agents.code-not-found': 404,
+  'agents.referral-not-found': 404,
+  'agents.statement-not-found': 404,
+  'agents.not-joined': 404,
+  'agents.conflict': 409,
+  'agents.agent-state': 409,
+  'agents.code-state': 409,
+  'agents.referral-ended': 409,
+  'agents.statement-state': 409,
+  'agents.shop-already-referred': 409,
+  'agents.already-joined': 409,
+  'agents.join-email-taken': 409,
+  'agents.sale-conflict': 409,
+  'agents.period-open': 409,
+  'agents.code-rejected': 422,
+  'agents.sale-currency': 422,
+  'agents.too-many-lines': 422,
+  'agents.webhook-disabled': 503,
+  'access.unavailable': 503,
+});
+
+interface Refusal {
+  readonly code: string;
+  readonly message?: string;
+  readonly [detail: string]: unknown;
+}
+
+export function fail(status: number, code: string, details?: object): HttpException {
+  return new HttpException({ statusCode: status, code, ...(details ? { details } : {}) }, status);
+}
+
+/** Parses a body or query with zod; a refusal names the fields and issues, never the values. */
+export function parsed<T>(parse: () => T): T {
+  try {
+    return parse();
+  } catch (error) {
+    if (error instanceof ZodError) {
+      throw fail(400, 'validation.failed', {
+        fields: error.issues
+          .slice(0, 10)
+          .map((issue) => ({ path: issue.path.join('.'), code: issue.code })),
+      });
+    }
+    throw error;
+  }
+}
+
+/** The value, or the refusal as its HTTP status with the code and its details (never values). */
+export function answer<T>(result: Result<T, Refusal>): T {
+  if (result.ok) return result.value;
+  const { code, ...details } = result.error;
+  throw fail(STATUS[code] ?? 422, code, Object.keys(details).length > 0 ? details : undefined);
+}
+
+/** A path id, or 404 with the resource's not-found code (a malformed id names nothing). */
+export function pathId<B extends string>(value: string, code: string): Id<B> {
+  const parsed = parseId(value);
+  if (!parsed.ok) throw fail(404, code);
+  return parsed.value as Id<B>;
+}
+
+// ---------------------------------------------------------------------------------------------
+// queries and bodies: the shape only; the use cases check the values.
+
+const limit = z.coerce.number().int().min(1).max(100).optional();
+const cursor = z.string().max(64).optional();
+const flag = z
+  .enum(['true', 'false'])
+  .transform((text) => text === 'true')
+  .optional();
+
+export const pageQuery = z.strictObject({ cursor, limit });
+export const agentsQuery = z.strictObject({ status: z.string().max(20).optional(), cursor, limit });
+export const codesQuery = agentsQuery;
+export const referralsQuery = z.strictObject({
+  agentId: z.string().max(64).optional(),
+  shopId: z.string().max(64).optional(),
+  active: flag,
+  cursor,
+  limit,
+});
+export const statementsQuery = z.strictObject({
+  agentId: z.string().max(64).optional(),
+  status: z.string().max(20).optional(),
+  period: z.string().max(7).optional(),
+  cursor,
+  limit,
+});
+export const myShopsQuery = z.strictObject({ active: flag });
+export const earningsQuery = z.strictObject({ from: z.string().max(7), to: z.string().max(7) });
+export const myLinesQuery = z.strictObject({
+  statementId: z.string().max(64).optional(),
+  unbilled: flag,
+  cursor,
+  limit,
+});
+
+const text = (max: number) => z.string().max(max);
+
+export const joinBody = z.strictObject({
+  code: text(40),
+  email: text(320),
+  phone: text(20).optional(),
+  displayName: text(200),
+  password: text(1024),
+});
+export const redeemBody = z.strictObject({ code: text(40), phone: text(20).optional() });
+export const setRateBody = z.strictObject({
+  rateBps: z.number(),
+  effectiveFrom: text(40).optional(),
+});
+/** `reason` is accepted for the panel's sake and not stored: the audit row records who and when. */
+export const statusBody = z.strictObject({ reason: text(500).optional() });
+export const issueCodeBody = z.strictObject({
+  email: text(320).optional(),
+  phone: text(20).optional(),
+  expiresInHours: z.number().optional(),
+  rateBps: z.number().optional(),
+});
+export const createReferralBody = z.strictObject({
+  shopId: text(64),
+  startsAt: text(40).optional(),
+});
+export const reassignBody = z.strictObject({ agentId: text(64), reason: text(500).optional() });
+export const endReferralBody = statusBody;
+export const importBody = z.strictObject({ csv: z.string() });
+export const closePeriodBody = z.strictObject({ period: text(7) });
+export const approveBody = z.strictObject({});
+export const markPaidBody = z.strictObject({ paymentReference: text(100) });
+
+// ---------------------------------------------------------------------------------------------
+// wire shapes (contracts/http.ts)
+
+const instant = (value: Temporal.Instant): string => value.toString();
+const instantOrNull = (value: Temporal.Instant | null): string | null =>
+  value === null ? null : value.toString();
+
+/** Money on the wire: minor units as decimal text. */
+export const moneyBody = (value: Money): Wire.Money => ({
+  amount: value.amount.toString(),
+  currency: value.currency,
+});
+
+export const rateBody = (rate: RateChange): Wire.RateChange => ({
+  rateBps: rate.rateBps,
+  effectiveFrom: instant(rate.effectiveFrom),
+  setAt: instant(rate.setAt),
+  setBy: rate.setByAccountId,
+});
+
+export const summaryBody = (overview: AgentOverview): Wire.AgentSummary => ({
+  agentId: overview.agent.id,
+  accountId: overview.agent.accountId,
+  displayName: overview.displayName,
+  email: overview.email,
+  status: overview.agent.status,
+  rateBps: overview.rateBps,
+  referredShops: overview.referredShops,
+  accruedThisMonth: moneyBody(overview.accruedThisMonth),
+  joinedAt: instant(overview.agent.joinedAt),
+});
+
+export const detailBody = (detail: AgentDetail): Wire.AgentDetail => ({
+  ...summaryBody(detail),
+  rateHistory: detail.history.map(rateBody),
+  referrals: detail.referrals.map(referralBody),
+  statements: detail.statements.map(statementBody),
+});
+
+export const myAgentBody = (overview: AgentOverview): Wire.MyAgent => ({
+  agentId: overview.agent.id,
+  status: overview.agent.status,
+  rateBps: overview.rateBps,
+  nextRate:
+    overview.nextRate === null
+      ? null
+      : {
+          rateBps: overview.nextRate.rateBps,
+          effectiveFrom: instant(overview.nextRate.effectiveFrom),
+        },
+  referredShops: overview.referredShops,
+  accruedThisMonth: moneyBody(overview.accruedThisMonth),
+  joinedAt: instant(overview.agent.joinedAt),
+});
+
+/** A code for admins: never its hash, the contact's hash or the reservation. */
+export const codeBody = (code: VerificationCode, now: Temporal.Instant): Wire.CodeSummary => ({
+  codeId: code.id,
+  contactKind: code.contactKind,
+  contactHint: code.contactHint,
+  rateBps: code.rateBps,
+  status: statusOf(code, now),
+  issuedAt: instant(code.issuedAt),
+  issuedBy: code.issuedByAccountId,
+  expiresAt: instant(code.expiresAt),
+  redeemedAt: instantOrNull(code.redeemedAt),
+  agentId: code.agentId,
+});
+
+export const referralBody = (referral: Referral): Wire.Referral => ({
+  referralId: referral.id,
+  agentId: referral.agentId,
+  shopId: referral.shopId,
+  startsAt: instant(referral.startsAt),
+  endedAt: instantOrNull(referral.endedAt),
+  endReason: referral.endReason,
+});
+
+export const lineBody = (line: CommissionLine): Wire.CommissionLine => ({
+  lineId: line.id,
+  saleId: line.saleId,
+  shopId: line.shopId,
+  orderId: line.orderId,
+  netSales: moneyBody(line.netSales),
+  rateBps: line.rateBps,
+  commission: moneyBody(line.commission),
+  occurredAt: instant(line.occurredAt),
+  statementId: line.statementId,
+});
+
+export const statementBody = (statement: Statement): Wire.StatementSummary => ({
+  statementId: statement.id,
+  agentId: statement.agentId,
+  period: statement.period,
+  total: moneyBody(statement.total),
+  lineCount: statement.lineCount,
+  status: statement.status,
+  createdAt: instant(statement.createdAt),
+  approvedAt: instantOrNull(statement.approvedAt),
+  approvedBy: statement.approvedByAccountId,
+  paidAt: instantOrNull(statement.paidAt),
+  paymentReference: statement.paymentReference,
+});
+
+export const statementDetailBody = (found: StatementWithLines): Wire.StatementDetail => ({
+  ...statementBody(found.statement),
+  lines: found.lines.map(lineBody),
+});
+
+export function pageBody<T, W>(
+  page: { readonly items: readonly T[]; readonly nextCursor: string | null },
+  view: (item: T) => W,
+): Wire.Page<W> {
+  return { items: page.items.map(view), nextCursor: page.nextCursor };
+}
+
+/** Drops the keys whose value is undefined (zod leaves them absent; the use cases read `?:`). */
+export function defined<T extends object>(value: T): T {
+  return Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)) as T;
+}

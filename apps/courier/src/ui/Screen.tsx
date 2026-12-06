@@ -13,12 +13,14 @@ interface Props {
   /** Kept at the bottom, above the home indicator: the screen's main action. */
   readonly footer?: ReactNode;
   readonly children: ReactNode;
+  /** Stable id of the screen, so a test or the emulator walk knows where it is. */
+  readonly testID?: string;
 }
 
-export function Screen({ title, eyebrow, banner, footer, children }: Props) {
+export function Screen({ title, eyebrow, banner, footer, children, testID }: Props) {
   const styles = useStyles();
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']} testID={testID}>
       <DemoRibbon />
       {banner}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
