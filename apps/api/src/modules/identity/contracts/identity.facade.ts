@@ -55,6 +55,16 @@ export interface IdentityFacade {
     accountId: Id<'Account'>,
     sessionIds: readonly string[],
   ): Promise<Result<ReadonlySet<string>, AccessDenied | { readonly code: 'identity.unavailable' }>>;
+
+  /**
+   * The first word of an active courier's display name, for the `system` caller only: the
+   * recipient's tracking page shows it while the delivery runs (package 54). `null` for any
+   * other account, all alike. Personal data: never logged or put in an event.
+   */
+  courierFirstNameOf(
+    context: CallContext,
+    accountId: Id<'Account'>,
+  ): Promise<Result<string | null, AccessDenied>>;
 }
 
 /** Nest token of the {@link IdentityFacade}, provided and exported by `IdentityModule`. */

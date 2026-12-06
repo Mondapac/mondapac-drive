@@ -2,6 +2,7 @@ import { err, ok } from '@mondapac-drive/shared-kernel';
 import type { CallContext, Id, Result } from '@mondapac-drive/shared-kernel';
 import type { AccessDenied } from '../../../platform/authz';
 import type { ContactEmailOf } from '../application/use-cases/contact-email-of.use-case';
+import type { CourierFirstNameOf } from '../application/use-cases/courier-first-name-of.use-case';
 import type { DescribeActor } from '../application/use-cases/describe-actor.use-case';
 import type { IsActiveCourier } from '../application/use-cases/is-active-courier.use-case';
 import type { LiveSessionsOf } from '../application/use-cases/live-sessions-of.use-case';
@@ -13,6 +14,7 @@ export interface IdentityFacadeUseCases {
   readonly contactEmailOf: ContactEmailOf;
   readonly isActiveCourier: IsActiveCourier;
   readonly liveSessionsOf: LiveSessionsOf;
+  readonly courierFirstNameOf: CourierFirstNameOf;
 }
 
 /**
@@ -61,5 +63,12 @@ export class IdentityFacadeImplementation implements IdentityFacade {
     Result<ReadonlySet<string>, AccessDenied | { readonly code: 'identity.unavailable' }>
   > {
     return this.useCases.liveSessionsOf.execute(context, { accountId, sessionIds });
+  }
+
+  courierFirstNameOf(
+    context: CallContext,
+    accountId: Id<'Account'>,
+  ): Promise<Result<string | null, AccessDenied>> {
+    return this.useCases.courierFirstNameOf.execute(context, { accountId });
   }
 }

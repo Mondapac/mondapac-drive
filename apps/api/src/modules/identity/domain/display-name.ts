@@ -44,3 +44,16 @@ export function parseDisplayName(raw: unknown): Result<string, DisplayNameInvali
   }
   return ok(name);
 }
+
+/** At most this many code points of a first name are shown (package 54). */
+const FIRST_NAME_MAX = 24;
+
+/**
+ * The first word of a display name, at most {@link FIRST_NAME_MAX} code points: what a
+ * recipient's tracking page shows of the courier (package 54). Null when nothing is left.
+ */
+export function firstNameOf(displayName: string): string | null {
+  const first = displayName.trim().split(/\s+/u)[0] ?? '';
+  const shown = [...first].slice(0, FIRST_NAME_MAX).join('');
+  return shown === '' ? null : shown;
+}

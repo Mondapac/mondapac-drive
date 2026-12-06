@@ -14,3 +14,5 @@ apps/api/src/generated/
 apps/panel/public/maplibre/
 # Local Market configuration and dev seed credentials (scripts/dev-config.mjs, pnpm dev:seed).
 .dev/
+# Copied from maplibre-gl by apps/track/scripts/copy-maplibre-worker.mjs.
+apps/track/public/maplibre/

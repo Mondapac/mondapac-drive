@@ -22,6 +22,10 @@ model TrackingDelivery {
   version         Int
   /// The last delivery aggregate version a lifecycle event applied; null for direct reports.
   deliveryVersion Int?      @map("delivery_version")
+  /// The merchant's order reference, shown on the recipient's tracking page (package 54).
+  reference        String?   @db.VarChar(128)
+  /// Personal. The assigned courier's first name while the delivery runs; null once it ends.
+  courierFirstName String?   @map("courier_first_name") @db.VarChar(24)
 
   @@id([marketId, deliveryId])
   @@index([marketId, courierId])

@@ -358,7 +358,8 @@
       "maxRadiusMetres": 20000,
       "maxResults": 50
     },
-    "etaRefreshSeconds": 60
+    "etaRefreshSeconds": 60,
+    "recipientSupportPhone": "+61700000000"
   },
   "events": { "inboxRetentionDays": 30 }
 }

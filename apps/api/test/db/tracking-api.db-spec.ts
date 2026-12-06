@@ -234,16 +234,24 @@ describe('tracking API (database integration)', () => {
 
       const before = await get(code, `/tracking/links/${token}`);
       expect(before.status).toBe(200);
-      expect(before.body).toEqual({ phase: 'heading_to_pickup' });
+      // The Market's support number and PIN length (never the PIN); no position before pickup.
+      const market = {
+        supportPhone: code === 'AU' ? '+61700000000' : '+9991000001',
+        pinDigits: code === 'AU' ? 4 : 6,
+      };
+      expect(before.body).toMatchObject({ phase: 'heading_to_pickup', ...market });
+      expect(before.body).not.toHaveProperty('courier');
+      expect(before.body).not.toHaveProperty('etaSeconds');
       expect(before.headers['cache-control']).toBe('no-store');
 
       await track({ deliveryId, status: 'PICKED_UP', courierId });
       const during = await get(code, `/tracking/links/${token}`);
       expect(during.status).toBe(200);
-      expect(during.body).toEqual({
+      expect(during.body).toMatchObject({
         phase: 'on_the_way',
         etaSeconds: expect.any(Number) as number,
         courier: { lat: -27.4812, lng: 153.0299, recordedAt: expect.any(String) as string },
+        ...market,
       });
       expect(JSON.stringify(during.body)).not.toContain(courierId);
 
@@ -256,23 +264,23 @@ describe('tracking API (database integration)', () => {
       expect(JSON.stringify(logLines)).not.toMatch(/-27\.48|153\.029/);
     });
 
-    it('answers 410 and nothing else once the delivery is delivered, on both routes', async () => {
+    it('shows the outcome and nothing else once the delivery is delivered, on both routes', async () => {
       const courierId = otherCourier.accountId;
       const { deliveryId, token } = await trackedLink('PICKED_UP', courierId);
       await track({ deliveryId, status: 'DELIVERED', courierId });
 
       const after = await get(code, `/tracking/links/${token}`);
-      expect(after.status).toBe(410);
+      expect(after.status).toBe(200);
       expect(after.body).toEqual({
-        statusCode: 410,
-        code: 'tracking.ended',
-        details: { message: expect.any(String) as string },
+        phase: 'delivered',
+        supportPhone: code === 'AU' ? '+61700000000' : '+9991000001',
       });
 
+      // The outcome is the stream's one and last event.
       const stream = await get(code, `/tracking/links/${token}/stream`);
-      expect(stream.text).toContain('event: end');
-      expect(stream.text).toContain('"code":"tracking.ended"');
-      expect(stream.text).not.toContain('event: view');
+      expect(stream.text.match(/event: view/g)).toHaveLength(1);
+      expect(stream.text).toContain('"phase":"delivered"');
+      expect(stream.text).not.toContain('event: end');
     });
 
     it('answers 404 for a malformed or unknown token', async () => {

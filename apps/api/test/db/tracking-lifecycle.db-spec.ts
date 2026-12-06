@@ -21,7 +21,8 @@ import { testDatabaseUrl } from './test-database';
 // Tracking follows the delivery lifecycle on the real application and database, for both Market
 // fixtures (handoff 26): delivery.booked starts tracking with delivery's route, each
 // status-changed moves the status and the courier, DELIVERED and cancelled end it (the link then
-// answers 410), and every event is handled once through tracking's inbox.
+// shows the outcome only), and every event is handled once through tracking's inbox. Tracking
+// keeps the order reference and the courier's first name (package 54) while the delivery runs.
 
 const POSTCODE: Readonly<Record<string, string>> = { AU: '4000', ZZ: '1000' };
 
@@ -123,9 +124,11 @@ describe('tracking follows the delivery lifecycle (database integration)', () =>
       courier = await actors.courier();
     });
 
+    let reference = '';
     const book = async () => {
+      reference = `order-${randomUUID()}`;
       const created = await post(code, '/delivery/deliveries', merchant.headers, {
-        externalReference: `order-${randomUUID()}`,
+        externalReference: reference,
         pickup: stop(code, -27.47),
         dropoff: stop(code, -27.49),
         parcel: { weightGrams: 2000, volumeLitres: 10, temperature: 'ambient' },
@@ -166,6 +169,17 @@ describe('tracking follows the delivery lifecycle (database integration)', () =>
         ended: false,
         delivery_version: 4,
       });
+      const carried = await request(app.getHttpServer())
+        .get(`/tracking/links/${link.value.token}`)
+        .set('x-market-id', code);
+      expect(carried.status).toBe(200);
+      expect(carried.body).toMatchObject({
+        phase: 'on_the_way',
+        reference,
+        // Test accounts are named "Test courier": the page shows the first word only.
+        courierFirstName: 'Test',
+        vehicle: quote.vehicle,
+      });
 
       await report(id, { type: 'arrived_at_dropoff' });
       // The server checks the proof: the recipient's PIN, as notifications sends it.
@@ -181,10 +195,16 @@ describe('tracking follows the delivery lifecycle (database integration)', () =>
       const ended = await request(app.getHttpServer())
         .get(`/tracking/links/${link.value.token}`)
         .set('x-market-id', code);
-      expect([ended.status, (ended.body as { code: string }).code]).toEqual([
-        410,
-        'tracking.ended',
-      ]);
+      expect(ended.status).toBe(200);
+      expect(ended.body).toMatchObject({ phase: 'delivered', reference });
+      expect(ended.body).not.toHaveProperty('courierFirstName');
+      expect(ended.body).not.toHaveProperty('pinDigits');
+      // The courier's name is personal data: it goes when the delivery ends.
+      const { rows } = await sql.query<{ courier_first_name: string | null }>(
+        'SELECT courier_first_name FROM tracking.tracked_deliveries WHERE delivery_id = $1',
+        [id],
+      );
+      expect(rows[0]?.courier_first_name).toBeNull();
 
       // Each of the six events was handled once; handling again changes nothing.
       expect(await handled(id)).toEqual([

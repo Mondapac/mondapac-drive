@@ -86,6 +86,17 @@ export interface DeliveryRoutes {
 export const DELIVERY_ROUTES = Symbol('DeliveryRoutes');
 
 /**
+ * The first name of a courier, read from identity (system context) when a lifecycle event names
+ * the courier, for the recipient's tracking page (package 54). Undefined for anything but an
+ * active courier, and when the read fails: the page then shows no name. Called outside any unit
+ * of work. Personal data: never logged.
+ */
+export interface CourierNames {
+  firstNameOf(context: CallContext, courierId: string): Promise<string | undefined>;
+}
+export const COURIER_NAMES = Symbol('CourierNames');
+
+/**
  * Time to travel from one point to another, in seconds, or undefined when no estimate can be
  * made. Bound to the platform's road routing (work package 12), which falls back to a
  * straight-line estimate by itself.

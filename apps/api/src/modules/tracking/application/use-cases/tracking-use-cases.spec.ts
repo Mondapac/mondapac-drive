@@ -287,10 +287,18 @@ describe.each(TEST_MARKETS)('tracking use cases in market %s', (code) => {
       value: [{ courierId, point: { lat: -27.47 } }],
     });
     const token = link.value.token;
-    expect(await s.view.execute(anonymous, { token })).toEqual({
+    const before = await s.view.execute(anonymous, { token });
+    expect(before).toMatchObject({
       ok: true,
-      value: { phase: 'heading_to_pickup' },
+      value: {
+        phase: 'heading_to_pickup',
+        // The Market's support number and PIN length: never the PIN itself.
+        supportPhone: code === 'AU' ? '+61700000000' : '+9991000001',
+        pinDigits: trackingSettings.get(market.marketId).deliveryPinDigits,
+      },
     });
+    expect(before.ok && before.value.courier).toBeUndefined();
+    expect(before.ok && before.value.etaSeconds).toBeUndefined();
 
     await track(s, 'PICKED_UP');
     const view = await s.view.execute(anonymous, { token });
@@ -326,16 +334,20 @@ describe.each(TEST_MARKETS)('tracking use cases in market %s', (code) => {
     });
   });
 
-  it('closes the link and the trail once the delivery is delivered', async () => {
+  it('closes the trail once the delivery is delivered, and the link shows the outcome only', async () => {
     const s = setup();
     await track(s, 'AT_DROPOFF');
     const link = await s.issue.execute(system, { deliveryId });
     if (!link.ok) throw new Error(link.error.code);
     await track(s, 'DELIVERED');
 
-    expect(await s.view.execute(anonymous, { token: link.value.token })).toMatchObject({
-      ok: false,
-      error: { code: 'tracking.ended' },
+    // The page shows the outcome only: no courier, no position, no PIN hint.
+    expect(await s.view.execute(anonymous, { token: link.value.token })).toEqual({
+      ok: true,
+      value: {
+        phase: 'delivered',
+        supportPhone: trackingSettings.get(market.marketId).recipientSupportPhone,
+      },
     });
     expect(await ping(s, courier, -27.47)).toMatchObject({ ok: true, value: { breadcrumbs: 0 } });
     expect(await s.issue.execute(system, { deliveryId })).toMatchObject({

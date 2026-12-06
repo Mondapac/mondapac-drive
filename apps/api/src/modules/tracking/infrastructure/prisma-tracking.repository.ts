@@ -25,6 +25,8 @@ interface DeliveryRow {
   readonly endedAt: Date | null;
   readonly version: number;
   readonly deliveryVersion: number | null;
+  readonly reference: string | null;
+  readonly courierFirstName: string | null;
 }
 
 const SELECT_DELIVERY = {
@@ -41,6 +43,8 @@ const SELECT_DELIVERY = {
   endedAt: true,
   version: true,
   deliveryVersion: true,
+  reference: true,
+  courierFirstName: true,
 } as const;
 
 function readDelivery(row: DeliveryRow): TrackedDelivery {
@@ -56,6 +60,8 @@ function readDelivery(row: DeliveryRow): TrackedDelivery {
     ...(row.endedAt === null ? {} : { endedAt: toInstant(row.endedAt) }),
     version: row.version,
     ...(row.deliveryVersion === null ? {} : { deliveryVersion: row.deliveryVersion }),
+    ...(row.reference === null ? {} : { reference: row.reference }),
+    ...(row.courierFirstName === null ? {} : { courierFirstName: row.courierFirstName }),
   };
 }
 
@@ -84,6 +90,7 @@ export class PrismaTrackingRepository implements TrackingRepository {
       endedAt: delivery.endedAt === undefined ? null : toDate(delivery.endedAt),
       version: delivery.version,
       deliveryVersion: delivery.deliveryVersion ?? null,
+      courierFirstName: delivery.courierFirstName ?? null,
     };
     if (delivery.version === 1) {
       const created = await tx.trackingDelivery.createMany({
@@ -97,6 +104,8 @@ export class PrismaTrackingRepository implements TrackingRepository {
             dropoffLat: delivery.dropoff.lat,
             dropoffLng: delivery.dropoff.lng,
             startedAt: toDate(delivery.startedAt),
+            // Set once, when tracking starts; never updated.
+            reference: delivery.reference ?? null,
             ...changes,
           },
         ],

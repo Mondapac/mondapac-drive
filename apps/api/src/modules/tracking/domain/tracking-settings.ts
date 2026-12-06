@@ -20,4 +20,11 @@ export interface TrackingSettings {
   readonly nearestCouriers: { readonly maxRadiusMetres: number; readonly maxResults: number };
   /** How long one road ETA is reused before routing is asked again. */
   readonly etaRefreshSeconds: number;
+  /** The number a recipient calls about a delivery, E.164 (package 54). */
+  readonly recipientSupportPhone: string;
+  /**
+   * The length of the recipient's delivery PIN (the Market's `delivery.proofOfDelivery`), so
+   * the tracking page can say a PIN will be asked for; absent when the Market uses none.
+   */
+  readonly deliveryPinDigits?: number;
 }

@@ -70,6 +70,17 @@ export interface TrackedDelivery {
    * {@link followDelivery}); absent while only direct reports changed it.
    */
   readonly deliveryVersion?: number;
+  /**
+   * The merchant's order reference, read from delivery when tracking first hears of it, so the
+   * recipient's page can name the order (package 54). The recipient already has it by SMS.
+   */
+  readonly reference?: string;
+  /**
+   * The assigned courier's first name, read from identity when a lifecycle event names the
+   * courier (package 54). Personal data: kept only while the delivery runs and dropped when it
+   * ends or the courier changes.
+   */
+  readonly courierFirstName?: string;
 }
 
 /** A change reported by delivery or dispatch. */
@@ -133,6 +144,11 @@ export function updateTracking(
     ...(ended ? { endedAt: now } : {}),
     version: state.version + 1,
     ...(state.deliveryVersion === undefined ? {} : { deliveryVersion: state.deliveryVersion }),
+    ...(state.reference === undefined ? {} : { reference: state.reference }),
+    // The name is the courier's: kept only while the same courier carries a running delivery.
+    ...(state.courierFirstName === undefined || ended || update.courierId !== state.courierId
+      ? {}
+      : { courierFirstName: state.courierFirstName }),
   });
 }
 
@@ -145,6 +161,8 @@ export interface LifecycleReport {
   readonly deliveryVersion: number;
   readonly status: TrackedStatus;
   readonly courierId?: string | null;
+  /** The first name of the courier the report names, when identity gave one. */
+  readonly courierFirstName?: string;
 }
 
 /** Where a delivery goes, read from delivery when tracking first hears of it. */
@@ -152,6 +170,8 @@ export interface DeliveryRoute {
   readonly pickup: GeoPoint;
   readonly dropoff: GeoPoint;
   readonly vehicle?: VehicleType;
+  /** The merchant's order reference, when delivery gave one. */
+  readonly reference?: string;
 }
 
 /**
@@ -171,20 +191,25 @@ export function followDelivery(
   if (state === undefined) {
     if (route === undefined) return err({ code: 'tracking.route-unknown' });
     const courierId = report.courierId ?? undefined;
-    return ok({
-      ...startTracking(
-        {
-          deliveryId,
-          status: report.status,
-          ...(courierId === undefined ? {} : { courierId }),
-          ...(route.vehicle === undefined ? {} : { vehicle: route.vehicle }),
-          pickup: route.pickup,
-          dropoff: route.dropoff,
-        },
-        now,
+    const started = startTracking(
+      {
+        deliveryId,
+        status: report.status,
+        ...(courierId === undefined ? {} : { courierId }),
+        ...(route.vehicle === undefined ? {} : { vehicle: route.vehicle }),
+        pickup: route.pickup,
+        dropoff: route.dropoff,
+      },
+      now,
+    );
+    return ok(
+      withNames(
+        { ...started, deliveryVersion: report.deliveryVersion },
+        route.reference,
+        undefined,
+        report,
       ),
-      deliveryVersion: report.deliveryVersion,
-    });
+    );
   }
   if (state.endedAt !== undefined) return ok(state);
   if (state.deliveryVersion !== undefined && report.deliveryVersion <= state.deliveryVersion) {
@@ -204,7 +229,7 @@ export function followDelivery(
   // The state has not ended (checked above), so the update is always admitted.
   const next = updated.ok ? updated.value : state;
   // An event that changes neither status nor courier still records its version.
-  return ok(
+  const versioned =
     next === state
       ? {
           ...state,
@@ -212,8 +237,42 @@ export function followDelivery(
           version: state.version + 1,
           deliveryVersion: report.deliveryVersion,
         }
-      : { ...next, deliveryVersion: report.deliveryVersion },
-  );
+      : { ...next, deliveryVersion: report.deliveryVersion };
+  return ok(withNames(versioned, state.reference, state, report));
+}
+
+/**
+ * Sets the reference and the courier's first name on the next state: the name stays while the
+ * same courier carries the delivery, a report that names a courier gives the name, and an ended
+ * delivery or a change of courier drops it.
+ */
+function withNames(
+  next: TrackedDelivery,
+  reference: string | undefined,
+  previous: TrackedDelivery | undefined,
+  report: LifecycleReport,
+): TrackedDelivery {
+  const { reference: oldReference, courierFirstName: oldName, ...rest } = next;
+  void oldReference;
+  void oldName;
+  const sameCourier =
+    previous !== undefined &&
+    previous.courierId !== undefined &&
+    previous.courierId === next.courierId;
+  const named = typeof report.courierId === 'string' && report.courierId === next.courierId;
+  const courierFirstName =
+    next.endedAt !== undefined || next.courierId === undefined
+      ? undefined
+      : named && report.courierFirstName !== undefined
+        ? report.courierFirstName
+        : sameCourier
+          ? previous.courierFirstName
+          : undefined;
+  return {
+    ...rest,
+    ...(reference === undefined ? {} : { reference }),
+    ...(courierFirstName === undefined ? {} : { courierFirstName }),
+  };
 }
 
 /** Whether a ping of the delivery's courier adds to its breadcrumb trail. */

@@ -154,6 +154,7 @@ describe.each(TEST_MARKETS)('session use cases in market %s', (code) => {
         contactEmailOf: undefined as never,
         isActiveCourier: undefined as never,
         liveSessionsOf: undefined as never,
+        courierFirstNameOf: undefined as never,
       });
 
     it("answers the actor's ids, email and session times; the facade drops the email", async () => {

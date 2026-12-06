@@ -623,6 +623,8 @@ const trackingSchema = z.strictObject({
   }),
   /** How long one road ETA (platform routing) is reused before routing is asked again. */
   etaRefreshSeconds: seconds(600),
+  /** The number the recipient's tracking page offers for help with a delivery (package 54). */
+  recipientSupportPhone: z.string().regex(/^\+[1-9][0-9]{6,14}$/, 'must be an E.164 phone number'),
 });
 
 /** Employment types of the hybrid fleet (fleet domain). */

@@ -14,8 +14,11 @@ import {
 } from 'rxjs';
 import { Call } from '../../../platform/call-context/call-context.decorator';
 import { RoutePopulation } from '../../../platform/call-context/route-population.decorator';
-import { ViewTrackingLink } from '../application/use-cases/view-tracking-link.use-case';
-import type { CustomerView } from '../domain/tracking-link';
+import {
+  ViewTrackingLink,
+  type TrackingPageView,
+} from '../application/use-cases/view-tracking-link.use-case';
+import { isFinalPhase } from '../domain/tracking-link';
 import { answer, fail } from './tracking-http';
 import { StreamLimits } from './stream-limits';
 import { TOKEN_PARAM } from './tracking.schemas';
@@ -23,22 +26,28 @@ import { TOKEN_PARAM } from './tracking.schemas';
 /** A live channel closes after this long; the browser's EventSource reconnects by itself. */
 const STREAM_MAX_SECONDS = 30 * 60;
 
-function present(view: CustomerView) {
-  if (!('courier' in view) || view.courier === undefined) return view;
+function present(view: TrackingPageView) {
+  if (view.courier === undefined) return view;
   return { ...view, courier: { ...view.courier, recordedAt: view.courier.recordedAt.toString() } };
 }
 
-function eventOf(result: Result<CustomerView, { readonly code: string }>): MessageEvent {
+/** The stream goes on while the delivery runs; a refusal or an outcome is its last event. */
+const goesOn = (result: Result<TrackingPageView, { readonly code: string }>): boolean =>
+  result.ok && !isFinalPhase(result.value.phase);
+
+function eventOf(result: Result<TrackingPageView, { readonly code: string }>): MessageEvent {
   return result.ok
     ? { type: 'view', data: present(result.value) }
     : { type: 'end', data: { code: result.error.code } };
 }
 
 /**
- * The customer's tracking page. No login: the unguessable token is the credential, and it
- * shows only the phase, the ETA and the courier's position from pickup until drop-off. An
- * unknown, expired or ended link answers a code and nothing else. Scoped to the request's
- * Market (`x-market-id`, set by the tier in front of the API) and its default rate limit.
+ * The customer's tracking page (apps/track, package 54). No login: the unguessable token is the
+ * credential. It shows the phase and the order reference; from assignment the courier's first
+ * name and vehicle; from pickup until drop-off the ETA and the courier's rounded position; once
+ * the delivery has ended, its outcome only. An unknown or expired link answers a code and
+ * nothing else. Read-only. Scoped to the request's Market (`x-market-id`, set by the tier in
+ * front of the API) and its default rate limit, per client address (the track app signs it).
  */
 @ApiTags('tracking')
 // Anonymous: no @ReadsSession, so no credential is read and a bearer header is refused. The
@@ -65,9 +74,10 @@ export class TrackingLinkController {
   @ApiOperation({
     summary: 'Server-sent events of a tracking link',
     description:
-      'A `view` event every few seconds (Market setting) until the link expires or the ' +
-      'delivery ends; then one `end` event with the code, and the stream closes. At most three ' +
-      'streams of one link are open at once (429 `tracking.too-many-streams`).',
+      'A `view` event every few seconds (Market setting) while the delivery runs. The view ' +
+      'of an ended delivery (phase delivered, not_delivered or cancelled) is the last event; ' +
+      'when the link expires, one `end` event with the code. Then the stream closes. At most ' +
+      'three streams of one link are open at once (429 `tracking.too-many-streams`).',
   })
   stream(
     @Call() context: CallContext,
@@ -90,7 +100,7 @@ export class TrackingLinkController {
     return timer(0, everyMs).pipe(
       take(Math.ceil((STREAM_MAX_SECONDS * 1000) / everyMs)),
       concatMap(() => from(this.viewLink.execute(context, { token }))),
-      takeWhile((result) => result.ok, true),
+      takeWhile(goesOn, true),
       map(eventOf),
       // Runs on completion and when the client disconnects (Nest unsubscribes on close).
       finalize(release),
