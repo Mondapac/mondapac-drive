@@ -1,9 +1,18 @@
 name: CI
 
+# Zero-GitHub-cost rules (handoff 50, package 51). Pull requests and manual runs only: nothing
+# runs on a push to main, because main only moves by merging a pull request that CI already ran
+# on its merge ref. A weekly run (and a manual one) checks main on both Node versions.
+# The `changes` job decides what a pull request needs (scripts/ci/changes.mjs, the same
+# classifier as `pnpm verify:changed`): docs only -> nothing; apps/courier only -> the courier
+# job and the smoke run; anything else -> the full verify. A skipped job counts as passed for a
+# required check; `CI result` is the one check to require (it fails if any needed job failed).
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
+  schedule:
+    # Mondays 17:00 UTC (Tuesday 03:00 in Brisbane).
+    - cron: '0 17 * * 1'
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -13,8 +22,41 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.plan.outputs.full }}
+      courier: ${{ steps.plan.outputs.courier }}
+      smoke: ${{ steps.plan.outputs.smoke }}
+      node_matrix: ${{ steps.plan.outputs.node_matrix }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # The pull request's merge ref is checked out shallow; its base commit is fetched alone,
+      # since comparing two trees needs no history.
+      - name: Fetch the base commit
+        if: github.event_name == 'pull_request'
+        run: git fetch --no-tags --depth=1 origin ${{ github.event.pull_request.base.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Test the classifier
+        run: node --test 'scripts/ci/*.test.mjs'
+
+      - name: Plan
+        id: plan
+        run: >-
+          node scripts/ci/changes.mjs --event ${{ github.event_name }}
+          ${{ github.event_name == 'pull_request' && format('--base {0} --head HEAD', github.event.pull_request.base.sha) || '' }}
+
   verify:
     name: Verify (region ${{ matrix.region.name }}, Node ${{ matrix.node.label }})
+    needs: changes
+    if: needs.changes.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -26,12 +68,10 @@ jobs:
         region:
           - name: au
             hosted_markets: AU
-        # The exact minimum of `engines` in package.json, and the version in .nvmrc.
-        node:
-          - label: minimum
-            version: 24.20.0
-          - label: .nvmrc
-            version-file: .nvmrc
+        # Pull requests: the version in .nvmrc. Manual and weekly runs: also the exact minimum
+        # of `engines` in package.json (scripts/ci/changes.mjs). The two have never disagreed
+        # on a pull request, and one entry halves the verify minutes.
+        node: ${{ fromJSON(needs.changes.outputs.node_matrix) }}
 
     services:
       # Same image as docker-compose.yml. The image installs its PostGIS extensions into
@@ -182,6 +222,8 @@ jobs:
   # the anonymous identity limit counts per client address across Markets, and ZZ's is lower.
   courier-smoke:
     name: Courier smoke run (AU and ZZ)
+    needs: changes
+    if: needs.changes.outputs.smoke == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -283,3 +325,54 @@ jobs:
       - name: API log
         if: failure()
         run: tail -n 200 api.log || true
+
+  # A pull request that touches only apps/courier: its lint, typecheck and tests, no database.
+  # (The full verify runs the same tests through `pnpm -r test` when anything else changed.)
+  courier:
+    name: Courier app (lint, typecheck, tests)
+    needs: changes
+    if: needs.changes.outputs.courier == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm exec eslint apps/courier && pnpm exec prettier --check apps/courier
+
+      - name: Typecheck
+        run: pnpm --filter @mondapac-drive/courier typecheck
+
+      - name: Tests
+        run: pnpm --filter @mondapac-drive/courier test
+
+  # The one check for branch protection to require. Skipped jobs pass; a failed or cancelled
+  # one fails this, so a docs-only pull request is mergeable and a broken one is not.
+  result:
+    name: CI result
+    needs: [changes, verify, courier, courier-smoke]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every needed job passed or was not needed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success | skipped) ;;
+              *) echo "::error::A CI job ended as $result"; exit 1 ;;
+            esac
+          done
