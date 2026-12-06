@@ -1,6 +1,11 @@
 import au from '../../../config/markets/AU.json';
 import zz from '../../../test/fixtures/markets/ZZ.json';
-import { BASE_APPLICATION_ID, resolveRelease, versionFrom } from '../release/release-config';
+import {
+  BASE_APPLICATION_ID,
+  privacyPolicyFrom,
+  resolveRelease,
+  versionFrom,
+} from '../release/release-config';
 
 const configured = new Set([au.code, zz.code]);
 const marketExists = (code: string) => configured.has(code);
@@ -115,5 +120,16 @@ describe('release config', () => {
 
   it.each(['courier-v1.2', 'v01.2.3', 'courier-v1.2.3-rc.1'])('refuses the tag "%s"', (tag) => {
     expect(() => versionFrom(tag, '0.1.0')).toThrow('MAJOR.MINOR.PATCH');
+  });
+});
+
+describe.each([au, zz])('privacy policy of Market $code', (market) => {
+  it('comes from the Market config, https only', () => {
+    expect(privacyPolicyFrom(market)).toMatch(/^https:\/\//);
+    expect(
+      privacyPolicyFrom({ fleet: { courierApp: { privacyPolicyUrl: 'http://x.test' } } }),
+    ).toBeUndefined();
+    expect(privacyPolicyFrom({ fleet: {} })).toBeUndefined();
+    expect(privacyPolicyFrom(null)).toBeUndefined();
   });
 });

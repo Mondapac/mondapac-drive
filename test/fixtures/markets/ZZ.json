@@ -263,7 +263,11 @@
       }
     ],
     "businessIdDocumentType": "business_number",
-    "courierApp": { "supportPhone": "+9991000000", "distanceUnit": "km" }
+    "courierApp": {
+      "supportPhone": "+9991000000",
+      "distanceUnit": "km",
+      "privacyPolicyUrl": "https://drive.example.test/zz/legal/courier-privacy"
+    }
   },
   "payouts": {
     "earnings": {

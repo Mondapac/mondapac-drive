@@ -11,6 +11,8 @@ interface Props {
   readonly autoComplete?: 'email' | 'password' | 'off';
   /** Large centred digits: a PIN or a temperature. */
   readonly large?: boolean;
+  /** Stable id for UI tests and the emulator walk; never shown. */
+  readonly testID?: string;
 }
 
 export function TextField({ label, large, ...input }: Props) {

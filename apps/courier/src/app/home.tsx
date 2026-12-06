@@ -1,10 +1,11 @@
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSession } from '../providers';
 import { HomeScreen } from '../screens/HomeScreen';
 
 export default function HomeRoute() {
   const router = useRouter();
   const { ready, session } = useSession();
+  const { goOnline } = useLocalSearchParams<{ goOnline?: string }>();
   if (ready && !session) return <Redirect href="/sign-in" />;
   return (
     <HomeScreen
@@ -12,6 +13,8 @@ export default function HomeRoute() {
       onOpenEarnings={() => router.push('/earnings')}
       onNeedLocation={() => router.push('/location-permission')}
       onOfferPush={() => router.navigate('/home')}
+      goOnline={goOnline === '1'}
+      onWentOnline={() => router.setParams({ goOnline: undefined })}
     />
   );
 }

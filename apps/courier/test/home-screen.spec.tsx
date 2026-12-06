@@ -143,9 +143,14 @@ it('stops sharing location even when the server refuses to go offline', async ()
 it('signs out and stops tracking when the server rejects the session', async () => {
   const harness = await createHarness();
   jest.spyOn(harness.api, 'status').mockRejectedValue(new ApiError(401, 'session.invalid'));
+  const signOut = jest.spyOn(harness.api, 'signOut');
   await renderHome(harness);
   await waitFor(() => expect(harness.stored()).toBeNull());
   expect(harness.tracking.stop).toHaveBeenCalled();
+  // The screen is still up after sign-out and refetches: that must not sign out again and again
+  // (the loop that used to starve this test on a cold CI runner).
+  await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+  expect(signOut).toHaveBeenCalledTimes(1);
 });
 
 it('stops tracking when going offline', async () => {
@@ -170,4 +175,22 @@ it('explains that an open job keeps the courier online', async () => {
     .mockRejectedValueOnce(new ApiError(409, 'fleet.shift.active-delivery'));
   await press('Go offline');
   await screen.findByText('Finish your active delivery before you go offline.');
+});
+
+it('carries on going online when the courier comes back from allowing location', async () => {
+  const harness = await createHarness();
+  const onWentOnline = jest.fn();
+  await renderWith(
+    harness,
+    <HomeScreen
+      onOpenJob={jest.fn()}
+      onOpenEarnings={jest.fn()}
+      onNeedLocation={jest.fn()}
+      goOnline
+      onWentOnline={onWentOnline}
+    />,
+  );
+  await screen.findByText('You are online');
+  expect(harness.tracking.start).toHaveBeenCalledTimes(1);
+  expect(onWentOnline).toHaveBeenCalledTimes(1);
 });

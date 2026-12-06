@@ -57,6 +57,8 @@ It records a real delivery, so it refuses a non-local `SMOKE_API_URL` unless
   check, the offer countdown, money and distance formatting, the map deep link.
 - `src/location/`: background location (expo-location + expo-task-manager) and permissions.
 - `src/session/`: the session token in expo-secure-store.
+- `src/outbox/`: job updates made without signal, kept in the keystore and sent in order once the
+  server answers (see "Poor signal").
 - `src/push/`: offer pushes (expo-notifications) behind a `PushService` port, and the hook that
   registers the device.
 - `src/platform/clock/`: the only reader of the wall clock; everything else takes a `Clock`.
@@ -115,6 +117,40 @@ choosing the developer locale "English (XA)" shows a development build in pseudo
 - A 401 signs the courier out and stops background location, also inside the background task.
   Going offline stops location on the device before the server is told.
 - Route ids are checked against the API's id format before they go into a path.
+- Background location is asked for only after the in-app disclosure (Google Play's "prominent
+  disclosure"): what is collected, why, that it continues when the app is closed, who sees it,
+  with "Agree and continue" and "Not now". A second screen explains "Allow all the time" before
+  that prompt. The Market's privacy policy (`fleet.courierApp.privacyPolicyUrl`, read at build
+  time) is linked there and on sign-in.
+
+## Poor signal (handoff 55)
+
+- Arrived at pickup, picked up, arrived at drop-off, a failed delivery and a delivery proved by
+  photo never get lost to a dead spot: when the call gets no answer (or a 408, 429 or 5xx), the
+  update goes to the outbox (`src/outbox/`) and the job screen moves on as if it had arrived,
+  with a "No signal" banner and a "Send now" button. The home screen shows the same banner.
+- The outbox sends in order at start, when the app comes back to the foreground, and on a timer
+  (5 s, doubling, at most a minute). A refusal as out of order is checked against the job (the
+  first send may have arrived without an answer); a real refusal drops that delivery's waiting
+  updates and shows the error on its job screen.
+- A delivery proved by PIN never queues: the server checks the PIN while the courier is still at
+  the door. Without signal the app says so and offers the photo, which can wait. No PIN is
+  stored on the phone.
+- A waiting proof photo moves from the cache to the app's documents folder (the cache is swept
+  at start) and is deleted once uploaded, or at sign-out with the rest of the outbox.
+- The same update for the same delivery is queued once, and the slide or button stays busy
+  while a send runs, so nothing is submitted twice.
+
+## UI test ids
+
+Stable `testID`s (Android `resource-id`) for the emulator walk (`release/ui-walk.py`) and tests:
+`sign-in-screen`, `sign-in-email`, `sign-in-password`, `sign-in-submit`, `home-screen`,
+`home-shift-state`, `home-go-online`, `home-go-offline`, `home-earnings`, `home-sign-out`,
+`home-active-job`, `offer-accept` (slide track; knob `offer-accept-knob`), `offer-decline`,
+`location-permission-screen`, `location-agree`, `location-decline`,
+`location-background-continue`, `location-open-settings`, `earnings-screen`, `earnings-back`,
+`job-screen`, `job-slide` (+ `-knob`), `job-deliver`, `job-report-failure`, `job-back-home`,
+`outbox-send-now`. Rename one only together with the walk.
 
 ## Backend contract
 

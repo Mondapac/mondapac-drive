@@ -4,12 +4,14 @@ import { makeStyles, radius, space, text, useTheme } from './theme';
 interface Props {
   readonly label: string;
   readonly onPress: () => void;
-  readonly variant?: 'primary' | 'secondary' | 'danger' | 'quiet';
+  readonly variant?: 'primary' | 'secondary' | 'danger' | 'quiet' | 'link';
   readonly size?: 'large' | 'small';
   readonly disabled?: boolean;
   readonly busy?: boolean;
   /** Takes an equal share of a row of buttons. */
   readonly grow?: boolean;
+  /** Stable id for UI tests and the emulator walk (release/ui-walk.py); never shown. */
+  readonly testID?: string;
 }
 
 export function Button({
@@ -20,6 +22,7 @@ export function Button({
   disabled,
   busy,
   grow,
+  testID,
 }: Props) {
   const styles = useStyles();
   const palette = useTheme();
@@ -29,6 +32,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      testID={testID}
       accessibilityState={{ disabled: inactive, busy: busy === true }}
       disabled={inactive}
       onPress={onPress}
@@ -52,6 +56,7 @@ export function Button({
             variant === 'secondary' && styles.secondaryLabel,
             variant === 'danger' && styles.dangerLabel,
             variant === 'quiet' && styles.quietLabel,
+            variant === 'link' && styles.linkLabel,
           ]}
         >
           {label}
@@ -76,6 +81,7 @@ const useStyles = makeStyles((c) =>
     secondary: { backgroundColor: c.raised },
     danger: { backgroundColor: c.danger },
     quiet: { backgroundColor: 'transparent' },
+    link: { backgroundColor: 'transparent' },
     inactive: { opacity: 0.4 },
     pressed: { opacity: 0.8 },
     label: { color: c.primaryText, fontSize: text.label, fontWeight: '800', textAlign: 'center' },
@@ -83,5 +89,6 @@ const useStyles = makeStyles((c) =>
     secondaryLabel: { color: c.text },
     dangerLabel: { color: c.scheme === 'dark' ? '#1B0605' : '#FFFFFF' },
     quietLabel: { color: c.danger, fontWeight: '700' },
+    linkLabel: { color: c.primary, fontWeight: '700', textDecorationLine: 'underline' },
   }),
 );

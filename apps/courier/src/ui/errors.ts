@@ -16,6 +16,7 @@ const MESSAGES: Readonly<Record<string, TranslationKey>> = {
   'offer.not-pending': 'errors.offerGone',
   'dispatch.conflict': 'errors.offerGone',
   'network.unavailable': 'errors.network',
+  'delivery.pin-needs-signal': 'errors.pinNeedsSignal',
   'session.missing': 'errors.session',
   'fleet.shift.transition-not-allowed': 'errors.deliveryInProgress',
   'fleet.shift.active-delivery': 'errors.deliveryInProgress',
