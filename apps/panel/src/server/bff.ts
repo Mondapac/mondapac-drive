@@ -18,6 +18,9 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     // Drive live map: couriers near a point, once and as a server-sent event stream.
     'tracking/admin/couriers/nearest',
     'tracking/admin/map/stream',
+    // Agent hub (package 57): each side's live signals (ids only) as a server-sent event stream.
+    'agents/admin/stream',
+    'agents/me/stream',
   ]),
   PUT: new Set([
     // The signed-in admin's own display name (profile).
@@ -43,6 +46,17 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     // Drive: a new merchant (operators) and a courier invitation (dispatchers).
     'identity/admin/merchants',
     'identity/admin/couriers/invitations',
+    // Agent hub (package 57). The agent portal's own population: sign-in and sign-out, the
+    // anonymous join with a code, and a code redeemed by a signed-in account.
+    'identity/agent/sign-in',
+    'identity/agent/sign-out',
+    'agents/join',
+    'agents/me/redeem',
+    // Admins: issue a join code (protected) and close a month into statements (protected).
+    'agents/admin/codes',
+    'agents/admin/statements/close',
+    // Agents: start a conversation with the team.
+    'agents/me/threads',
   ]),
 };
 
@@ -87,6 +101,25 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // Drive notifications: send a dead-lettered webhook call again (audited; same body and
     // event id; notifications.webhook-call.resend).
     'notifications/admin/webhook-calls/:id/resend',
+    // Agent hub (package 57), admins: an agent's rate, status, referrals and conversations,
+    // a code's revoke, a statement's approval and payment, and the issue flags (all audited).
+    'agents/admin/agents/:id/rate',
+    'agents/admin/agents/:id/suspend',
+    'agents/admin/agents/:id/reinstate',
+    'agents/admin/agents/:id/referrals',
+    'agents/admin/agents/:id/threads',
+    'agents/admin/codes/:id/revoke',
+    'agents/admin/referrals/:id/reassign',
+    'agents/admin/referrals/:id/end',
+    'agents/admin/statements/:id/approve',
+    'agents/admin/statements/:id/mark-paid',
+    'agents/admin/threads/:id/messages',
+    'agents/admin/threads/:id/flags',
+    'agents/admin/flags/:id/acknowledge',
+    'agents/admin/flags/:id/resolve',
+    // Agents: a message and an issue flag on one's own conversation.
+    'agents/me/threads/:id/messages',
+    'agents/me/threads/:id/flags',
   ],
   PUT: [
     'identity/admin/roles/:id',
