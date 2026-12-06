@@ -203,3 +203,74 @@ model AgentsOutbox {
   @@map("outbox")
   @@schema("agents")
 }
+
+/// A conversation between an agent and the admins (handoff 56, PR 2): the agent's general
+/// thread or one about a shop. The counters are kept on the row so lists need no count query:
+/// messages each side has not read, and flags not resolved yet.
+model AgentsThread {
+  id                 String    @id @db.Uuid
+  marketId           String    @map("market_id") @db.VarChar(8)
+  tenantId           String    @map("tenant_id")
+  agentId            String    @map("agent_id") @db.Uuid
+  shopId             String?   @map("shop_id") @db.VarChar(64)
+  subject            String    @db.VarChar(200)
+  /// agent | admin
+  startedBy          String    @map("started_by") @db.VarChar(8)
+  startedByAccountId String    @map("started_by_account_id") @db.Uuid
+  createdAt          DateTime  @map("created_at") @db.Timestamptz(6)
+  lastMessageAt      DateTime  @map("last_message_at") @db.Timestamptz(6)
+  unreadByAdmin      Int       @map("unread_by_admin")
+  unreadByAgent      Int       @map("unread_by_agent")
+  adminReadAt        DateTime? @map("admin_read_at") @db.Timestamptz(6)
+  agentReadAt        DateTime? @map("agent_read_at") @db.Timestamptz(6)
+  openFlags          Int       @map("open_flags")
+
+  @@index([marketId, lastMessageAt, id])
+  @@index([marketId, agentId, lastMessageAt, id])
+  @@map("threads")
+  @@schema("agents")
+}
+
+/// One message of a thread, append-only. The body is the author's plain text.
+model AgentsMessage {
+  id              String   @id @db.Uuid
+  marketId        String   @map("market_id") @db.VarChar(8)
+  tenantId        String   @map("tenant_id")
+  threadId        String   @map("thread_id") @db.Uuid
+  /// agent | admin
+  author          String   @db.VarChar(8)
+  authorAccountId String   @map("author_account_id") @db.Uuid
+  body            String   @db.VarChar(4000)
+  createdAt       DateTime @map("created_at") @db.Timestamptz(6)
+
+  @@index([marketId, threadId, id])
+  @@map("messages")
+  @@schema("agents")
+}
+
+/// An issue raised on a thread, by the agent or an admin; only an admin acknowledges (and may
+/// take it on) or resolves it.
+model AgentsFlag {
+  id                String    @id @db.Uuid
+  marketId          String    @map("market_id") @db.VarChar(8)
+  tenantId          String    @map("tenant_id")
+  threadId          String    @map("thread_id") @db.Uuid
+  agentId           String    @map("agent_id") @db.Uuid
+  title             String    @db.VarChar(200)
+  /// open | acknowledged | resolved
+  status            String    @db.VarChar(16)
+  /// agent | admin
+  raisedBy          String    @map("raised_by") @db.VarChar(8)
+  raisedByAccountId String    @map("raised_by_account_id") @db.Uuid
+  raisedAt          DateTime  @map("raised_at") @db.Timestamptz(6)
+  assigneeAccountId String?   @map("assignee_account_id") @db.Uuid
+  resolvedAt        DateTime? @map("resolved_at") @db.Timestamptz(6)
+  resolutionNote    String?   @map("resolution_note") @db.VarChar(1000)
+  updatedAt         DateTime  @map("updated_at") @db.Timestamptz(6)
+  version           Int
+
+  @@index([marketId, threadId])
+  @@index([marketId, status, id])
+  @@map("flags")
+  @@schema("agents")
+}

@@ -8,10 +8,12 @@ import {
 } from '@mondapac-drive/shared-kernel';
 import { z, ZodError } from 'zod';
 import type { AgentDetail, AgentOverview } from '../application/use-cases/agents-admin.use-case';
+import type { ThreadDetail, ThreadView } from '../application/use-cases/conversation.use-case';
 import type { StatementWithLines } from '../application/use-cases/statements.use-case';
 import type * as Wire from '../contracts/http';
 import { statusOf, type VerificationCode } from '../domain/codes';
 import type { CommissionLine } from '../domain/commission';
+import type { Flag, Message } from '../domain/conversation';
 import type { RateChange } from '../domain/rates';
 import type { Referral } from '../domain/referral';
 import type { Statement } from '../domain/statement';
@@ -28,12 +30,15 @@ const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'agents.code-not-found': 404,
   'agents.referral-not-found': 404,
   'agents.statement-not-found': 404,
+  'agents.thread-not-found': 404,
+  'agents.flag-not-found': 404,
   'agents.not-joined': 404,
   'agents.conflict': 409,
   'agents.agent-state': 409,
   'agents.code-state': 409,
   'agents.referral-ended': 409,
   'agents.statement-state': 409,
+  'agents.flag-state': 409,
   'agents.shop-already-referred': 409,
   'agents.already-joined': 409,
   'agents.join-email-taken': 409,
@@ -154,6 +159,34 @@ export const importBody = z.strictObject({ csv: z.string() });
 export const closePeriodBody = z.strictObject({ period: text(7) });
 export const approveBody = z.strictObject({});
 export const markPaidBody = z.strictObject({ paymentReference: text(100) });
+export const threadsQuery = z.strictObject({
+  agentId: z.string().max(64).optional(),
+  flag: z.literal('open').optional(),
+  cursor,
+  limit,
+});
+export const myThreadsQuery = z.strictObject({ flag: z.literal('open').optional(), cursor, limit });
+export const messagesQuery = z.strictObject({ after: z.string().max(64).optional(), limit });
+export const flagsQuery = z.strictObject({
+  status: z.string().max(40).optional(),
+  assignee: z.string().max(64).optional(),
+  cursor,
+  limit,
+});
+export const myFlagsQuery = z.strictObject({
+  status: z.string().max(40).optional(),
+  cursor,
+  limit,
+});
+export const startThreadBody = z.strictObject({
+  subject: z.string().max(1000),
+  shopId: text(64).optional(),
+  body: z.string().max(20_000),
+});
+export const messageBody = z.strictObject({ body: z.string().max(20_000) });
+export const flagBody = z.strictObject({ title: z.string().max(1000) });
+export const acknowledgeBody = z.strictObject({ assigneeAccountId: text(64).optional() });
+export const resolveBody = z.strictObject({ note: z.string().max(5000).optional() });
 
 // ---------------------------------------------------------------------------------------------
 // wire shapes (contracts/http.ts)
@@ -262,6 +295,43 @@ export const statementBody = (statement: Statement): Wire.StatementSummary => ({
 export const statementDetailBody = (found: StatementWithLines): Wire.StatementDetail => ({
   ...statementBody(found.statement),
   lines: found.lines.map(lineBody),
+});
+
+export const threadBody = (view: ThreadView): Wire.ConversationThread => ({
+  threadId: view.thread.id,
+  agentId: view.thread.agentId,
+  shopId: view.thread.shopId,
+  subject: view.thread.subject,
+  lastMessageAt: instant(view.thread.lastMessageAt),
+  openFlags: view.thread.openFlags,
+  unread: view.unread,
+});
+
+export const messageWire = (message: Message): Wire.ConversationMessage => ({
+  messageId: message.id,
+  threadId: message.threadId,
+  author: message.author,
+  authorAccountId: message.authorAccountId,
+  body: message.body,
+  createdAt: instant(message.createdAt),
+});
+
+export const flagWire = (flag: Flag): Wire.IssueFlag => ({
+  flagId: flag.id,
+  threadId: flag.threadId,
+  agentId: flag.agentId,
+  title: flag.title,
+  status: flag.status,
+  raisedBy: flag.raisedBy,
+  raisedAt: instant(flag.raisedAt),
+  assigneeAccountId: flag.assigneeAccountId,
+  resolutionNote: flag.resolutionNote,
+  updatedAt: instant(flag.updatedAt),
+});
+
+export const threadDetailBody = (detail: ThreadDetail): Wire.ThreadDetail => ({
+  thread: threadBody(detail),
+  flags: detail.flags.map(flagWire),
 });
 
 export function pageBody<T, W>(

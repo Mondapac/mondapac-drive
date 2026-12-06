@@ -9,6 +9,7 @@ import type {
   CodeRepository,
   CodeSecrets,
   CommissionRepository,
+  ConversationRepository,
   ReferralRepository,
   SalesWebhookVerifier,
 } from './ports';
@@ -19,6 +20,7 @@ export interface AgentsDependencies {
   readonly codes: CodeRepository;
   readonly referrals: ReferralRepository;
   readonly commissions: CommissionRepository;
+  readonly conversations: ConversationRepository;
   readonly secrets: CodeSecrets;
   readonly webhook: SalesWebhookVerifier;
   readonly accounts: AgentAccounts;

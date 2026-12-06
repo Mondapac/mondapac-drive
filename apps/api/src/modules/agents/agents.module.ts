@@ -18,6 +18,7 @@ import {
   CODE_REPOSITORY,
   CODE_SECRETS,
   COMMISSION_REPOSITORY,
+  CONVERSATION_REPOSITORY,
   REFERRAL_REPOSITORY,
   SALES_WEBHOOK_VERIFIER,
   type AgentAccounts,
@@ -26,6 +27,7 @@ import {
   type CodeRepository,
   type CodeSecrets,
   type CommissionRepository,
+  type ConversationRepository,
   type ReferralRepository,
   type SalesWebhookVerifier,
 } from './application/ports';
@@ -36,6 +38,24 @@ import {
   SetRate,
 } from './application/use-cases/agents-admin.use-case';
 import { IssueCode, ListCodes, RevokeCode } from './application/use-cases/codes.use-case';
+import {
+  AcknowledgeFlag,
+  AdminGetThread,
+  AdminListFlags,
+  AdminListMessages,
+  AdminListThreads,
+  AdminPostMessage,
+  AdminRaiseFlag,
+  AdminStartThread,
+  MyFlags,
+  MyMessages,
+  MyPostMessage,
+  MyRaiseFlag,
+  MyStartThread,
+  MyThread,
+  MyThreads,
+  ResolveFlag,
+} from './application/use-cases/conversation.use-case';
 import { JoinAsAgent, RedeemCode } from './application/use-cases/join.use-case';
 import {
   MyAgent,
@@ -63,6 +83,8 @@ import { AGENTS_AUDIT_ACTIONS } from './domain/audit-actions';
 import { AGENTS_EVENTS } from './domain/events';
 import { agentsProviders } from './infrastructure/agents-providers';
 import { AdminAgentsController } from './presentation/admin-agents.controller';
+import { AdminConversationController } from './presentation/admin-conversation.controller';
+import { AgentConversationController } from './presentation/agent-conversation.controller';
 import { AgentPortalController } from './presentation/agent-portal.controller';
 import { NetSalesWebhookController } from './presentation/net-sales-webhook.controller';
 
@@ -72,6 +94,7 @@ const DEPENDENCY_TOKENS = [
   CODE_REPOSITORY,
   REFERRAL_REPOSITORY,
   COMMISSION_REPOSITORY,
+  CONVERSATION_REPOSITORY,
   CODE_SECRETS,
   SALES_WEBHOOK_VERIFIER,
   AGENT_ACCOUNTS,
@@ -96,6 +119,7 @@ function useCase<U>(
       codes: CodeRepository,
       referrals: ReferralRepository,
       commissions: CommissionRepository,
+      conversations: ConversationRepository,
       secrets: CodeSecrets,
       webhook: SalesWebhookVerifier,
       accounts: AgentAccounts,
@@ -111,6 +135,7 @@ function useCase<U>(
         codes,
         referrals,
         commissions,
+        conversations,
         secrets,
         webhook,
         accounts,
@@ -135,7 +160,13 @@ function useCase<U>(
  */
 @Module({
   imports: [IdentityModule],
-  controllers: [AgentPortalController, AdminAgentsController, NetSalesWebhookController],
+  controllers: [
+    AgentPortalController,
+    AgentConversationController,
+    AdminAgentsController,
+    AdminConversationController,
+    NetSalesWebhookController,
+  ],
   providers: [
     registerPermissions('agents', AGENTS_PERMISSIONS),
     registerEvents('agents', AGENTS_EVENTS),
@@ -168,6 +199,22 @@ function useCase<U>(
     useCase(SettleStatement),
     useCase(ListStatements),
     useCase(GetStatement),
+    useCase(AdminListThreads),
+    useCase(AdminStartThread),
+    useCase(AdminGetThread),
+    useCase(AdminListMessages),
+    useCase(AdminPostMessage),
+    useCase(AdminRaiseFlag),
+    useCase(AdminListFlags),
+    useCase(AcknowledgeFlag),
+    useCase(ResolveFlag),
+    useCase(MyThreads),
+    useCase(MyStartThread),
+    useCase(MyThread),
+    useCase(MyMessages),
+    useCase(MyPostMessage),
+    useCase(MyRaiseFlag),
+    useCase(MyFlags),
   ],
 })
 export class AgentsModule {}

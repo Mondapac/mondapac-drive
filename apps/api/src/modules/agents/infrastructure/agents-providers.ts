@@ -11,6 +11,7 @@ import {
   CODE_REPOSITORY,
   CODE_SECRETS,
   COMMISSION_REPOSITORY,
+  CONVERSATION_REPOSITORY,
   REFERRAL_REPOSITORY,
   SALES_WEBHOOK_VERIFIER,
 } from '../application/ports';
@@ -28,6 +29,7 @@ import {
   PrismaCommissionRepository,
   PrismaReferralRepository,
 } from './prisma-agents.repositories';
+import { PrismaConversationRepository } from './prisma-conversation.repository';
 
 /** The implementations of the agent hub's ports. Only infrastructure/ reaches persistence. */
 export const agentsProviders: Provider[] = [
@@ -50,6 +52,11 @@ export const agentsProviders: Provider[] = [
     provide: COMMISSION_REPOSITORY,
     inject: [PrismaService],
     useFactory: (prisma: PrismaService) => new PrismaCommissionRepository(prisma),
+  },
+  {
+    provide: CONVERSATION_REPOSITORY,
+    inject: [PrismaService],
+    useFactory: (prisma: PrismaService) => new PrismaConversationRepository(prisma),
   },
   {
     provide: CODE_SECRETS,

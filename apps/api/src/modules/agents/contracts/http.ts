@@ -391,26 +391,39 @@ export interface IssueFlag {
   readonly raisedBy: 'agent' | 'admin';
   readonly raisedAt: string;
   readonly assigneeAccountId: string | null;
+  /** The admin's note when resolving it; the agent sees it too. */
+  readonly resolutionNote: string | null;
   readonly updatedAt: string;
 }
 
 /**
- * Admin conversation routes:
- * - `GET /agents/admin/threads?agentId&flag=open&cursor&limit` -> Page<ConversationThread>
- * - `POST /agents/admin/agents/:agentId/threads { subject, shopId?, body }` -> ConversationThread
- * - `GET /agents/admin/threads/:threadId/messages?after&limit` -> `{ items: ConversationMessage[] }`
- *   oldest first, after the message id `after`; reading marks the thread read for admins.
- * - `POST /agents/admin/threads/:threadId/messages { body }` -> ConversationMessage (body 1..4000)
- * - `GET /agents/admin/flags?status&assignee&cursor&limit` -> Page<IssueFlag>
- * - `POST /agents/admin/threads/:threadId/flags { title }` -> IssueFlag
- * - `POST /agents/admin/flags/:flagId/acknowledge { assigneeAccountId? }` -> IssueFlag
- * - `POST /agents/admin/flags/:flagId/resolve { note? }` -> IssueFlag
- * - `GET /agents/admin/stream` -> SSE of {@link ConversationSignal}
- * - `GET /agents/admin/threads/:threadId` -> {@link ThreadDetail}; 404 agents.thread-not-found
- * Agent routes: the same under `/agents/me/` (threads, messages, flags), scoped to oneself; an
- * agent may raise a flag but only an admin acknowledges or resolves it; `GET /agents/me/threads`
- * -> Page<ConversationThread>; `GET /agents/me/threads/:threadId` -> {@link ThreadDetail};
- * `GET /agents/me/stream`. Until the stream lands, poll `messages?after=`. (Second pull request.)
+ * Admin conversation routes (key agents.conversation.reply):
+ * - `GET /agents/admin/threads?agentId&flag=open&cursor&limit` -> Page<ConversationThread>, by
+ *   last message, newest first; `flag=open` keeps threads with an open or acknowledged flag.
+ * - `POST /agents/admin/agents/:agentId/threads { subject, shopId?, body }` 201 ->
+ *   ConversationThread (subject 1..200, body 1..4000 characters of plain text: no control,
+ *   bidi or zero-width characters; render it as text, never as markup); 404
+ *   agents.agent-not-found.
+ * - `GET /agents/admin/threads/:threadId` -> {@link ThreadDetail}; 404 agents.thread-not-found.
+ * - `GET /agents/admin/threads/:threadId/messages?after&limit` -> Page<ConversationMessage>,
+ *   oldest first, after the message id `after` (`nextCursor` is the `after` of the next page);
+ *   reading the last page marks the thread read for the admins.
+ * - `POST /agents/admin/threads/:threadId/messages { body }` 201 -> ConversationMessage.
+ * - `GET /agents/admin/flags?status=open,acknowledged&assignee&cursor&limit` -> Page<IssueFlag>.
+ * - `POST /agents/admin/threads/:threadId/flags { title }` 201 -> IssueFlag.
+ * - `POST /agents/admin/flags/:flagId/acknowledge { assigneeAccountId? }` -> IssueFlag: the
+ *   calling admin takes it on (`assigneeAccountId`, if sent, must be the caller's own account,
+ *   else 400); open only, 409 agents.flag-state; 404 agents.flag-not-found.
+ * - `POST /agents/admin/flags/:flagId/resolve { note? }` -> IssueFlag (note 1..1000; 409
+ *   agents.flag-state when already resolved).
+ * Agent routes (key agents.me.converse), scoped to the agent's own threads (another agent's
+ * thread answers 404); a suspended agent gets 403 agents.suspended:
+ * - `GET /agents/me/threads?flag&cursor&limit`, `POST /agents/me/threads { subject, shopId?, body }`
+ *   (`shopId` must be a shop the agent referred, now or before), `GET /agents/me/threads/:threadId`,
+ *   `GET|POST /agents/me/threads/:threadId/messages`, `POST /agents/me/threads/:threadId/flags`,
+ *   `GET /agents/me/flags?status&cursor&limit`. An agent raises flags; only admins acknowledge or
+ *   resolve them.
+ * No push stream yet: poll `messages?after=<last id>` and the thread list's `unread`.
  */
 export interface ThreadDetail {
   readonly thread: ConversationThread;
@@ -421,11 +434,4 @@ export interface StartThreadRequest {
   readonly subject: string;
   readonly shopId?: string;
   readonly body: string;
-}
-
-/** Ids only: the client fetches what changed. */
-export interface ConversationSignal {
-  readonly kind: 'message' | 'flag';
-  readonly threadId: string;
-  readonly id: string;
 }
