@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Toaster, type ToasterProps } from '../feedback/toaster.tsx';
 import { Icon, type IconName } from '../icon/icon.tsx';
+import { useModal } from '../overlay/dialog.tsx';
 import { SIDEBAR_COLLAPSED, SIDEBAR_COOKIE } from './nav.ts';
 
 export interface BottomTab {
@@ -26,6 +28,8 @@ export interface AppShellProps {
     /** The sidebar toggle from 760 px, before and after it narrows the sidebar to icons. */
     readonly collapse: string;
     readonly expand: string;
+    /** The toast stack: name of its region and of the close button of a toast. */
+    readonly toasts: ToasterProps['labels'];
   };
   /** The saved sidebar choice (the `SIDEBAR_COOKIE` cookie), so the first paint is right. */
   readonly collapsed?: boolean;
@@ -66,12 +70,7 @@ export function AppShell({
   const drawer = useRef<HTMLDialogElement>(null);
   const hasBar = bottomTabs !== undefined && bottomTabs.length > 0;
 
-  useEffect(() => {
-    const dialog = drawer.current;
-    if (dialog === null) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
+  useModal(drawer, open);
 
   useEffect(() => {
     // The drawer is a phone control: widening the window past 760 px closes it.
@@ -106,7 +105,7 @@ export function AppShell({
       {/* The column keeps its width; the panel inside widens over the page while peeking. */}
       <aside
         data-collapsed={collapsed}
-        className="relative z-20 hidden md:sticky md:top-0 md:block md:h-screen"
+        className="relative z-40 hidden md:sticky md:top-0 md:block md:h-screen"
       >
         {/* First in tab order, and outside the panel so pointing at it never opens the panel;
             while the panel is open it sits on the open edge and keeps it open. */}
@@ -158,7 +157,7 @@ export function AppShell({
       </aside>
       <div className="flex min-w-0 flex-col">
         {/* The top bar stays in view while the page scrolls, as the sidebar does. */}
-        <div className="sticky top-0 z-10 flex items-stretch border-b border-line bg-surface">
+        <div className="sticky top-0 z-30 flex items-stretch border-b border-line bg-surface">
           <button
             type="button"
             aria-label={labels.menu}
@@ -186,7 +185,7 @@ export function AppShell({
           // A click on the backdrop targets the dialog element itself; the panel inside fills it.
           if (event.target === drawer.current) setOpen(false);
         }}
-        className="m-0 h-full max-h-none w-[min(20rem,85vw)] max-w-none bg-transparent p-0 text-fg backdrop:bg-scrim md:hidden"
+        className="m-0 h-full max-h-none w-[min(20rem,85vw)] max-w-none overflow-hidden bg-transparent p-0 text-fg backdrop:bg-scrim md:hidden"
       >
         <div className="relative flex h-full flex-col bg-surface">
           <button
@@ -228,6 +227,7 @@ export function AppShell({
           </button>
         </nav>
       ) : null}
+      <Toaster labels={labels.toasts} aboveBottomBar={hasBar} />
     </div>
   );
 }

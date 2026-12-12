@@ -123,3 +123,66 @@ body {
     --mp-size-control-lg: 48px;
   }
 }
+
+/* Package 72: the dashboard charts and KPI tiles of the marketplace admin, with the token values
+ * of the marketplace's tokens.css (to be back-ported to the Figma tokens of Drive). */
+:root {
+  --mp-color-chart-cat-1: #1d4fd7;
+  --mp-color-chart-cat-2: #1baf7a;
+  --mp-color-chart-cat-3: #6250d6;
+  --mp-color-chart-cat-4: #0891b2;
+  --mp-color-chart-cat-5: #e87ba4;
+  --mp-color-chart-cat-other: #8a93a3;
+  --mp-color-kpi-aqua-bg: #128a60;
+  --mp-color-kpi-aqua-fg: #ffffff;
+  --mp-color-kpi-blue-bg: #1d4fd7;
+  --mp-color-kpi-blue-fg: #ffffff;
+  --mp-color-kpi-slate-bg: #475467;
+  --mp-color-kpi-slate-fg: #ffffff;
+  --mp-color-kpi-violet-bg: #6250d6;
+  --mp-color-kpi-violet-fg: #ffffff;
+}
+[data-theme='dark'] {
+  --mp-color-chart-cat-1: #5f86f5;
+  --mp-color-chart-cat-2: #199e70;
+  --mp-color-chart-cat-3: #9085e9;
+  --mp-color-chart-cat-4: #22b8d9;
+  --mp-color-chart-cat-5: #d55181;
+  --mp-color-chart-cat-other: #6b7586;
+  --mp-color-kpi-aqua-bg: #16865f;
+  --mp-color-kpi-aqua-fg: #ffffff;
+  --mp-color-kpi-blue-bg: #3d68e6;
+  --mp-color-kpi-blue-fg: #ffffff;
+  --mp-color-kpi-slate-bg: #5b6475;
+  --mp-color-kpi-slate-fg: #ffffff;
+  --mp-color-kpi-violet-bg: #6d5fd8;
+  --mp-color-kpi-violet-fg: #ffffff;
+}
+@theme inline {
+  --color-chart-series: var(--mp-color-chart-series-1);
+  --color-chart-series-soft: var(--mp-color-chart-series-1-soft);
+  --color-chart-split: var(--mp-color-chart-split-2);
+  --color-chart-compare: var(--mp-color-chart-compare);
+  --color-chart-grid: var(--mp-color-chart-grid);
+  --color-chart-axis: var(--mp-color-chart-axis);
+  --color-chart-track: var(--mp-color-chart-meter-track);
+  --color-chart-tooltip: var(--mp-color-chart-tooltip-bg);
+  --color-chart-tooltip-fg: var(--mp-color-chart-tooltip-fg);
+  --color-chart-tooltip-muted: var(--mp-color-chart-tooltip-muted);
+  --color-attention-solid: var(--mp-color-status-attention-solid);
+  --color-attention-border: var(--mp-color-status-attention-border);
+  --color-chart-cat-1: var(--mp-color-chart-cat-1);
+  --color-chart-cat-2: var(--mp-color-chart-cat-2);
+  --color-chart-cat-3: var(--mp-color-chart-cat-3);
+  --color-chart-cat-4: var(--mp-color-chart-cat-4);
+  --color-chart-cat-5: var(--mp-color-chart-cat-5);
+  --color-chart-cat-other: var(--mp-color-chart-cat-other);
+  --color-kpi-aqua-bg: var(--mp-color-kpi-aqua-bg);
+  --color-kpi-aqua-fg: var(--mp-color-kpi-aqua-fg);
+  --color-kpi-blue-bg: var(--mp-color-kpi-blue-bg);
+  --color-kpi-blue-fg: var(--mp-color-kpi-blue-fg);
+  --color-kpi-slate-bg: var(--mp-color-kpi-slate-bg);
+  --color-kpi-slate-fg: var(--mp-color-kpi-slate-fg);
+  --color-kpi-violet-bg: var(--mp-color-kpi-violet-bg);
+  --color-kpi-violet-fg: var(--mp-color-kpi-violet-fg);
+}

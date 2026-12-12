@@ -33,6 +33,7 @@ export class ConfigMarketSettingsProvider implements MarketSettingsProvider {
       scheduling: market.delivery.scheduling,
       proofOfDelivery: market.delivery.proofOfDelivery,
       responseBudget: market.delivery.responseBudget,
+      serviceLevel: market.delivery.serviceLevel,
     });
     this.#settings.set(marketId, settings);
     return settings;

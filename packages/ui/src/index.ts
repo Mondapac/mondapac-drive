@@ -98,3 +98,154 @@ export {
   type NoticeFeedPage,
 } from './notifications/use-notice-feed.ts';
 export { NoticeCenter, type NoticeCenterProps } from './notifications/notice-center.tsx';
+
+// Package 72: the marketplace admin's shell, command palette, help and charts.
+export {
+  buildSettingsMenuGroups,
+  filterSettingsMenu,
+  type SettingsMenu,
+  type SettingsMenuGroup,
+  type SettingsMenuLink,
+} from './shell/settings-menu.ts';
+export {
+  TopbarIconButton,
+  TOPBAR_ICON_CLASS,
+  type TopbarIconButtonProps,
+} from './shell/topbar-icon-button.tsx';
+export {
+  navSections,
+  splitNavPlacement,
+  navOpenGroups,
+  NAV_OPEN_COOKIE,
+  permits,
+  type NavGroup,
+  type NavSection,
+} from './shell/nav.ts';
+export {
+  NavBadgeProvider,
+  NAV_BADGE_CAP,
+  badgeText,
+  sumBadges,
+  useNavBadges,
+  useSetNavBadge,
+  type NavBadgeValue,
+} from './shell/nav-badges.tsx';
+export { KpiCard, type KpiCardProps, type KpiTile } from './dashboard/kpi-card.tsx';
+export { Sparkline } from './dashboard/sparkline.tsx';
+export { StatDelta, type StatDeltaProps } from './dashboard/stat-delta.tsx';
+export {
+  LineAreaChart,
+  type ChartPoint,
+  type LineAreaChartProps,
+} from './dashboard/line-chart.tsx';
+export {
+  DonutChart,
+  arcWidths,
+  sliceSegments,
+  MIN_ARC,
+  type DonutChartProps,
+  type DonutSegment,
+} from './dashboard/donut-chart.tsx';
+export {
+  StackedBarChart,
+  stackSeries,
+  type StackedBarChartProps,
+  type StackedPoint,
+  type StackedSeries,
+} from './dashboard/stacked-bar-chart.tsx';
+export {
+  assignColorKeys,
+  type CategoryKey,
+  type ColorKey,
+  type StatusKey,
+} from './dashboard/chart-palette.ts';
+export { BarList, Funnel, type BarListItem, type FunnelStep } from './dashboard/bar-list.tsx';
+export {
+  ChartEmpty,
+  ChartError,
+  ChartSkeleton,
+  type ChartDataState,
+  type ChartEmptyLabels,
+  type ChartStateProps,
+} from './dashboard/chart-states.tsx';
+export { compactNumber, labelIndexes, niceTicks } from './dashboard/chart-scale.ts';
+export {
+  HelpProvider,
+  HelpTab,
+  useHelp,
+  useHelpOptional,
+  type HelpProviderProps,
+} from './help/help-context.tsx';
+export {
+  bestRoute,
+  resolveHelp,
+  routeScore,
+  type HelpPageEntry,
+  type HelpPageText,
+  type HelpRegistry,
+  type HelpTabbedEntry,
+  type HelpTabbedText,
+  type HelpTextSource,
+  type ResolveHelpInput,
+} from './help/help-resolve.ts';
+export { HelpButton, type HelpButtonProps } from './help/help-button.tsx';
+export {
+  HelpPanel,
+  type HelpContent,
+  type HelpLink,
+  type HelpPanelProps,
+} from './help/help-panel.tsx';
+export { PageHeader, type PageHeaderProps } from './help/page-header.tsx';
+export { Toaster, type ToasterProps } from './feedback/toaster.tsx';
+export {
+  toast,
+  consumeFlash,
+  flashToast,
+  TOAST_FLASH_KEY,
+  type ToastAction,
+  type ToastOptions,
+  type ToastPromiseMessages,
+  type ToastType,
+} from './feedback/toast-store.ts';
+export {
+  buildPaletteEntries,
+  matchPage,
+  searchPalette,
+  settingHash,
+  type PaletteActionSpec,
+  type PaletteEntry,
+  type PaletteKind,
+  type PaletteSettingSpec,
+  type PaletteSettingsPage,
+  type PaletteSources,
+} from './palette/palette-index.ts';
+export {
+  PanelTools,
+  PageTitle,
+  PaletteSearchButton,
+  PinButton,
+  PinMenuRow,
+  ShortcutsButton,
+  PinnedSection,
+  RecentPages,
+  type GoShortcut,
+  type PanelToolsLabels,
+  type PanelToolsProps,
+} from './palette/panel-tools.tsx';
+export {
+  PIN_LIMIT,
+  RECENT_LIMIT,
+  browserStorage,
+  prefsKey,
+  readIds,
+  writeIds,
+  type PrefsStore,
+} from './palette/panel-prefs.ts';
+export { panelToolsLabels } from './palette/palette-labels.ts';
+export {
+  SettingsHub,
+  type SettingsHubGroup,
+  type SettingsHubLabels,
+} from './settings/settings-hub.tsx';
+export { SettingsHubHeader } from './settings/settings-hub-header.tsx';
+export { NoAccess, type NoAccessProps } from './settings/no-access.tsx';

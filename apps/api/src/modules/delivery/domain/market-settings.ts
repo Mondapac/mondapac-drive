@@ -47,4 +47,9 @@ export interface MarketDeliverySettings {
     readonly estimateRoadFactor: number;
     readonly geocodeCacheSeconds: number;
   };
+  /** What the dashboard measures on-time against (config `delivery.serviceLevel`). */
+  readonly serviceLevel: {
+    readonly onDemandMinutes: number;
+    readonly onTimeTargetPercent: number;
+  };
 }

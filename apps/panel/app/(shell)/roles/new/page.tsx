@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { RoleEditor } from '../../../../src/roles/role-editor.tsx';
 import { RolesNoAccess } from '../../../../src/roles/roles-page-gate.tsx';
 import type { RoleCatalogue } from '../../../../src/roles/types.ts';
-import { AdminShell } from '../../../../src/server/admin-shell.tsx';
+import { SettingsShell } from '../../../../src/server/settings-shell.tsx';
 import { serverGet } from '../../../../src/server/server-fetch.ts';
 import { requireSession } from '../../../../src/server/session.ts';
 
@@ -37,10 +37,10 @@ export default async function NewRolePageRoute({
   const title = t('identity.members.title.admin');
   if (result.kind !== 'ok') {
     return (
-      <AdminShell session={gate.session} activeId="team" title={title}>
+      <SettingsShell session={gate.session} linkId="roles" nested title={title}>
         <h1 className="mb-4 text-2xl font-semibold">{title}</h1>
         <LoadError message={t('identity.error.unknown')} retryLabel={t('load.retry')} />
-      </AdminShell>
+      </SettingsShell>
     );
   }
   const source =
@@ -52,13 +52,13 @@ export default async function NewRolePageRoute({
       ? []
       : source.permissionKeys.filter((key) => grantable.has(key));
   return (
-    <AdminShell session={gate.session} activeId="team" title={title}>
+    <SettingsShell session={gate.session} linkId="roles" nested title={title}>
       <RoleEditor
         catalogue={result.body}
         csrfToken={gate.session.csrfToken}
         initialName=""
         initialKeys={initialKeys}
       />
-    </AdminShell>
+    </SettingsShell>
   );
 }

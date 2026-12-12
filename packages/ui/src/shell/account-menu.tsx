@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Badge } from '../form/badge.tsx';
 import { Icon, type IconName } from '../icon/icon.tsx';
 import { applyThemeChoice } from '../theme/theme-menu.tsx';
@@ -26,8 +26,15 @@ export interface AccountMenuProps {
   readonly email: string;
   /** A short label next to the name, such as the user's role. */
   readonly badge?: string;
+  /** The zone line under the name ("Times are in Australia/Brisbane. Change"); the app builds it with its link. */
+  readonly zone?: ReactNode;
   /** The account's own pages, in order. Later user settings are added here as links. */
   readonly links: readonly AccountMenuLink[];
+  /**
+   * Extra rows above the account pages, shown below 768 px only: controls the phone top bar has no
+   * room for (BUG-047). Hidden from tablets up, where the bar shows them itself.
+   */
+  readonly phoneExtras?: ReactNode;
   /** The theme saved in the cookie when the page was rendered. */
   readonly theme: ThemeChoice;
   readonly labels: {
@@ -83,7 +90,9 @@ export function AccountMenu({
   name,
   email,
   badge,
+  zone,
   links,
+  phoneExtras,
   theme: saved,
   labels,
   onSignOut,
@@ -145,6 +154,7 @@ export function AccountMenu({
       className="relative"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
+          event.preventDefault();
           setOpen(false);
           trigger.current?.focus();
         }
@@ -160,7 +170,7 @@ export function AccountMenu({
         aria-controls={open ? panelId : undefined}
         aria-label={labels.trigger}
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex size-(--mp-size-control) items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-focus"
+        className="inline-flex size-11 items-center justify-center rounded-full transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-expanded:bg-selected md:size-10"
       >
         <Avatar name={name} />
       </button>
@@ -180,6 +190,12 @@ export function AccountMenu({
             </div>
             {badge === undefined ? null : <Badge tone="info">{badge}</Badge>}
           </div>
+          {zone === undefined ? null : (
+            <p className="border-b border-line px-4 py-2 text-sm text-fg-muted">{zone}</p>
+          )}
+          {phoneExtras === undefined ? null : (
+            <div className="border-b border-line p-2 md:hidden">{phoneExtras}</div>
+          )}
           {links.length > 0 ? (
             <nav aria-label={labels.pages} className="border-b border-line p-2">
               <ul>

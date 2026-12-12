@@ -13,6 +13,13 @@ import { UNIT_OF_WORK, type UnitOfWork } from '../../platform/unit-of-work/unit-
 import type { DeliveryAccessDependencies } from './application/deliveries';
 import { DeliveryPricing } from './application/pricing';
 import {
+  DELIVERY_OVERVIEW_READER,
+  type DeliveryOverviewReader,
+} from './application/overview-ports';
+import { ViewDeliveryOverview } from './application/use-cases/delivery-overview.use-case';
+import { overviewProviders } from './infrastructure/overview-providers';
+import { AdminDeliveryOverviewController } from './presentation/delivery-overview.controller';
+import {
   COURIER_ACCOUNTS,
   DELIVERY_REPOSITORY,
   DISTANCE_PROVIDER,
@@ -112,7 +119,12 @@ function deliveryUseCase<U>(
  */
 @Module({
   imports: [IdentityModule],
-  controllers: [MerchantDeliveryController, CourierDeliveryController, AdminDeliveryController],
+  controllers: [
+    MerchantDeliveryController,
+    CourierDeliveryController,
+    AdminDeliveryController,
+    AdminDeliveryOverviewController,
+  ],
   providers: [
     registerPermissions('delivery', DELIVERY_PERMISSIONS),
     ...deliveryProviders,
@@ -196,6 +208,19 @@ function deliveryUseCase<U>(
         }),
     },
     deliveryUseCase(ListDeliveries),
+    // Package 72: the dashboard's figures.
+    ...overviewProviders,
+    {
+      provide: ViewDeliveryOverview,
+      inject: [USE_CASE_GATE, DELIVERY_OVERVIEW_READER, MARKET_SETTINGS, UNIT_OF_WORK, CLOCK],
+      useFactory: (
+        gate: UseCaseGate,
+        overview: DeliveryOverviewReader,
+        markets: MarketSettingsProvider,
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+      ) => new ViewDeliveryOverview(gate, { overview, markets, unitOfWork, clock }),
+    },
     deliveryUseCase(ViewDelivery),
     {
       provide: DispatchDelivery,

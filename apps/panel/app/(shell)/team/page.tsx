@@ -1,7 +1,7 @@
 import { LoadError } from '@mondapac-drive/ui';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { AdminShell } from '../../../src/server/admin-shell.tsx';
+import { SettingsShell } from '../../../src/server/settings-shell.tsx';
 import { serverGet } from '../../../src/server/server-fetch.ts';
 import { requireSession } from '../../../src/server/session.ts';
 import { InviteAdminButton } from '../../../src/team/invite-admin-button.tsx';
@@ -33,9 +33,9 @@ export default async function TeamPageRoute({
   }
   if (!gate.session.permissionKeys.includes(VIEW_PERMISSION)) {
     return (
-      <AdminShell
+      <SettingsShell
         session={gate.session}
-        activeId="home"
+        linkId="admins"
         title={t('identity.members.no-access.title')}
       >
         <h1 className="mb-2 text-2xl font-semibold">{t('identity.members.no-access.title')}</h1>
@@ -45,7 +45,7 @@ export default async function TeamPageRoute({
             {t('identity.members.no-access.action')}
           </a>
         </p>
-      </AdminShell>
+      </SettingsShell>
     );
   }
   const { after: rawAfter } = await searchParams;
@@ -68,7 +68,7 @@ export default async function TeamPageRoute({
   // Without the role list the role actions are left out, not shown broken.
   const roles = rolesResult?.kind === 'ok' ? rolesResult.body.items : undefined;
   return (
-    <AdminShell session={gate.session} activeId="team" title={title}>
+    <SettingsShell session={gate.session} linkId="admins" title={title}>
       <h1 className="mb-4 text-2xl font-semibold">{title}</h1>
       <TeamTabs active="admins" labels={keys.has(ROLES_PERMISSION) ? tabLabels(t) : null} />
       {result.kind === 'ok' ? (
@@ -100,6 +100,6 @@ export default async function TeamPageRoute({
       ) : (
         <LoadError message={t('identity.error.unknown')} retryLabel={t('load.retry')} />
       )}
-    </AdminShell>
+    </SettingsShell>
   );
 }

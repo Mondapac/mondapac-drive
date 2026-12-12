@@ -7,13 +7,21 @@ import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
  * rest of the page inert and closes on Escape, and focus returns to the opener. Shared by the
  * Dialog and the side sheets (the notifications drawer).
  */
-export function useModal(ref: RefObject<HTMLDialogElement | null>, open: boolean): void {
+export function useModal(
+  ref: RefObject<HTMLDialogElement | null>,
+  open: boolean,
+  /** Focused after opening, instead of the browser's first focusable element (the palette's field). */
+  initialFocus?: RefObject<HTMLElement | null>,
+): void {
   useEffect(() => {
     const dialog = ref.current;
     if (dialog === null) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      initialFocus?.current?.focus();
+    }
     if (!open && dialog.open) dialog.close();
-  }, [ref, open]);
+  }, [ref, open, initialFocus]);
 }
 
 export interface DialogProps {
