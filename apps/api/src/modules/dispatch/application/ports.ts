@@ -8,7 +8,7 @@ import type {
   Temporal,
 } from '@mondapac-drive/shared-kernel';
 import type { Temperature, VehicleType } from '../domain/courier';
-import type { DispatchJob } from '../domain/dispatch-job';
+import type { DispatchJob, JobStatus } from '../domain/dispatch-job';
 import type { DispatchSettings } from '../domain/dispatch-settings';
 import type { AvailableCourier, DispatchRequirements, NearbyCourier } from '../domain/matching';
 
@@ -178,3 +178,41 @@ export interface DispatchHealthReads {
   ): Promise<Readonly<Record<string, number>>>;
 }
 export const DISPATCH_HEALTH_READS = Symbol('DispatchHealthReads');
+
+/** An offer still waiting for its courier's answer, as the dispatch board shows it. */
+export interface BoardOffer {
+  readonly courierId: Id<'Courier'>;
+  readonly expiresAt: Temporal.Instant;
+}
+
+/**
+ * One open job for the dispatch board (handoff 63): its status, round, the offers still out and
+ * the assignment. No stop, address or contact: the panel reads those from delivery.
+ */
+export interface BoardJob {
+  readonly deliveryId: Id<'Delivery'>;
+  readonly status: JobStatus;
+  readonly round: number;
+  readonly opensAt: Temporal.Instant;
+  readonly temperature: Temperature;
+  /** The job's pickup point (the seller's, never a recipient's). */
+  readonly pickup: GeoPoint;
+  readonly pendingOffers: readonly BoardOffer[];
+  readonly assignment: {
+    readonly courierId: Id<'Courier'>;
+    readonly vehicle: VehicleType;
+    readonly method: 'offer' | 'manual';
+    readonly at: Temporal.Instant;
+  } | null;
+}
+
+/** The dispatch board's read of open jobs. Runs inside the caller's read-only unit. */
+export interface DispatchBoardReads {
+  /** Jobs in these statuses, oldest first, at most `limit`, each with its pending offers. */
+  openJobs(
+    market: MarketContext,
+    statuses: readonly JobStatus[],
+    limit: number,
+  ): Promise<readonly BoardJob[]>;
+}
+export const DISPATCH_BOARD_READS = Symbol('DispatchBoardReads');

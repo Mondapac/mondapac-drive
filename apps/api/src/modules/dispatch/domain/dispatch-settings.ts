@@ -20,4 +20,6 @@ export interface DispatchSettings {
   readonly candidateLimit: number;
   /** Decimal places of the drop-off point an offer shows before accept (a grid, not a house). */
   readonly offerPointDecimals: number;
+  /** When an on-demand delivery is due, counted from its booking (the dispatch board). */
+  readonly onDemandTargetMinutes: number;
 }

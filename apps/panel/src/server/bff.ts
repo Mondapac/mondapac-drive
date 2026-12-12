@@ -145,6 +145,8 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // Drive deliveries: a proof photo (audited and put on the timeline by the API; same-origin
     // only, below; delivery.proof.view).
     'delivery/admin/deliveries/:id/proof-photos/:id',
+    // Drive dispatch board (handoff 63): the couriers to suggest for one delivery (read-only).
+    'dispatch/admin/deliveries/:id/couriers',
   ],
 };
 

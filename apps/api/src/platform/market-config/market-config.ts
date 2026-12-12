@@ -629,6 +629,11 @@ const dispatchSchema = z.strictObject({
    * cell of about 110 m, so the point names a street block, not a house. At most 4 (about 11 m).
    */
   offerPointDecimals: z.number().int().min(1).max(4),
+  /**
+   * When an on-demand delivery is due, counted from its booking: the dispatch board (handoff 63)
+   * sorts and flags late deliveries by it. A scheduled delivery is due at its window's end.
+   */
+  onDemandTargetMinutes: z.number().int().min(10).max(480),
 });
 
 /** Whole seconds, bounded so a typo cannot disable a check. */
