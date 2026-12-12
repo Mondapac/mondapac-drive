@@ -857,7 +857,8 @@
       "apply": "Apply",
       "merchant": "Deliveries of {name}",
       "all-merchants": "Every merchant",
-      "attention-help": "Deliveries whose dispatch rounds all lapsed, whose cold chain was breached, or that failed at the door."
+      "attention-help": "Deliveries whose dispatch rounds all lapsed, whose cold chain was breached, or that failed at the door.",
+      "with-count": "{label} ({count})"
     },
     "label": {
       "reference": "Reference",
@@ -872,7 +873,11 @@
       "mode": "Type",
       "area": "Service area",
       "merchant": "Merchant",
-      "parcel": "Parcel"
+      "parcel": "Parcel",
+      "delivery": "Delivery",
+      "seller-route": "Seller → drop-off",
+      "promised": "Promised by",
+      "attempt": "Attempt"
     },
     "route": "{from} → {to}",
     "mode": {
@@ -960,7 +965,10 @@
       "distance": "{km} km",
       "no-courier": "No courier yet",
       "unknown-courier": "A courier no longer in the list",
-      "address": "Address"
+      "address": "Address",
+      "lede": "Seller order {reference} · booked {booked}",
+      "phone": "Phone",
+      "call": "Call {name} on {phone}"
     },
     "dispatch": {
       "title": "Dispatch",
@@ -994,7 +1002,13 @@
         "invalid-transition": "That step is not possible in the delivery's current status. Reload to see it.",
         "courier-required": "Choose a courier and a vehicle.",
         "reason-required": "Give a reason.",
-        "not-found": "This delivery was not found."
+        "not-found": "This delivery was not found.",
+        "edit-after-pickup": "The courier already has the parcel, so the drop-off can no longer change.",
+        "nothing-changed": "Nothing was changed.",
+        "attempts-exhausted": "This delivery had the most attempts allowed. Start the return instead.",
+        "rebooked-too-often": "This delivery was booked again too many times.",
+        "not-rebookable": "Only a delivery that failed, was returned or was cancelled can be booked again.",
+        "proof-required": "The courier has not proved the drop-off yet."
       },
       "validation": {
         "failed": "Check the fields and try again."
@@ -1007,6 +1021,25 @@
         "not-exhausted": "Couriers are still being offered this delivery. Reload to see its status.",
         "conflict": "Someone changed this delivery's dispatch at the same time. Reload and try again.",
         "not-found": "This delivery has no dispatch job yet. Reload in a moment."
+      },
+      "credit": {
+        "no-cold-chain-fee": "This delivery paid no cold-chain fee.",
+        "nothing-to-credit": "There is nothing to credit on this delivery.",
+        "already-requested": "A credit note was already requested for this delivery."
+      },
+      "proof-photo": {
+        "not-found": "This photo was not found.",
+        "storage-unavailable": "Photos cannot be read right now. Try again later."
+      },
+      "sms": {
+        "not-found": "No tracking SMS was sent for this delivery yet.",
+        "changed": "The delivery moved on, so this SMS no longer fits. Reload the page.",
+        "already-queued": "The SMS is already on its way.",
+        "resent-too-soon": "The SMS was sent a moment ago. Wait two minutes before sending it again."
+      },
+      "tracking": {
+        "delivery-not-found": "This delivery has no tracking page yet.",
+        "ended": "Tracking ended for this delivery."
       }
     },
     "exception": {
@@ -1050,6 +1083,174 @@
       "redispatch": "Offer to couriers again",
       "redispatched": "The delivery is offered to couriers again.",
       "exhausted-help": "Every round lapsed without an answer. Offer it again, or assign a courier yourself."
+    },
+    "list": {
+      "attempt": "Attempt {attempt}",
+      "to": "to {place}",
+      "late": "Late"
+    },
+    "search": {
+      "label": "Search deliveries",
+      "help": "Delivery number (#1042), seller order, last digits of the recipient's phone, suburb or street.",
+      "submit": "Search",
+      "filters": "Filters",
+      "seller": "Seller",
+      "courier": "Courier",
+      "any-courier": "Any courier",
+      "booked-from": "Booked from",
+      "booked-to": "Booked to",
+      "scheduled-on": "Scheduled for",
+      "zone-help": "Days are days in the Market's time zone."
+    },
+    "export": {
+      "button": "Export CSV"
+    },
+    "chips": {
+      "label": "Filters in use",
+      "remove": "Remove filter {name}: {value}",
+      "clear": "Clear filters",
+      "q": "Search",
+      "seller": "Seller",
+      "courierId": "Courier",
+      "bookedFrom": "Booked from",
+      "bookedTo": "Booked to",
+      "scheduledOn": "Scheduled for"
+    },
+    "cold": {
+      "title": "Cold-chain readings",
+      "none": "No readings yet. The limit is {limit}.",
+      "chart-label": "Cold box readings over the trip. Limit {limit}, highest {highest}.",
+      "limit": "{limit} limit",
+      "first": "First reading",
+      "last": "Last reading",
+      "breached": "Above the limit: highest {highest} against {limit}.",
+      "within": "Stayed at or under {limit} the whole trip.",
+      "table-caption": "Every cold box reading",
+      "at": "When",
+      "reading": "Reading"
+    },
+    "proof": {
+      "title": "Proof of delivery",
+      "view": "View photo {n}",
+      "logged": "Opening a photo is logged on the timeline.",
+      "photos": "{count, plural, one {# photo} other {# photos}}. Your role cannot open them.",
+      "photo-title": "Proof photo",
+      "photo-alt": "Photo the courier took at the drop-off",
+      "close": "Close"
+    },
+    "tracking": {
+      "copy": "Copy tracking link",
+      "copied": "Tracking link copied. It opens the recipient's tracking page for a limited time.",
+      "copy-failed": "The link could not be copied. Try again."
+    },
+    "sms": {
+      "title": "Recipient messages",
+      "body": "The recipient gets the tracking link by SMS at booking and when the courier is on the way.",
+      "resend": "Re-send tracking link",
+      "sent": "The tracking SMS is on its way to the recipient."
+    },
+    "timeline": {
+      "title": "Timeline and notes",
+      "note": "Internal note",
+      "add": "Add note",
+      "note-required": "Write a note first.",
+      "empty": "No notes or admin steps yet.",
+      "label": "Timeline, newest first",
+      "who-when": "{who} · {when}",
+      "an-admin": "An admin",
+      "attempt": "Attempt {attempt}",
+      "copy": "New delivery {delivery}",
+      "fields": {
+        "contactName": "contact name",
+        "contactPhone": "phone",
+        "notes": "notes for the courier"
+      },
+      "kind": {
+        "note": "Note",
+        "dropoff-edited": "Drop-off changed",
+        "marked-failed": "Marked failed",
+        "reattempt-started": "Courier sent again",
+        "return-started": "Return to seller started",
+        "booked-again": "Booked again",
+        "credit-requested": "Credit note requested",
+        "proof-viewed": "Proof photo opened"
+      }
+    },
+    "actions": {
+      "label": "Actions for {delivery}",
+      "keep": "Keep as is",
+      "note-help": "Up to 300 characters. Seen by the team only.",
+      "edit": {
+        "menu": "Edit drop-off…",
+        "title": "Edit drop-off",
+        "body": "Before pickup you can change the recipient's contact and the notes for the courier. A new address needs a new booking.",
+        "name": "Recipient name",
+        "phone": "Recipient phone",
+        "notes": "Notes for the courier",
+        "notes-help": "Up to 500 characters. The courier sees them.",
+        "action": "Save drop-off",
+        "done": "Drop-off updated.",
+        "name-required": "Enter the recipient's name.",
+        "phone-invalid": "Enter a phone number of 6 to 20 digits.",
+        "nothing": "Nothing was changed."
+      },
+      "fail": {
+        "menu": "Mark failed…",
+        "title": "Mark {delivery} failed?",
+        "body": "Use this when the courier could not hand over the parcel. You can then send the courier again or start the return.",
+        "reason": "Reason",
+        "choose-reason": "Choose a reason",
+        "reason-required": "Choose a reason.",
+        "note": "Note (optional)",
+        "action": "Mark failed",
+        "done": "Marked failed.",
+        "reasons": {
+          "recipient-not-home": "Recipient not home",
+          "wrong-address": "Wrong address",
+          "recipient-refused": "Recipient refused",
+          "no-safe-place": "No safe place to leave it",
+          "damaged": "Parcel damaged",
+          "other": "Other"
+        }
+      },
+      "reattempt": {
+        "menu": "Send courier again",
+        "title": "Send the courier to {delivery} again?",
+        "body": "The same courier takes the parcel back to the drop-off for another attempt, and the recipient's tracking page opens again.",
+        "action": "Send again",
+        "done": "The courier is on another attempt."
+      },
+      "return": {
+        "menu": "Return to seller",
+        "title": "Return {delivery} to the seller?",
+        "body": "The courier takes the parcel back to the pickup.",
+        "action": "Start return",
+        "done": "The return started."
+      },
+      "again": {
+        "menu": "Book again",
+        "title": "Book {delivery} again?",
+        "body": "A new delivery with the same stops and parcel is booked now for the marketplace, at today's price. Its reference ends in -R1, -R2 and so on.",
+        "action": "Book again",
+        "done": "Booked again as {delivery}.",
+        "done-plain": "Booked again."
+      },
+      "credit": {
+        "menu": "Request a credit note…",
+        "title": "Request a credit note",
+        "body": "The request goes to the settlement with the marketplace.",
+        "share": "Amount",
+        "choose-share": "Choose an amount",
+        "share-required": "Choose an amount.",
+        "note": "Note (optional)",
+        "action": "Request credit",
+        "done": "Credit note requested.",
+        "shares": {
+          "full": "Full fee",
+          "half": "Half the fee",
+          "cold-chain": "Cold-chain fee only"
+        }
+      }
     }
   },
   "ops": {
@@ -1525,7 +1726,9 @@
   "permission": {
     "resource": {
       "delivery": {
-        "delivery": "Deliveries"
+        "delivery": "Deliveries",
+        "proof": "Proof of delivery",
+        "credit": "Credit notes"
       },
       "dispatch": {
         "job": "Dispatch jobs"
@@ -1545,7 +1748,8 @@
       "notifications": {
         "webhook-call": "Webhook calls",
         "webhook": "Webhook subscriptions",
-        "webhook-subscription": "Merchants' webhook endpoints"
+        "webhook-subscription": "Merchants' webhook endpoints",
+        "recipient-sms": "Recipient SMS"
       },
       "payouts": {
         "ledger": "Payout ledger",
@@ -1553,7 +1757,8 @@
         "adjustment": "Balance adjustments"
       },
       "tracking": {
-        "map": "Live map"
+        "map": "Live map",
+        "link": "Tracking links"
       },
       "agents": {
         "agent": "Agents",
@@ -1575,6 +1780,19 @@
         },
         "cancel": {
           "label": "Cancel a delivery"
+        },
+        "manage": {
+          "label": "Change a delivery: notes, drop-off, failure, re-attempt, return, book again"
+        }
+      },
+      "proof": {
+        "view": {
+          "label": "Open proof of delivery photos"
+        }
+      },
+      "credit": {
+        "request": {
+          "label": "Request a credit note on a delivery fee"
         }
       }
     },
@@ -1686,6 +1904,11 @@
         "view": {
           "label": "View every merchant's webhook subscriptions"
         }
+      },
+      "recipient-sms": {
+        "resend": {
+          "label": "Re-send the recipient's tracking SMS"
+        }
       }
     },
     "payouts": {
@@ -1709,6 +1932,11 @@
       "map": {
         "view": {
           "label": "View the live map"
+        }
+      },
+      "link": {
+        "issue": {
+          "label": "Copy a recipient's tracking link"
         }
       }
     },

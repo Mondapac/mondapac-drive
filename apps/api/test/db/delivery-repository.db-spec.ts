@@ -81,7 +81,7 @@ describe('delivery repository (database integration)', () => {
       });
       const read = await inUnit(code, () => repository.findById(market, delivery.id), true);
 
-      expect(read.ok && read.value).toEqual(delivery);
+      expect(read.ok && read.value).toEqual({ ...delivery, number: expect.any(Number) as number });
       expect(read.ok && typeof read.value?.quote.total.amount).toBe('bigint');
     });
 
@@ -114,7 +114,7 @@ describe('delivery repository (database integration)', () => {
 
       await inUnit(code, () => repository.update(market, assigned));
       const read = await inUnit(code, () => repository.findById(market, delivery.id), true);
-      expect(read.ok && read.value).toEqual(assigned);
+      expect(read.ok && read.value).toEqual({ ...assigned, number: expect.any(Number) as number });
 
       await expect(inUnit(code, () => repository.update(market, assigned))).rejects.toBeInstanceOf(
         StaleAggregateError,

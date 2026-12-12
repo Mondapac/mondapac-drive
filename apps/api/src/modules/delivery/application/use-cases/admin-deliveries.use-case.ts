@@ -1,6 +1,6 @@
 import { err, ok } from '@mondapac-drive/shared-kernel';
 import type { CourierAccounts } from '../ports';
-import type { CallContext, Id, Result } from '@mondapac-drive/shared-kernel';
+import type { CallContext, Id, Result, Temporal } from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
 import { DELIVERY_CANCEL, DELIVERY_DISPATCH, DELIVERY_VIEW } from '../../contracts/permissions';
 import type { DeliveryEventInput, DeliveryState } from '../../domain/delivery';
@@ -13,6 +13,12 @@ import {
   type DeliveryAccessDependencies,
 } from '../deliveries';
 import type { DeliveryFailure } from '../failure';
+import {
+  isLate,
+  promisedBy,
+  searchFor,
+  type DeliverySearchQuery,
+} from '../../domain/admin-operations';
 import type { DeliverySummary } from '../ports';
 import type { CancelInput, DeliveryRef } from './merchant-deliveries.use-case';
 
@@ -39,10 +45,8 @@ const anyDelivery = (): boolean => true;
 /** The largest page of the delivery list; the route's default page is smaller. */
 export const MAX_DELIVERY_PAGE = 100;
 
-export interface ListDeliveriesInput {
+export interface ListDeliveriesInput extends DeliverySearchQuery {
   readonly statuses?: readonly DeliveryStatus[];
-  readonly merchantId?: string;
-  readonly courierId?: string;
   /** Only the deliveries that need a dispatcher's attention (exception or failed). */
   readonly attention?: boolean;
   /** `next` of the previous page; absent for the first page. */
@@ -50,9 +54,15 @@ export interface ListDeliveriesInput {
   readonly limit: number;
 }
 
+/** A list row with the promise the panel shows and whether the delivery is late against it. */
+export type DeliveryListRow = DeliverySummary & {
+  readonly promisedBy: Temporal.Instant;
+  readonly late: boolean;
+};
+
 export interface DeliveryPage {
   /** Newest first. */
-  readonly items: readonly DeliverySummary[];
+  readonly items: readonly DeliveryListRow[];
   /** The `before` of the next page, or null when this page was the last. */
   readonly next: Id<'Delivery'> | null;
 }
@@ -82,13 +92,30 @@ export class ListDeliveries extends UseCase<ListDeliveriesInput, DeliveryPage, D
     if (!isAdmin(context)) return Promise.resolve(err(ACCESS_DENIED));
     const limit = Math.min(Math.max(Math.trunc(input.limit), 1), MAX_DELIVERY_PAGE);
     const { market } = context;
+    const settings = this.deps.markets.get(market.marketId);
+    const { timezone } = settings;
+    const filter = {
+      ...searchFor(input, timezone),
+      ...(input.statuses === undefined ? {} : { statuses: input.statuses }),
+      ...(input.attention === undefined ? {} : { attention: input.attention }),
+      ...(input.before === undefined ? {} : { before: input.before }),
+    };
     return this.deps.unitOfWork.run(
       market,
       async () => {
         // One row more than the page tells whether another page exists.
-        const rows = await this.deps.deliveries.list(market, { ...input, limit: limit + 1 });
-        const items = rows.slice(0, limit);
-        const next = rows.length > limit ? items[items.length - 1]!.id : null;
+        const rows = await this.deps.deliveries.list(market, { ...filter, limit: limit + 1 });
+        const page = rows.slice(0, limit);
+        const next = rows.length > limit ? page[page.length - 1]!.id : null;
+        const now = this.deps.clock.now();
+        const items = page.map((row) => {
+          const promise = promisedBy(row, settings);
+          return {
+            ...row,
+            promisedBy: promise,
+            late: isLate(row.status, promise, row.deliveredAt, now),
+          };
+        });
         return ok({ items, next });
       },
       { readOnly: true },

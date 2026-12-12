@@ -22,6 +22,8 @@ export class ConfigTrackingSettingsProvider implements TrackingSettingsProvider 
       ...config.tracking,
       // Delivery's section, read only for the tracking page's PIN hint (package 54).
       deliveryPinDigits: config.delivery.proofOfDelivery.pinLength,
+      // The recipient page's address, as the SMS links it (package 64: an admin copies a link).
+      trackingPageUrl: config.notifications.sms.trackingPageUrl,
     });
     this.#settings.set(marketId, settings);
     return settings;

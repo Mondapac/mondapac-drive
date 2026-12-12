@@ -145,3 +145,36 @@ export function resend(message: OutboundMessage, now: Temporal.Instant): Outboun
   }
   return { ...message, status: 'pending', attempts: 0, nextAttemptAt: now, deadAt: null };
 }
+
+/**
+ * An operator asks for a recipient SMS to go out again (package 64, "re-send the tracking
+ * link"): a sent or dead message is due at once with a fresh count of attempts, and the job
+ * sends it with a new tracking link. Refused while it is still queued, and within
+ * `cooldownSeconds` of its last sending, so a click cannot flood a recipient.
+ */
+export function requeue(
+  message: OutboundMessage,
+  now: Temporal.Instant,
+  cooldownSeconds: number,
+): OutboundMessage {
+  if (message.status === 'pending') {
+    throw new NotificationsDomainError('sms.already-queued', 'The message is already queued');
+  }
+  // The cooldown runs from the last sending, or from when a message that never went out was
+  // given up (Hassan, package 64 L1), so a click cannot run up provider attempts either.
+  const last = message.sentAt ?? message.deadAt;
+  if (last !== null && Temporal.Instant.compare(now, last.add({ seconds: cooldownSeconds })) < 0) {
+    throw new NotificationsDomainError(
+      'sms.resent-too-soon',
+      'The message was sent a moment ago; wait before sending it again',
+    );
+  }
+  return {
+    ...message,
+    status: 'pending',
+    attempts: 0,
+    nextAttemptAt: now,
+    lastErrorCode: null,
+    deadAt: null,
+  };
+}

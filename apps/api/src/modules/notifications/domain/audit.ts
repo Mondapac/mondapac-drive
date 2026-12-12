@@ -56,10 +56,24 @@ export const WebhookCallResentAudit = defineAuditAction({
   after: { subscriptionId: auditField.id() },
 });
 
+/** An operator sent a delivery's recipient SMS (with a fresh tracking link) again. Target: the SMS. */
+export const RecipientSmsResentAudit = defineAuditAction({
+  action: 'notifications.recipient-sms.resent',
+  targetType: 'notifications.sms',
+  actors: ['authenticated'],
+  before: { attempts: auditField.integer() },
+  // The SMS kind as an audit code: `on_the_way` is `on-the-way`.
+  after: {
+    kind: auditField.enumOf(['booked', 'on-the-way', 'delivered', 'failed'] as const),
+    deliveryId: auditField.id(),
+  },
+});
+
 export const NOTIFICATIONS_AUDIT_ACTIONS: readonly AuditActionDefinition[] = [
   WebhookSubscribedAudit,
   WebhookEventTypesChangedAudit,
   WebhookSecretRotatedAudit,
   WebhookDisabledAudit,
   WebhookCallResentAudit,
+  RecipientSmsResentAudit,
 ];

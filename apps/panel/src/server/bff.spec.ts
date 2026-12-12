@@ -459,6 +459,16 @@ describe('relay allowlist of the Drive operations routes', () => {
     `fleet/admin/couriers/${ID}/documents/${KEY}/reject`,
     `fleet/admin/couriers/${ID}/documents/${KEY}/revoke`,
     `fleet/admin/couriers/${ID}/vehicles/${KEY}/deactivate`,
+    // Package 64: notes, exception steps, tracking link and the recipient SMS.
+    `delivery/admin/deliveries/${ID}/notes`,
+    `delivery/admin/deliveries/${ID}/dropoff`,
+    `delivery/admin/deliveries/${ID}/fail`,
+    `delivery/admin/deliveries/${ID}/reattempt`,
+    `delivery/admin/deliveries/${ID}/return`,
+    `delivery/admin/deliveries/${ID}/book-again`,
+    `delivery/admin/deliveries/${ID}/credit-requests`,
+    `tracking/admin/deliveries/${ID}/link`,
+    `notifications/admin/deliveries/${ID}/recipient-sms/resend`,
   ])('relays POST %s same-origin only', async (path) => {
     expect(await call('POST', path)).toEqual({ status: 200, called: 1 });
     const crossSite = { ...sameOrigin, 'sec-fetch-site': 'cross-site' };
@@ -495,6 +505,13 @@ describe('relay allowlist of the Drive operations routes', () => {
     ['POST', `fleet/admin/couriers/${ID}/documents/not-a-uuid/verify`],
     ['GET', `fleet/admin/couriers/${ID}/documents/not-a-uuid/file`],
     ['POST', 'fleet/courier/me/documents'],
+    // Package 64: the counts are read by the page server; ids must be UUIDs.
+    ['GET', 'delivery/admin/deliveries/counts'],
+    ['POST', 'delivery/admin/deliveries/not-a-uuid/notes'],
+    ['GET', `delivery/admin/deliveries/${ID}/proof-photos/not-a-uuid`],
+    ['POST', `delivery/admin/deliveries/${ID}/proof-photos/${KEY}`],
+    ['GET', `delivery/admin/deliveries/${ID}/notes`],
+    ['POST', `tracking/admin/deliveries/${ID}/link/extra`],
   ])('refuses %s %s (404) without calling the API', async (method, path) => {
     expect(await call(method, path)).toEqual({ status: 404, called: 0 });
   });
@@ -564,6 +581,24 @@ describe('relay of the fleet routes (Drive)', () => {
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([37, 80, 68, 70]));
   });
 
+  it('relays a proof photo to the same origin, with its type and no caching', async () => {
+    const photo = new Response(new Uint8Array([255, 216, 255]), {
+      status: 200,
+      headers: { 'content-type': 'image/jpeg', 'cache-control': 'no-store' },
+    });
+    const { response } = await send(
+      'GET',
+      `delivery/admin/deliveries/${ID}/proof-photos/${DOC}`,
+      { host: 'admin.localhost:3002', 'sec-fetch-site': 'same-origin' },
+      photo,
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('image/jpeg');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([255, 216, 255]));
+  });
+
   it("sets its own CSP on every answer and never passes the API's disposition elsewhere", async () => {
     const answer = new Response('{}', {
       status: 200,
@@ -583,8 +618,10 @@ describe('relay of the fleet routes (Drive)', () => {
     expect(response.headers.get('content-disposition')).toBeNull();
   });
 
-  it('refuses a document download another site asks for (an audited read)', async () => {
-    const path = `fleet/admin/couriers/${ID}/documents/${DOC}/file`;
+  it.each([
+    `fleet/admin/couriers/${ID}/documents/${DOC}/file`,
+    `delivery/admin/deliveries/${ID}/proof-photos/${DOC}`,
+  ])('refuses an audited read (%s) another site asks for', async (path) => {
     for (const headers of [
       { host: 'admin.localhost:3002', 'sec-fetch-site': 'cross-site' } as Record<string, string>,
       { host: 'admin.localhost:3002', 'sec-fetch-site': 'same-site' },

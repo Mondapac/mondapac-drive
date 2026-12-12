@@ -1,12 +1,19 @@
-import { Card, CARD_TABLE, DataList } from '@mondapac-drive/ui';
-import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
+import { Badge, Card, CARD_TABLE, DataList, Icon } from '@mondapac-drive/ui';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { DeliveryMapCard } from '../live-map/delivery-map-card.tsx';
 import { formatMoney } from '../ops/money.ts';
-import type { Delivery, Stop } from '../ops/types.ts';
+import type { Stop } from '../ops/types.ts';
 import { formatInstant } from '../shared/format.ts';
 import { numberFormat } from '../shared/intl.ts';
 import { shortId } from './names.ts';
 import { DeliveryStatusBadge } from './status-badge.tsx';
+import { deliveryLabel, type DeliveryDetailBody } from './types.ts';
+
+/** A phone number as a `tel:` target: digits and a leading plus only. */
+export function telHref(phone: string): string {
+  const digits = phone.replace(/[^0-9+]/g, '');
+  return `tel:${digits.startsWith('+') ? `+${digits.slice(1).replace(/\+/g, '')}` : digits.replace(/\+/g, '')}`;
+}
 
 type Translate = Awaited<ReturnType<typeof getTranslations>>;
 
@@ -26,9 +33,24 @@ function StopCard({
         missing="-"
         rows={[
           { label: t('deliveries.detail.address'), value: `${stop.address}, ${stop.postcode}` },
+          { label: t('deliveries.detail.contact'), value: stop.contactName },
           {
-            label: t('deliveries.detail.contact'),
-            value: `${stop.contactName}, ${stop.contactPhone}`,
+            label: t('deliveries.detail.phone'),
+            value: (
+              <a
+                className="inline-flex min-h-12 items-center gap-2 rounded-md border border-line px-3 font-medium text-link hover:bg-muted"
+                href={telHref(stop.contactPhone)}
+                aria-label={t('deliveries.detail.call', {
+                  name: stop.contactName,
+                  phone: stop.contactPhone,
+                })}
+              >
+                <Icon name="user" />
+                <span className="tabular-nums" dir="ltr">
+                  {stop.contactPhone}
+                </span>
+              </a>
+            ),
           },
           { label: t('deliveries.detail.notes'), value: stop.notes ?? null },
         ]}
@@ -46,14 +68,15 @@ export async function DeliveryDetail({
   delivery,
   merchantName,
   couriers,
+  zone,
 }: {
-  readonly delivery: Delivery;
+  readonly delivery: DeliveryDetailBody;
   readonly merchantName: string | undefined;
   readonly couriers: ReadonlyMap<string, string>;
+  readonly zone: string;
 }) {
   const t = await getTranslations();
   const locale = await getLocale();
-  const timeZone = await getTimeZone();
   const courierName = (id: string | undefined) =>
     id === undefined ? null : (couriers.get(id) ?? shortId(id));
   const { quote, parcel } = delivery;
@@ -77,8 +100,31 @@ export async function DeliveryDetail({
               ),
             },
             {
+              label: t('deliveries.label.promised'),
+              value: (
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  {formatInstant(delivery.promisedBy, locale, zone)}
+                  {delivery.late ? (
+                    <Badge tone="critical">{t('deliveries.list.late')}</Badge>
+                  ) : null}
+                </span>
+              ),
+            },
+            ...(delivery.attempt > 1
+              ? [
+                  {
+                    label: t('deliveries.label.attempt'),
+                    value: t('deliveries.list.attempt', { attempt: delivery.attempt }),
+                  },
+                ]
+              : []),
+            {
               label: t('deliveries.detail.number'),
-              value: <span className="font-mono">#{shortId(delivery.id)}</span>,
+              value: <span className="font-mono">{deliveryLabel(delivery)}</span>,
+            },
+            {
+              label: t('deliveries.label.reference'),
+              value: <span className="break-all">{delivery.externalReference}</span>,
             },
             {
               label: t('deliveries.label.merchant'),
@@ -94,7 +140,7 @@ export async function DeliveryDetail({
               value:
                 delivery.window === undefined
                   ? '-'
-                  : `${formatInstant(delivery.window.start, locale, timeZone)} – ${formatInstant(delivery.window.end, locale, timeZone)}`,
+                  : `${formatInstant(delivery.window.start, locale, zone)} – ${formatInstant(delivery.window.end, locale, zone)}`,
             },
             { label: t('deliveries.label.area'), value: delivery.serviceAreaCode },
             {
@@ -111,7 +157,7 @@ export async function DeliveryDetail({
             },
             {
               label: t('deliveries.label.created'),
-              value: formatInstant(delivery.createdAt, locale, timeZone),
+              value: formatInstant(delivery.createdAt, locale, zone),
             },
           ]}
         />
@@ -180,7 +226,7 @@ export async function DeliveryDetail({
                       : t(`deliveries.status.${entry.status}`)}
                   </td>
                   <td className={CARD_TABLE.labelled} data-label={t('deliveries.detail.at')}>
-                    {formatInstant(entry.at, locale, timeZone)}
+                    {formatInstant(entry.at, locale, zone)}
                   </td>
                   <td className={CARD_TABLE.labelled} data-label={t('deliveries.detail.who')}>
                     {courierName(entry.courierId) ?? '-'}

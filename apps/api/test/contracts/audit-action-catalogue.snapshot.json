@@ -123,6 +123,79 @@
     }
   },
   {
+    "action": "delivery.credit.requested",
+    "targetType": "delivery.delivery",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "amount": "integer",
+      "share": "enumOf(full|half|cold-chain)"
+    }
+  },
+  {
+    "action": "delivery.delivery.booked-again",
+    "targetType": "delivery.delivery",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "newDeliveryId": "id"
+    }
+  },
+  {
+    "action": "delivery.delivery.marked-failed",
+    "targetType": "delivery.delivery",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "reason": "enumOf(recipient-not-home|wrong-address|recipient-refused|no-safe-place|damaged|other)"
+    }
+  },
+  {
+    "action": "delivery.delivery.reattempt-started",
+    "targetType": "delivery.delivery",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "attempt": "integer"
+    }
+  },
+  {
+    "action": "delivery.delivery.return-started",
+    "targetType": "delivery.delivery",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "attempt": "integer"
+    }
+  },
+  {
+    "action": "delivery.dropoff.edited",
+    "targetType": "delivery.delivery",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "contactName": "boolean",
+      "contactPhone": "boolean",
+      "notes": "boolean"
+    }
+  },
+  {
+    "action": "delivery.proof-photo.viewed",
+    "targetType": "delivery.delivery",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "photoId": "id"
+    }
+  },
+  {
     "action": "dispatch.job.courier-assigned",
     "targetType": "dispatch.job",
     "targetId": "id",
@@ -567,6 +640,19 @@
     }
   },
   {
+    "action": "notifications.recipient-sms.resent",
+    "targetType": "notifications.sms",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "attempts": "integer"
+    },
+    "after": {
+      "deliveryId": "id",
+      "kind": "enumOf(booked|on-the-way|delivered|failed)"
+    }
+  },
+  {
     "action": "notifications.webhook-call.resent",
     "targetType": "notifications.webhook-call",
     "targetId": "id",
@@ -649,6 +735,16 @@
       "courierId": "id",
       "providerTransferFound": "boolean",
       "status": "enumOf(pending|held|transferred|failed|unresolved|reversed)"
+    }
+  },
+  {
+    "action": "tracking.link.issued",
+    "targetType": "tracking.delivery",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "expiresAt": "instant"
     }
   }
 ]

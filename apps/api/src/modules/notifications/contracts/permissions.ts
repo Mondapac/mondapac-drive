@@ -39,6 +39,13 @@ export const PUSH_DEVICE_MANAGE = definePermission('notifications', {
   protected: false,
 });
 
+/** Send a delivery's recipient SMS with the tracking link again (package 64). */
+export const RECIPIENT_SMS_RESEND = definePermission('notifications', {
+  key: 'notifications.recipient-sms.resend',
+  scope: 'platform',
+  protected: false,
+});
+
 /** Every permission notifications declares, for its module's registration. */
 export const NOTIFICATIONS_PERMISSIONS = declarePermissions('notifications', [
   WEBHOOK_VIEW,
@@ -46,4 +53,5 @@ export const NOTIFICATIONS_PERMISSIONS = declarePermissions('notifications', [
   WEBHOOK_CALL_RESEND,
   PUSH_DEVICE_MANAGE,
   WEBHOOK_SUBSCRIPTION_VIEW,
+  RECIPIENT_SMS_RESEND,
 ]);

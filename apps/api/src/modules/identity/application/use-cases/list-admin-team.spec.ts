@@ -89,7 +89,9 @@ const PARTIAL_ROLE = id<'Role'>('01990000-0000-7000-8000-00000000c0dd');
 const LEAD_KEYS = [
   'delivery.delivery.cancel',
   'delivery.delivery.dispatch',
+  'delivery.delivery.manage',
   'delivery.delivery.view',
+  'delivery.proof.view',
   'dispatch.job.assign',
   'dispatch.job.view',
   'fleet.courier.decide',
@@ -105,6 +107,8 @@ const LEAD_KEYS = [
   'identity.courier-account.view',
   'identity.platform-role.assign',
   'identity.platform-role.view',
+  'notifications.recipient-sms.resend',
+  'tracking.link.issue',
   'tracking.map.view',
 ];
 /** The keys of the custom viewer role: it holds less than every other admin role. */

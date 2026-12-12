@@ -27,4 +27,6 @@ export interface TrackingSettings {
    * the tracking page can say a PIN will be asked for; absent when the Market uses none.
    */
   readonly deliveryPinDigits?: number;
+  /** The recipient tracking page, an https URL naming `{token}` once (`notifications.sms`). */
+  readonly trackingPageUrl?: string;
 }

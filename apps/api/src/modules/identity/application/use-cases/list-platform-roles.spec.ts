@@ -86,7 +86,9 @@ const MERCHANT_ACCOUNT = accountId(9);
 const LEAD_KEYS = [
   'delivery.delivery.cancel',
   'delivery.delivery.dispatch',
+  'delivery.delivery.manage',
   'delivery.delivery.view',
+  'delivery.proof.view',
   'dispatch.job.assign',
   'dispatch.job.view',
   'fleet.courier.decide',
@@ -102,6 +104,8 @@ const LEAD_KEYS = [
   'identity.courier-account.view',
   'identity.platform-role.assign',
   'identity.platform-role.view',
+  'notifications.recipient-sms.resend',
+  'tracking.link.issue',
   'tracking.map.view',
 ];
 /** The keys of the custom viewer role: it holds less than every other admin role. */
@@ -340,11 +344,11 @@ describe.each(TEST_MARKETS)('ListPlatformRoles in market %s (slice 10a)', (code)
       roleId: roleOf('operator'),
       kind: 'default',
       seedCode: 'operator',
-      permissionCount: 12,
+      permissionCount: 17,
       grantable: true,
     });
     expect(byId(items, roleOf('operator')).name).toBeNull();
-    expect(byId(items, roleOf('operator')).permissionKeys).toHaveLength(12);
+    expect(byId(items, roleOf('operator')).permissionKeys).toHaveLength(17);
     expect(byId(items, LEAD_ROLE)).toMatchObject({
       kind: 'custom',
       seedCode: null,

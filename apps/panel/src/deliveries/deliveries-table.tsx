@@ -1,24 +1,27 @@
 import { Badge, CARD_TABLE, EmptyState } from '@mondapac-drive/ui';
-import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { formatMoney } from '../ops/money.ts';
-import type { DeliverySummary } from '../ops/types.ts';
-import { shortInstant } from '../shared/format.ts';
+import { formatInstant } from '../shared/format.ts';
 import { shortId } from './names.ts';
 import { DeliveryStatusBadge } from './status-badge.tsx';
+import { deliveryLabel, type DeliveryRow } from './types.ts';
 
-/** The delivery list: one row per delivery, its reference linking to the detail. */
+/**
+ * The delivery list: one row per delivery, its number linking to the detail. The seller is the
+ * pickup contact; the drop-off shows the suburb (or postcode) only, never the recipient. The
+ * promised time is in the given zone, and a late delivery says so.
+ */
 export async function DeliveriesTable({
   items,
-  merchants,
   couriers,
+  zone,
 }: {
-  readonly items: readonly DeliverySummary[];
-  readonly merchants: ReadonlyMap<string, string>;
+  readonly items: readonly DeliveryRow[];
   readonly couriers: ReadonlyMap<string, string>;
+  readonly zone: string;
 }) {
   const t = await getTranslations();
   const locale = await getLocale();
-  const timeZone = await getTimeZone();
   if (items.length === 0) {
     return (
       <EmptyState
@@ -35,25 +38,22 @@ export async function DeliveriesTable({
         <thead className={CARD_TABLE.head}>
           <tr>
             <th scope="col" className="px-4 py-3 font-medium">
-              {t('deliveries.label.reference')}
+              {t('deliveries.label.delivery')}
             </th>
             <th scope="col" className="px-4 py-3 font-medium">
               {t('deliveries.label.status')}
             </th>
             <th scope="col" className="px-4 py-3 font-medium">
-              {t('deliveries.label.merchant')}
+              {t('deliveries.label.seller-route')}
             </th>
             <th scope="col" className="px-4 py-3 font-medium">
-              {t('deliveries.label.route')}
+              {t('deliveries.label.promised')}
             </th>
             <th scope="col" className="px-4 py-3 font-medium">
               {t('deliveries.label.courier')}
             </th>
-            <th scope="col" className="px-4 py-3 font-medium">
+            <th scope="col" className="px-4 py-3 text-end font-medium">
               {t('deliveries.label.total')}
-            </th>
-            <th scope="col" className="px-4 py-3 font-medium">
-              {t('deliveries.label.created')}
             </th>
           </tr>
         </thead>
@@ -62,15 +62,21 @@ export async function DeliveriesTable({
             <tr key={row.id} className={CARD_TABLE.row}>
               <td className={CARD_TABLE.cell}>
                 <a
-                  className="inline-flex min-h-12 items-center break-all font-medium text-link underline"
+                  className="inline-flex min-h-12 items-center break-all font-semibold text-link underline"
                   href={`/deliveries/${row.id}`}
                 >
-                  {row.externalReference}
+                  {deliveryLabel(row)}
                 </a>
-                <div className="text-xs text-fg-muted">
-                  <span className="font-mono">#{shortId(row.id)}</span> ·{' '}
-                  {t(`deliveries.mode.${row.mode}`)} · {t(`deliveries.vehicle.${row.vehicle}`)} ·{' '}
-                  {t(`deliveries.temperature.${row.temperature}`)}
+                <div className="flex flex-wrap items-center gap-1 text-xs text-fg-muted">
+                  {row.number === null ? null : (
+                    <span className="break-all">{row.externalReference}</span>
+                  )}
+                  {row.temperature === 'ambient' ? null : (
+                    <Badge tone="info">{t(`deliveries.temperature.${row.temperature}`)}</Badge>
+                  )}
+                  {row.attempt > 1 ? (
+                    <span>{t('deliveries.list.attempt', { attempt: row.attempt })}</span>
+                  ) : null}
                 </div>
               </td>
               <td className={CARD_TABLE.corner}>
@@ -84,13 +90,24 @@ export async function DeliveriesTable({
                   )}
                 </div>
               </td>
-              <td className={CARD_TABLE.labelled} data-label={t('deliveries.label.merchant')}>
-                <span className="break-words">
-                  {merchants.get(row.merchantId) ?? shortId(row.merchantId)}
-                </span>
+              <td className={CARD_TABLE.labelled} data-label={t('deliveries.label.seller-route')}>
+                <span className="break-words">{row.sellerName ?? '-'}</span>
+                <div className="text-xs text-fg-muted">
+                  {t('deliveries.list.to', {
+                    place:
+                      row.dropoffSuburb === undefined
+                        ? row.dropoffPostcode
+                        : `${row.dropoffSuburb} ${row.dropoffPostcode}`,
+                  })}
+                </div>
               </td>
-              <td className={CARD_TABLE.labelled} data-label={t('deliveries.label.route')}>
-                {t('deliveries.route', { from: row.pickupPostcode, to: row.dropoffPostcode })}
+              <td className={CARD_TABLE.labelled} data-label={t('deliveries.label.promised')}>
+                <span className="tabular-nums">{formatInstant(row.promisedBy, locale, zone)}</span>
+                {row.late ? (
+                  <div>
+                    <Badge tone="critical">{t('deliveries.list.late')}</Badge>
+                  </div>
+                ) : null}
               </td>
               <td className={CARD_TABLE.labelled} data-label={t('deliveries.label.courier')}>
                 {row.courierId === undefined ? (
@@ -102,13 +119,10 @@ export async function DeliveriesTable({
                 )}
               </td>
               <td
-                className={`${CARD_TABLE.labelled} tabular-nums`}
+                className={`${CARD_TABLE.labelled} text-end tabular-nums`}
                 data-label={t('deliveries.label.total')}
               >
                 {formatMoney(row.total, locale)}
-              </td>
-              <td className={CARD_TABLE.labelled} data-label={t('deliveries.label.created')}>
-                {shortInstant(row.createdAt, locale, timeZone)}
               </td>
             </tr>
           ))}

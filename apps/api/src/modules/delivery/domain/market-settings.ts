@@ -33,6 +33,8 @@ export interface MarketDeliverySettings {
     readonly maxDaysAhead: number;
     readonly minWindowMinutes: number;
   };
+  /** An on-demand delivery is promised within this many minutes of booking (config `delivery.promise`). */
+  readonly promise: { readonly onDemandMinutes: number };
   readonly proofOfDelivery: {
     /** Digits of the recipient's PIN. */
     readonly pinLength: number;

@@ -211,34 +211,42 @@ export function followDelivery(
       ),
     );
   }
-  if (state.endedAt !== undefined) return ok(state);
-  if (state.deliveryVersion !== undefined && report.deliveryVersion <= state.deliveryVersion) {
+  // A re-attempt after a failed one (package 64) sends the courier back to the door: tracking,
+  // ended at the failure, runs again for the newer report.
+  const reopens =
+    state.endedAt !== undefined &&
+    state.status === 'DELIVERY_FAILED' &&
+    report.status === 'PICKED_UP' &&
+    (state.deliveryVersion === undefined || report.deliveryVersion > state.deliveryVersion);
+  if (state.endedAt !== undefined && !reopens) return ok(state);
+  const current = reopens ? withoutEnd(state) : state;
+  if (current.deliveryVersion !== undefined && report.deliveryVersion <= current.deliveryVersion) {
     return ok(state);
   }
   const courierId =
-    report.courierId === undefined ? state.courierId : (report.courierId ?? undefined);
+    report.courierId === undefined ? current.courierId : (report.courierId ?? undefined);
   const updated = updateTracking(
-    state,
+    current,
     {
       status: report.status,
       ...(courierId === undefined ? {} : { courierId }),
-      ...(state.vehicle === undefined ? {} : { vehicle: state.vehicle }),
+      ...(current.vehicle === undefined ? {} : { vehicle: current.vehicle }),
     },
     now,
   );
   // The state has not ended (checked above), so the update is always admitted.
-  const next = updated.ok ? updated.value : state;
+  const next = updated.ok ? updated.value : current;
   // An event that changes neither status nor courier still records its version.
   const versioned =
-    next === state
+    next === current
       ? {
-          ...state,
+          ...current,
           updatedAt: now,
-          version: state.version + 1,
+          version: current.version + 1,
           deliveryVersion: report.deliveryVersion,
         }
       : { ...next, deliveryVersion: report.deliveryVersion };
-  return ok(withNames(versioned, state.reference, state, report));
+  return ok(withNames(versioned, current.reference, current, report));
 }
 
 /**
@@ -273,6 +281,13 @@ function withNames(
     ...(reference === undefined ? {} : { reference }),
     ...(courierFirstName === undefined ? {} : { courierFirstName }),
   };
+}
+
+/** The state with its end taken back, for a re-attempt after a failed delivery. */
+function withoutEnd(state: TrackedDelivery): TrackedDelivery {
+  const { endedAt: ended, ...rest } = state;
+  void ended;
+  return rest;
 }
 
 /** Whether a ping of the delivery's courier adds to its breadcrumb trail. */

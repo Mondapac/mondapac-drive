@@ -52,11 +52,13 @@ const SNAPSHOT = path.join(__dirname, 'audit-action-catalogue.snapshot.json');
  */
 const AUDITING_MODULES: readonly string[] = [
   'AgentsModule',
+  'DeliveryModule',
   'DispatchModule',
   'FleetModule',
   'IdentityModule',
   'NotificationsModule',
   'PayoutsModule',
+  'TrackingModule',
 ];
 const SRC = path.join(__dirname, '../../src');
 
@@ -385,11 +387,13 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
 
     expect(binders.sort()).toEqual([
       ['AgentsModule', 'agents'],
+      ['DeliveryModule', 'delivery'],
       ['DispatchModule', 'dispatch'],
       ['FleetModule', 'fleet'],
       ['IdentityModule', 'identity'],
       ['NotificationsModule', 'notifications'],
       ['PayoutsModule', 'payouts'],
+      ['TrackingModule', 'tracking'],
     ]);
   });
 
@@ -413,6 +417,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
     expect(found.map((entry) => [entry.module, entry.kind]).sort()).toEqual([
       ['AgentsModule', 'actions'],
       ['AgentsModule', 'writer'],
+      ['DeliveryModule', 'actions'],
+      ['DeliveryModule', 'writer'],
       ['DispatchModule', 'actions'],
       ['DispatchModule', 'writer'],
       ['FleetModule', 'actions'],
@@ -423,6 +429,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       ['NotificationsModule', 'writer'],
       ['PayoutsModule', 'actions'],
       ['PayoutsModule', 'writer'],
+      ['TrackingModule', 'actions'],
+      ['TrackingModule', 'writer'],
     ]);
     expect(found.filter((entry) => entry.owner !== entry.allowed)).toEqual([]);
   });
@@ -503,6 +511,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
     expect(calls.sort()).toEqual([
       `${path.join('modules', 'agents', 'agents.module.ts')}: auditWriterFor('agents')`,
       `${path.join('modules', 'agents', 'agents.module.ts')}: registerAuditActions('agents')`,
+      `${path.join('modules', 'delivery', 'delivery.module.ts')}: auditWriterFor('delivery')`,
+      `${path.join('modules', 'delivery', 'delivery.module.ts')}: registerAuditActions('delivery')`,
       `${path.join('modules', 'dispatch', 'dispatch.module.ts')}: auditWriterFor('dispatch')`,
       `${path.join('modules', 'dispatch', 'dispatch.module.ts')}: registerAuditActions('dispatch')`,
       `${path.join('modules', 'fleet', 'fleet.module.ts')}: auditWriterFor('fleet')`,
@@ -513,6 +523,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       `${path.join('modules', 'notifications', 'notifications.module.ts')}: registerAuditActions('notifications')`,
       `${path.join('modules', 'payouts', 'payouts.module.ts')}: auditWriterFor('payouts')`,
       `${path.join('modules', 'payouts', 'payouts.module.ts')}: registerAuditActions('payouts')`,
+      `${path.join('modules', 'tracking', 'tracking.module.ts')}: auditWriterFor('tracking')`,
+      `${path.join('modules', 'tracking', 'tracking.module.ts')}: registerAuditActions('tracking')`,
     ]);
   });
 });

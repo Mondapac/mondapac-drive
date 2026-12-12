@@ -117,6 +117,19 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // Agents: a message and an issue flag on one's own conversation.
     'agents/me/threads/:id/messages',
     'agents/me/threads/:id/flags',
+    // Drive deliveries (package 64): internal notes and the exception steps of one delivery,
+    // each audited by the API (delivery.delivery.manage; the credit request
+    // delivery.credit.request), the operator's tracking link (tracking.link.issue) and the
+    // recipient's tracking SMS sent again (notifications.recipient-sms.resend).
+    'delivery/admin/deliveries/:id/notes',
+    'delivery/admin/deliveries/:id/dropoff',
+    'delivery/admin/deliveries/:id/fail',
+    'delivery/admin/deliveries/:id/reattempt',
+    'delivery/admin/deliveries/:id/return',
+    'delivery/admin/deliveries/:id/book-again',
+    'delivery/admin/deliveries/:id/credit-requests',
+    'tracking/admin/deliveries/:id/link',
+    'notifications/admin/deliveries/:id/recipient-sms/resend',
   ],
   PUT: [
     'identity/admin/roles/:id',
@@ -129,6 +142,9 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'tracking/admin/deliveries/:id/trail',
     // Drive fleet: a courier's document file (audited by the API; same-origin only, below).
     'fleet/admin/couriers/:id/documents/:id/file',
+    // Drive deliveries: a proof photo (audited and put on the timeline by the API; same-origin
+    // only, below; delivery.proof.view).
+    'delivery/admin/deliveries/:id/proof-photos/:id',
     // Drive dispatch board (handoff 63): the couriers to suggest for one delivery (read-only).
     'dispatch/admin/deliveries/:id/couriers',
   ],
@@ -138,7 +154,10 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
  * GET templates with a side effect (an audited download): a page of another site must not make
  * the admin's browser ask for them, so they need the same-origin header like an unsafe method.
  */
-const SAME_ORIGIN_GET: readonly string[] = ['fleet/admin/couriers/:id/documents/:id/file'];
+const SAME_ORIGIN_GET: readonly string[] = [
+  'fleet/admin/couriers/:id/documents/:id/file',
+  'delivery/admin/deliveries/:id/proof-photos/:id',
+];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**

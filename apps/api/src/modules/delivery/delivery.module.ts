@@ -2,6 +2,8 @@ import { Module, type FactoryProvider } from '@nestjs/common';
 import { IdentityModule } from '../identity';
 import type { Clock, IdGenerator } from '@mondapac-drive/shared-kernel';
 import { registerPermissions, USE_CASE_GATE, type UseCaseGate } from '../../platform/authz';
+import { registerAuditActions } from '../../platform/audit/audit-action-catalogue';
+import { AUDIT_WRITER, type AuditWriter } from '../../platform/audit/audit-writer';
 import { CLOCK } from '../../platform/clock/clock.module';
 import { registerEvents } from '../../platform/events/event-catalogue';
 import { registerSubscriptionsFrom } from '../../platform/events/event-subscriptions';
@@ -21,6 +23,7 @@ import { overviewProviders } from './infrastructure/overview-providers';
 import { AdminDeliveryOverviewController } from './presentation/delivery-overview.controller';
 import {
   COURIER_ACCOUNTS,
+  DELIVERY_ACTIVITY,
   DELIVERY_REPOSITORY,
   DISTANCE_PROVIDER,
   GEOCODER,
@@ -28,6 +31,7 @@ import {
   PROOF_PHOTOS,
   RECIPIENT_PINS,
   type CourierAccounts,
+  type DeliveryActivityRepository,
   type DeliveryRepository,
   type DistanceProvider,
   type Geocoder,
@@ -42,6 +46,19 @@ import {
   ListDeliveries,
   ViewDelivery,
 } from './application/use-cases/admin-deliveries.use-case';
+import {
+  AddDeliveryNote,
+  BookDeliveryAgain,
+  CountDeliveries,
+  EditDeliveryDropoff,
+  MarkDeliveryFailed,
+  RequestDeliveryCredit,
+  StartReattempt,
+  StartReturn,
+  ViewDeliveryDetail,
+  ViewProofPhoto,
+  type DeliveryOperationsDependencies,
+} from './application/use-cases/admin-operations.use-case';
 import { BookDelivery } from './application/use-cases/book-delivery.use-case';
 import {
   ReportAssignmentEvent,
@@ -59,6 +76,7 @@ import {
   DeliveryReferences,
 } from './application/use-cases/system-reads.use-case';
 import { DELIVERY_PERMISSIONS } from './contracts/permissions';
+import { DELIVERY_AUDIT_ACTIONS } from './domain/audit-actions';
 import { DELIVERY_EVENTS } from './domain/events/delivery-events';
 import { deliveryProviders } from './infrastructure/delivery-providers';
 import {
@@ -104,6 +122,51 @@ function deliveryUseCase<U>(
       clock: Clock,
       outbox: OutboxWriter,
     ) => new type(gate, { deliveries, markets, unitOfWork, clock, outbox }),
+  };
+}
+
+/** The provider of an admin operation on one delivery (package 64): every delivery port. */
+function operationsUseCase<U>(
+  type: new (gate: UseCaseGate, deps: DeliveryOperationsDependencies) => U,
+): FactoryProvider<U> {
+  return {
+    provide: type,
+    inject: [
+      ...DELIVERY_DEPENDENCIES,
+      DELIVERY_ACTIVITY,
+      PROOF_PHOTOS,
+      OBJECT_STORE,
+      AUDIT_WRITER,
+      ID_GENERATOR,
+      DeliveryPricing,
+    ],
+    useFactory: (
+      gate: UseCaseGate,
+      deliveries: DeliveryRepository,
+      markets: MarketSettingsProvider,
+      unitOfWork: UnitOfWork,
+      clock: Clock,
+      outbox: OutboxWriter,
+      activity: DeliveryActivityRepository,
+      photos: ProofPhotoRepository,
+      files: ObjectStore,
+      audit: AuditWriter,
+      ids: IdGenerator,
+      pricing: DeliveryPricing,
+    ) =>
+      new type(gate, {
+        deliveries,
+        markets,
+        unitOfWork,
+        clock,
+        outbox,
+        activity,
+        photos,
+        files,
+        audit,
+        ids,
+        pricing,
+      }),
   };
 }
 
@@ -222,6 +285,16 @@ function deliveryUseCase<U>(
       ) => new ViewDeliveryOverview(gate, { overview, markets, unitOfWork, clock }),
     },
     deliveryUseCase(ViewDelivery),
+    operationsUseCase(CountDeliveries),
+    operationsUseCase(ViewDeliveryDetail),
+    operationsUseCase(ViewProofPhoto),
+    operationsUseCase(AddDeliveryNote),
+    operationsUseCase(EditDeliveryDropoff),
+    operationsUseCase(MarkDeliveryFailed),
+    operationsUseCase(StartReattempt),
+    operationsUseCase(StartReturn),
+    operationsUseCase(BookDeliveryAgain),
+    operationsUseCase(RequestDeliveryCredit),
     {
       provide: DispatchDelivery,
       inject: [
@@ -262,6 +335,8 @@ function deliveryUseCase<U>(
       ) => new DeliveryRecipients(gate, { deliveries, markets, unitOfWork, clock, outbox, pins }),
     },
     PersistenceModule.outboxWriterFor('delivery'),
+    PersistenceModule.auditWriterFor('delivery'),
+    registerAuditActions('delivery', DELIVERY_AUDIT_ACTIONS),
     registerEvents('delivery', DELIVERY_EVENTS),
     registerSubscriptionsFrom(
       'delivery',

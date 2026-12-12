@@ -13,7 +13,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { IncomingMessage } from 'node:http';
-import { err, type CallContext } from '@mondapac-drive/shared-kernel';
+import { err, parseId, type CallContext } from '@mondapac-drive/shared-kernel';
 import {
   concatMap,
   EMPTY,
@@ -31,6 +31,7 @@ import {
   RoutePopulation,
 } from '../../../platform/call-context/route-population.decorator';
 import { DeliveryTrail } from '../application/use-cases/delivery-trail.use-case';
+import { IssueOperatorTrackingLink } from '../application/use-cases/issue-tracking-link.use-case';
 import { RecordLocationPing } from '../application/use-cases/record-location-ping.use-case';
 import {
   ViewCourierPosition,
@@ -133,7 +134,21 @@ export class DispatcherTrackingController {
     private readonly viewPosition: ViewCourierPosition,
     private readonly deliveryTrail: DeliveryTrail,
     private readonly sessions: AdminSessionCheck,
+    private readonly issueLink: IssueOperatorTrackingLink,
   ) {}
+
+  @Post('deliveries/:deliveryId/link')
+  @HttpCode(201)
+  @ReadsSession()
+  @ApiOperation({
+    summary: 'Issue a recipient tracking link for a delivery under way, to copy (audited)',
+  })
+  async link(@Call() context: CallContext, @Param('deliveryId') deliveryId: string) {
+    const parsedId = parseId<'Delivery'>(deliveryId.toLowerCase());
+    if (!parsedId.ok) throw fail(404, 'tracking.delivery-not-found');
+    const issued = answer(await this.issueLink.execute(context, { deliveryId: parsedId.value }));
+    return { url: issued.url, expiresAt: issued.expiresAt.toString() };
+  }
 
   @Get('couriers/nearest')
   @ReadsSession()
