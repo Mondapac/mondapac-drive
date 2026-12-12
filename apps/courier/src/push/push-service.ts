@@ -9,6 +9,25 @@ export interface PushService {
    * that the courier taps. Returns the unsubscribe function.
    */
   onOffer(listener: (offerId: string) => void): () => void;
+  /**
+   * Calls `listener` for each "New message from dispatch" push: `received` while the app is open,
+   * `opened` when the courier taps it (also the tap that started the app). Returns the unsubscribe.
+   */
+  onMessage(listener: (messageId: string, how: 'received' | 'opened') => void): () => void;
+}
+
+const ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * The message id of a dispatch-message push's data (`{ kind: 'message', messageId }`), or null for
+ * anything else. The push carries no text: the app reads it from the API.
+ */
+export function messageIdOf(data: unknown): string | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const { kind, messageId } = data as { kind?: unknown; messageId?: unknown };
+  return kind === 'message' && typeof messageId === 'string' && ID.test(messageId)
+    ? messageId
+    : null;
 }
 
 /**

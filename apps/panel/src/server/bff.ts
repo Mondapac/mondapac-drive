@@ -24,6 +24,8 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     'identity/admin/profile/display-name',
     // The signed-in admin's own time zone and language (profile).
     'identity/admin/profile/preferences',
+    // Drive shift plans (package 66): set one courier's shift of one day.
+    'fleet/admin/shift-plans/shifts',
   ]),
   DELETE: new Set([]),
   POST: new Set([
@@ -54,6 +56,10 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     'agents/admin/statements/close',
     // Agents: start a conversation with the team.
     'agents/me/threads',
+    // Drive shift plans (package 66): copy a week into another and publish a week to couriers
+    // (fleet.shift-plan.manage; publish is audited).
+    'fleet/admin/shift-plans/copy',
+    'fleet/admin/shift-plans/publish',
   ]),
 };
 
@@ -117,6 +123,12 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // Agents: a message and an issue flag on one's own conversation.
     'agents/me/threads/:id/messages',
     'agents/me/threads/:id/flags',
+    // Drive courier profile and roster (package 66): force a courier offline with a reason
+    // (fleet.courier.decide) and send a courier a message (fleet.courier.message); both audited.
+    'fleet/admin/couriers/:id/force-offline',
+    'fleet/admin/couriers/:id/messages',
+    // Drive shift plans (package 66): remove one planned shift (fleet.shift-plan.manage).
+    'fleet/admin/shift-plans/shifts/:id/remove',
     // Drive deliveries (package 64): internal notes and the exception steps of one delivery,
     // each audited by the API (delivery.delivery.manage; the credit request
     // delivery.credit.request), the operator's tracking link (tracking.link.issue) and the

@@ -55,8 +55,10 @@ import {
   ListDeadWebhookCalls,
   ResendWebhookCall,
 } from './application/use-cases/resend-webhook-call.use-case';
+import { SendMessagePush } from './application/use-cases/send-message-push.use-case';
 import { ResendRecipientSms } from './application/use-cases/resend-recipient-sms.use-case';
 import { SendOfferPush } from './application/use-cases/send-offer-push.use-case';
+import { messagePushSubscriptions } from './presentation/subscribers/message-push.subscriptions';
 import { SubscribeToWebhooks } from './application/use-cases/subscribe-to-webhooks.use-case';
 import { NOTIFICATIONS_PERMISSIONS } from './contracts/permissions';
 import { NOTIFICATIONS_AUDIT_ACTIONS } from './domain/audit';
@@ -346,12 +348,30 @@ function subscriptionChange<U>(
         clock: Clock,
       ) => new SendOfferPush(gate, { devices, sender, sessions, settings, unitOfWork, clock }),
     },
+    {
+      provide: SendMessagePush,
+      inject: [USE_CASE_GATE, PUSH_DEVICES, PUSH_SENDER, COURIER_SESSIONS, UNIT_OF_WORK, CLOCK],
+      useFactory: (
+        gate: UseCaseGate,
+        devices: PushDeviceRepository,
+        sender: PushSender,
+        sessions: CourierSessions,
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+      ) => new SendMessagePush(gate, { devices, sender, sessions, unitOfWork, clock }),
+    },
     registerSubscriptionsFrom(
       'notifications',
-      [RecordDeliveryChange, SendOfferPush, ForgetPushDevices],
-      (record: RecordDeliveryChange, push: SendOfferPush, forget: ForgetPushDevices) => [
+      [RecordDeliveryChange, SendOfferPush, ForgetPushDevices, SendMessagePush],
+      (
+        record: RecordDeliveryChange,
+        push: SendOfferPush,
+        forget: ForgetPushDevices,
+        message: SendMessagePush,
+      ) => [
         ...deliveryChangeSubscriptions(record),
         ...pushSubscriptions(push, forget),
+        ...messagePushSubscriptions(message),
       ],
     ),
     registerJobsFrom(

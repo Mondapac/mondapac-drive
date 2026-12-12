@@ -239,6 +239,26 @@
     }
   },
   {
+    "action": "fleet.courier.forced-offline",
+    "targetType": "fleet.courier",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "reason": "enumOf(shift-ended|vehicle-problem|document-expired|conduct|other)"
+    }
+  },
+  {
+    "action": "fleet.courier.message-sent",
+    "targetType": "fleet.courier-message",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "courierId": "id"
+    }
+  },
+  {
     "action": "fleet.courier.offboarded",
     "targetType": "fleet.courier",
     "targetId": "id",
@@ -329,6 +349,54 @@
       "courierId": "id",
       "declaredExpiresAt": "optional(instant)",
       "expiresAt": "optional(instant)"
+    }
+  },
+  {
+    "action": "fleet.shift-plan.copied",
+    "targetType": "fleet.shift-plan-week",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "fromWeek": "instant",
+      "toWeek": "instant",
+      "copied": "integer",
+      "skipped": "integer"
+    }
+  },
+  {
+    "action": "fleet.shift-plan.published",
+    "targetType": "fleet.shift-plan-week",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "week": "instant",
+      "shifts": "integer",
+      "couriers": "integer"
+    }
+  },
+  {
+    "action": "fleet.shift-plan.shift-removed",
+    "targetType": "fleet.planned-shift",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "courierId": "id",
+      "startsAt": "instant"
+    },
+    "after": null
+  },
+  {
+    "action": "fleet.shift-plan.shift-set",
+    "targetType": "fleet.planned-shift",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "courierId": "id",
+      "startsAt": "instant",
+      "minutes": "integer"
     }
   },
   {

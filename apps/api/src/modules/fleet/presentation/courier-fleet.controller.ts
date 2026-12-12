@@ -28,7 +28,10 @@ import {
   ViewCourierAppSettings,
   ViewOwnCourierProfile,
 } from '../application/use-cases/courier-profile.use-case';
-import { courierBody } from './courier-presenter';
+import { courierBody, forcedOfflineBody } from './courier-presenter';
+import { ListOwnMessages } from '../application/use-cases/courier-actions.use-case';
+import { ViewOwnShiftPlan } from '../application/use-cases/shift-plans.use-case';
+import { messageListBody, ownShiftPlanBody } from './planning-presenter';
 import {
   answer,
   DocumentUploadInterceptor,
@@ -59,6 +62,8 @@ export class CourierFleetController {
     private readonly submitDocument: SubmitOwnDocument,
     private readonly downloadDocument: DownloadOwnDocument,
     private readonly changeShift: ChangeOwnShift,
+    private readonly listMessages: ListOwnMessages,
+    private readonly viewShiftPlan: ViewOwnShiftPlan,
   ) {}
 
   @Post('me')
@@ -93,6 +98,7 @@ export class CourierFleetController {
     return {
       shift: courier.shift,
       activeDeliveryId: courier.activeDeliveryId ?? null,
+      forcedOffline: forcedOfflineBody(courier),
       profile: courierBody(courier),
     };
   }
@@ -118,7 +124,36 @@ export class CourierFleetController {
   async shift(@Call() context: CallContext, @Body() body: unknown) {
     const { state } = parsed(() => shiftBody.parse(body));
     const courier = await answer(() => this.changeShift.execute(context, { state }));
-    return { shift: courier.shift, activeDeliveryId: courier.activeDeliveryId ?? null };
+    return {
+      shift: courier.shift,
+      activeDeliveryId: courier.activeDeliveryId ?? null,
+      forcedOffline: forcedOfflineBody(courier),
+    };
+  }
+
+  @Get('me/messages')
+  @ReadsSession()
+  @ApiOperation({
+    summary: "The courier's own messages from dispatch",
+    description: 'The last 50, newest first; kept 30 days. Only the courier’s own messages.',
+  })
+  async messages(@Call() context: CallContext, @Res({ passthrough: true }) res: Response) {
+    const list = await answer(() => this.listMessages.execute(context, {}));
+    res.setHeader('Cache-Control', 'private, no-store');
+    return messageListBody(list);
+  }
+
+  @Get('me/shift-plan')
+  @ReadsSession()
+  @ApiOperation({
+    summary: "The courier's planned shifts: this week and next, as last published",
+    description:
+      'A week never published has `publishedAt` null and no shifts. Contractors get two empty weeks.',
+  })
+  async shiftPlan(@Call() context: CallContext, @Res({ passthrough: true }) res: Response) {
+    const plan = await answer(() => this.viewShiftPlan.execute(context, {}));
+    res.setHeader('Cache-Control', 'private, no-store');
+    return ownShiftPlanBody(plan);
   }
 
   @Post('me/vehicles')

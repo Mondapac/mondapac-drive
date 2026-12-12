@@ -152,7 +152,8 @@ Stable `testID`s (Android `resource-id`) for the emulator walk (`release/ui-walk
 `location-permission-screen`, `location-agree`, `location-decline`,
 `location-background-continue`, `location-open-settings`, `earnings-screen`, `earnings-back`,
 `job-screen`, `job-slide` (+ `-knob`), `job-deliver`, `job-report-failure`, `job-back-home`,
-`outbox-send-now`. Rename one only together with the walk.
+`outbox-send-now`, `home-shifts`, `home-messages` (+ `-badge` when unread), `home-shift-today`,
+`home-forced-offline`, `shifts-screen`, `shifts-back`, `messages-screen`, `messages-back`. Rename one only together with the walk.
 
 ## Backend contract
 
@@ -186,6 +187,17 @@ Stable `testID`s (Android `resource-id`) for the emulator walk (`release/ui-walk
   and `DELETE` on sign-out before the session ends. An offer push carries only
   `{ kind: 'offer', offerId }`: the app brings the home screen forward and fetches the current
   offer, once per offer id (a push can arrive twice).
+
+- Shifts and messages (handoff 66): `GET /fleet/courier/me/shift-plan` (this week and next as
+  published; the `HH:MM` times are wall-clock in the response's `timeZone` and are shown as they
+  are; a week with `publishedAt` null reads "Not published yet"; contractors see "You choose
+  your own hours" and the home screen offers the screen to employees only) and `GET
+  /fleet/courier/me/messages` (newest first). The newest message id the courier has opened is the
+  only thing kept on the phone (keystore, removed at sign-out); messages listed before it are
+  unread and put a dot on the home button. A dispatch push carries `{ kind: 'message', messageId }`:
+  one that arrives while the app is open only refreshes the list, a tap opens the messages
+  screen (`MessagePushRouter`). `GET /fleet/courier/me` and `PUT …/me/shift` carry `forcedOffline:
+  {reason, at} | null`; while set and offline, home shows why until the courier goes online.
 
 Offers are polled every 5 s while online, or every 30 s once this device gets offer pushes (the
 poll stays as the fallback). Push tokens need the EAS project id in the app config (release

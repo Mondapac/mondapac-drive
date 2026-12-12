@@ -12,6 +12,9 @@ const ONLINE_KEY = 'mondapac.courier.online';
 /** The delivery the courier accepted, until it ends (see ActiveJobMemory). */
 const ACTIVE_JOB_KEY = 'mondapac.courier.active-job';
 
+/** The newest dispatch message the courier has seen (an id, no text): drives the unread dot. */
+const SEEN_MESSAGE_KEY = 'mondapac.courier.seen-message';
+
 let current: CourierSession | null = null;
 let activeJob: string | null = null;
 
@@ -63,6 +66,7 @@ export async function clearSession(): Promise<void> {
     secureStorage.remove(SESSION_KEY),
     secureStorage.remove(ONLINE_KEY),
     secureStorage.remove(ACTIVE_JOB_KEY),
+    secureStorage.remove(SEEN_MESSAGE_KEY),
   ]);
 }
 
@@ -82,3 +86,9 @@ function safeJson(text: string): unknown {
     return undefined;
   }
 }
+
+/** The id of the newest message the courier has opened, kept with the session and gone with it. */
+export const seenMessageMemory = {
+  get: () => secureStorage.get(SEEN_MESSAGE_KEY),
+  set: (messageId: string) => secureStorage.set(SEEN_MESSAGE_KEY, messageId),
+};

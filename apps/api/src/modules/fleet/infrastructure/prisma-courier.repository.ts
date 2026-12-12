@@ -3,6 +3,8 @@ import type { PrismaService } from '../../../platform/persistence/prisma.service
 import { StaleAggregateError } from '../../../platform/unit-of-work/errors';
 import type { CourierRepository } from '../application/ports';
 import type { CourierState } from '../domain/courier';
+import type { ForceOfflineReason } from '../domain/courier-state';
+import type { RosterPresence } from '../domain/roster-presence';
 import { activeDeliveryOf, type CourierJob } from '../domain/courier-job';
 import type { CourierStatus, EmploymentType } from '../domain/courier-status';
 import type {
@@ -14,6 +16,9 @@ import type {
 import type { ShiftState } from '../domain/shift';
 import type { ColdBox, Vehicle, VehicleType } from '../domain/vehicle';
 import { readCourierJob, SELECT_COURIER_JOB } from './prisma-courier-job.repository';
+
+/** The most couriers one shift plan lists. */
+const MAX_PLANNED_COURIERS = 1000;
 
 const toDate = (instant: Temporal.Instant): Date => new Date(instant.epochMilliseconds);
 const toInstant = (date: Date): Temporal.Instant =>
@@ -31,6 +36,8 @@ interface CourierRow {
   readonly taxRegistered: boolean;
   readonly shift: string;
   readonly idleSince: Date | null;
+  readonly forcedOfflineReason: string | null;
+  readonly forcedOfflineAt: Date | null;
   readonly createdAt: Date;
   readonly version: number;
 }
@@ -70,6 +77,8 @@ const SELECT_COURIER = {
   taxRegistered: true,
   shift: true,
   idleSince: true,
+  forcedOfflineReason: true,
+  forcedOfflineAt: true,
   createdAt: true,
   version: true,
 } as const;
@@ -149,6 +158,14 @@ function readCourier(
     taxRegistered: row.taxRegistered,
     shift: row.shift as ShiftState,
     ...(row.idleSince === null ? {} : { idleSince: toInstant(row.idleSince) }),
+    ...(row.forcedOfflineReason === null || row.forcedOfflineAt === null
+      ? {}
+      : {
+          forcedOffline: {
+            reason: row.forcedOfflineReason as ForceOfflineReason,
+            at: toInstant(row.forcedOfflineAt),
+          },
+        }),
     ...(activeDeliveryId === undefined ? {} : { activeDeliveryId }),
     vehicles: vehicles.filter((v) => v.courierId === row.id).map(readVehicle),
     documents: documents.filter((d) => d.courierId === row.id).map(readDocument),
@@ -202,22 +219,71 @@ export class PrismaCourierRepository implements CourierRepository {
     market: MarketContext,
     query: {
       readonly status?: CourierStatus;
+      readonly serviceArea?: string;
+      readonly presence?: RosterPresence;
       readonly after?: Id<'Courier'>;
       readonly limit: number;
     },
   ) {
-    const rows = await this.prisma.tx(market).fleetCourier.findMany({
+    const tx = this.prisma.tx(market);
+    const presence =
+      query.presence === undefined ? {} : await this.presenceFilter(market, query.presence);
+    const rows = await tx.fleetCourier.findMany({
       where: {
         marketId: market.marketId,
         tenantId: market.tenantId,
         ...(query.status === undefined ? {} : { status: query.status }),
+        ...(query.serviceArea === undefined ? {} : { serviceAreaCode: query.serviceArea }),
         ...(query.after === undefined ? {} : { id: { gt: query.after } }),
+        ...presence,
       },
       orderBy: { id: 'asc' },
       take: query.limit,
       select: SELECT_COURIER,
     });
     return this.withChildren(market, rows);
+  }
+
+  async findActiveEmployees(market: MarketContext, serviceArea?: string) {
+    const rows = await this.prisma.tx(market).fleetCourier.findMany({
+      where: {
+        marketId: market.marketId,
+        tenantId: market.tenantId,
+        status: 'active',
+        employmentType: 'employee',
+        ...(serviceArea === undefined ? {} : { serviceAreaCode: serviceArea }),
+      },
+      orderBy: { id: 'asc' },
+      take: MAX_PLANNED_COURIERS,
+      select: SELECT_COURIER,
+    });
+    return this.withChildren(market, rows);
+  }
+
+  /**
+   * The roster filter of one presence, as part of the page's `where`. `busy` couriers are those
+   * with an open job (the accounts of `courier_jobs` rows not ended), so the query itself filters
+   * and pages: no page is cut down afterwards.
+   */
+  private async presenceFilter(market: MarketContext, presence: RosterPresence) {
+    if (presence === 'offline') return { shift: 'offline' };
+    if (presence === 'online') return { shift: { not: 'offline' } };
+    const busy = await this.prisma.tx(market).fleetCourierJob.findMany({
+      where: {
+        marketId: market.marketId,
+        tenantId: market.tenantId,
+        ended: false,
+        courierAccountId: { not: null },
+      },
+      distinct: ['courierAccountId'],
+      select: { courierAccountId: true },
+    });
+    const accounts = busy.flatMap((row) =>
+      row.courierAccountId === null ? [] : [row.courierAccountId],
+    );
+    return presence === 'busy'
+      ? { actorId: { in: accounts } }
+      : { shift: 'online', actorId: { notIn: accounts } };
   }
 
   async expiringDocuments(
@@ -333,6 +399,8 @@ export class PrismaCourierRepository implements CourierRepository {
           taxRegistered: courier.taxRegistered,
           shift: courier.shift,
           idleSince: toOptionalDate(courier.idleSince),
+          forcedOfflineReason: courier.forcedOffline?.reason ?? null,
+          forcedOfflineAt: toOptionalDate(courier.forcedOffline?.at),
           createdAt: toDate(courier.createdAt),
           version: courier.version,
         },
@@ -359,6 +427,8 @@ export class PrismaCourierRepository implements CourierRepository {
         coldChainCapable: courier.coldChainCapable,
         taxRegistered: courier.taxRegistered,
         idleSince: toOptionalDate(courier.idleSince),
+        forcedOfflineReason: courier.forcedOffline?.reason ?? null,
+        forcedOfflineAt: toOptionalDate(courier.forcedOffline?.at),
         version: courier.version,
       },
     });

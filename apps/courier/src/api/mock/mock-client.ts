@@ -19,6 +19,8 @@ import {
   onboardingRules as onboardingRulesSchema,
   plateInput,
   type CourierProfile,
+  type CourierMessage,
+  type CourierShiftPlan,
   type OnboardingRules,
 } from '../schemas';
 import fixture from './mock-market.json';
@@ -95,7 +97,7 @@ export function createMockCourierApi(options: MockOptions) {
   const settings = courierSettings.parse(options.settings ?? fixture.settings);
   const clock = options.clock;
   let signedIn = false;
-  let status: CourierStatus = { shift: 'offline', activeDeliveryId: null };
+  let status: CourierStatus = { shift: 'offline', activeDeliveryId: null, forcedOffline: null };
   let pending: Offer | null = null;
   let offerCount = 0;
   const jobs = new Map<string, Job>();
@@ -133,6 +135,8 @@ export function createMockCourierApi(options: MockOptions) {
     };
   }
   let device: PushDevice | null = null;
+  let shiftPlan: CourierShiftPlan = { timeZone: 'UTC', weeks: [] };
+  let messages: CourierMessage[] = [];
 
   const money = (amount: bigint) => ({ amount: amount.toString(), currency: settings.currency });
   const ledger: LedgerEntry[] = options.sampleHistory
@@ -207,7 +211,7 @@ export function createMockCourierApi(options: MockOptions) {
     signOut() {
       signedIn = false;
       device = null;
-      status = { shift: 'offline', activeDeliveryId: null };
+      status = { shift: 'offline', activeDeliveryId: null, forcedOffline: null };
       pending = null;
       return Promise.resolve();
     },
@@ -227,7 +231,14 @@ export function createMockCourierApi(options: MockOptions) {
       if (state === 'offline' && status.activeDeliveryId) {
         return Promise.reject(new ApiError(409, 'fleet.shift.active-delivery'));
       }
-      status = state === 'online' && status.activeDeliveryId ? status : { ...status, shift: state };
+      status =
+        state === 'online' && status.activeDeliveryId
+          ? status
+          : {
+              ...status,
+              shift: state,
+              forcedOffline: state === 'online' ? null : status.forcedOffline,
+            };
       if (state === 'offline') pending = null;
       return Promise.resolve(status);
     },
@@ -250,7 +261,7 @@ export function createMockCourierApi(options: MockOptions) {
       const deliveryId = pending.deliveryId;
       const job = jobs.get(deliveryId)!;
       jobs.set(deliveryId, { ...job, courierId: 'mock-courier-1' });
-      status = { shift: 'on_delivery', activeDeliveryId: deliveryId };
+      status = { shift: 'on_delivery', activeDeliveryId: deliveryId, forcedOffline: null };
       pending = null;
       return Promise.resolve({ deliveryId });
     },
@@ -313,7 +324,7 @@ export function createMockCourierApi(options: MockOptions) {
         });
       }
       if (event.type === 'delivered' || event.type === 'delivery_failed') {
-        status = { shift: 'online', activeDeliveryId: null };
+        status = { shift: 'online', activeDeliveryId: null, forcedOffline: null };
       }
       return Promise.resolve(updated);
     },
@@ -459,6 +470,19 @@ export function createMockCourierApi(options: MockOptions) {
         entries: ledger.slice(0, limit),
       });
     },
+    shiftPlan() {
+      requireProfile();
+      const employee = profile?.employmentType === 'employee';
+      return Promise.resolve(
+        employee
+          ? shiftPlan
+          : { ...shiftPlan, weeks: shiftPlan.weeks.map((week) => ({ ...week, shifts: [] })) },
+      );
+    },
+    messages() {
+      requireProfile();
+      return Promise.resolve({ items: messages });
+    },
     registerPushDevice(input) {
       requireSession();
       const parsed = pushDeviceSchema.safeParse(input);
@@ -478,6 +502,21 @@ export function createMockCourierApi(options: MockOptions) {
     pings: (): readonly LocationPing[] => pings,
     events: () => events,
     pushDevice: (): PushDevice | null => device,
+    /** Dispatch publishes the courier's weeks, as the operator's planner would. */
+    setShiftPlan: (plan: CourierShiftPlan) => {
+      shiftPlan = plan;
+    },
+    /** Dispatch sends a message; kept newest first, as the API lists them. */
+    sendMessage: (message: CourierMessage) => {
+      messages = [message, ...messages];
+    },
+    /** Dispatch sets the courier offline with a reason. */
+    forceOffline: (reason: string, at: string) => {
+      status = { ...status, shift: 'offline', forcedOffline: { reason, at } };
+    },
+    setEmployment: (employmentType: CourierProfile['employmentType']) => {
+      if (profile) profile = { ...profile, employmentType };
+    },
     pin: fixture.deliveryPin,
     wrongPassword: fixture.wrongPassword,
     uploads: () => uploads,

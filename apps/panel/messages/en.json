@@ -56,6 +56,7 @@
     "badge": {
       "waiting": "{count} waiting"
     },
+    "shifts": "Shift plans",
     "dispatch-board": "Dispatch board"
   },
   "home": {
@@ -72,6 +73,7 @@
     "fleet": "Approve applicants, review courier documents and look after their vehicles.",
     "agents": "Agents who refer shops: their rates, shops, statements and join codes.",
     "agent-inbox": "Conversations with agents and the issues they flag.",
+    "shifts": "Plan the week for employed couriers, check coverage against expected deliveries and publish it.",
     "dispatch-board": "Run the day: queues of deliveries by urgency, couriers on the map, one-click assign and redispatch."
   },
   "home-now": {
@@ -1736,7 +1738,8 @@
       "fleet": {
         "courier": "Fleet couriers",
         "document": "Courier documents",
-        "vehicle": "Courier vehicles"
+        "vehicle": "Courier vehicles",
+        "shift-plan": "Shift plans"
       },
       "identity": {
         "admin-account": "Team",
@@ -1812,7 +1815,10 @@
           "label": "View fleet couriers"
         },
         "decide": {
-          "label": "Approve, suspend, reinstate and offboard couriers"
+          "label": "Approve, suspend, reinstate and offboard couriers, and force them offline"
+        },
+        "message": {
+          "label": "Send couriers a message"
         }
       },
       "document": {
@@ -1823,6 +1829,11 @@
       "vehicle": {
         "manage": {
           "label": "Set capacity and take vehicles out of use"
+        }
+      },
+      "shift-plan": {
+        "manage": {
+          "label": "Plan, copy and publish employed couriers' shifts"
         }
       }
     },
@@ -2840,6 +2851,318 @@
       "status-column": "Status",
       "count-column": "Deliveries",
       "share-column": "Share"
+    }
+  },
+  "roster": {
+    "intro": "Who is on the road, who is free and who is waiting for a decision. Tick couriers to message them or take them offline.",
+    "shift-plans": "Shift plans",
+    "tabs-label": "Courier views",
+    "tab": {
+      "online": "Online now",
+      "busy": "Busy",
+      "idle": "Idle",
+      "offline": "Offline",
+      "applicants": "Applicants",
+      "documents": "Documents to review",
+      "all": "All",
+      "accounts": "Accounts and invitations"
+    },
+    "tab-count": "{label} ({count})",
+    "filter": {
+      "area": "Service area",
+      "all-areas": "All service areas",
+      "apply": "Apply filter"
+    },
+    "empty": {
+      "title": "No couriers here",
+      "online": "Nobody is online in this view right now.",
+      "busy": "No courier has a delivery on board right now.",
+      "idle": "No online courier is free right now.",
+      "offline": "Every active courier is online.",
+      "applicants": "New applicants appear here once they apply in the courier app.",
+      "documents": "No courier has a document waiting for review.",
+      "all": "Couriers appear once they apply in the courier app.",
+      "page": "No more couriers."
+    },
+    "table-caption": "Couriers",
+    "label": {
+      "courier": "Courier",
+      "status": "Status",
+      "employment": "Employment",
+      "vehicles": "Vehicles",
+      "area": "Service area",
+      "ping": "Last ping",
+      "idle": "Idle for"
+    },
+    "tag": {
+      "idle": "Idle",
+      "busy": "Busy",
+      "paused": "Paused",
+      "offline": "Offline",
+      "applicant": "Applicant",
+      "suspended": "Suspended",
+      "offboarded": "Offboarded"
+    },
+    "employment": {
+      "employee": "Employed",
+      "contractor": "Gig"
+    },
+    "cold-box": "with cold box",
+    "to-review": "{count, plural, one {# document to review} other {# documents to review}}",
+    "age": {
+      "unknown": "No ping",
+      "seconds": "{value} s ago",
+      "minutes": "{value} min ago",
+      "hours": "{value} h ago",
+      "days": "{value} d ago"
+    },
+    "duration": {
+      "seconds": "{value} s",
+      "minutes": "{value} min",
+      "hours": "{value} h",
+      "days": "{value} d"
+    },
+    "documents": {
+      "waiting": "Couriers with documents to review",
+      "expiring": "Documents expiring soon"
+    },
+    "bulk": {
+      "label": "Actions for ticked couriers",
+      "selected": "{count, plural, =0 {No courier ticked} one {# courier ticked} other {# couriers ticked}}",
+      "message": "Message ticked couriers…",
+      "offline": "Force offline…",
+      "all": "Tick every courier on this page",
+      "select": "Tick {name}",
+      "summary": "{done} of {total} done."
+    },
+    "message": {
+      "title": "{count, plural, one {Message # courier} other {Message # couriers}}",
+      "intro": "Sent as a push notification to each courier's app, one after another.",
+      "action": "Send message",
+      "sent": "Sent",
+      "skipped": "Not sent: stopped by the request limit"
+    },
+    "offline": {
+      "title": "{count, plural, one {Force # courier offline?} other {Force # couriers offline?}}",
+      "intro": "They stop getting offers until they go online again, which they can do at once: to keep them off the road, suspend them. The reason is logged and shown to them. A courier carrying a delivery cannot be forced offline.",
+      "action": "Force offline",
+      "done": "Offline",
+      "skipped": "Not changed: stopped by the request limit"
+    },
+    "invite": {
+      "button": "Invite couriers",
+      "title": "Invite couriers",
+      "intro": "Enter up to {max} email addresses, one per line. Each gets an email with a link to the courier app.",
+      "label": "Email addresses",
+      "help": "{count, plural, =0 {No address yet} one {# address} other {# addresses}} of {max} at most.",
+      "action": "Send invitations",
+      "sent": "Invitation sent",
+      "skipped": "Not sent: the invitation limit was reached earlier in this list",
+      "error": {
+        "none": "Enter at least one email address.",
+        "too-many": "Enter at most {max} addresses at a time.",
+        "address": "{address} is not an email address.",
+        "request": {
+          "throttled": "Not sent: the invitation limit is used up. Try again later."
+        }
+      }
+    }
+  },
+  "courier-profile": {
+    "title": "Courier",
+    "back": "Couriers",
+    "no-vehicle": "no active vehicle",
+    "older": "Older deliveries",
+    "tabs-label": "Courier sections",
+    "tab": {
+      "overview": "Overview",
+      "deliveries": "Deliveries",
+      "documents": "Documents",
+      "vehicles": "Vehicles",
+      "payouts": "Payouts",
+      "messages": "Messages",
+      "shifts": "Shifts"
+    },
+    "no-access": {
+      "title": "You don't have access to couriers",
+      "body": "Your role doesn't include it."
+    },
+    "message": {
+      "button": "Message",
+      "title": "Message this courier",
+      "body": "Sent as a push notification to the courier app. The courier reads the text in the app.",
+      "action": "Send message",
+      "done": "Message sent.",
+      "label": "Message",
+      "help": "{used} of {max} characters.",
+      "hint": "Up to {max} characters.",
+      "invalid": "Write a message of 1 to {max} characters."
+    },
+    "offline": {
+      "button": "Force offline…",
+      "title": "Force this courier offline?",
+      "body": "They stop getting offers until they go online again, which they can do at once: to keep them off the road, suspend them. The reason is logged and shown to them.",
+      "action": "Force offline",
+      "done": "The courier is offline.",
+      "reason": "Reason",
+      "choose": "Choose a reason",
+      "reason-required": "Choose a reason.",
+      "reasons": {
+        "shift-ended": "Shift ended",
+        "vehicle-problem": "Vehicle problem",
+        "document-expired": "Document expired",
+        "conduct": "Conduct",
+        "other": "Other"
+      }
+    },
+    "error": {
+      "fleet": {
+        "shift": {
+          "active-delivery": "This courier is carrying a delivery. Reassign it first, then try again."
+        },
+        "courier": {
+          "not-active": "Only active couriers can be messaged or taken offline.",
+          "not-found": "This courier was not found."
+        }
+      }
+    },
+    "performance": {
+      "title": "Last {days} days",
+      "label": "Performance, last {days} days",
+      "switch": "Show {days} days",
+      "acceptance": "Acceptance rate",
+      "acceptance-scope": "{accepted} of {total} offers answered or expired",
+      "no-data": "No offers in this window",
+      "on-time": "On-time rate",
+      "on-time-scope": "{onTime} of {total} scheduled deliveries",
+      "no-promise": "No scheduled deliveries",
+      "pickup": "Average pickup time",
+      "pickup-scope": "Assignment to pickup",
+      "drop": "Average drop time",
+      "drop-scope": "Pickup to delivered",
+      "delivered": "Delivered",
+      "failed": "Failed at the door",
+      "window": "Last {days} days"
+    },
+    "now": {
+      "title": "Now",
+      "offline": "Offline.",
+      "none": "No delivery on board.",
+      "delivery": "Open the delivery on board",
+      "on-delivery": "Carrying a delivery."
+    },
+    "details": {
+      "title": "Standing and terms"
+    },
+    "messages": {
+      "title": "Messages sent",
+      "empty-title": "No messages yet",
+      "empty-body": "Messages you send appear here for 30 days.",
+      "kept": "Messages are kept for 30 days."
+    },
+    "shifts": {
+      "title": "Shift plan this week",
+      "off": "Off",
+      "range": "{start} to {end}",
+      "published": "Published {when}.",
+      "never-published": "This week has not been published to the courier app.",
+      "unpublished": "Changes not yet published",
+      "gig-title": "Chooses their own hours",
+      "gig-body": "Gig couriers go online when they like. Only employed couriers have a plan.",
+      "open-plan": "Open the shift plan for this week"
+    },
+    "payouts": {
+      "lines": "Payout lines",
+      "full": "Open the full payouts page"
+    }
+  },
+  "shift-plans": {
+    "title": "Shift plans",
+    "intro": "Plans for employed couriers. Gig couriers keep choosing their own hours. Choose a cell to add or change a shift.",
+    "back": "Couriers",
+    "week-of": "Week of {date}",
+    "week-nav": "Week",
+    "previous": "Previous week",
+    "this-week": "This week",
+    "next": "Next week",
+    "no-access": {
+      "title": "You don't have access to shift plans",
+      "body": "Your role doesn't include it."
+    },
+    "table-caption": "Planned shifts by courier and day",
+    "label": {
+      "courier": "Courier"
+    },
+    "pick-day": "Show coverage for {day}",
+    "cell-add": "Add a shift for {name} on {day}",
+    "cell-edit": "{name} on {day}, {range}. Change shift",
+    "range": "{start} to {end}",
+    "off": "Off",
+    "past": "This week has ended. Its plan can no longer be changed.",
+    "read-only": "You can see the plan but not change it.",
+    "status": {
+      "never-published": "This week has not been published to couriers.",
+      "published": "Published to couriers {when}.",
+      "unpublished": "Changes not yet published"
+    },
+    "copy": {
+      "button": "Copy last week",
+      "done": "Last week copied: {copied} shifts added, {skipped} skipped."
+    },
+    "publish": {
+      "button": "Publish to couriers",
+      "done": "Published. {couriers, plural, one {# courier sees} other {# couriers see}} the plan in the app."
+    },
+    "empty": {
+      "title": "No employed couriers",
+      "body": "Employed couriers appear here once they are approved. Gig couriers choose their own hours."
+    },
+    "dialog": {
+      "title": "{name}, {day}",
+      "body": "The courier sees the plan in the app once you publish.",
+      "day-off": "Day off",
+      "start": "Start",
+      "start-invalid": "Choose a start on a quarter hour that lets the shift end by midnight.",
+      "length": "Length",
+      "area": "Service area",
+      "vehicle": "Vehicle",
+      "any-vehicle": "Any of their vehicles",
+      "save": "Save shift",
+      "saved": "Shift saved for {name} on {day}.",
+      "removed": "{name} is off on {day}."
+    },
+    "length": {
+      "whole": "{hours} h",
+      "part": "{hours} h {minutes} min"
+    },
+    "coverage": {
+      "title": "Coverage on {day}: couriers planned against expected deliveries per hour",
+      "chart-label": "Bar chart for {day}: couriers planned and deliveries expected, hour by hour. The same figures are in the table below.",
+      "empty": "No couriers planned and no deliveries expected on this day.",
+      "planned": "Couriers planned",
+      "expected": "Deliveries expected",
+      "table-toggle": "Show as table",
+      "hour": "Hour"
+    },
+    "error": {
+      "fleet": {
+        "shift-plan": {
+          "past": "That day has already passed, so its plan cannot be changed.",
+          "not-employed": "Only employed couriers have a plan. This courier chooses their own hours.",
+          "time-invalid": "That start and length do not fit the rules: a quarter-hour start and 1 to 12 hours, ending by midnight.",
+          "shift-not-found": "That shift no longer exists. Reload the plan.",
+          "week-invalid": "That week is not a Monday."
+        },
+        "courier": {
+          "not-active": "This courier is not active."
+        },
+        "service-area": {
+          "unknown": "That service area is not known."
+        },
+        "vehicle": {
+          "not-found": "That is not one of the courier's active vehicles."
+        }
+      }
     }
   },
   "dispatch-board": {

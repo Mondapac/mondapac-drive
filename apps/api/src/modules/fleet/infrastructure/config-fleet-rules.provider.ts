@@ -84,4 +84,8 @@ export class ConfigFleetRulesProvider implements FleetRulesProvider {
   hasServiceArea(marketId: MarketId, code: string): boolean {
     return this.areas.areasOf(marketId).some((area) => area.code === code);
   }
+
+  timeZone(marketId: MarketId): string {
+    return this.markets.get(marketId).timezone;
+  }
 }

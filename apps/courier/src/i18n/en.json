@@ -35,7 +35,12 @@
     "signOut": "Sign out",
     "needsLocation": "Location access is needed before you can go online.",
     "offlineHint": "Go online to get delivery offers near you.",
-    "todaySummary": "Today {{amount}} · {{count}} deliveries"
+    "todaySummary": "Today {{amount}} · {{count}} deliveries",
+    "shifts": "My shifts",
+    "messages": "Messages",
+    "messagesUnread": "Messages, new",
+    "shiftToday": "Your shift today: {{time}}, {{area}}",
+    "forcedOffline": "Dispatch set you offline: {{reason}}"
   },
   "offer": {
     "title": "New delivery offer",
@@ -329,5 +334,36 @@
     "savedOnPhone": "Saved on this phone. It is sent as soon as there is signal.",
     "sendNow": "Send now",
     "signOutWarning": "Signing out now deletes the updates that have not been sent."
+  },
+  "forcedOffline": {
+    "reasons": {
+      "shift-ended": "your shift has ended.",
+      "vehicle-problem": "there is a problem with your vehicle.",
+      "document-expired": "one of your documents has expired.",
+      "conduct": "a conduct concern. Contact support.",
+      "other": "another reason. Contact support."
+    }
+  },
+  "shifts": {
+    "title": "My shifts",
+    "thisWeek": "This week",
+    "nextWeek": "Next week",
+    "weekOf": "Week of {{date}}",
+    "notPublished": "Not published yet",
+    "notPublishedHint": "Dispatch has not published this week's shifts. Check back later.",
+    "none": "No shifts planned this week.",
+    "area": "Area: {{area}}",
+    "vehicle": "Vehicle: {{vehicle}}",
+    "timeZone": "Times are in {{zone}}.",
+    "ownHours": "You choose your own hours",
+    "ownHoursHint": "Go online whenever you want to work. Dispatch does not plan shifts for you.",
+    "refresh": "Refresh"
+  },
+  "messages": {
+    "title": "Messages from dispatch",
+    "none": "No messages from dispatch.",
+    "keptFor": "Messages are kept for 30 days.",
+    "refresh": "Refresh",
+    "sentAt": "Sent {{when}}"
   }
 }

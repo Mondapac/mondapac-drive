@@ -5,7 +5,8 @@ import { ApiError } from '../src/api/client';
 import { createHttpCourierApi, ROUTES } from '../src/api/http-client';
 import type { PushDevice } from '../src/api/schemas';
 import { devicePush } from '../src/push/device-push';
-import { offerIdOf, onceEach, type PushService } from '../src/push/push-service';
+import { MessagePushRouter } from '../src/push/MessagePushRouter';
+import { messageIdOf, offerIdOf, onceEach, type PushService } from '../src/push/push-service';
 import { HomeScreen, OFFER_POLL_MS, OFFER_POLL_PUSH_MS } from '../src/screens/HomeScreen';
 import { MARKETS } from './markets';
 import { createHarness, renderWith, type Harness } from './render';
@@ -16,6 +17,7 @@ function fakePush(device: PushDevice | null = DEVICE) {
   let listener: ((offerId: string) => void) | null = null;
   const push = {
     deviceToken: jest.fn(() => Promise.resolve(device)),
+    onMessage: jest.fn(() => () => {}),
     onOffer: jest.fn((next: (offerId: string) => void) => {
       listener = next;
       return () => {
@@ -37,6 +39,16 @@ async function renderHome(harness: Harness, push: PushService) {
   await screen.findByText('You are offline');
   return handlers;
 }
+
+describe('message push data', () => {
+  it('reads the message id of a dispatch message push and nothing else', () => {
+    expect(messageIdOf({ kind: 'message', messageId: 'm-1' })).toBe('m-1');
+    expect(messageIdOf({ kind: 'message', messageId: '../x' })).toBeNull();
+    expect(messageIdOf({ kind: 'offer', offerId: 'o-1' })).toBeNull();
+    expect(messageIdOf({ kind: 'message' })).toBeNull();
+    expect(messageIdOf(null)).toBeNull();
+  });
+});
 
 describe('offer push data', () => {
   it('reads the offer id of an offer push and nothing else', () => {
@@ -240,5 +252,94 @@ describe('the Expo adapter', () => {
     devicePush.onOffer(listener)();
     expect(listener).toHaveBeenCalledWith('o-9');
     expect(mocked.clearLastNotificationResponse).toHaveBeenCalled();
+  });
+});
+
+describe('the Expo adapter, dispatch messages', () => {
+  const mocked = jest.mocked(Notifications);
+  const notification = (data: object) =>
+    ({ request: { content: { data } } }) as unknown as Notifications.Notification;
+
+  it('tells a message that arrived from one that was tapped, and ignores offers', () => {
+    const listener = jest.fn();
+    const unsubscribe = devicePush.onMessage(listener);
+    const received = mocked.addNotificationReceivedListener.mock.calls.at(-1)![0];
+    const tapped = mocked.addNotificationResponseReceivedListener.mock.calls.at(-1)![0];
+    received(notification({ kind: 'message', messageId: 'm-1' }));
+    tapped({ notification: notification({ kind: 'message', messageId: 'm-2' }) } as never);
+    received(notification({ kind: 'offer', offerId: 'o-1' }));
+    expect(listener.mock.calls).toEqual([
+      ['m-1', 'received'],
+      ['m-2', 'opened'],
+    ]);
+    unsubscribe();
+  });
+
+  it('opens on the tap that started the app, and leaves an offer tap for the offer', () => {
+    mocked.clearLastNotificationResponse.mockClear();
+    mocked.getLastNotificationResponse.mockReturnValueOnce({
+      notification: notification({ kind: 'offer', offerId: 'o-9' }),
+    } as never);
+    const listener = jest.fn();
+    devicePush.onMessage(listener)();
+    expect(listener).not.toHaveBeenCalled();
+    expect(mocked.clearLastNotificationResponse).not.toHaveBeenCalled();
+
+    mocked.getLastNotificationResponse.mockReturnValueOnce({
+      notification: notification({ kind: 'message', messageId: 'm-9' }),
+    } as never);
+    devicePush.onMessage(listener)();
+    expect(listener).toHaveBeenCalledWith('m-9', 'opened');
+    expect(mocked.clearLastNotificationResponse).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('MessagePushRouter', () => {
+  function setup(signedIn = true) {
+    let deliver: ((id: string, how: 'received' | 'opened') => void) | null = null;
+    const push: PushService = {
+      deviceToken: () => Promise.resolve(null),
+      onOffer: () => () => {},
+      onMessage: (next) => {
+        deliver = next;
+        return () => {
+          deliver = null;
+        };
+      },
+    };
+    const onOpen = jest.fn();
+    return {
+      push,
+      onOpen,
+      signedIn,
+      deliver: (id: string, how: 'received' | 'opened') => deliver?.(id, how),
+      isListening: () => deliver !== null,
+    };
+  }
+
+  it('opens the messages screen on a tap, once per message, and not on a push that only arrives', async () => {
+    const harness = await createHarness();
+    const s = setup();
+    await renderWith(
+      harness,
+      <MessagePushRouter signedIn={s.signedIn} onOpen={s.onOpen} push={s.push} />,
+    );
+    await act(() => s.deliver('m-1', 'received'));
+    expect(s.onOpen).not.toHaveBeenCalled();
+    await act(() => s.deliver('m-1', 'opened'));
+    await act(() => s.deliver('m-1', 'opened'));
+    expect(s.onOpen).toHaveBeenCalledTimes(1);
+    await act(() => s.deliver('m-2', 'opened'));
+    expect(s.onOpen).toHaveBeenCalledTimes(2);
+  });
+
+  it('listens to nothing while nobody is signed in', async () => {
+    const harness = await createHarness();
+    const s = setup(false);
+    await renderWith(
+      harness,
+      <MessagePushRouter signedIn={false} onOpen={s.onOpen} push={s.push} />,
+    );
+    expect(s.isListening()).toBe(false);
   });
 });

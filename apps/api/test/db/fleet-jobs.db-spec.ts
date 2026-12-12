@@ -107,7 +107,8 @@ describe('fleet follows the jobs couriers carry (database integration)', () => {
     const { rows } = await sql.query<{ handler: string }>(
       `SELECT i.handler FROM fleet.inbox i
          JOIN delivery.outbox o ON o.event_id = i.event_id
-        WHERE o.aggregate_id = $1 ORDER BY o.aggregate_version`,
+        WHERE o.aggregate_id = $1 AND i.handler LIKE 'fleet.follow-delivery-%'
+        ORDER BY o.aggregate_version`,
       [deliveryId],
     );
     return rows.map((row) => row.handler);
@@ -261,8 +262,16 @@ describe('fleet follows the jobs couriers carry (database integration)', () => {
       const theirs = await http().get('/fleet/courier/me').set(as(other.headers));
       expect((theirs.body as { activeDeliveryId: unknown }).activeDeliveryId).toBeNull();
       expect(await shift('offline', 409)).toMatchObject({ code: 'fleet.shift.active-delivery' });
-      expect(await shift('paused', 200)).toEqual({ shift: 'paused', activeDeliveryId: id });
-      expect(await shift('online', 200)).toEqual({ shift: 'online', activeDeliveryId: id });
+      expect(await shift('paused', 200)).toEqual({
+        shift: 'paused',
+        activeDeliveryId: id,
+        forcedOffline: null,
+      });
+      expect(await shift('online', 200)).toEqual({
+        shift: 'online',
+        activeDeliveryId: id,
+        forcedOffline: null,
+      });
       expect(await available()).toBe(false);
 
       for (const type of ['arrived_at_pickup', 'picked_up', 'arrived_at_dropoff']) {
@@ -331,7 +340,11 @@ describe('fleet follows the jobs couriers carry (database integration)', () => {
       expect((await handled(id)).at(-1)).toBe('fleet.follow-delivery-cancelled');
 
       // Free again, the courier may end the shift.
-      expect(await shift('offline', 200)).toEqual({ shift: 'offline', activeDeliveryId: null });
+      expect(await shift('offline', 200)).toEqual({
+        shift: 'offline',
+        activeDeliveryId: null,
+        forcedOffline: null,
+      });
     });
   });
 });

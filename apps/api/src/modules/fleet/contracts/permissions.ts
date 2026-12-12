@@ -23,6 +23,11 @@ export const DOCUMENT_REVIEW = platform('fleet.document.review');
 /** Take a courier's vehicle out of use, and set its capacity. */
 export const VEHICLE_MANAGE = platform('fleet.vehicle.manage');
 
+/** Plan employed couriers' shifts: set, remove, copy a week and publish it (handoff 66). */
+export const SHIFT_PLAN_MANAGE = platform('fleet.shift-plan.manage');
+/** Send a courier a message, pushed to the courier app (handoff 66). */
+export const COURIER_MESSAGE = platform('fleet.courier.message');
+
 /** Every permission fleet declares, for its module's registration. */
 export const FLEET_PERMISSIONS = declarePermissions('fleet', [
   PROFILE_MANAGE,
@@ -31,4 +36,6 @@ export const FLEET_PERMISSIONS = declarePermissions('fleet', [
   COURIER_DECIDE,
   DOCUMENT_REVIEW,
   VEHICLE_MANAGE,
+  SHIFT_PLAN_MANAGE,
+  COURIER_MESSAGE,
 ]);

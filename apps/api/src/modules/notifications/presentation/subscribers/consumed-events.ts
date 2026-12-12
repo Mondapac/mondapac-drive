@@ -20,6 +20,16 @@ export const DISPATCH_OFFER_SENT = defineEvent({
   },
 });
 
+/**
+ * An operator messaged a courier (fleet): ids only. `courierId` is the identity account id; the
+ * message id is the envelope's aggregate id.
+ */
+export const FLEET_COURIER_MESSAGED = defineEvent({
+  type: 'fleet.courier-messaged.v1',
+  aggregateType: 'courier-message',
+  payload: { messageId: eventField.id(), courierId: eventField.id() },
+});
+
 /** An account was disabled: every session of it was revoked. */
 export const IDENTITY_ACCOUNT_DISABLED = defineEvent({
   type: 'identity.account-disabled.v1',
@@ -50,6 +60,7 @@ export const IDENTITY_OTHER_SESSIONS_SIGNED_OUT = defineEvent({
 
 export const CONSUMED_PUSH_EVENTS = [
   DISPATCH_OFFER_SENT,
+  FLEET_COURIER_MESSAGED,
   IDENTITY_ACCOUNT_DISABLED,
   IDENTITY_PASSWORD_CHANGED,
   IDENTITY_OTHER_SESSIONS_SIGNED_OUT,

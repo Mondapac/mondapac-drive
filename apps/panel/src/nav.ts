@@ -35,7 +35,7 @@ export const adminNav: NavConfig = {
       id: 'applicants',
       icon: 'user',
       labelKey: 'nav.applicants',
-      href: '/fleet',
+      href: '/couriers?tab=applicants',
       group: 'inbox',
       anyOf: ['fleet.courier.view'],
       badgeSource: 'fleet-applicants',
@@ -44,7 +44,7 @@ export const adminNav: NavConfig = {
       id: 'documents',
       icon: 'file-text',
       labelKey: 'nav.documents',
-      href: '/fleet?show=all',
+      href: '/couriers?tab=documents',
       group: 'inbox',
       anyOf: ['fleet.courier.view'],
       badgeSource: 'fleet-documents',
@@ -92,9 +92,6 @@ export const adminNav: NavConfig = {
       group: 'dispatch',
       anyOf: ['tracking.map.view'],
     },
-    // One entry for couriers (handoff 61): their accounts (/couriers) and their fleet records
-    // (/fleet, which shows this entry as active). /couriers sends an admin who may only read
-    // the fleet to /fleet. Package 66 builds the one courier page.
     {
       id: 'deliveries',
       icon: 'package',
@@ -103,6 +100,7 @@ export const adminNav: NavConfig = {
       group: 'deliveries',
       anyOf: ['delivery.delivery.view'],
     },
+    // The roster, profiles and accounts at /couriers (package 66); /fleet redirects there.
     {
       id: 'couriers',
       icon: 'users',
@@ -110,6 +108,15 @@ export const adminNav: NavConfig = {
       href: '/couriers',
       group: 'couriers',
       anyOf: ['identity.courier-account.view', 'fleet.courier.view'],
+    },
+    // Package 66: the weekly plan of employed couriers, under Couriers.
+    {
+      id: 'shifts',
+      icon: 'clock',
+      labelKey: 'nav.shifts',
+      href: '/couriers/shifts',
+      group: 'couriers',
+      anyOf: ['fleet.courier.view'],
     },
     {
       id: 'payouts',

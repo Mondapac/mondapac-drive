@@ -4,7 +4,7 @@ import { Banner, Button, CheckboxRow, Dialog, Select, TextField } from '@mondapa
 import type { ButtonVariant } from '@mondapac-drive/ui';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { callApi } from '../api/client.ts';
 import { messageFor } from '../ops/errors.ts';
 import { useNotice } from '../ops/notice.tsx';
@@ -34,6 +34,14 @@ export type DecisionField =
       readonly label: string;
       readonly help?: string;
       readonly required: boolean;
+    }
+  | {
+      /** Free text (a message), trimmed, `1..maxLength` characters. */
+      readonly kind: 'text';
+      readonly name: string;
+      readonly label: string;
+      readonly help?: string;
+      readonly maxLength: number;
     }
   | {
       readonly kind: 'integer';
@@ -102,6 +110,12 @@ export function decisionBody(
           body[field.name] = value;
         } else wrong.push(field.name);
         break;
+      case 'text': {
+        const text = typeof value === 'string' ? value.trim() : '';
+        if (text.length >= 1 && text.length <= field.maxLength) body[field.name] = text;
+        else wrong.push(field.name);
+        break;
+      }
       case 'integer': {
         const text = typeof value === 'string' ? value.trim() : '';
         const number = /^\d{1,9}$/.test(text) ? Number(text) : Number.NaN;
@@ -126,6 +140,55 @@ export function decisionBody(
   return wrong.length === 0 ? { body } : { wrong };
 }
 
+/** A labelled multi-line field, wired like the shared text field (help, error, counter). */
+function TextAreaField({
+  label,
+  help,
+  error,
+  maxLength,
+  value,
+  onChange,
+}: {
+  readonly label: string;
+  readonly help: string | undefined;
+  readonly error: string | undefined;
+  readonly maxLength: number;
+  readonly value: string;
+  readonly onChange: (next: string) => void;
+}) {
+  const id = useId();
+  const describedBy = [help ? `${id}-help` : null, error ? `${id}-error` : null]
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium text-fg">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        rows={4}
+        maxLength={maxLength}
+        value={value}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy || undefined}
+        onChange={(event) => onChange(event.target.value)}
+        className={`w-full rounded-md border bg-surface px-3 py-2 text-fg ${error ? 'border-critical-solid' : 'border-line-input'}`}
+      />
+      {help ? (
+        <p id={`${id}-help`} className="text-sm text-fg-muted">
+          {help}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={`${id}-error`} className="text-sm text-critical-fg">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * One fleet decision: a button that opens a dialog with the decision's fields, then sends them
  * to the panel's relay with the session's CSRF token. The fields start from the courier's own
@@ -141,6 +204,7 @@ export function DecisionButton({
   variant = 'secondary',
   destructive = false,
   name,
+  errorScope = 'fleet',
 }: {
   readonly copy: DecisionCopy;
   readonly method?: 'POST' | 'PUT';
@@ -151,6 +215,8 @@ export function DecisionButton({
   readonly destructive?: boolean;
   /** The accessible name when several rows show the same label; it starts with the label. */
   readonly name?: string;
+  /** The messages scope whose `error.<code>` keys come before the shared ones. */
+  readonly errorScope?: string;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -177,7 +243,7 @@ export function DecisionButton({
     inFlight.current = false;
     setPending(false);
     if (!result.ok) {
-      setProblem(messageFor(t, result.failure.code, 'fleet'));
+      setProblem(messageFor(t, result.failure.code, errorScope));
       return;
     }
     setOpen(false);
@@ -269,6 +335,18 @@ export function DecisionButton({
                     value={typeof value === 'string' ? value : ''}
                     error={errorOf(field.name)}
                     onChange={(event) => set(field.name, event.target.value)}
+                  />
+                );
+              case 'text':
+                return (
+                  <TextAreaField
+                    key={field.name}
+                    label={field.label}
+                    help={field.help}
+                    maxLength={field.maxLength}
+                    value={typeof value === 'string' ? value : ''}
+                    error={errorOf(field.name)}
+                    onChange={(next) => set(field.name, next)}
                   />
                 );
               case 'integer':

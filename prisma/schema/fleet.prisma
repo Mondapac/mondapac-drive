@@ -5,24 +5,29 @@
 
 /// One courier of one Market. (market_id, actor_id): one profile per account and Market.
 model FleetCourier {
-  id               String   @id @db.Uuid
-  marketId         String   @map("market_id") @db.VarChar(8)
-  tenantId         String   @map("tenant_id")
-  actorId          String   @map("actor_id") @db.VarChar(64)
-  employmentType   String   @map("employment_type") @db.VarChar(16)
-  status           String   @db.VarChar(16)
-  serviceAreaCode  String   @map("service_area_code") @db.VarChar(64)
-  coldChainCapable Boolean  @map("cold_chain_capable")
+  id                  String    @id @db.Uuid
+  marketId            String    @map("market_id") @db.VarChar(8)
+  tenantId            String    @map("tenant_id")
+  actorId             String    @map("actor_id") @db.VarChar(64)
+  employmentType      String    @map("employment_type") @db.VarChar(16)
+  status              String    @db.VarChar(16)
+  serviceAreaCode     String    @map("service_area_code") @db.VarChar(64)
+  coldChainCapable    Boolean   @map("cold_chain_capable")
   /// Registered for the Market's sales tax (GST in AU), as an operator recorded it.
-  taxRegistered    Boolean  @map("tax_registered")
-  shift            String   @db.VarChar(16)
+  taxRegistered       Boolean   @map("tax_registered")
+  shift               String    @db.VarChar(16)
   /// When the courier last went online from offline or from a delivery (dispatch's idle time).
-  idleSince        DateTime? @map("idle_since") @db.Timestamptz(6)
-  createdAt        DateTime @map("created_at") @db.Timestamptz(6)
-  version          Int
+  idleSince           DateTime? @map("idle_since") @db.Timestamptz(6)
+  /// Why and when an operator moved the shift to offline; cleared when the courier next goes online.
+  forcedOfflineReason String?   @map("forced_offline_reason") @db.VarChar(24)
+  forcedOfflineAt     DateTime? @map("forced_offline_at") @db.Timestamptz(6)
+  createdAt           DateTime  @map("created_at") @db.Timestamptz(6)
+  version             Int
 
-  vehicles  FleetVehicle[]
-  documents FleetDocument[]
+  vehicles      FleetVehicle[]
+  documents     FleetDocument[]
+  plannedShifts FleetPlannedShift[]
+  messages      FleetCourierMessage[]
 
   @@unique([marketId, id])
   @@unique([marketId, actorId])
@@ -45,8 +50,9 @@ model FleetVehicle {
   coldBox         String  @map("cold_box") @db.VarChar(16)
   active          Boolean
 
-  courier   FleetCourier    @relation(fields: [marketId, courierId], references: [marketId, id], onDelete: Restrict, onUpdate: Restrict)
-  documents FleetDocument[]
+  courier       FleetCourier        @relation(fields: [marketId, courierId], references: [marketId, id], onDelete: Restrict, onUpdate: Restrict)
+  documents     FleetDocument[]
+  plannedShifts FleetPlannedShift[]
 
   /// A document names a vehicle of its own courier (the documents foreign key).
   @@unique([marketId, courierId, id])
@@ -75,9 +81,9 @@ model FleetDocument {
   courier FleetCourier  @relation(fields: [marketId, courierId], references: [marketId, id], onDelete: Restrict, onUpdate: Restrict)
   vehicle FleetVehicle? @relation(fields: [marketId, courierId, vehicleId], references: [marketId, courierId, id], onDelete: Restrict, onUpdate: Restrict)
 
-  @@index([marketId, courierId])
   /// The sweep of stored files no document names looks rows up by their key.
   @@unique([marketId, fileKey])
+  @@index([marketId, courierId])
   /// The panel's documents that run out soon, soonest first.
   @@index([marketId, tenantId, status, expiresAt, id])
   @@map("documents")
@@ -101,6 +107,138 @@ model FleetCourierJob {
   /// A courier's open jobs (their active delivery).
   @@index([marketId, courierAccountId])
   @@map("courier_jobs")
+  @@schema("fleet")
+}
+
+/// One planned shift of an employed courier (handoff 66): one per courier per local day, which it
+/// starts and ends (end <= 24:00). Removed rows are deleted; the published snapshot of the week
+/// keeps what couriers were shown.
+model FleetPlannedShift {
+  id              String   @id @db.Uuid
+  marketId        String   @map("market_id") @db.VarChar(8)
+  tenantId        String   @map("tenant_id")
+  courierId       String   @map("courier_id") @db.Uuid
+  /// The local calendar day in the Market's time zone.
+  date            DateTime @db.Date
+  /// Minutes after local midnight, a multiple of 15.
+  startMinute     Int      @map("start_minute")
+  minutes         Int
+  serviceAreaCode String   @map("service_area_code") @db.VarChar(64)
+  vehicleId       String?  @map("vehicle_id") @db.Uuid
+  version         Int
+
+  courier FleetCourier  @relation(fields: [marketId, courierId], references: [marketId, id], onDelete: Restrict, onUpdate: Restrict)
+  vehicle FleetVehicle? @relation(fields: [marketId, courierId, vehicleId], references: [marketId, courierId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([marketId, courierId, date])
+  /// The week view reads the days of one week.
+  @@index([marketId, date])
+  @@map("planned_shifts")
+  @@schema("fleet")
+}
+
+/// The state of one week's plan: whether it was published, when, and what couriers were shown.
+/// The key is the week's Monday (a local date). `snapshot` holds ids, times and areas only.
+model FleetShiftPlanWeek {
+  marketId    String    @map("market_id") @db.VarChar(8)
+  tenantId    String    @map("tenant_id")
+  week        DateTime  @db.Date
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(6)
+  /// The last set, remove or publish of the week.
+  changedAt   DateTime  @map("changed_at") @db.Timestamptz(6)
+  /// A shift was set or removed after the last publish.
+  dirty       Boolean
+  snapshot    Json?     @db.JsonB
+
+  @@id([marketId, week])
+  @@map("shift_plan_weeks")
+  @@schema("fleet")
+}
+
+/// What fleet knows of one delivery's courier work, from delivery's events (handoff 66): the
+/// courier who carries it now, since when, the pickup and delivery times and the promised end.
+/// Kept 90 days. Pickup and drop seconds are stored so the means are SQL aggregates.
+model FleetDeliveryActivity {
+  marketId         String    @map("market_id") @db.VarChar(8)
+  tenantId         String    @map("tenant_id")
+  deliveryId       String    @map("delivery_id") @db.Uuid
+  courierAccountId String?   @map("courier_account_id") @db.VarChar(64)
+  assignedAt       DateTime? @map("assigned_at") @db.Timestamptz(6)
+  pickedUpAt       DateTime? @map("picked_up_at") @db.Timestamptz(6)
+  deliveredAt      DateTime? @map("delivered_at") @db.Timestamptz(6)
+  failedAt         DateTime? @map("failed_at") @db.Timestamptz(6)
+  promisedEnd      DateTime? @map("promised_end") @db.Timestamptz(6)
+  pickupSeconds    Int?      @map("pickup_seconds")
+  dropSeconds      Int?      @map("drop_seconds")
+  /// Delivered at or before the promised end; set once both are known.
+  onTime           Boolean?  @map("on_time")
+  /// The last delivery aggregate version of a status event applied.
+  statusVersion    Int       @map("status_version")
+  /// Counts every write: the row's optimistic lock.
+  revision         Int
+  createdAt        DateTime  @map("created_at") @db.Timestamptz(6)
+
+  @@id([marketId, deliveryId])
+  @@index([marketId, courierAccountId, deliveredAt])
+  @@index([marketId, courierAccountId, failedAt])
+  @@index([marketId, courierAccountId, pickedUpAt])
+  /// The retention purge.
+  @@index([marketId, createdAt])
+  @@map("delivery_activity")
+  @@schema("fleet")
+}
+
+/// One dispatch offer to a courier and how it ended (handoff 66), from dispatch's events. Kept
+/// 90 days. `outcome`: accepted, declined, expired or withdrawn.
+model FleetOfferActivity {
+  marketId         String    @map("market_id") @db.VarChar(8)
+  tenantId         String    @map("tenant_id")
+  offerId          String    @map("offer_id") @db.Uuid
+  courierAccountId String    @map("courier_account_id") @db.VarChar(64)
+  sentAt           DateTime? @map("sent_at") @db.Timestamptz(6)
+  outcome          String?   @db.VarChar(12)
+  outcomeAt        DateTime? @map("outcome_at") @db.Timestamptz(6)
+  createdAt        DateTime  @map("created_at") @db.Timestamptz(6)
+
+  @@id([marketId, offerId])
+  @@index([marketId, courierAccountId, sentAt])
+  @@index([marketId, courierAccountId, outcome, outcomeAt])
+  @@index([marketId, createdAt])
+  @@map("offer_activity")
+  @@schema("fleet")
+}
+
+/// Bookings per UTC hour (handoff 66): the expected demand of the shift plan's coverage. Kept 8
+/// weeks. Keyed by the hour's start instant.
+model FleetDemandHour {
+  marketId  String   @map("market_id") @db.VarChar(8)
+  tenantId  String   @map("tenant_id")
+  hourStart DateTime @map("hour_start") @db.Timestamptz(6)
+  bookings  Int
+
+  @@id([marketId, hourStart])
+  @@map("demand_hours")
+  @@schema("fleet")
+}
+
+/// A message an operator sent a courier (handoff 66). Kept 30 days. The text never leaves fleet:
+/// events and audit rows carry the id only.
+model FleetCourierMessage {
+  id        String   @id @db.Uuid
+  marketId  String   @map("market_id") @db.VarChar(8)
+  tenantId  String   @map("tenant_id")
+  courierId String   @map("courier_id") @db.Uuid
+  text      String   @db.VarChar(500)
+  /// The admin account that sent it.
+  sentBy    String   @map("sent_by") @db.VarChar(64)
+  sentAt    DateTime @map("sent_at") @db.Timestamptz(6)
+
+  courier FleetCourier @relation(fields: [marketId, courierId], references: [marketId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([marketId, courierId, sentAt])
+  /// The retention purge.
+  @@index([marketId, sentAt])
+  @@map("courier_messages")
   @@schema("fleet")
 }
 

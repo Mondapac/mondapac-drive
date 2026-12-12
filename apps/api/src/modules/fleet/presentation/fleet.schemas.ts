@@ -1,7 +1,9 @@
 import { Temporal } from '@mondapac-drive/shared-kernel';
 import { z } from 'zod';
 import { COURIER_STATUSES, EMPLOYMENT_TYPES, SUSPENSION_REASONS } from '../domain/courier-status';
+import { FORCE_OFFLINE_REASONS } from '../domain/courier-state';
 import { REJECTION_REASONS } from '../domain/documents';
+import { ROSTER_PRESENCES } from '../domain/roster-presence';
 import type { ShiftState } from '../domain/shift';
 import { COLD_BOXES, VEHICLE_TYPES } from '../domain/vehicle';
 
@@ -43,6 +45,8 @@ export const documentFields = z.strictObject({
 
 export const courierListQuery = z.strictObject({
   status: z.enum(COURIER_STATUSES).optional(),
+  serviceArea: serviceArea.optional(),
+  presence: z.enum(ROSTER_PRESENCES).optional(),
   after: uuid.optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
 });
@@ -67,3 +71,31 @@ export const verifyBody = z.strictObject({ expiresAt: instant.optional() });
 export const refuseDocumentBody = z.strictObject({ reason: z.enum(REJECTION_REASONS) });
 
 export const capacityBody = z.strictObject({ maxWeightGrams: grams, maxVolumeLitres: litres });
+
+export const performanceQuery = z.strictObject({
+  days: z.enum(['7', '30']).transform((value) => Number(value) as 7 | 30),
+});
+
+export const forceOfflineBody = z.strictObject({ reason: z.enum(FORCE_OFFLINE_REASONS) });
+
+export const messageBody = z.strictObject({ text: z.string().max(4000) });
+
+const localDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+export const shiftPlanQuery = z.strictObject({
+  week: localDate.optional(),
+  serviceArea: serviceArea.optional(),
+});
+
+export const setShiftBody = z.strictObject({
+  courierId: uuid,
+  date: localDate,
+  start: z.string().regex(/^\d{2}:\d{2}$/),
+  minutes: z.number().int(),
+  serviceAreaCode: serviceArea,
+  vehicleId: uuid.nullable().optional(),
+});
+
+export const copyWeekBody = z.strictObject({ from: localDate, to: localDate });
+
+export const publishWeekBody = z.strictObject({ week: localDate });

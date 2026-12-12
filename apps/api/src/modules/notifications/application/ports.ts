@@ -1,7 +1,7 @@
 import type { CallContext, MarketContext, MarketId, Temporal } from '@mondapac-drive/shared-kernel';
 import type { SmsKind, WebhookEventType } from '../domain/delivery-change';
 import type { OutboundMessage, RetryPolicy } from '../domain/outbound-message';
-import type { ExpoPushToken, OfferPush, OfferPushText, PushDevice } from '../domain/push-device';
+import type { CourierPush, ExpoPushToken, OfferPushText, PushDevice } from '../domain/push-device';
 import type { PhoneNumber, SmsSettings } from '../domain/sms';
 import type { WebhookSubscription } from '../domain/webhook-subscription';
 import type { WebhookUrl } from '../domain/webhook-url';
@@ -237,6 +237,6 @@ export type PushTicket =
 
 /** Sends pushes; one ticket per token, in order. Implementations never log a token. */
 export interface PushSender {
-  send(to: readonly ExpoPushToken[], push: OfferPush): Promise<PushTicket[]>;
+  send(to: readonly ExpoPushToken[], push: CourierPush): Promise<PushTicket[]>;
 }
 export const PUSH_SENDER = Symbol('PushSender');

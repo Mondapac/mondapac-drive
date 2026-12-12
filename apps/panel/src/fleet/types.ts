@@ -42,6 +42,8 @@ export interface CourierSummary {
   readonly createdAt: string;
   readonly activeVehicles: number;
   readonly documentsToReview: number;
+  /** Since when an online courier has had no open job (package 66); null or absent otherwise. */
+  readonly idleSince?: string | null;
 }
 
 export interface CourierListPage {

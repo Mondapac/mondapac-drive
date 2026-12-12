@@ -59,7 +59,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'dispatcher',
-    seedVersion: 5,
+    seedVersion: 6,
     nameKey: 'identity.role.dispatcher',
     permissionKeys: [
       'identity.courier-account.view',
@@ -73,6 +73,8 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       'fleet.courier.decide',
       'fleet.document.review',
       'fleet.vehicle.manage',
+      'fleet.shift-plan.manage',
+      'fleet.courier.message',
       'dispatch.job.view',
       'dispatch.job.assign',
       // Package 64: exceptions at the door and the recipient's tracking link.

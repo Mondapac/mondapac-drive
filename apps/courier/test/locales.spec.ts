@@ -1,3 +1,4 @@
+import { FORCE_OFFLINE_REASONS } from '../src/api/schemas';
 import en from '../src/i18n/en.json';
 import { setLocaleForTesting, t } from '../src/i18n';
 import {
@@ -77,3 +78,41 @@ describe.each(LOCALES.map((locale) => [locale.code, locale] as const))(
     });
   },
 );
+
+describe('copy of the shifts, messages and forced-offline work', () => {
+  const required = [
+    'home.shifts',
+    'home.messages',
+    'home.messagesUnread',
+    'home.shiftToday',
+    'home.forcedOffline',
+    'shifts.title',
+    'shifts.notPublished',
+    'shifts.ownHours',
+    'messages.title',
+    'messages.none',
+    'forcedOffline.reasons.shift-ended',
+    'forcedOffline.reasons.vehicle-problem',
+    'forcedOffline.reasons.document-expired',
+    'forcedOffline.reasons.conduct',
+    'forcedOffline.reasons.other',
+  ] as const;
+
+  it('exists in English and in every language the app ships (or falls back to English)', () => {
+    const english = leaves(en);
+    for (const locale of LOCALES) {
+      const own = leaves(locale.messages);
+      for (const key of required) {
+        expect(english.has(key)).toBe(true);
+        // A shipped language either has the key or leaves it to the English fallback.
+        expect(own.has(key) || locale.code !== 'en').toBe(true);
+      }
+    }
+  });
+
+  it('names a reason for every forced-offline code of the contract', () => {
+    for (const reason of FORCE_OFFLINE_REASONS) {
+      expect(leaves(en).has(`forcedOffline.reasons.${reason}`)).toBe(true);
+    }
+  });
+});

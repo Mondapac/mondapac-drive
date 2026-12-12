@@ -2,8 +2,13 @@ import type { Id, MarketContext, MarketId, Temporal } from '@mondapac-drive/shar
 import type { CourierState } from '../domain/courier';
 import type { CourierJob } from '../domain/courier-job';
 import type { CourierStatus } from '../domain/courier-status';
+import type { RosterPresence } from '../domain/roster-presence';
 import type { DocumentRequirement, MarketFleetRules } from '../domain/fleet-rules';
 import type { Temperature, VehicleType } from '../domain/vehicle';
+import type { CourierMessage } from '../domain/courier-message';
+import type { DeliveryActivity, DemandHour, OfferOutcome } from '../domain/delivery-activity';
+import type { PerformanceCounts } from '../domain/performance';
+import type { PlannedShiftState, PublishedShift } from '../domain/shift-plan';
 
 /**
  * The couriers of one Market. Every method runs inside the caller's unit of work
@@ -26,16 +31,20 @@ export interface CourierRepository {
   update(market: MarketContext, courier: CourierState): Promise<void>;
   /**
    * A page of the Market's couriers in id order (UUIDv7, so oldest first), after `after`,
-   * optionally of one standing.
+   * optionally of one standing, one service area and one presence (see {@link RosterPresence}).
    */
   list(
     market: MarketContext,
     query: {
       readonly status?: CourierStatus;
+      readonly serviceArea?: string;
+      readonly presence?: RosterPresence;
       readonly after?: Id<'Courier'>;
       readonly limit: number;
     },
   ): Promise<CourierState[]>;
+  /** The active employed couriers (in one service area when given), with their vehicles. */
+  findActiveEmployees(market: MarketContext, serviceArea?: string): Promise<CourierState[]>;
   /**
    * A page of the Market's verified documents that expire before `before` (already expired
    * ones too), of couriers not offboarded, soonest first then by id, after the document `after`.
@@ -92,6 +101,8 @@ export interface FleetRulesProvider {
   get(marketId: MarketId): MarketFleetRules;
   /** Whether the Market has a service area with this code. */
   hasServiceArea(marketId: MarketId, code: string): boolean;
+  /** The Market's IANA time zone (`timezone` of its file): shifts are planned in local days. */
+  timeZone(marketId: MarketId): string;
   /** What the courier app shows in the Market. */
   courierAppSettings(marketId: MarketId): CourierAppSettings;
 }
@@ -148,3 +159,131 @@ export interface FleetHealthReads {
   ): Promise<{ readonly total: number; readonly oldest: readonly OpenCourierJob[] }>;
 }
 export const FLEET_HEALTH_READS = Symbol('FleetHealthReads');
+
+// ---------------------------------------------------------------------------------------------
+// Handoff 66: shift plans, the performance read model and courier messages.
+
+/** The shift-plan weeks and shifts of one Market. Runs inside the caller's unit of work. */
+export interface ShiftPlanRepository {
+  /** The shifts of the seven days from `week` (a Monday), optionally of one area, by date and id. */
+  shiftsOfWeek(
+    market: MarketContext,
+    week: string,
+    serviceArea?: string,
+  ): Promise<PlannedShiftState[]>;
+  findShift(market: MarketContext, id: Id<'PlannedShift'>): Promise<PlannedShiftState | undefined>;
+  /** The courier's shift of one date, if any. */
+  findShiftOf(
+    market: MarketContext,
+    courierId: Id<'Courier'>,
+    date: string,
+  ): Promise<PlannedShiftState | undefined>;
+  /**
+   * Writes a shift: a new one (`previousVersion` undefined) or over the stored version. Throws
+   * `StaleAggregateError` when the shift changed meanwhile (or the courier-day was taken).
+   */
+  saveShift(
+    market: MarketContext,
+    shift: PlannedShiftState,
+    previousVersion: number | undefined,
+  ): Promise<void>;
+  deleteShift(market: MarketContext, id: Id<'PlannedShift'>): Promise<boolean>;
+  /** Inserts shifts for courier-days still empty; answers how many were inserted. */
+  insertMissing(market: MarketContext, shifts: readonly PlannedShiftState[]): Promise<number>;
+  /** The publication state of these weeks (a week never touched has no row). */
+  weeks(market: MarketContext, weeks: readonly string[]): Promise<ShiftPlanWeekState[]>;
+  /** Marks a week changed at `now` (creating its row). */
+  markChanged(market: MarketContext, week: string, now: Temporal.Instant): Promise<void>;
+  /** Publishes a week: its snapshot becomes what couriers see. */
+  publish(
+    market: MarketContext,
+    week: string,
+    snapshot: readonly PublishedShift[],
+    now: Temporal.Instant,
+  ): Promise<void>;
+}
+export const SHIFT_PLAN_REPOSITORY = Symbol('ShiftPlanRepository');
+
+/** A week's publication state. */
+export interface ShiftPlanWeekState {
+  readonly week: string;
+  readonly publishedAt?: Temporal.Instant;
+  readonly changedAt: Temporal.Instant;
+  /** Changed after the last publish. */
+  readonly dirty: boolean;
+  readonly snapshot?: readonly PublishedShift[];
+}
+
+/** The reads of the performance and coverage figures: SQL aggregates, ids and counts only. */
+export interface PerformanceReads {
+  /** The counts and means of one courier (by account id) over [from, to). */
+  figures(
+    market: MarketContext,
+    accountId: string,
+    from: Temporal.Instant,
+    to: Temporal.Instant,
+  ): Promise<PerformanceCounts>;
+  /** Bookings per UTC hour in [from, to). */
+  demandHours(
+    market: MarketContext,
+    from: Temporal.Instant,
+    to: Temporal.Instant,
+  ): Promise<readonly DemandHour[]>;
+}
+export const PERFORMANCE_READS = Symbol('PerformanceReads');
+
+/** The read model's writes and its retention purge. Runs inside the caller's read-write unit. */
+export interface ActivityRepository {
+  findDelivery(
+    market: MarketContext,
+    deliveryId: Id<'Delivery'>,
+  ): Promise<DeliveryActivity | undefined>;
+  /**
+   * Writes `activity` over the stored row, which had `previousRevision` (undefined: none yet).
+   * Throws `StaleAggregateError` when another event of the delivery was applied in between.
+   */
+  saveDelivery(
+    market: MarketContext,
+    activity: DeliveryActivity,
+    previousRevision: number | undefined,
+  ): Promise<void>;
+  /** Records that an offer was sent; idempotent, in any order with its outcome. */
+  recordOfferSent(
+    market: MarketContext,
+    offerId: string,
+    courierAccountId: string,
+    at: Temporal.Instant,
+  ): Promise<void>;
+  /** Records how an offer ended; the first outcome wins. */
+  recordOfferOutcome(
+    market: MarketContext,
+    offerId: string,
+    courierAccountId: string,
+    outcome: OfferOutcome,
+    at: Temporal.Instant,
+  ): Promise<void>;
+  /** Adds one booking to the UTC hour that starts at `hourStart`. */
+  addBooking(market: MarketContext, hourStart: Temporal.Instant): Promise<void>;
+  /** Deletes the rows older than each cut-off; answers how many of each. */
+  purge(
+    market: MarketContext,
+    before: {
+      readonly activity: Temporal.Instant;
+      readonly demand: Temporal.Instant;
+      readonly messages: Temporal.Instant;
+    },
+  ): Promise<{ readonly activity: number; readonly demand: number; readonly messages: number }>;
+}
+export const ACTIVITY_REPOSITORY = Symbol('ActivityRepository');
+
+/** The messages operators sent couriers. Runs inside the caller's unit of work. */
+export interface CourierMessageRepository {
+  insert(market: MarketContext, message: CourierMessage): Promise<void>;
+  /** The courier's last `limit` messages, newest first. */
+  latestOf(
+    market: MarketContext,
+    courierId: Id<'Courier'>,
+    limit: number,
+  ): Promise<CourierMessage[]>;
+}
+export const COURIER_MESSAGE_REPOSITORY = Symbol('CourierMessageRepository');

@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { makeStyles, radius, space, text, useTheme } from './theme';
 
 interface Props {
@@ -8,6 +8,8 @@ interface Props {
   readonly size?: 'large' | 'small';
   readonly disabled?: boolean;
   readonly busy?: boolean;
+  /** A small dot on the corner: something new behind this button (say so in `label` too). */
+  readonly badge?: boolean;
   /** Takes an equal share of a row of buttons. */
   readonly grow?: boolean;
   /** Stable id for UI tests and the emulator walk (release/ui-walk.py); never shown. */
@@ -22,6 +24,7 @@ export function Button({
   disabled,
   busy,
   grow,
+  badge,
   testID,
 }: Props) {
   const styles = useStyles();
@@ -62,6 +65,7 @@ export function Button({
           {label}
         </Text>
       )}
+      {badge ? <View testID={testID ? `${testID}-badge` : undefined} style={styles.badge} /> : null}
     </Pressable>
   );
 }
@@ -82,6 +86,15 @@ const useStyles = makeStyles((c) =>
     danger: { backgroundColor: c.danger },
     quiet: { backgroundColor: 'transparent' },
     link: { backgroundColor: 'transparent' },
+    badge: {
+      position: 'absolute',
+      top: 8,
+      end: 8,
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+      backgroundColor: c.danger,
+    },
     inactive: { opacity: 0.4 },
     pressed: { opacity: 0.8 },
     label: { color: c.primaryText, fontSize: text.label, fontWeight: '800', textAlign: 'center' },

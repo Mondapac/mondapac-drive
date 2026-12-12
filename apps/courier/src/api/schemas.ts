@@ -61,9 +61,31 @@ export type CourierSession = z.infer<typeof courierSession>;
 export const SHIFT_STATES = ['offline', 'online', 'on_delivery', 'paused'] as const;
 export type ShiftState = (typeof SHIFT_STATES)[number];
 
+/**
+ * Why dispatch set the courier offline (fleet contract `ForcedOffline`). The reason is one of the
+ * contract's codes, but an unknown one is kept as text and shown as "other", so a code added on
+ * the server never makes the whole status fail.
+ */
+export const FORCE_OFFLINE_REASONS = [
+  'shift-ended',
+  'vehicle-problem',
+  'document-expired',
+  'conduct',
+  'other',
+] as const;
+export type ForceOfflineReason = (typeof FORCE_OFFLINE_REASONS)[number];
+
+export const forcedOffline = z.object({
+  reason: z.string().min(1),
+  at: z.iso.datetime({ offset: true }),
+});
+export type ForcedOffline = z.infer<typeof forcedOffline>;
+
 export const courierStatus = z.object({
   shift: z.enum(SHIFT_STATES),
   activeDeliveryId: z.string().min(1).nullable(),
+  // Set until the courier next goes online; older servers leave it out.
+  forcedOffline: forcedOffline.nullable().default(null),
 });
 export type CourierStatus = z.infer<typeof courierStatus>;
 
@@ -327,3 +349,40 @@ export const pushDevice = z.object({
   platform: z.enum(['ios', 'android']),
 });
 export type PushDevice = z.infer<typeof pushDevice>;
+
+/** `GET /fleet/courier/me/shift-plan` (fleet contract `CourierShiftPlan`): this week and next. */
+export const courierShiftPlan = z.object({
+  timeZone: z.string().min(1),
+  weeks: z.array(
+    z.object({
+      /** The Monday of the week, `YYYY-MM-DD`. */
+      week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      publishedAt: z.iso.datetime({ offset: true }).nullable(),
+      shifts: z.array(
+        z.object({
+          date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+          /** `HH:MM` in the Market's time zone. */
+          start: z.string().regex(/^\d{2}:\d{2}$/),
+          minutes: z.number().int().positive(),
+          serviceAreaCode: z.string().min(1),
+          vehicleId: z.string().min(1).nullable(),
+        }),
+      ),
+    }),
+  ),
+});
+export type CourierShiftPlan = z.infer<typeof courierShiftPlan>;
+export type PlannedShift = CourierShiftPlan['weeks'][number]['shifts'][number];
+
+/** `GET /fleet/courier/me/messages`: dispatch's messages to this courier, newest first. */
+export const courierMessages = z.object({
+  items: z.array(
+    z.object({
+      id: z.string().min(1),
+      text: z.string(),
+      sentAt: z.iso.datetime({ offset: true }),
+    }),
+  ),
+});
+export type CourierMessages = z.infer<typeof courierMessages>;
+export type CourierMessage = CourierMessages['items'][number];

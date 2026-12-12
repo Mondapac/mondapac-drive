@@ -31,7 +31,7 @@ export async function CourierLinks({
   const t = await getTranslations('courier-links');
   const links: { readonly id: string; readonly href: string; readonly label: string }[] = [];
   if (current !== 'fleet' && fleetId !== null && keys.has('fleet.courier.view')) {
-    links.push({ id: 'fleet', href: `/fleet/couriers/${fleetId}`, label: t('fleet') });
+    links.push({ id: 'fleet', href: `/couriers/${fleetId}`, label: t('fleet') });
   }
   if (current !== 'payouts' && keys.has('payouts.ledger.view')) {
     links.push({ id: 'payouts', href: `/payouts/couriers/${accountId}`, label: t('payouts') });

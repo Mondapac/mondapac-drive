@@ -55,16 +55,24 @@ export function courierSummaryBody(courier: CourierState) {
     taxRegistered: courier.taxRegistered,
     serviceAreaCode: courier.serviceAreaCode,
     shift: courier.shift,
+    idleSince: courier.idleSince?.toString() ?? null,
     createdAt: courier.createdAt.toString(),
     activeVehicles: courier.vehicles.filter((v) => v.active).length,
     documentsToReview: courier.documents.filter((d) => d.status === 'submitted').length,
   };
 }
 
+/** Why and when an operator forced the shift offline, until the courier next goes online. */
+export const forcedOfflineBody = (courier: CourierState) =>
+  courier.forcedOffline === undefined
+    ? null
+    : { reason: courier.forcedOffline.reason, at: courier.forcedOffline.at.toString() };
+
 /** What operators see besides: the identity account id and the delivery the courier carries. */
 const operatorFields = (courier: CourierState) => ({
   accountId: courier.actorId,
   activeDeliveryId: courier.activeDeliveryId ?? null,
+  forcedOffline: forcedOfflineBody(courier),
 });
 
 /** A courier as the panel shows it. */

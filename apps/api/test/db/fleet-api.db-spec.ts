@@ -326,7 +326,7 @@ describe('fleet API (database integration)', () => {
         .set(as(courier.headers))
         .send({ state: 'online' });
       expect(online.status).toBe(200);
-      expect(online.body).toEqual({ shift: 'online', activeDeliveryId: null });
+      expect(online.body).toEqual({ shift: 'online', activeDeliveryId: null, forcedOffline: null });
       expect(await outboxOf(courierId)).toEqual([['fleet.courier-went-online.v1', { courierId }]]);
 
       const directory = app.get(FleetDirectory);

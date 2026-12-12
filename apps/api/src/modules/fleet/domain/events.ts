@@ -27,4 +27,21 @@ export const courierSuspended = defineEvent({
   payload: { courierId: eventField.id(), wasOnline: eventField.boolean() },
 });
 
-export const FLEET_EVENTS = [courierWentOnline, courierWentOffline, courierSuspended] as const;
+/**
+ * An operator sent a courier a message (handoff 66). Ids only, never the text: notifications
+ * pushes "new message" to the courier's devices and the courier reads the text from fleet.
+ * `courierId` is the identity account id, as in dispatch's offer events; the message id is the
+ * aggregate id too.
+ */
+export const courierMessaged = defineEvent({
+  type: 'fleet.courier-messaged.v1',
+  aggregateType: 'courier-message',
+  payload: { messageId: eventField.id(), courierId: eventField.id() },
+});
+
+export const FLEET_EVENTS = [
+  courierWentOnline,
+  courierWentOffline,
+  courierSuspended,
+  courierMessaged,
+] as const;

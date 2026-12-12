@@ -89,6 +89,13 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'dispatch.open-job',
       'fleet.follow-delivery-cancelled',
       'fleet.follow-delivery-status',
+      'fleet.track-delivery-booked',
+      'fleet.track-delivery-progress',
+      'fleet.track-offer-accepted',
+      'fleet.track-offer-declined',
+      'fleet.track-offer-expired',
+      'fleet.track-offer-sent',
+      'fleet.track-offer-withdrawn',
       'identity.invitation-mail',
       'identity.link-mail',
       'identity.other-sessions-signed-out-mail',
@@ -98,6 +105,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'notifications.delivery-cancelled',
       'notifications.delivery-status-changed',
       'notifications.disabled-account-sessions',
+      'notifications.message-push',
       'notifications.offer-push',
       'notifications.password-changed-sessions',
       'notifications.signed-out-sessions',
@@ -108,12 +116,14 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
     ]);
     expect(subscriptions.subscribersOf('delivery.booked.v1')).toEqual([
       'dispatch.open-job',
+      'fleet.track-delivery-booked',
       'notifications.delivery-booked',
       'tracking.delivery-booked',
     ]);
     expect(subscriptions.subscribersOf('delivery.status-changed.v1')).toEqual([
       'dispatch.follow-delivery-status',
       'fleet.follow-delivery-status',
+      'fleet.track-delivery-progress',
       'notifications.delivery-status-changed',
       'payouts.delivery-earning',
       'tracking.delivery-status-changed',
@@ -142,7 +152,11 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'notifications.disabled-account-sessions',
     ]);
     expect(subscriptions.subscribersOf('dispatch.offer-sent.v1')).toEqual([
+      'fleet.track-offer-sent',
       'notifications.offer-push',
+    ]);
+    expect(subscriptions.subscribersOf('fleet.courier-messaged.v1')).toEqual([
+      'notifications.message-push',
     ]);
     expect(subscriptions.subscribersOf('identity.second-factor-changed.v1')).toEqual([
       'identity.second-factor-mail',

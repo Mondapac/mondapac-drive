@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { pushDevice } from '../api/schemas';
 import { t } from '../i18n';
-import { offerIdOf, type PushService } from './push-service';
+import { messageIdOf, offerIdOf, type PushService } from './push-service';
 
 // An offer that arrives while the app is open still alerts the courier, who may be on another
 // screen; the offer card itself comes from the API.
@@ -47,25 +47,43 @@ export const devicePush: PushService = {
     }
   },
   onOffer(listener) {
-    const handle = (notification: Notifications.Notification) => {
-      const offerId = offerIdOf(notification.request.content.data);
-      if (offerId) listener(offerId);
-    };
-    const received = Notifications.addNotificationReceivedListener(handle);
-    const tapped = Notifications.addNotificationResponseReceivedListener((response) => {
-      Notifications.clearLastNotificationResponse();
-      handle(response.notification);
-    });
-    // A tap that opened the app from the background or from closed; cleared once handled, so a
-    // later return to the home screen does not replay it.
-    const last = Notifications.getLastNotificationResponse();
-    if (last) {
-      Notifications.clearLastNotificationResponse();
-      handle(last.notification);
-    }
-    return () => {
-      received.remove();
-      tapped.remove();
-    };
+    return subscribe(
+      (notification) => offerIdOf(notification.request.content.data),
+      (offerId) => listener(offerId),
+    );
+  },
+  onMessage(listener) {
+    return subscribe((notification) => messageIdOf(notification.request.content.data), listener);
   },
 };
+
+/**
+ * Listens for pushes `idOf` recognises. A tap is cleared once handled, so a later return to the
+ * screen does not replay it; a tap another kind of push owns is left for its own subscriber.
+ */
+function subscribe(
+  idOf: (notification: Notifications.Notification) => string | null,
+  listener: (id: string, how: 'received' | 'opened') => void,
+): () => void {
+  const received = Notifications.addNotificationReceivedListener((notification) => {
+    const id = idOf(notification);
+    if (id) listener(id, 'received');
+  });
+  const tapped = Notifications.addNotificationResponseReceivedListener((response) => {
+    const id = idOf(response.notification);
+    if (!id) return;
+    Notifications.clearLastNotificationResponse();
+    listener(id, 'opened');
+  });
+  // A tap that opened the app from the background or from closed.
+  const last = Notifications.getLastNotificationResponse();
+  const lastId = last ? idOf(last.notification) : null;
+  if (lastId) {
+    Notifications.clearLastNotificationResponse();
+    listener(lastId, 'opened');
+  }
+  return () => {
+    received.remove();
+    tapped.remove();
+  };
+}
