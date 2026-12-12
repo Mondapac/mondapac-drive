@@ -59,7 +59,7 @@ export const COUNT_READS: readonly CountRead[] = [
     icon: 'users',
     key: 'fleet.courier.view',
     path: () => `fleet/admin/couriers?status=applicant&limit=${COUNT_PAGE}`,
-    href: '/fleet',
+    href: '/couriers?tab=applicants',
     tone: 'attention',
     count: pageCount,
   },
@@ -68,7 +68,7 @@ export const COUNT_READS: readonly CountRead[] = [
     icon: 'file-text',
     key: 'fleet.courier.view',
     path: () => `fleet/admin/couriers?limit=${COUNT_PAGE}`,
-    href: '/fleet?show=all',
+    href: '/couriers?tab=documents',
     tone: 'attention',
     count: (body) => {
       const page = body as { items?: readonly { documentsToReview?: number }[]; next?: unknown };
@@ -84,7 +84,7 @@ export const COUNT_READS: readonly CountRead[] = [
       const before = new Date(now.getTime() + EXPIRY_WINDOW_DAYS * 86_400_000).toISOString();
       return `fleet/admin/documents/expiring?before=${encodeURIComponent(before)}&limit=${COUNT_PAGE}`;
     },
-    href: '/fleet?show=expiring',
+    href: '/couriers?tab=documents',
     tone: 'attention',
     count: pageCount,
   },

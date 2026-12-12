@@ -35,7 +35,7 @@ export const adminNav: NavConfig = {
       id: 'applicants',
       icon: 'user',
       labelKey: 'nav.applicants',
-      href: '/fleet',
+      href: '/couriers?tab=applicants',
       group: 'inbox',
       anyOf: ['fleet.courier.view'],
       badgeSource: 'fleet-applicants',
@@ -44,7 +44,7 @@ export const adminNav: NavConfig = {
       id: 'documents',
       icon: 'file-text',
       labelKey: 'nav.documents',
-      href: '/fleet?show=all',
+      href: '/couriers?tab=documents',
       group: 'inbox',
       anyOf: ['fleet.courier.view'],
       badgeSource: 'fleet-documents',
@@ -83,8 +83,6 @@ export const adminNav: NavConfig = {
       group: 'dispatch',
       anyOf: ['tracking.map.view'],
     },
-    // One entry for couriers (handoff 61): the roster, profiles and accounts at /couriers
-    // (package 66); /fleet redirects there.
     {
       id: 'deliveries',
       icon: 'package',
@@ -93,6 +91,7 @@ export const adminNav: NavConfig = {
       group: 'deliveries',
       anyOf: ['delivery.delivery.view'],
     },
+    // The roster, profiles and accounts at /couriers (package 66); /fleet redirects there.
     {
       id: 'couriers',
       icon: 'users',
@@ -107,6 +106,7 @@ export const adminNav: NavConfig = {
       icon: 'clock',
       labelKey: 'nav.shifts',
       href: '/couriers/shifts',
+      group: 'couriers',
       anyOf: ['fleet.courier.view'],
     },
     {
