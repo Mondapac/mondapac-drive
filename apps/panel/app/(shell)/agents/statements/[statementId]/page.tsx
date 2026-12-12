@@ -1,6 +1,6 @@
 import { BackLink, Card, LoadError } from '@mondapac-drive/ui';
 import { notFound, redirect } from 'next/navigation';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { LinesTable, StatementActions } from '../../../../../src/agents/agent-sections.tsx';
 import { StatusBadge } from '../../../../../src/agents/badges.tsx';
 import { formatMonth } from '../../../../../src/agents/days.ts';
@@ -26,6 +26,7 @@ export default async function AgentStatementPage({
   if (id === null) notFound();
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   return (
     <HubPage
       tab={null}
@@ -69,19 +70,19 @@ export default async function AgentStatementPage({
                     <dt className="text-sm text-fg-muted">{t('agents.label.trail')}</dt>
                     <dd className="text-sm">
                       {t('agents.statement.created', {
-                        when: formatInstant(statement.createdAt, locale),
+                        when: formatInstant(statement.createdAt, locale, timeZone),
                       })}
                       {statement.approvedAt === null ? null : (
                         <div>
                           {t('agents.statement.approved', {
-                            when: formatInstant(statement.approvedAt, locale),
+                            when: formatInstant(statement.approvedAt, locale, timeZone),
                           })}
                         </div>
                       )}
                       {statement.paidAt === null ? null : (
                         <div>
                           {t('agents.statement.paid', {
-                            when: formatInstant(statement.paidAt, locale),
+                            when: formatInstant(statement.paidAt, locale, timeZone),
                             ref: statement.paymentReference ?? '-',
                           })}
                         </div>

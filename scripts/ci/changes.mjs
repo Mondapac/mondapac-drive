@@ -7,6 +7,9 @@
 //            tests, plus the courier smoke run against a real API.
 //   full     anything else (API, panel, packages, prisma, config, scripts, root files, the other
 //            workflows): the whole `pnpm verify` and the boots, as before.
+//   panel    (on top of full) apps/panel/**, packages/ui/** or the walk itself: the panel page
+//            walk against a seeded API (handoff 60/61). Not on other full changes: it costs a
+//            panel build and a browser.
 //
 // CLI (CI): node scripts/ci/changes.mjs --event <name> [--base <sha>] [--head <sha>]
 // prints the plan and, under GitHub Actions, writes it to $GITHUB_OUTPUT.
@@ -20,6 +23,12 @@ const MINIMUM_NODE = JSON.parse(
 ).engines.node.replace(/^>=\s*/, '');
 
 const COURIER_ONLY = ['apps/courier/', '.github/workflows/courier-preview.yml'];
+const PANEL_WALK = ['apps/panel/', 'packages/ui/', 'scripts/ci/panel-walk.mjs'];
+
+/** A change the panel page walk must see (Markdown never: it is docs). */
+export function walksPanel(file) {
+  return kindOf(file) === 'full' && PANEL_WALK.some((prefix) => file.startsWith(prefix));
+}
 
 /** @param {string} file a path relative to the repository root, with forward slashes */
 export function kindOf(file) {
@@ -42,6 +51,8 @@ export function plan(files, { everything = false } = {}) {
     courier: courier && !full,
     // The smoke run walks the courier app's HTTP adapter against the built API.
     smoke: full || courier,
+    // The panel page walk: a manual or weekly run, or a change to the panel or its components.
+    panel: everything || files.some(walksPanel),
     docsOnly: !full && !courier,
     // Both Node versions (engines minimum and .nvmrc) only on manual and weekly runs: on pull
     // requests one version, the one developers and the images use.
@@ -84,6 +95,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
         `full=${result.full}`,
         `courier=${result.courier}`,
         `smoke=${result.smoke}`,
+        `panel=${result.panel}`,
         `node_matrix=${JSON.stringify(result.nodeMatrix)}`,
         '',
       ].join('\n'),

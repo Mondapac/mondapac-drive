@@ -79,7 +79,7 @@ export default async function FleetPage({
   const hrefOf = (show: FleetTab) => (show === 'applicant' ? '/fleet' : `/fleet?show=${show}`);
   const next = result.kind === 'ok' ? result.body.next : null;
   return (
-    <AdminShell session={session} activeId="fleet" title={title}>
+    <AdminShell session={session} activeId="couriers" title={title}>
       <div className="mb-4 flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{title}</h1>
         <p className="text-fg-muted">

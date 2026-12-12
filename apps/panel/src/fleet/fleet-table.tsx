@@ -1,5 +1,5 @@
 import { Badge, CARD_TABLE, EmptyState, type BadgeTone } from '@mondapac-drive/ui';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { shortInstant } from '../shared/format.ts';
 import { shortId } from '../shared/short-id.ts';
 import type { CourierStatus, CourierSummary } from './types.ts';
@@ -27,6 +27,7 @@ export async function FleetTable({
 }) {
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   if (couriers.length === 0) {
     return firstPage ? (
       <EmptyState icon="truck" title={t('fleet.empty.title')} body={t('fleet.empty.body')} />
@@ -106,7 +107,7 @@ export async function FleetTable({
                 )}
               </td>
               <td className={CARD_TABLE.labelled} data-label={t('fleet.label.joined')}>
-                {shortInstant(courier.createdAt, locale)}
+                {shortInstant(courier.createdAt, locale, timeZone)}
               </td>
             </tr>
           ))}

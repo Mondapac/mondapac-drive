@@ -12,6 +12,7 @@ vi.mock('next-intl/server', () => ({
   getTranslations: (namespace?: string) =>
     Promise.resolve(createTranslator({ locale: 'en-AU', messages, namespace: namespace as never })),
   getLocale: () => Promise.resolve('en-AU'),
+  getTimeZone: () => Promise.resolve('Australia/Brisbane'),
 }));
 
 import { callApi } from '../api/client.ts';

@@ -1,13 +1,15 @@
 'use client';
 
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { useLocale } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
+import type { GeoJSONSource, Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
 import type { GeoPoint } from '../ops/types.ts';
+import { selfHostedStyle, type BaseMap } from './base-style.ts';
 import { pinPoint, type MapDelivery, type NearbyCourier, type TrailPoint } from './model.ts';
 
 export interface MapCanvasProps {
-  readonly styleUrl: string;
+  readonly baseMap: BaseMap;
   readonly center: GeoPoint;
   readonly zoom: number;
   readonly label: string;
@@ -15,10 +17,17 @@ export interface MapCanvasProps {
   readonly deliveries: readonly MapDelivery[];
   readonly selectedId: string | null;
   readonly trail: readonly TrailPoint[];
-  readonly onSelect: (deliveryId: string) => void;
+  readonly onSelect?: (deliveryId: string) => void;
   /** The view's center and one corner, after the admin pans or zooms. */
-  readonly onView: (center: GeoPoint, corner: GeoPoint) => void;
+  readonly onView?: (center: GeoPoint, corner: GeoPoint) => void;
+  /** Points the first view must show (a delivery's stops and trail); the center otherwise. */
+  readonly fit?: readonly GeoPoint[];
+  /** The canvas height (Tailwind classes); the live map's by default. */
+  readonly sizeClassName?: string;
 }
+
+/** Registered once per page: MapLibre keeps protocols globally. */
+let pmtilesAdded = false;
 
 // The GeoJSON shapes the map's sources take, written out so no @types/geojson is needed.
 type Geometry =
@@ -59,20 +68,45 @@ export function MapCanvas(props: MapCanvasProps) {
   const [ready, setReady] = useState(false);
   const latest = useRef(props);
   latest.current = props;
+  const locale = useLocale();
 
   useEffect(() => {
     let cancelled = false;
     let created: MapLibreMap | null = null;
-    void import('maplibre-gl').then(({ Map: MapLibre, getVersion, setWorkerUrl }) => {
+    void Promise.all([import('maplibre-gl'), import('pmtiles')]).then(([maplibre, pmtiles]) => {
       if (cancelled || container.current === null) return;
+      const { Map: MapLibre, LngLatBounds, addProtocol, getVersion, setWorkerUrl } = maplibre;
       // Served unchanged by the panel (scripts/copy-maplibre-worker.mjs): same origin, no blob.
       setWorkerUrl(`/maplibre/${getVersion()}/maplibre-gl-worker.mjs`);
-      const { styleUrl, center, zoom } = latest.current;
+      const { baseMap, center, zoom, fit } = latest.current;
+      let style: string | StyleSpecification;
+      if (baseMap.kind === 'style') {
+        style = baseMap.url;
+      } else {
+        if (!pmtilesAdded) {
+          addProtocol('pmtiles', new pmtiles.Protocol().tile);
+          pmtilesAdded = true;
+        }
+        style = selfHostedStyle(baseMap, {
+          origin: window.location.origin,
+          dark: document.documentElement.dataset['theme'] === 'dark',
+          locale,
+        });
+      }
+      const [first, ...others] = fit ?? [];
+      const bounds =
+        first === undefined
+          ? undefined
+          : others.reduce(
+              (box, at) => box.extend([at.lng, at.lat]),
+              new LngLatBounds([first.lng, first.lat], [first.lng, first.lat]),
+            );
       created = new MapLibre({
         container: container.current,
-        style: styleUrl,
+        style,
         center: [center.lng, center.lat],
         zoom,
+        ...(bounds === undefined ? {} : { bounds, fitBoundsOptions: { padding: 48, maxZoom: 15 } }),
         attributionControl: { compact: true },
       });
       map.current = created;
@@ -126,7 +160,7 @@ export function MapCanvas(props: MapCanvasProps) {
         });
         instance.on('click', 'deliveries', (event) => {
           const id: unknown = event.features?.[0]?.properties['id'];
-          if (typeof id === 'string') latest.current.onSelect(id);
+          if (typeof id === 'string') latest.current.onSelect?.(id);
         });
         instance.on('mouseenter', 'deliveries', () => {
           instance.getCanvas().style.cursor = 'pointer';
@@ -139,7 +173,7 @@ export function MapCanvas(props: MapCanvasProps) {
       instance.on('moveend', () => {
         const middle = instance.getCenter();
         const corner = instance.getBounds().getNorthEast();
-        latest.current.onView(
+        latest.current.onView?.(
           { lat: middle.lat, lng: middle.lng },
           { lat: corner.lat, lng: corner.lng },
         );
@@ -150,7 +184,7 @@ export function MapCanvas(props: MapCanvasProps) {
       created?.remove();
       map.current = null;
     };
-  }, []);
+  }, [locale]);
 
   const { couriers, deliveries, selectedId, trail } = props;
 
@@ -208,7 +242,7 @@ export function MapCanvas(props: MapCanvasProps) {
       ref={container}
       role="region"
       aria-label={props.label}
-      className="h-[60vh] min-h-80 w-full overflow-hidden rounded-lg border border-line bg-muted"
+      className={`${props.sizeClassName ?? 'h-[60vh] min-h-80'} w-full overflow-hidden rounded-lg border border-line bg-muted`}
     />
   );
 }

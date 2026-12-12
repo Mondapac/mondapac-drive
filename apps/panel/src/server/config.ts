@@ -20,6 +20,8 @@ export interface PanelConfig {
   readonly marketName: string;
   /** The Market's language and formats as a canonical BCP 47 tag, for example "en-AU". */
   readonly locale: string;
+  /** The Market's IANA time zone (`timezone` in config/markets/<ID>.json): every time shown. */
+  readonly timeZone: string;
   readonly supportEmail: string;
   /** This panel's key for the signed client address (ADR-0037); null when it is not set. */
   readonly clientAddressKey: ClientAddressKey | null;
@@ -106,6 +108,30 @@ export function parseLocale(raw: string | undefined): string {
   return canonical;
 }
 
+/** The Market's IANA time zone ("Australia/Brisbane"). Throws on anything else, so start-up fails. */
+export function parseTimeZone(raw: string | undefined): string {
+  const value = raw?.trim() ?? '';
+  if (value === '') {
+    throw new Error(
+      'PANEL_TIME_ZONE is required: the Market time zone (timezone in config/markets/<ID>.json)',
+    );
+  }
+  // An IANA name ("Area/Location" or "UTC"), not an offset such as "+10:00" that Intl also takes.
+  let known: string | undefined;
+  if (!/^(?:UTC|[A-Z][A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)+)$/.test(value)) {
+    throw new Error(`PANEL_TIME_ZONE: '${value}' is not an IANA time zone`);
+  }
+  try {
+    known = new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions().timeZone;
+  } catch {
+    known = undefined;
+  }
+  if (known === undefined) {
+    throw new Error(`PANEL_TIME_ZONE: '${value}' is not an IANA time zone`);
+  }
+  return value;
+}
+
 export function parsePanelConfig(env: Readonly<Record<string, string | undefined>>): PanelConfig {
   const [passwordMinLength, passwordMaxLength] = parsePasswordRules(env['PANEL_PASSWORD_LENGTH']);
   return {
@@ -115,6 +141,7 @@ export function parsePanelConfig(env: Readonly<Record<string, string | undefined
     passwordMaxLength,
     marketName: required(env, 'PANEL_MARKET_NAME'),
     locale: parseLocale(env['PANEL_LOCALE']),
+    timeZone: parseTimeZone(env['PANEL_TIME_ZONE']),
     supportEmail: required(env, 'PANEL_SUPPORT_EMAIL'),
     clientAddressKey: parseClientAddressKey(env),
   };

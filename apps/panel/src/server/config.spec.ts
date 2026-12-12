@@ -28,6 +28,7 @@ describe('parsePanelConfig', () => {
     PANEL_PASSWORD_LENGTH: '15-128',
     PANEL_MARKET_NAME: 'Australia',
     PANEL_LOCALE: 'en-AU',
+    PANEL_TIME_ZONE: 'Australia/Brisbane',
     PANEL_SUPPORT_EMAIL: 'support@example.com',
   };
 
@@ -37,6 +38,7 @@ describe('parsePanelConfig', () => {
     expect(config.passwordMaxLength).toBe(128);
     expect(config.marketName).toBe('Australia');
     expect(config.locale).toBe('en-AU');
+    expect(config.timeZone).toBe('Australia/Brisbane');
   });
 
   it.each([
@@ -45,6 +47,7 @@ describe('parsePanelConfig', () => {
     'PANEL_PASSWORD_LENGTH',
     'PANEL_MARKET_NAME',
     'PANEL_LOCALE',
+    'PANEL_TIME_ZONE',
   ])('fails start-up without %s', (name) => {
     expect(() => parsePanelConfig({ ...env, [name]: undefined })).toThrow();
   });
@@ -56,6 +59,7 @@ describe('PANEL_LOCALE', () => {
     PANEL_HOSTS: 'http://admin.localhost:3002=MY',
     PANEL_PASSWORD_LENGTH: '15-128',
     PANEL_MARKET_NAME: 'Malaysia',
+    PANEL_TIME_ZONE: 'Asia/Kuala_Lumpur',
     PANEL_SUPPORT_EMAIL: 'support@example.com',
   };
 
@@ -72,12 +76,37 @@ describe('PANEL_LOCALE', () => {
   });
 });
 
+describe('PANEL_TIME_ZONE', () => {
+  const env = {
+    API_BASE_URL: 'http://localhost:3000',
+    PANEL_HOSTS: 'http://admin.localhost:3002=AU,http://zz-admin.localhost:3002=ZZ',
+    PANEL_PASSWORD_LENGTH: '15-128',
+    PANEL_MARKET_NAME: 'Test',
+    PANEL_LOCALE: 'en-AU',
+    PANEL_SUPPORT_EMAIL: 'support@example.com',
+  };
+
+  // AU and the synthetic ZZ Market (test/fixtures/markets/ZZ.json).
+  it.each(['Australia/Brisbane', 'Pacific/Auckland', 'UTC'])('accepts the zone %s', (zone) => {
+    expect(parsePanelConfig({ ...env, PANEL_TIME_ZONE: zone }).timeZone).toBe(zone);
+  });
+
+  it.each([undefined, '', '  '])('requires a value, not %j', (value) => {
+    expect(() => parsePanelConfig({ ...env, PANEL_TIME_ZONE: value })).toThrow('PANEL_TIME_ZONE');
+  });
+
+  it.each(['Brisbane', 'Mars/Olympus_Mons', '+10:00'])('rejects %j', (value) => {
+    expect(() => parsePanelConfig({ ...env, PANEL_TIME_ZONE: value })).toThrow('PANEL_TIME_ZONE');
+  });
+});
+
 describe('assertClientAddressForwarding', () => {
   const base = {
     API_BASE_URL: 'http://localhost:3000',
     PANEL_PASSWORD_LENGTH: '15-128',
     PANEL_MARKET_NAME: 'Australia',
     PANEL_LOCALE: 'en-AU',
+    PANEL_TIME_ZONE: 'Australia/Brisbane',
     PANEL_SUPPORT_EMAIL: 'support@example.com',
   };
   const configFor = (hosts: string) => parsePanelConfig({ ...base, PANEL_HOSTS: hosts });

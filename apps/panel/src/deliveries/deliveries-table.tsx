@@ -1,5 +1,5 @@
 import { Badge, CARD_TABLE, EmptyState } from '@mondapac-drive/ui';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { formatMoney } from '../ops/money.ts';
 import type { DeliverySummary } from '../ops/types.ts';
 import { shortInstant } from '../shared/format.ts';
@@ -18,6 +18,7 @@ export async function DeliveriesTable({
 }) {
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   if (items.length === 0) {
     return (
       <EmptyState
@@ -67,6 +68,7 @@ export async function DeliveriesTable({
                   {row.externalReference}
                 </a>
                 <div className="text-xs text-fg-muted">
+                  <span className="font-mono">#{shortId(row.id)}</span> ·{' '}
                   {t(`deliveries.mode.${row.mode}`)} · {t(`deliveries.vehicle.${row.vehicle}`)} ·{' '}
                   {t(`deliveries.temperature.${row.temperature}`)}
                 </div>
@@ -106,7 +108,7 @@ export async function DeliveriesTable({
                 {formatMoney(row.total, locale)}
               </td>
               <td className={CARD_TABLE.labelled} data-label={t('deliveries.label.created')}>
-                {shortInstant(row.createdAt, locale)}
+                {shortInstant(row.createdAt, locale, timeZone)}
               </td>
             </tr>
           ))}

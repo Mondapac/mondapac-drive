@@ -1,7 +1,9 @@
 // The live map's configuration (Drive). Read by the page server and by `proxy.ts` (its tile
-// origins join the Content-Security-Policy), so no `server-only` marker. A panel without
-// PANEL_MAP_STYLE_URL has no base map: the live map page still lists couriers and exceptions
-// around the Market's center. A Market without a center has no live couriers list.
+// origins join the Content-Security-Policy), so no `server-only` marker. The base map is, in
+// order: PANEL_MAP_STYLE_URL (a provider's style, an override), else the Market's own Protomaps
+// extract in PANEL_MAP_DATA_DIR (`<MARKET>.pmtiles`, served by the panel itself: handoff 61,
+// `pnpm map:fetch`), else none: the live map page still lists couriers and exceptions around
+// the Market's center. A Market without a center has no live couriers list.
 
 export interface MapPoint {
   readonly lat: number;
@@ -16,6 +18,8 @@ export interface MapConfig {
   /** The first view of each Market the panel serves, by Market code; the map stream's center. */
   readonly centers: Readonly<Record<string, MapPoint>>;
   readonly zoom: number;
+  /** The folder of the self-hosted base map (PANEL_MAP_DATA_DIR; `map-data` beside the panel). */
+  readonly dataDir: string;
 }
 
 const MARKET_ID = /^[A-Z]{2}$/;
@@ -77,6 +81,7 @@ export function parseMapConfig(env: Readonly<Record<string, string | undefined>>
       style === '' ? [] : [...new Set([parseOrigin(style, 'PANEL_MAP_STYLE_URL'), ...extra])],
     centers: parseMapCenters(env['PANEL_MAP_CENTERS']),
     zoom,
+    dataDir: env['PANEL_MAP_DATA_DIR']?.trim() || 'map-data',
   };
 }
 

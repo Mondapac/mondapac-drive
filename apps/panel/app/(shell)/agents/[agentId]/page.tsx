@@ -1,6 +1,6 @@
 import { BackLink, Card, LoadError } from '@mondapac-drive/ui';
 import { notFound, redirect } from 'next/navigation';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import {
   AddReferralButton,
   SetRateButton,
@@ -43,6 +43,7 @@ export default async function AgentPage({ params }: { params: Promise<{ agentId:
   if (id === null) notFound();
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   return (
     <HubPage
       tab={null}
@@ -144,7 +145,7 @@ export default async function AgentPage({ params }: { params: Promise<{ agentId:
                     <dd className="text-sm text-fg-muted">
                       {t('agents.rate.next', {
                         rate: percentText(next.rateBps),
-                        when: dayOrInstant(next.effectiveFrom, locale),
+                        when: dayOrInstant(next.effectiveFrom, locale, timeZone),
                       })}
                     </dd>
                   )}
@@ -161,7 +162,7 @@ export default async function AgentPage({ params }: { params: Promise<{ agentId:
                 </div>
                 <div>
                   <dt className="text-sm text-fg-muted">{t('agents.label.joined')}</dt>
-                  <dd>{formatInstant(agent.joinedAt, locale)}</dd>
+                  <dd>{formatInstant(agent.joinedAt, locale, timeZone)}</dd>
                 </div>
               </dl>
             </Card>

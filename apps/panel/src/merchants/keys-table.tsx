@@ -1,5 +1,5 @@
 import { CARD_TABLE, EmptyState } from '@mondapac-drive/ui';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { ActionButton } from '../ops/action-button.tsx';
 import type { ApiKey } from '../ops/types.ts';
 import { formatInstant } from '../shared/format.ts';
@@ -18,6 +18,7 @@ export async function KeysTable({
 }) {
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   if (keys.length === 0) {
     return <EmptyState icon="key" title={t('merchants.keys.empty')} size="compact" />;
   }
@@ -51,13 +52,13 @@ export async function KeysTable({
             <tr key={key.keyId} className={CARD_TABLE.row}>
               <td className={`${CARD_TABLE.cell} break-words font-medium`}>{key.label}</td>
               <td className={CARD_TABLE.labelled} data-label={t('merchants.keys.label.created')}>
-                {formatInstant(key.createdAt, locale)}
+                {formatInstant(key.createdAt, locale, timeZone)}
               </td>
               <td className={CARD_TABLE.labelled} data-label={t('merchants.keys.label.last-seen')}>
-                {formatInstant(key.lastSeenAt, locale)}
+                {formatInstant(key.lastSeenAt, locale, timeZone)}
               </td>
               <td className={CARD_TABLE.labelled} data-label={t('merchants.keys.label.expires')}>
-                {formatInstant(key.expiresAt, locale)}
+                {formatInstant(key.expiresAt, locale, timeZone)}
               </td>
               {canRevoke ? (
                 <td className={`${CARD_TABLE.corner} text-end`}>

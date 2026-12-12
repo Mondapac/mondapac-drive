@@ -9,6 +9,7 @@ import { MESSAGE_MAX } from './conversation.tsx';
 import { DialogForm, type Checked } from './dialog-form.tsx';
 import { bpsFromPercent, isCalendarDay } from './rate.ts';
 import type { IssuedCode } from './types.ts';
+import { useMarketTimeZone } from '../shared/market-zone.ts';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 /** E.164: a plus and 8 to 15 digits. */
@@ -227,6 +228,7 @@ export function checkCode(
 export function IssueCodeButton({ csrfToken }: { readonly csrfToken: string }) {
   const t = useTranslations('agents');
   const locale = useLocale();
+  const timeZone = useMarketTimeZone();
   const [issued, setIssued] = useState<IssuedCode | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -314,7 +316,9 @@ export function IssueCodeButton({ csrfToken }: { readonly csrfToken: string }) {
                 {issued.code}
               </output>
               <p className="text-sm text-fg-muted">
-                {t('codes.issued.expires', { when: formatInstant(issued.expiresAt, locale) })}
+                {t('codes.issued.expires', {
+                  when: formatInstant(issued.expiresAt, locale, timeZone),
+                })}
               </p>
             </div>
             <div>

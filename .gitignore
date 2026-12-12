@@ -12,6 +12,11 @@ apps/api/src/generated/
 *.rdb
 # Copied from maplibre-gl by apps/panel/scripts/copy-maplibre-worker.mjs.
 apps/panel/public/maplibre/
+# The self-hosted base map (pnpm map:fetch, handoff 61): large downloaded map data.
+apps/panel/map-data/
+deploy/compose/map-data/
+# The panel page walk's screenshots and report (pnpm walk:panel).
+panel-walk/
 # Local Market configuration and dev seed credentials (scripts/dev-config.mjs, pnpm dev:seed).
 .dev/
 # Copied from maplibre-gl by apps/track/scripts/copy-maplibre-worker.mjs.

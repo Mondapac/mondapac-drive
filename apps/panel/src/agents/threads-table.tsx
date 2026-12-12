@@ -1,5 +1,5 @@
 import { Badge, CARD_TABLE, EmptyState } from '@mondapac-drive/ui';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { shortInstant } from '../shared/format.ts';
 import { UUID, type ConversationThread } from './types.ts';
 
@@ -23,6 +23,7 @@ export async function ThreadsTable({
   const showAgent = agentNames !== undefined;
   const t = await getTranslations('agents');
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   if (threads.length === 0) {
     return (
       <EmptyState
@@ -90,7 +91,7 @@ export async function ThreadsTable({
                 )}
               </td>
               <td className={CARD_TABLE.labelled} data-label={t('label.last-message')}>
-                {shortInstant(thread.lastMessageAt, locale)}
+                {shortInstant(thread.lastMessageAt, locale, timeZone)}
               </td>
             </tr>
           ))}

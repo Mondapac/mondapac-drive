@@ -1,5 +1,6 @@
 import { Card, CARD_TABLE, DataList } from '@mondapac-drive/ui';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
+import { DeliveryMapCard } from '../live-map/delivery-map-card.tsx';
 import { formatMoney } from '../ops/money.ts';
 import type { Delivery, Stop } from '../ops/types.ts';
 import { formatInstant } from '../shared/format.ts';
@@ -52,6 +53,7 @@ export async function DeliveryDetail({
 }) {
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   const courierName = (id: string | undefined) =>
     id === undefined ? null : (couriers.get(id) ?? shortId(id));
   const { quote, parcel } = delivery;
@@ -75,6 +77,10 @@ export async function DeliveryDetail({
               ),
             },
             {
+              label: t('deliveries.detail.number'),
+              value: <span className="font-mono">#{shortId(delivery.id)}</span>,
+            },
+            {
               label: t('deliveries.label.merchant'),
               value: merchantName ?? shortId(delivery.merchantId),
             },
@@ -88,7 +94,7 @@ export async function DeliveryDetail({
               value:
                 delivery.window === undefined
                   ? '-'
-                  : `${formatInstant(delivery.window.start, locale)} – ${formatInstant(delivery.window.end, locale)}`,
+                  : `${formatInstant(delivery.window.start, locale, timeZone)} – ${formatInstant(delivery.window.end, locale, timeZone)}`,
             },
             { label: t('deliveries.label.area'), value: delivery.serviceAreaCode },
             {
@@ -105,7 +111,7 @@ export async function DeliveryDetail({
             },
             {
               label: t('deliveries.label.created'),
-              value: formatInstant(delivery.createdAt, locale),
+              value: formatInstant(delivery.createdAt, locale, timeZone),
             },
           ]}
         />
@@ -114,6 +120,7 @@ export async function DeliveryDetail({
         <StopCard t={t} title={t('deliveries.detail.pickup')} stop={delivery.pickup} />
         <StopCard t={t} title={t('deliveries.detail.dropoff')} stop={delivery.dropoff} />
       </div>
+      <DeliveryMapCard delivery={delivery} />
       <Card title={t('deliveries.detail.quote')}>
         <DataList
           variant="totals"
@@ -173,7 +180,7 @@ export async function DeliveryDetail({
                       : t(`deliveries.status.${entry.status}`)}
                   </td>
                   <td className={CARD_TABLE.labelled} data-label={t('deliveries.detail.at')}>
-                    {formatInstant(entry.at, locale)}
+                    {formatInstant(entry.at, locale, timeZone)}
                   </td>
                   <td className={CARD_TABLE.labelled} data-label={t('deliveries.detail.who')}>
                     {courierName(entry.courierId) ?? '-'}

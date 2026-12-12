@@ -1,5 +1,5 @@
 import { Badge, Card, DataList, type BadgeTone } from '@mondapac-drive/ui';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { VEHICLES, type Vehicle } from '../ops/types.ts';
 import { formatInstant, shortInstant } from '../shared/format.ts';
 import {
@@ -28,8 +28,8 @@ const vehicleText = (t: Translate, vehicle: string): string =>
   (VEHICLES as readonly string[]).includes(vehicle) ? t(`vehicle.${vehicle}`) : vehicle;
 
 /** What happened to one offer, with the time it happened. */
-function offerOutcome(t: Translate, offer: SentOffer, locale: string): string {
-  const at = (iso: string | null) => (iso === null ? '' : shortInstant(iso, locale));
+function offerOutcome(t: Translate, offer: SentOffer, locale: string, timeZone: string): string {
+  const at = (iso: string | null) => (iso === null ? '' : shortInstant(iso, locale, timeZone));
   switch (offer.status) {
     case 'PENDING':
       return t('job.offer.PENDING', { at: at(offer.expiresAt) });
@@ -69,6 +69,7 @@ export async function DispatchJobCard({
 }) {
   const t = await getTranslations('deliveries');
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   const nameOf = (id: string) => couriers.get(id) ?? shortId(id);
   const { assignment } = job;
   const rounds = offersByRound(job.offers);
@@ -91,11 +92,14 @@ export async function DispatchJobCard({
             },
             { label: t('job.round'), value: job.round === 0 ? null : String(job.round) },
             ...(job.status === 'WAITING'
-              ? [{ label: t('job.opens'), value: formatInstant(job.opensAt, locale) }]
+              ? [{ label: t('job.opens'), value: formatInstant(job.opensAt, locale, timeZone) }]
               : []),
             {
               label: t('job.next-action'),
-              value: job.nextActionAt === null ? null : formatInstant(job.nextActionAt, locale),
+              value:
+                job.nextActionAt === null
+                  ? null
+                  : formatInstant(job.nextActionAt, locale, timeZone),
             },
             {
               label: t('job.assignment'),
@@ -106,7 +110,7 @@ export async function DispatchJobCard({
                       name: nameOf(assignment.courierId),
                       vehicle: vehicleText(t, assignment.vehicle),
                       method: t(`job.method.${assignment.method}`),
-                      at: shortInstant(assignment.at, locale),
+                      at: shortInstant(assignment.at, locale, timeZone),
                     }),
             },
           ]}
@@ -144,8 +148,8 @@ export async function DispatchJobCard({
                         {nameOf(offer.courierId)} · {vehicleText(t, offer.vehicle)}
                       </span>
                       <span className="text-fg-muted">
-                        {t('job.sent', { at: shortInstant(offer.sentAt, locale) })} ·{' '}
-                        {offerOutcome(t, offer, locale)}
+                        {t('job.sent', { at: shortInstant(offer.sentAt, locale, timeZone) })} ·{' '}
+                        {offerOutcome(t, offer, locale, timeZone)}
                       </span>
                     </li>
                   ))}

@@ -1,5 +1,5 @@
 import { LoadError } from '@mondapac-drive/ui';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { deviceLabel } from '../../../../src/profile/device-label.ts';
 import { SessionsCard, type SessionRow } from '../../../../src/profile/sessions-card.tsx';
@@ -27,6 +27,7 @@ export default async function SessionsPage() {
   const gate = await requireSession();
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   if (gate.kind === 'unavailable') {
     return <LoadError message={t('sessions.unavailable')} retryLabel={t('load.retry')} />;
   }
@@ -36,8 +37,8 @@ export default async function SessionsPage() {
   const title = t('sessions.title');
   const format = (iso: string) =>
     session.timezone === null
-      ? formatInstant(iso, locale)
-      : formatInstantInZone(iso, locale, session.timezone);
+      ? formatInstant(iso, locale, timeZone)
+      : formatInstantInZone(iso, locale, session.timezone, timeZone);
   const rows: readonly SessionRow[] =
     result.kind === 'ok'
       ? result.body.items.map((item) => ({

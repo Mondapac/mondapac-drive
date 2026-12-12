@@ -29,6 +29,8 @@
     "boundaries": "pnpm --filter @mondapac-drive/api boundaries && node scripts/check-prisma-boundaries.mjs && node scripts/check-panel-boundaries.mjs",
     "verify:changed": "node scripts/ci/verify-changed.mjs",
     "ui-walk:courier": "node scripts/ci/courier-ui-walk.mjs",
+    "walk:panel": "node scripts/ci/panel-walk.mjs",
+    "map:fetch": "node scripts/map/fetch-base-map.mjs",
     "e2e:pilot": "node test/e2e/pilot-e2e.mjs",
     "load:pilot": "node scripts/load/pilot-day.mjs"
   },
@@ -38,6 +40,7 @@
     "eslint": "^10.11.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.0.0",
+    "playwright": "1.63.0",
     "prettier": "^3.9.9",
     "prisma": "^7.10.0",
     "typescript": "~6.0.3",

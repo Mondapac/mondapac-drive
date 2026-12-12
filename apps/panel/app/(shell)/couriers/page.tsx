@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { CouriersTable } from '../../../src/couriers/couriers-table.tsx';
 import { InviteCourierButton } from '../../../src/couriers/invite-courier-button.tsx';
 import { fleetIdsByAccount } from '../../../src/fleet/fleet-ids.ts';
+import { FLEET_PERMISSION } from '../../../src/fleet/types.ts';
 import { NoAccess } from '../../../src/ops/no-access.tsx';
 import { NoticeProvider } from '../../../src/ops/notice.tsx';
 import { PERMISSION, UUID, type CourierPage } from '../../../src/ops/types.ts';
@@ -30,6 +31,8 @@ export default async function CouriersPage({
   const keys = new Set(session.permissionKeys);
   const title = t('couriers.title');
   if (!keys.has(PERMISSION.courierView)) {
+    // One "Couriers" entry in the nav (handoff 61): an admin who may read only the fleet goes there.
+    if (keys.has(FLEET_PERMISSION.courierView)) redirect('/fleet');
     return (
       <AdminShell session={session} activeId="home" title={title}>
         <NoAccess scope="couriers" />

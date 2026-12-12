@@ -35,7 +35,7 @@ export default async function FleetCourierPage({
   const keys = new Set(session.permissionKeys);
   if (!keys.has(FLEET_PERMISSION.courierView)) {
     return (
-      <AdminShell session={session} activeId="fleet" title={t('fleet.title')}>
+      <AdminShell session={session} activeId="couriers" title={t('fleet.title')}>
         <NoAccess scope="fleet" />
       </AdminShell>
     );
@@ -49,7 +49,7 @@ export default async function FleetCourierPage({
   const name = result.kind === 'ok' ? names.couriers.get(result.body.accountId) : undefined;
   const title = name ?? t('fleet.courier.title', { id: shortId(courierId) });
   return (
-    <AdminShell session={session} activeId="fleet" title={title}>
+    <AdminShell session={session} activeId="couriers" title={title}>
       <BackLink href="/fleet" label={t('fleet.back')} />
       <NoticeProvider>
         <h1 className="mt-2 break-words text-2xl font-semibold">{title}</h1>

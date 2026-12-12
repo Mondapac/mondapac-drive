@@ -1,5 +1,5 @@
 import { Badge, CARD_TABLE, EmptyState } from '@mondapac-drive/ui';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { shortInstant } from '../shared/format.ts';
 import { shortId } from '../shared/short-id.ts';
 import type { ExpiringDocument } from './types.ts';
@@ -19,6 +19,7 @@ export async function ExpiringTable({
 }) {
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   if (documents.length === 0) {
     return firstPage ? (
       <EmptyState
@@ -67,7 +68,9 @@ export async function ExpiringTable({
                   </a>
                 </td>
                 <td className={CARD_TABLE.labelled} data-label={t('fleet.expiring.expires')}>
-                  <span className="tabular-nums">{shortInstant(document.expiresAt, locale)}</span>
+                  <span className="tabular-nums">
+                    {shortInstant(document.expiresAt, locale, timeZone)}
+                  </span>
                   {expired ? <Badge tone="critical">{t('fleet.expiring.expired')}</Badge> : null}
                 </td>
               </tr>

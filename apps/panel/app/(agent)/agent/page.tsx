@@ -1,6 +1,6 @@
 import { StatCard, StatGrid } from '@mondapac-drive/ui';
 import { redirect } from 'next/navigation';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { ReferralsTable, dayOrInstant } from '../../../src/agents/agent-sections.tsx';
 import { PortalPage } from '../../../src/agents/portal-page.tsx';
 import { percentText } from '../../../src/agents/rate.ts';
@@ -17,6 +17,7 @@ export async function generateMetadata() {
 export default async function AgentHomePage() {
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   return (
     <PortalPage
       activeId="home"
@@ -50,7 +51,7 @@ export default async function AgentHomePage() {
                     ? t('portal.home.rate-scope')
                     : t('agents.rate.next', {
                         rate: percentText(me.nextRate.rateBps),
-                        when: dayOrInstant(me.nextRate.effectiveFrom, locale),
+                        when: dayOrInstant(me.nextRate.effectiveFrom, locale, timeZone),
                       })
                 }
               />

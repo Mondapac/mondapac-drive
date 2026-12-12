@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { callApi } from '../api/client.ts';
 import type { GeoPoint } from '../ops/types.ts';
 import { shortId } from '../shared/short-id.ts';
+import type { BaseMap } from './base-style.ts';
 import { MapCanvas } from './map-canvas.tsx';
 import { MapStream, type StreamState } from './map-stream.ts';
 import {
@@ -28,7 +29,7 @@ const VIEW_SETTLE_MS = 800;
 
 export interface LiveMapProps {
   /** Null: no base map, the lists still work. */
-  readonly styleUrl: string | null;
+  readonly baseMap: BaseMap | null;
   readonly center: GeoPoint;
   readonly zoom: number;
   readonly deliveries: readonly MapDelivery[];
@@ -48,7 +49,7 @@ const STATE_TONE = {
  * The dispatcher's live map: couriers from the map stream, the deliveries on their way, the
  * exceptions to act on, and for one delivery its trail and the couriers nearest its pickup.
  */
-export function LiveMap({ styleUrl, center, zoom, deliveries, courierNames }: LiveMapProps) {
+export function LiveMap({ baseMap, center, zoom, deliveries, courierNames }: LiveMapProps) {
   const t = useTranslations('live-map');
   const statusLabel = useTranslations('deliveries.status');
   const format = useFormatter();
@@ -135,11 +136,11 @@ export function LiveMap({ styleUrl, center, zoom, deliveries, courierNames }: Li
             <span className="text-fg-muted">{t('stream.ended-help')}</span>
           ) : null}
         </p>
-        {styleUrl === null ? (
+        {baseMap === null ? (
           <Banner tone="info">{t('no-base-map')}</Banner>
         ) : (
           <MapCanvas
-            styleUrl={styleUrl}
+            baseMap={baseMap}
             center={center}
             zoom={zoom}
             label={t('map-label')}
@@ -199,7 +200,7 @@ export function LiveMap({ styleUrl, center, zoom, deliveries, courierNames }: Li
             {trail !== null && trail.length === 0 ? (
               <p className="text-fg-muted">{t('selected.trail-empty')}</p>
             ) : null}
-            {trail !== null && trail.length > 0 && styleUrl === null ? (
+            {trail !== null && trail.length > 0 && baseMap === null ? (
               <p className="text-fg-muted">{t('selected.trail-points', { count: trail.length })}</p>
             ) : null}
             {nearest === null ? null : nearest.length === 0 ? (

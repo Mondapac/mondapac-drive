@@ -67,7 +67,7 @@ function show(overrides: Partial<LiveMapProps> = {}) {
   render(
     <NextIntlClientProvider locale="en-AU" timeZone="UTC" messages={messages}>
       <LiveMap
-        styleUrl="https://tiles.example.com/style.json?key=k"
+        baseMap={{ kind: 'style', url: 'https://tiles.example.com/style.json?key=k' }}
         center={{ lat: 35.6812, lng: 139.7671 }}
         zoom={11}
         deliveries={deliveries}
@@ -191,7 +191,7 @@ describe('live map', () => {
   });
 
   it('works without a base map, and says the feed stopped when the API ends it', () => {
-    show({ styleUrl: null });
+    show({ baseMap: null });
     expect(screen.queryByTestId('canvas')).toBeNull();
     expect(screen.getByText(/base map is not set up/)).toBeTruthy();
     act(() => streams[0]?.options.onState('ended'));

@@ -14,9 +14,11 @@
   "dependencies": {
     "@mondapac-drive/panel-server": "workspace:*",
     "@mondapac-drive/ui": "workspace:*",
+    "@protomaps/basemaps": "5.7.2",
     "maplibre-gl": "6.12.0",
     "next": "16.4.6",
     "next-intl": "4.14.9",
+    "pmtiles": "4.5.0",
     "qrcode-generator": "2.0.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",

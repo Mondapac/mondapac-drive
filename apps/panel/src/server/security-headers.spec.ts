@@ -20,12 +20,13 @@ describe('security headers', () => {
 });
 
 describe('live map origins', () => {
-  it('adds nothing for a panel without a base map', () => {
+  it('keeps the self-hosted base map on the panel origin: no other origin is added', () => {
     const csp = contentSecurityPolicy('abc', false);
     expect(csp).toContain("connect-src 'self';");
-    expect(csp).toContain("img-src 'self' data:;");
-    expect(csp).not.toContain('worker-src');
-    expect(csp).not.toContain('blob:');
+    // MapLibre decodes sprites and tiles into blob images and runs the panel's own worker file.
+    expect(csp).toContain("img-src 'self' data: blob:;");
+    expect(csp).toContain("worker-src 'self';");
+    expect(csp).not.toMatch(/https?:\/\//);
   });
 
   it("allows the tile origins for fetches and images, and the panel's own worker", () => {

@@ -8,6 +8,7 @@ import { callApi } from '../api/client.ts';
 import { messageFor } from '../ops/errors.ts';
 import { shortInstant } from '../shared/format.ts';
 import type { ConversationMessage } from './types.ts';
+import { useMarketTimeZone } from '../shared/market-zone.ts';
 
 /** The longest message the hub takes; the API checks it again. */
 export const MESSAGE_MAX = 4000;
@@ -34,6 +35,7 @@ export function MessageList({
 }) {
   const t = useTranslations('agents');
   const locale = useLocale();
+  const timeZone = useMarketTimeZone();
   if (messages.length === 0) {
     return <p className="text-fg-muted">{t('messages.empty')}</p>;
   }
@@ -60,7 +62,7 @@ export function MessageList({
             <span className="text-xs text-fg-muted">
               {t('messages.meta', {
                 who,
-                when: shortInstant(message.createdAt, locale),
+                when: shortInstant(message.createdAt, locale, timeZone),
               })}
             </span>
           </li>
