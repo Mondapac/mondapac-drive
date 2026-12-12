@@ -33,6 +33,16 @@ export const DELIVERY_DISPATCH = platform('delivery.delivery.dispatch');
 /** Cancel any delivery of the Market before pickup. */
 export const DELIVERY_CANCEL = platform('delivery.delivery.cancel');
 
+/**
+ * Change a delivery after booking (package 64): internal notes, the drop-off contact and notes
+ * before pickup, mark failed at the door, re-attempt, start the return, book it again.
+ */
+export const DELIVERY_MANAGE = platform('delivery.delivery.manage');
+/** Ask for a credit note on a delivery's fee (settled with the merchant, package 67). */
+export const CREDIT_REQUEST = platform('delivery.credit.request');
+/** Open a proof-of-delivery photo (each opening is audited). */
+export const PROOF_VIEW = platform('delivery.proof.view');
+
 /** Every permission delivery declares, for its module's registration. */
 export const DELIVERY_PERMISSIONS = declarePermissions('delivery', [
   QUOTE_CREATE,
@@ -44,4 +54,7 @@ export const DELIVERY_PERMISSIONS = declarePermissions('delivery', [
   DELIVERY_VIEW,
   DELIVERY_DISPATCH,
   DELIVERY_CANCEL,
+  DELIVERY_MANAGE,
+  CREDIT_REQUEST,
+  PROOF_VIEW,
 ]);

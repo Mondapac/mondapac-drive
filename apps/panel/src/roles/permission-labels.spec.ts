@@ -17,6 +17,9 @@ const ADMIN_KEYS = [
   'delivery.delivery.view',
   'delivery.delivery.dispatch',
   'delivery.delivery.cancel',
+  'delivery.delivery.manage',
+  'delivery.proof.view',
+  'delivery.credit.request',
   'dispatch.job.view',
   'dispatch.job.assign',
   'fleet.courier.view',
@@ -45,10 +48,12 @@ const ADMIN_KEYS = [
   'notifications.webhook.view',
   'notifications.webhook.manage',
   'notifications.webhook-subscription.view',
+  'notifications.recipient-sms.resend',
   'payouts.ledger.view',
   'payouts.line.settle',
   'payouts.adjustment.record',
   'tracking.map.view',
+  'tracking.link.issue',
 ] as const;
 
 describe('permission labels', () => {

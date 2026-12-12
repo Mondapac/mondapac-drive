@@ -34,9 +34,23 @@ import {
   CancelDelivery,
   DispatchDelivery,
   ListDeliveries,
-  ViewDelivery,
-  type DeliverySummary,
+  type DeliveryListRow,
 } from '../application/use-cases/admin-deliveries.use-case';
+import {
+  AddDeliveryNote,
+  BookDeliveryAgain,
+  CountDeliveries,
+  EditDeliveryDropoff,
+  MarkDeliveryFailed,
+  RequestDeliveryCredit,
+  StartReattempt,
+  StartReturn,
+  ViewDeliveryDetail,
+  ViewProofPhoto,
+  type DeliveryActivityEntry,
+  type DeliveryDetail,
+  type DeliverySearchQuery,
+} from '../application/use-cases/admin-operations.use-case';
 import { BookDelivery } from '../application/use-cases/book-delivery.use-case';
 import {
   ReportAssignmentEvent,
@@ -54,11 +68,18 @@ import {
 import type { DeliveryState } from '../domain/delivery';
 import type { DeliveryQuote } from '../domain/pricing';
 import {
+  bookAgainBody,
   cancelBody,
   courierReportBody,
   createDeliveryBody,
+  creditBody,
+  deliveryCountQuery,
   deliveryListQuery,
   dispatchBody,
+  dropoffEditBody,
+  emptyBody,
+  markFailedBody,
+  noteBody,
   quoteBody,
 } from './delivery.schemas';
 import { BearerSessionRequiredGuard } from './bearer-session-required.guard';
@@ -76,6 +97,10 @@ const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'proof-photo.unsupported-type': 415,
   'proof-photo.limit-reached': 409,
   'proof-photo.storage-unavailable': 503,
+  'proof-photo.not-found': 404,
+  'delivery.rebooked-too-often': 409,
+  'delivery.not-rebookable': 409,
+  'credit.already-requested': 409,
   ...ACCESS_DENIED_STATUS,
 });
 
@@ -203,7 +228,7 @@ function presentForCourier(delivery: DeliveryState) {
   };
 }
 
-function presentSummary(delivery: DeliverySummary) {
+function presentSummary(delivery: DeliveryListRow) {
   return {
     ...delivery,
     exception: delivery.exception ?? null,
@@ -213,6 +238,62 @@ function presentSummary(delivery: DeliverySummary) {
       end: delivery.window.end.toString(),
     },
     createdAt: delivery.createdAt.toString(),
+    promisedBy: delivery.promisedBy.toString(),
+    deliveredAt: delivery.deliveredAt?.toString() ?? null,
+  };
+}
+
+function presentActivity(entry: DeliveryActivityEntry) {
+  return {
+    id: entry.id,
+    kind: entry.kind,
+    body: entry.body ?? null,
+    authorAccountId: entry.authorAccountId,
+    createdAt: entry.createdAt.toString(),
+  };
+}
+
+/** The admin detail: the delivery with its number, promise, proof photo ids and timeline. */
+function presentDetail(detail: DeliveryDetail) {
+  return {
+    ...present(detail.delivery),
+    number: detail.delivery.number ?? null,
+    promisedBy: detail.promisedBy.toString(),
+    late: detail.late,
+    coldChainLimitCelsius: detail.coldChainLimitCelsius ?? null,
+    proofPhotos: detail.proofPhotos.map((photo) => ({
+      id: photo.id,
+      createdAt: photo.createdAt.toString(),
+    })),
+    activity: detail.activity.map(presentActivity),
+  };
+}
+
+/** A photo path id: a malformed one answers as a missing photo. */
+function photoIdOf(raw: string): Id<'ProofPhoto'> {
+  const parsedId = parseId<'ProofPhoto'>(raw);
+  if (!parsedId.ok) throw fail(404, 'proof-photo.not-found');
+  return parsedId.value;
+}
+
+/** The list query's search fields as the use cases take them. */
+function searchOf(query: {
+  readonly merchantId?: string | undefined;
+  readonly courierId?: string | undefined;
+  readonly q?: string | undefined;
+  readonly seller?: string | undefined;
+  readonly bookedFrom?: DeliverySearchQuery['bookedFrom'] | undefined;
+  readonly bookedTo?: DeliverySearchQuery['bookedTo'] | undefined;
+  readonly scheduledOn?: DeliverySearchQuery['scheduledOn'] | undefined;
+}): DeliverySearchQuery {
+  return {
+    ...(query.merchantId === undefined ? {} : { merchantId: query.merchantId.toLowerCase() }),
+    ...(query.courierId === undefined ? {} : { courierId: query.courierId.toLowerCase() }),
+    ...(query.q === undefined ? {} : { text: query.q }),
+    ...(query.seller === undefined ? {} : { seller: query.seller }),
+    ...(query.bookedFrom === undefined ? {} : { bookedFrom: query.bookedFrom }),
+    ...(query.bookedTo === undefined ? {} : { bookedTo: query.bookedTo }),
+    ...(query.scheduledOn === undefined ? {} : { scheduledOn: query.scheduledOn }),
   };
 }
 
@@ -377,9 +458,18 @@ export class CourierDeliveryController {
 export class AdminDeliveryController {
   constructor(
     private readonly listDeliveries: ListDeliveries,
-    private readonly viewDelivery: ViewDelivery,
+    private readonly viewDetail: ViewDeliveryDetail,
     private readonly dispatchDelivery: DispatchDelivery,
     private readonly cancelDelivery: CancelDelivery,
+    private readonly countDeliveries: CountDeliveries,
+    private readonly viewProofPhoto: ViewProofPhoto,
+    private readonly addNote: AddDeliveryNote,
+    private readonly editDropoff: EditDeliveryDropoff,
+    private readonly markFailed: MarkDeliveryFailed,
+    private readonly startReattempt: StartReattempt,
+    private readonly startReturn: StartReturn,
+    private readonly bookAgain: BookDeliveryAgain,
+    private readonly requestCredit: RequestDeliveryCredit,
   ) {}
 
   @Get('deliveries')
@@ -388,13 +478,21 @@ export class AdminDeliveryController {
     summary: 'The deliveries of the Market, newest first',
     description:
       "Summaries without the stops' addresses or contacts. Filters: `status` (comma-separated), " +
-      '`merchantId`, `courierId`, `attention=true` (an exception flag or a failed delivery); paged with `before` (the `next` of the previous page) and ' +
+      '`merchantId`, `courierId`, `attention=true` (an exception flag or a failed delivery), ' +
+      '`q` (reference, suburb, address or postcode; 3+ digits also the delivery number and the ' +
+      'end of the drop-off phone), `seller` (part of the pickup contact), `bookedFrom`, ' +
+      '`bookedTo` and `scheduledOn` (days in the Market zone); paged with `before` (the `next` of the previous page) and ' +
       `\`limit\` (1 to 100, default ${DEFAULT_DELIVERY_PAGE}). Not cached.`,
   })
   @ApiQuery({ name: 'status', required: false })
   @ApiQuery({ name: 'merchantId', required: false })
   @ApiQuery({ name: 'courierId', required: false })
   @ApiQuery({ name: 'attention', required: false, enum: ['true', 'false'] })
+  @ApiQuery({ name: 'q', required: false })
+  @ApiQuery({ name: 'seller', required: false })
+  @ApiQuery({ name: 'bookedFrom', required: false })
+  @ApiQuery({ name: 'bookedTo', required: false })
+  @ApiQuery({ name: 'scheduledOn', required: false })
   @ApiQuery({ name: 'before', required: false })
   @ApiQuery({ name: 'limit', required: false })
   async list(
@@ -402,14 +500,12 @@ export class AdminDeliveryController {
     @Query() query: unknown,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { status, merchantId, courierId, attention, before, limit } = parsed(() =>
-      deliveryListQuery.parse(query),
-    );
+    const parsedQuery = parsed(() => deliveryListQuery.parse(query));
+    const { status, attention, before, limit } = parsedQuery;
     const page = answer(
       await this.listDeliveries.execute(context, {
+        ...searchOf(parsedQuery),
         ...(status === undefined ? {} : { statuses: status }),
-        ...(merchantId === undefined ? {} : { merchantId: merchantId.toLowerCase() }),
-        ...(courierId === undefined ? {} : { courierId: courierId.toLowerCase() }),
         ...(attention === true ? { attention } : {}),
         ...(before === undefined ? {} : { before: cursorOf(before) }),
         limit: limit ?? DEFAULT_DELIVERY_PAGE,
@@ -419,12 +515,177 @@ export class AdminDeliveryController {
     return { items: page.items.map(presentSummary), next: page.next };
   }
 
+  @Get('deliveries/counts')
+  @ReadsSession()
+  @ApiOperation({
+    summary: 'How many deliveries match a search, per status, and how many need attention',
+    description: 'The search fields of the list (`merchantId`, `courierId`, `q`, `seller`, days).',
+  })
+  async counts(
+    @Call() context: CallContext,
+    @Query() query: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const parsedQuery = parsed(() => deliveryCountQuery.parse(query));
+    const counts = answer(await this.countDeliveries.execute(context, searchOf(parsedQuery)));
+    res.setHeader('Cache-Control', 'no-store');
+    return counts;
+  }
+
   @Get('deliveries/:id')
   @ReadsSession()
-  @ApiOperation({ summary: 'A delivery of the Market, with its history' })
-  async get(@Call() context: CallContext, @Param('id') id: string) {
+  @ApiOperation({
+    summary: 'A delivery of the Market, with its history',
+    description:
+      "Also its readable `number`, `promisedBy` and `late`, the parcel's `coldChainLimitCelsius`, " +
+      'its `proofPhotos` (ids) and its `activity` (notes and admin actions, newest first).',
+  })
+  async get(
+    @Call() context: CallContext,
+    @Param('id') id: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const deliveryId = deliveryIdOf(id);
-    return present(answer(await this.viewDelivery.execute(context, { deliveryId })));
+    const detail = answer(await this.viewDetail.execute(context, { deliveryId }));
+    res.setHeader('Cache-Control', 'no-store');
+    return presentDetail(detail);
+  }
+
+  @Get('deliveries/:id/proof-photos/:photoId')
+  @ReadsSession()
+  @ApiOperation({
+    summary: 'The bytes of one proof photo of the delivery (each opening is audited)',
+  })
+  async proofPhoto(
+    @Call() context: CallContext,
+    @Param('id') id: string,
+    @Param('photoId') photoId: string,
+    @Res() res: Response,
+  ) {
+    const deliveryId = deliveryIdOf(id);
+    const photo = answer(
+      await this.viewProofPhoto.execute(context, { deliveryId, photoId: photoIdOf(photoId) }),
+    );
+    res.setHeader('Content-Type', photo.mediaType);
+    res.setHeader('Content-Length', String(photo.bytes.length));
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Disposition', 'inline');
+    res.status(200).end(photo.bytes);
+  }
+
+  @Post('deliveries/:id/notes')
+  @HttpCode(201)
+  @ReadsSession()
+  @ApiHeader(CSRF)
+  @ApiOperation({ summary: "Add an internal note to the delivery's timeline" })
+  async note(@Call() context: CallContext, @Param('id') id: string, @Body() body: unknown) {
+    const deliveryId = deliveryIdOf(id);
+    const { body: text } = parsed(() => noteBody.parse(body));
+    return presentActivity(answer(await this.addNote.execute(context, { deliveryId, body: text })));
+  }
+
+  @Post('deliveries/:id/dropoff')
+  @HttpCode(200)
+  @ReadsSession()
+  @ApiHeader(CSRF)
+  @ApiOperation({ summary: "Change the drop-off contact or the courier's notes before pickup" })
+  async dropoff(@Call() context: CallContext, @Param('id') id: string, @Body() body: unknown) {
+    const deliveryId = deliveryIdOf(id);
+    const { expectedVersion, ...changes } = parsed(() => dropoffEditBody.parse(body));
+    return present(
+      answer(
+        await this.editDropoff.execute(context, {
+          deliveryId,
+          changes,
+          ...(expectedVersion === undefined ? {} : { expectedVersion }),
+        }),
+      ),
+    );
+  }
+
+  @Post('deliveries/:id/fail')
+  @HttpCode(200)
+  @ReadsSession()
+  @ApiHeader(CSRF)
+  @ApiOperation({ summary: 'Mark the delivery failed at the door, with a reason' })
+  async fail(@Call() context: CallContext, @Param('id') id: string, @Body() body: unknown) {
+    const deliveryId = deliveryIdOf(id);
+    const { reason, note } = parsed(() => markFailedBody.parse(body));
+    return present(
+      answer(
+        await this.markFailed.execute(context, {
+          deliveryId,
+          reason,
+          ...(note === undefined ? {} : { note }),
+        }),
+      ),
+    );
+  }
+
+  @Post('deliveries/:id/reattempt')
+  @HttpCode(200)
+  @ReadsSession()
+  @ApiHeader(CSRF)
+  @ApiOperation({ summary: 'Send the courier back to the door after a failed attempt' })
+  async reattempt(@Call() context: CallContext, @Param('id') id: string, @Body() body: unknown) {
+    const deliveryId = deliveryIdOf(id);
+    parsed(() => emptyBody.parse(body ?? {}));
+    return present(answer(await this.startReattempt.execute(context, { deliveryId })));
+  }
+
+  @Post('deliveries/:id/return')
+  @HttpCode(200)
+  @ReadsSession()
+  @ApiHeader(CSRF)
+  @ApiOperation({ summary: 'Start the return of a failed delivery to the merchant' })
+  async return(@Call() context: CallContext, @Param('id') id: string, @Body() body: unknown) {
+    const deliveryId = deliveryIdOf(id);
+    parsed(() => emptyBody.parse(body ?? {}));
+    return present(answer(await this.startReturn.execute(context, { deliveryId })));
+  }
+
+  @Post('deliveries/:id/book-again')
+  @HttpCode(201)
+  @ReadsSession()
+  @ApiHeader(CSRF)
+  @ApiOperation({
+    summary: 'Book a copy of the delivery for its merchant, priced now',
+    description: 'On demand, or scheduled in `window`. The reference is the original with -R<n>.',
+  })
+  async rebook(@Call() context: CallContext, @Param('id') id: string, @Body() body: unknown) {
+    const deliveryId = deliveryIdOf(id);
+    const { window } = parsed(() => bookAgainBody.parse(body ?? {}));
+    const copy = answer(
+      await this.bookAgain.execute(context, {
+        deliveryId,
+        ...(window === undefined ? {} : { window }),
+      }),
+    );
+    return { ...present(copy), number: copy.number ?? null };
+  }
+
+  @Post('deliveries/:id/credit-requests')
+  @HttpCode(201)
+  @ReadsSession()
+  @ApiHeader(CSRF)
+  @ApiOperation({
+    summary: "Ask for a credit note on the delivery's fee (settled with the merchant)",
+  })
+  async credit(@Call() context: CallContext, @Param('id') id: string, @Body() body: unknown) {
+    const deliveryId = deliveryIdOf(id);
+    const { share, note } = parsed(() => creditBody.parse(body));
+    const request = answer(
+      await this.requestCredit.execute(context, {
+        deliveryId,
+        share,
+        ...(note === undefined ? {} : { note }),
+      }),
+    );
+    return {
+      requestId: request.requestId,
+      amount: moneyBody({ amount: request.amount, currency: request.currency }),
+    };
   }
 
   @Post('deliveries/:id/dispatch')

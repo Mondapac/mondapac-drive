@@ -6,6 +6,7 @@ import type {
   MarketId,
   Temporal,
 } from '@mondapac-drive/shared-kernel';
+import type { ActivityKind } from '../domain/admin-operations';
 import type { DeliveryException, DeliveryState } from '../domain/delivery';
 import type { DeliveryStatus } from '../domain/delivery-status';
 import type { MarketDeliverySettings } from '../domain/market-settings';
@@ -57,17 +58,46 @@ export interface DeliveryRepository {
    * id is lower than `before` (all when absent). Summaries only: no stop contact or history.
    */
   list(market: MarketContext, filter: DeliveryListFilter): Promise<DeliverySummary[]>;
+  /**
+   * How many deliveries match `filter` (without `statuses`, `attention`, `before` and `limit`)
+   * in each status, and how many of them need attention.
+   */
+  count(market: MarketContext, filter: DeliverySearch): Promise<DeliveryCounts>;
+}
+
+/** The search part of the list's filter: what narrows the rows, whatever tab is open. */
+export interface DeliverySearch {
+  readonly merchantId?: string;
+  readonly courierId?: string;
+  /**
+   * Free text, lower case, without `%`, `_` or `\`: matched inside the reference, the drop-off
+   * suburb, address and postcode. All digits (3 or more) also match the delivery number and the
+   * end of the drop-off phone.
+   */
+  readonly text?: string;
+  /** Part of the seller's (pickup contact's) name, lower case, without `%`, `_` or `\`. */
+  readonly seller?: string;
+  /** Booked at or after `from` and before `to`. */
+  readonly bookedFrom?: Temporal.Instant;
+  readonly bookedTo?: Temporal.Instant;
+  /** A window that starts at or after `from` and before `to`. */
+  readonly windowFrom?: Temporal.Instant;
+  readonly windowTo?: Temporal.Instant;
 }
 
 /** What the operations panel filters the delivery list by; every field narrows. */
-export interface DeliveryListFilter {
+export interface DeliveryListFilter extends DeliverySearch {
   readonly statuses?: readonly DeliveryStatus[];
-  readonly merchantId?: string;
-  readonly courierId?: string;
   /** Only the deliveries that need attention: an exception, or one of ATTENTION_STATUSES. */
   readonly attention?: boolean;
   readonly before?: Id<'Delivery'>;
   readonly limit: number;
+}
+
+/** The matching deliveries per status, and how many need attention. */
+export interface DeliveryCounts {
+  readonly byStatus: Readonly<Partial<Record<DeliveryStatus, number>>>;
+  readonly attention: number;
 }
 
 /**
@@ -95,6 +125,14 @@ export type DeliverySummary = Pick<
   readonly pickupPoint: GeoPoint;
   readonly dropoffPoint: GeoPoint;
   readonly total: DeliveryState['quote']['total'];
+  readonly number: number | null;
+  readonly attempt: number;
+  /** The drop-off suburb as the geocoder named it, when it did. */
+  readonly dropoffSuburb?: string;
+  /** The pickup contact: the marketplace seller the parcel comes from. */
+  readonly sellerName: string;
+  /** When the delivery was delivered, from its history. */
+  readonly deliveredAt?: Temporal.Instant;
 };
 export const DELIVERY_REPOSITORY = Symbol('DeliveryRepository');
 
@@ -203,6 +241,14 @@ export interface ProofPhotoRepository {
   insert(market: MarketContext, photo: ProofPhoto): Promise<void>;
   /** How many photos the delivery has. */
   countFor(market: MarketContext, deliveryId: Id<'Delivery'>): Promise<number>;
+  /** The delivery's photos, oldest first. */
+  listFor(market: MarketContext, deliveryId: Id<'Delivery'>): Promise<ProofPhoto[]>;
+  /** One photo of the delivery, or undefined. */
+  findFor(
+    market: MarketContext,
+    deliveryId: Id<'Delivery'>,
+    photoId: Id<'ProofPhoto'>,
+  ): Promise<ProofPhoto | undefined>;
   /** Whether the photo exists and this courier uploaded it for this delivery. */
   belongsTo(
     market: MarketContext,
@@ -212,3 +258,26 @@ export interface ProofPhotoRepository {
   ): Promise<boolean>;
 }
 export const PROOF_PHOTOS = Symbol('ProofPhotoRepository');
+
+/** One entry of a delivery's operations timeline. */
+export interface DeliveryActivityEntry {
+  readonly id: Id<'DeliveryActivity'>;
+  readonly deliveryId: Id<'Delivery'>;
+  readonly authorAccountId: string;
+  readonly kind: ActivityKind;
+  /** The note, or the action's detail (a reason code, a delivery number); never a phone. */
+  readonly body?: string;
+  readonly createdAt: Temporal.Instant;
+}
+
+/** The operations timeline of a Market's deliveries, inside the caller's unit of work. */
+export interface DeliveryActivityRepository {
+  insert(market: MarketContext, entry: DeliveryActivityEntry): Promise<void>;
+  /** The delivery's newest `limit` entries, newest first. */
+  listFor(
+    market: MarketContext,
+    deliveryId: Id<'Delivery'>,
+    limit: number,
+  ): Promise<DeliveryActivityEntry[]>;
+}
+export const DELIVERY_ACTIVITY = Symbol('DeliveryActivityRepository');

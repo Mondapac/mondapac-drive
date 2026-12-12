@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('next-intl/server', () => ({
   getTranslations: () => Promise.resolve(createTranslator({ locale: 'en-AU', messages })),
+  getTimeZone: () => Promise.resolve('Australia/Brisbane'),
 }));
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect, notFound: mocks.notFound }));
 vi.mock('../../../../src/server/server-fetch.ts', () => ({ serverGet: mocks.get }));

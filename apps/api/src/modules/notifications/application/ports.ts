@@ -97,6 +97,12 @@ export interface OutboundRepository {
   deadCalls(market: MarketContext, limit: number): Promise<DeadWebhookCall[]>;
   saveCall(market: MarketContext, call: WebhookCall, expectedAttempts: number): Promise<boolean>;
   saveSms(market: MarketContext, message: SmsMessage, expectedAttempts: number): Promise<boolean>;
+  /** The delivery's newest SMS of one of `kinds`, or undefined. */
+  latestSms(
+    market: MarketContext,
+    deliveryId: string,
+    kinds: readonly SmsKind[],
+  ): Promise<SmsMessage | undefined>;
 }
 export const OUTBOUND_REPOSITORY = Symbol('OutboundRepository');
 

@@ -29,6 +29,7 @@ export const DELIVERY_EVENT_TYPES = [
   'return_started',
   'returned',
   'cancelled',
+  'reattempt_started',
 ] as const;
 export type DeliveryEventType = (typeof DELIVERY_EVENT_TYPES)[number];
 
@@ -48,7 +49,17 @@ export const TRANSITIONS: Record<
   return_started: { from: ['DELIVERY_FAILED'], to: 'RETURNING' },
   returned: { from: ['RETURNING'], to: 'RETURNED' },
   cancelled: { from: ['SCHEDULED', 'DISPATCHING', 'ASSIGNED', 'AT_PICKUP'], to: 'CANCELLED' },
+  // A dispatcher sends the courier who still holds the parcel back to the door (package 64).
+  reattempt_started: { from: ['DELIVERY_FAILED'], to: 'PICKED_UP' },
 };
+
+/** The statuses before the courier has the parcel: the drop-off may still be edited. */
+export const BEFORE_PICKUP: readonly DeliveryStatus[] = Object.freeze([
+  'SCHEDULED',
+  'DISPATCHING',
+  'ASSIGNED',
+  'AT_PICKUP',
+]);
 
 export function isFinal(status: DeliveryStatus): boolean {
   return status === 'DELIVERED' || status === 'RETURNED' || status === 'CANCELLED';

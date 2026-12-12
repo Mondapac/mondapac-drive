@@ -1,14 +1,31 @@
-import { BackLink, Card, LoadError } from '@mondapac-drive/ui';
+import { Badge, BackLink, Card, LoadError } from '@mondapac-drive/ui';
 import { notFound, redirect } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { adminNames } from '../../../../src/agents/reads.ts';
+import { ColdChainChart } from '../../../../src/deliveries/cold-chain-chart.tsx';
+import { DeliveryActions } from '../../../../src/deliveries/delivery-actions.tsx';
 import { DeliveryDetail } from '../../../../src/deliveries/delivery-detail.tsx';
+import {
+  CopyTrackingLink,
+  ProofPhotoButton,
+  ResendRecipientSms,
+} from '../../../../src/deliveries/detail-commands.tsx';
+import { DeliveryStatusBadge } from '../../../../src/deliveries/status-badge.tsx';
+import { Timeline } from '../../../../src/deliveries/timeline.tsx';
+import {
+  deliveryLabel,
+  OPERATIONS_PERMISSION,
+  type DeliveryDetailBody,
+} from '../../../../src/deliveries/types.ts';
+import { deliveryZone } from '../../../../src/deliveries/zone.ts';
+import { formatInstant } from '../../../../src/shared/format.ts';
 import { DISPATCH_PERMISSION, type DispatchJob } from '../../../../src/deliveries/dispatch-job.ts';
 import { DispatchJobCard } from '../../../../src/deliveries/dispatch-job-card.tsx';
 import { DispatchPanel } from '../../../../src/deliveries/dispatch-panel.tsx';
 import { namesFor } from '../../../../src/deliveries/names.ts';
 import { NoAccess } from '../../../../src/ops/no-access.tsx';
 import { NoticeProvider } from '../../../../src/ops/notice.tsx';
-import { PERMISSION, UUID, type Delivery } from '../../../../src/ops/types.ts';
+import { PERMISSION, UUID } from '../../../../src/ops/types.ts';
 import { AdminShell } from '../../../../src/server/admin-shell.tsx';
 import { serverGet } from '../../../../src/server/server-fetch.ts';
 import { requireSession } from '../../../../src/server/session.ts';
@@ -39,12 +56,13 @@ export default async function DeliveryPage({
       </AdminShell>
     );
   }
-  const [result, names, jobRead] = await Promise.all([
-    serverGet<Delivery>(`delivery/admin/deliveries/${deliveryId}`),
+  const [result, names, jobRead, admins] = await Promise.all([
+    serverGet<DeliveryDetailBody>(`delivery/admin/deliveries/${deliveryId}`),
     namesFor(keys),
     keys.has(DISPATCH_PERMISSION.jobView)
       ? serverGet<DispatchJob>(`dispatch/admin/deliveries/${deliveryId}`)
       : Promise.resolve(null),
+    adminNames(keys),
   ]);
   if (result.kind === 'signed-out') redirect('/session-ended');
   if (result.kind === 'not-found') notFound();
@@ -56,21 +74,105 @@ export default async function DeliveryPage({
     );
   }
   const delivery = result.body;
+  const locale = await getLocale();
+  const zone = await deliveryZone();
   // A delivery booked a moment ago may have no job yet (404); the card is then left out.
   const job = jobRead?.kind === 'ok' ? jobRead.body : null;
   const canAssignJob = job !== null && keys.has(DISPATCH_PERMISSION.jobAssign);
-  const title = t('deliveries.detail.title', { reference: delivery.externalReference });
+  const label = deliveryLabel(delivery);
+  const title = t('deliveries.detail.title', { reference: label });
+  const proof = delivery.history.find((entry) => entry.type === 'delivered')?.proof;
+  const coldChain = delivery.parcel.temperature !== 'ambient';
   return (
     <AdminShell session={session} activeId="deliveries" title={title}>
       <BackLink href="/deliveries" label={t('deliveries.back')} />
-      <h1 className="mb-4 mt-2 break-all text-2xl font-semibold">{title}</h1>
       <NoticeProvider>
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-          <DeliveryDetail
-            delivery={delivery}
-            merchantName={names.merchants.get(delivery.merchantId)}
-            couriers={names.couriers}
-          />
+        <div className="mb-4 mt-2 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex flex-col gap-1">
+            <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold">
+              <span className="break-all">{title}</span>
+              <DeliveryStatusBadge
+                status={delivery.status}
+                label={t(`deliveries.status.${delivery.status}`)}
+              />
+              {coldChain ? (
+                <Badge tone="info">
+                  {t(`deliveries.temperature.${delivery.parcel.temperature}`)}
+                </Badge>
+              ) : null}
+            </h1>
+            <p className="text-fg-muted">
+              {t('deliveries.detail.lede', {
+                reference: delivery.externalReference,
+                booked: formatInstant(delivery.createdAt, locale, zone),
+              })}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {keys.has(OPERATIONS_PERMISSION.linkIssue) ? (
+              <CopyTrackingLink deliveryId={delivery.id} csrfToken={session.csrfToken} />
+            ) : null}
+            <DeliveryActions
+              deliveryId={delivery.id}
+              label={label}
+              status={delivery.status}
+              version={delivery.version}
+              dropoff={delivery.dropoff}
+              coldChain={coldChain}
+              canManage={keys.has(OPERATIONS_PERMISSION.manage)}
+              canCredit={keys.has(OPERATIONS_PERMISSION.creditRequest)}
+              csrfToken={session.csrfToken}
+            />
+          </div>
+        </div>
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+          <div className="flex flex-col gap-4">
+            {delivery.coldChainLimitCelsius === null ? null : (
+              <Card title={t('deliveries.cold.title')}>
+                <ColdChainChart
+                  history={delivery.history}
+                  limit={delivery.coldChainLimitCelsius}
+                  zone={zone}
+                />
+              </Card>
+            )}
+            {proof === undefined && delivery.proofPhotos.length === 0 ? null : (
+              <Card title={t('deliveries.proof.title')}>
+                <div className="flex flex-col gap-3">
+                  {proof?.kind === 'pin' ? (
+                    <p className="font-medium">{t('deliveries.detail.proof-pin')}</p>
+                  ) : null}
+                  {delivery.proofPhotos.length === 0 ? null : keys.has(
+                      OPERATIONS_PERMISSION.proofView,
+                    ) ? (
+                    <>
+                      <div className="flex flex-wrap gap-2">
+                        {delivery.proofPhotos.map((photo, index) => (
+                          <ProofPhotoButton
+                            key={photo.id}
+                            deliveryId={delivery.id}
+                            photoId={photo.id}
+                            label={t('deliveries.proof.view', { n: index + 1 })}
+                          />
+                        ))}
+                      </div>
+                      <p className="text-sm text-fg-muted">{t('deliveries.proof.logged')}</p>
+                    </>
+                  ) : (
+                    <p className="text-sm text-fg-muted">
+                      {t('deliveries.proof.photos', { count: delivery.proofPhotos.length })}
+                    </p>
+                  )}
+                </div>
+              </Card>
+            )}
+            <DeliveryDetail
+              delivery={delivery}
+              merchantName={names.merchants.get(delivery.merchantId)}
+              couriers={names.couriers}
+              zone={zone}
+            />
+          </div>
           <div className="flex flex-col gap-4">
             {job !== null ? (
               <DispatchJobCard
@@ -96,6 +198,24 @@ export default async function DeliveryPage({
               canCancel={keys.has(PERMISSION.deliveryCancel)}
               csrfToken={session.csrfToken}
             />
+            {keys.has(OPERATIONS_PERMISSION.smsResend) ? (
+              <Card title={t('deliveries.sms.title')}>
+                <div className="flex flex-col items-start gap-3">
+                  <p className="text-sm text-fg-muted">{t('deliveries.sms.body')}</p>
+                  <ResendRecipientSms deliveryId={delivery.id} csrfToken={session.csrfToken} />
+                </div>
+              </Card>
+            ) : null}
+            <Card title={t('deliveries.timeline.title')}>
+              <Timeline
+                deliveryId={delivery.id}
+                entries={delivery.activity}
+                admins={admins}
+                canNote={keys.has(OPERATIONS_PERMISSION.manage)}
+                csrfToken={session.csrfToken}
+                zone={zone}
+              />
+            </Card>
           </div>
         </div>
       </NoticeProvider>

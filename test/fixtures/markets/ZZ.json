@@ -161,6 +161,7 @@
       "maxDaysAhead": 3,
       "minWindowMinutes": 30
     },
+    "promise": { "onDemandMinutes": 45 },
     "proofOfDelivery": {
       "pinLength": 6,
       "maxPinAttempts": 3
@@ -213,7 +214,8 @@
     "scheduledLeadMinutes": 30,
     "searchRadiusMetres": 5000,
     "candidateLimit": 10,
-    "offerPointDecimals": 2
+    "offerPointDecimals": 2,
+    "onDemandTargetMinutes": 45
   },
   "notifications": {
     "webhooks": {

@@ -295,6 +295,74 @@ describe('dispatch API (database integration)', () => {
       expect([401, 403]).toContain((await post(code, accept, dispatcher.headers)).status);
     });
 
+    it('shows a dispatcher the open jobs on the board, with offers out and no stop (handoff 63)', async () => {
+      const job = await offeredTo(courier, otherCourier);
+
+      const board = await get(code, '/dispatch/admin/board', dispatcher.headers);
+      expect(board.status).toBe(200);
+      const body = board.body as {
+        settings: Record<string, number>;
+        jobs: { deliveryId: string }[];
+        truncated: boolean;
+      };
+      const settings = app
+        .get<DispatchSettingsProvider>(DISPATCH_SETTINGS, { strict: false })
+        .get(market.marketId);
+      expect(body.settings).toEqual({
+        offerTimeoutSeconds: settings.offerTimeoutSeconds,
+        maxRounds: settings.maxRounds,
+        onDemandTargetMinutes: settings.onDemandTargetMinutes,
+      });
+      const row = body.jobs.find((entry) => entry.deliveryId === job.deliveryId);
+      expect(row).toEqual({
+        deliveryId: job.deliveryId,
+        status: 'OFFERING',
+        round: 1,
+        opensAt: job.opensAt.toString(),
+        temperature: 'chilled',
+        pickup: requirements().pickup,
+        pendingOffers: job.offers.map((offer) => ({
+          courierId: offer.courierId,
+          expiresAt: offer.expiresAt.toString(),
+        })),
+        assignment: null,
+      });
+      // No suburb, postcode or drop-off point of any job leaves through the board.
+      expect(JSON.stringify(body)).not.toContain('Pickup Vale');
+      expect(JSON.stringify(row)).not.toContain(String(stops().dropoff.lat));
+      for (const entry of body.jobs) {
+        expect(Object.keys(entry).sort()).toEqual([
+          'assignment',
+          'deliveryId',
+          'opensAt',
+          'pendingOffers',
+          'pickup',
+          'round',
+          'status',
+          'temperature',
+        ]);
+      }
+
+      const suggested = await get(
+        code,
+        `/dispatch/admin/deliveries/${job.deliveryId}/couriers`,
+        dispatcher.headers,
+      );
+      expect(suggested.status).toBe(200);
+      expect(Array.isArray((suggested.body as { couriers: unknown }).couriers)).toBe(true);
+      const unknown = await get(
+        code,
+        `/dispatch/admin/deliveries/${randomUUID()}/couriers`,
+        dispatcher.headers,
+      );
+      expect(unknown.status).toBe(404);
+
+      expect((await get(code, '/dispatch/admin/board')).status).toBe(401);
+      expect([401, 403]).toContain(
+        (await get(code, '/dispatch/admin/board', courier.headers)).status,
+      );
+    });
+
     it('lets a dispatcher view the job and assign an active courier, with an audit row', async () => {
       const job = await offeredTo(courier);
       const base = `/dispatch/admin/deliveries/${job.deliveryId}`;

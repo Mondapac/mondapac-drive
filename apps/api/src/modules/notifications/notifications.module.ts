@@ -56,6 +56,7 @@ import {
   ResendWebhookCall,
 } from './application/use-cases/resend-webhook-call.use-case';
 import { SendMessagePush } from './application/use-cases/send-message-push.use-case';
+import { ResendRecipientSms } from './application/use-cases/resend-recipient-sms.use-case';
 import { SendOfferPush } from './application/use-cases/send-offer-push.use-case';
 import { messagePushSubscriptions } from './presentation/subscribers/message-push.subscriptions';
 import { SubscribeToWebhooks } from './application/use-cases/subscribe-to-webhooks.use-case';
@@ -64,6 +65,7 @@ import { NOTIFICATIONS_AUDIT_ACTIONS } from './domain/audit';
 import { notificationsProviders } from './infrastructure/notifications-providers';
 import { smsDispatchJob, webhookDispatchJob } from './presentation/jobs/notifications.jobs';
 import {
+  AdminRecipientSmsController,
   AdminWebhookCallController,
   AdminWebhookSubscriptionController,
   CourierPushDeviceController,
@@ -124,6 +126,7 @@ function subscriptionChange<U>(
     AdminWebhookCallController,
     AdminWebhookSubscriptionController,
     CourierPushDeviceController,
+    AdminRecipientSmsController,
   ],
   providers: [
     registerPermissions('notifications', NOTIFICATIONS_PERMISSIONS),
@@ -266,6 +269,17 @@ function subscriptionChange<U>(
         unitOfWork: UnitOfWork,
         clock: Clock,
       ) => new ResendWebhookCall(gate, { outbound, audit, unitOfWork, clock }),
+    },
+    {
+      provide: ResendRecipientSms,
+      inject: [USE_CASE_GATE, OUTBOUND_REPOSITORY, AUDIT_WRITER, UNIT_OF_WORK, CLOCK],
+      useFactory: (
+        gate: UseCaseGate,
+        outbound: OutboundRepository,
+        audit: AuditWriter,
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+      ) => new ResendRecipientSms(gate, { outbound, audit, unitOfWork, clock }),
     },
     {
       provide: ListAllWebhookSubscriptions,

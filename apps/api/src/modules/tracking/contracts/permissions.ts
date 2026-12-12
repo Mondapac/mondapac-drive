@@ -18,5 +18,16 @@ export const MAP_VIEW = definePermission('tracking', {
   protected: false,
 });
 
+/** Issue a recipient tracking link for a delivery, to copy into a call or a message (package 64). */
+export const LINK_ISSUE = definePermission('tracking', {
+  key: 'tracking.link.issue',
+  scope: 'platform',
+  protected: false,
+});
+
 /** Every permission tracking declares, for its module's registration. */
-export const TRACKING_PERMISSIONS = declarePermissions('tracking', [LOCATION_RECORD, MAP_VIEW]);
+export const TRACKING_PERMISSIONS = declarePermissions('tracking', [
+  LOCATION_RECORD,
+  MAP_VIEW,
+  LINK_ISSUE,
+]);

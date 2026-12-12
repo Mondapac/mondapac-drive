@@ -9,6 +9,7 @@ import {
   isDue,
   newOutboundMessage,
   recordAttempt,
+  requeue,
   resend,
   retryDelaySeconds,
   type OutboundMessage,
@@ -132,6 +133,30 @@ describe('retry rules across Markets', () => {
     const policy = { maxAttempts: 3, firstRetrySeconds: 10, maxRetrySeconds: 60 };
     expect(() => recordAttempt(newOutboundMessage(now), { sent: true }, now, policy)).toThrow(
       /not claimed/,
+    );
+  });
+});
+
+describe('sending a recipient SMS again from the panel (package 64)', () => {
+  const sent = (at: Temporal.Instant): OutboundMessage => ({
+    ...newOutboundMessage(now),
+    status: 'sent',
+    attempts: 1,
+    sentAt: at,
+  });
+
+  it('queues a sent message again at once, with its attempts reset', () => {
+    const queued = requeue(sent(now), now.add({ seconds: 120 }), 120);
+    expect(queued).toMatchObject({ status: 'pending', attempts: 0, lastErrorCode: null });
+    expect(queued.nextAttemptAt).toEqual(now.add({ seconds: 120 }));
+  });
+
+  it('refuses while it is still queued, and within the cool-down of its last sending', () => {
+    expect(() => requeue(newOutboundMessage(now), now, 120)).toThrow(
+      expect.objectContaining({ code: 'sms.already-queued' }) as Error,
+    );
+    expect(() => requeue(sent(now), now.add({ seconds: 119 }), 120)).toThrow(
+      expect.objectContaining({ code: 'sms.resent-too-soon' }) as Error,
     );
   });
 });

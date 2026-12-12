@@ -31,6 +31,7 @@ const DELIVERY = {
   },
   coldChain: { chilled: { maxCelsius: 5 }, frozen: { maxCelsius: -15 } },
   scheduling: { minLeadMinutes: 60, maxDaysAhead: 7, minWindowMinutes: 60 },
+  promise: { onDemandMinutes: 60 },
   proofOfDelivery: { pinLength: 4, maxPinAttempts: 5 },
   responseBudget: {
     geocodeMs: 900,
@@ -53,6 +54,7 @@ const DISPATCH = {
   searchRadiusMetres: 8000,
   candidateLimit: 20,
   offerPointDecimals: 3,
+  onDemandTargetMinutes: 60,
 };
 
 const TRACKING = {

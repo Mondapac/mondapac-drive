@@ -28,7 +28,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'operator',
-    seedVersion: 6,
+    seedVersion: 7,
     nameKey: 'identity.role.operator',
     permissionKeys: [
       'identity.admin-account.view',
@@ -43,6 +43,13 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       'notifications.webhook-call.resend',
       'payouts.ledger.view',
       'notifications.webhook-subscription.view',
+      // Package 64: notes and changes after booking, proof photos, credit notes, the recipient's
+      // tracking link (copy, re-send).
+      'delivery.delivery.manage',
+      'delivery.proof.view',
+      'delivery.credit.request',
+      'notifications.recipient-sms.resend',
+      'tracking.link.issue',
     ],
   },
   {
@@ -52,7 +59,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'dispatcher',
-    seedVersion: 5,
+    seedVersion: 6,
     nameKey: 'identity.role.dispatcher',
     permissionKeys: [
       'identity.courier-account.view',
@@ -70,6 +77,11 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       'fleet.courier.message',
       'dispatch.job.view',
       'dispatch.job.assign',
+      // Package 64: exceptions at the door and the recipient's tracking link.
+      'delivery.delivery.manage',
+      'delivery.proof.view',
+      'notifications.recipient-sms.resend',
+      'tracking.link.issue',
     ],
   },
 ];

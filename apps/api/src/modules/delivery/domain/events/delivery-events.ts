@@ -1,5 +1,6 @@
 import { defineEvent, eventField, type Id, type PendingEvent } from '@mondapac-drive/shared-kernel';
 import type { DeliveryHistoryEntry, DeliveryState } from '../delivery';
+import { CREDIT_SHARES } from '../admin-operations';
 import { DELIVERY_STATUSES, type DeliveryStatus } from '../delivery-status';
 import { TEMPERATURES } from '../parcel';
 import {
@@ -76,10 +77,29 @@ export const DELIVERY_CANCELLED = defineEvent({
   },
 });
 
+/**
+ * An admin asked for a credit note on a delivery's fee (package 64), for settlement with the
+ * merchant (package 67 consumes it). Its own aggregate, the request, at version 1: it is not a
+ * step of the delivery. `amount` is minor units of the Market's currency.
+ */
+export const DELIVERY_CREDIT_REQUESTED = defineEvent({
+  type: 'delivery.credit-requested.v1',
+  aggregateType: 'delivery-credit-request',
+  payload: {
+    requestId: eventField.id(),
+    deliveryId: eventField.id(),
+    merchantId: eventField.id(),
+    share: eventField.enumOf(CREDIT_SHARES),
+    amount: eventField.integer(),
+    requestedBy: eventField.id(),
+  },
+});
+
 export const DELIVERY_EVENTS = [
   DELIVERY_BOOKED,
   DELIVERY_STATUS_CHANGED,
   DELIVERY_CANCELLED,
+  DELIVERY_CREDIT_REQUESTED,
 ] as const;
 
 // The domain's status list and the event's codes must stay one to one.

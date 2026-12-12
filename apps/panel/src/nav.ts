@@ -75,6 +75,15 @@ export const adminNav: NavConfig = {
       group: 'inbox',
       anyOf: [AGENT_PERMISSION.conversationReply],
     },
+    // Dispatch board (handoff 63): first in the Dispatch group, beside the live map.
+    {
+      id: 'dispatch-board',
+      icon: 'clipboard',
+      labelKey: 'nav.dispatch-board',
+      href: '/dispatch',
+      group: 'dispatch',
+      anyOf: ['dispatch.job.view'],
+    },
     {
       id: 'live-map',
       icon: 'map-pin',

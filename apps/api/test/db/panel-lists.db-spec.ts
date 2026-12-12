@@ -30,11 +30,11 @@ describe('operations panel lists (database integration)', () => {
   // requests of one fixture never spend the other's budget.
   let app: NestExpressApplication;
 
-  const stop = (code: string, lat: number) => ({
+  const stop = (code: string, lat: number, contactName = 'Sam Example') => ({
     address: '1 Example St',
     postcode: POSTCODE[code]!,
     point: { lat, lng: 153.02 },
-    contactName: 'Sam Example',
+    contactName,
     contactPhone: '+61 400 000 000',
   });
   const post = (code: string, path: string, headers: object, body: object) =>
@@ -96,7 +96,7 @@ describe('operations panel lists (database integration)', () => {
       for (const by of [merchant, merchant, otherMerchant]) {
         const created = await post(code, '/delivery/deliveries', by.headers, {
           externalReference: `order-${randomUUID()}`,
-          pickup: stop(code, -27.47),
+          pickup: stop(code, -27.47, 'Corner Seller'),
           dropoff: stop(code, -27.49),
           parcel: { weightGrams: 2000, volumeLitres: 10, temperature: 'ambient' },
           mode: 'on_demand',
@@ -124,7 +124,7 @@ describe('operations panel lists (database integration)', () => {
       return response.body as { items: Summary[]; next: string | null };
     };
 
-    it('lists the deliveries newest first, in the Market currency, without stop contacts', async () => {
+    it('lists the deliveries newest first, in the Market currency, without the recipient or stop addresses', async () => {
       const response = await get(code, '/delivery/admin/deliveries?limit=100', dispatcher.headers);
 
       expect(response.status).toBe(200);
@@ -137,7 +137,14 @@ describe('operations panel lists (database integration)', () => {
       expect(row).toMatchObject({ status: 'ASSIGNED', courierId, pickupPostcode: POSTCODE[code] });
       expect(row.total.currency).toBe(code === 'AU' ? 'AUD' : 'JPY');
       const text = JSON.stringify(items);
+      // The seller (pickup contact) is the list's seller column (package 64); the recipient
+      // name and phone and the stop addresses stay on the detail page.
+      expect(row).toMatchObject({
+        sellerName: 'Corner Seller',
+        number: expect.any(Number) as number,
+      });
       expect(text).not.toContain('Sam Example');
+      expect(text).not.toContain('400 000 000');
       expect(text).not.toContain('1 Example St');
     });
 

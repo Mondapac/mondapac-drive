@@ -23,7 +23,9 @@ import { CourierView, StandingActions } from '../../../../src/fleet/courier-view
 import { FLEET_PERMISSION, type FleetCourier } from '../../../../src/fleet/types.ts';
 import { NoAccess } from '../../../../src/ops/no-access.tsx';
 import { NoticeProvider } from '../../../../src/ops/notice.tsx';
-import { UUID, type DeliveryPage } from '../../../../src/ops/types.ts';
+import { UUID } from '../../../../src/ops/types.ts';
+import type { DeliveryRowPage } from '../../../../src/deliveries/types.ts';
+import { deliveryZone } from '../../../../src/deliveries/zone.ts';
 import { BalanceView } from '../../../../src/payouts/balance-view.tsx';
 import { LinesTable } from '../../../../src/payouts/lines-table.tsx';
 import {
@@ -155,17 +157,16 @@ export default async function CourierProfilePage({
     case 'deliveries': {
       const query = new URLSearchParams({ courierId: courier.accountId, limit: '50' });
       if (before !== null) query.set('before', before);
-      const result = await serverGet<DeliveryPage>(`delivery/admin/deliveries?${query.toString()}`);
+      const [result, zone] = await Promise.all([
+        serverGet<DeliveryRowPage>(`delivery/admin/deliveries?${query.toString()}`),
+        deliveryZone(),
+      ]);
       if (result.kind === 'signed-out') redirect('/session-ended');
       const next = result.kind === 'ok' ? result.body.next : null;
       body =
         result.kind === 'ok' ? (
           <div className="flex flex-col gap-3">
-            <DeliveriesTable
-              items={result.body.items}
-              merchants={names.merchants}
-              couriers={names.couriers}
-            />
+            <DeliveriesTable items={result.body.items} couriers={names.couriers} zone={zone} />
             {next !== null && UUID.test(next) ? (
               <a
                 className="inline-flex min-h-12 items-center font-medium text-link underline"
