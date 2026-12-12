@@ -13,7 +13,11 @@ const typeInto = (label: string, value: string) =>
 const TEMPERATURE = 'Box temperature (°C)';
 const NO_SIGNAL = /^No signal\. Updates saved on this phone: (\d+)\./;
 const { __files: deviceFiles } = FileSystem as unknown as { __files: Set<string> };
-const noPush: PushService = { deviceToken: () => Promise.resolve(null), onOffer: () => () => {} };
+const noPush: PushService = {
+  deviceToken: () => Promise.resolve(null),
+  onOffer: () => () => {},
+  onMessage: () => () => {},
+};
 
 beforeEach(() => deviceFiles.clear());
 

@@ -1,4 +1,6 @@
 import { Module, type FactoryProvider } from '@nestjs/common';
+import { AUDIT_WRITER, type AuditWriter } from '../../platform/audit/audit-writer';
+import { OUTBOX_WRITER, type OutboxWriter } from '../../platform/events/outbox-writer';
 import type { Clock, IdGenerator } from '@mondapac-drive/shared-kernel';
 import { registerAuditActions } from '../../platform/audit/audit-action-catalogue';
 import { registerPermissions, USE_CASE_GATE, type UseCaseGate } from '../../platform/authz';
@@ -12,16 +14,49 @@ import { OBJECT_STORE, type ObjectStore } from '../../platform/storage/object-st
 import { UNIT_OF_WORK, type UnitOfWork } from '../../platform/unit-of-work/unit-of-work';
 import { CourierChanges } from './application/courier-changes';
 import type { FleetDependencies } from './application/fleet-dependencies';
+import type { PlanningDependencies } from './application/planning-dependencies';
 import {
+  ACTIVITY_REPOSITORY,
   COURIER_JOB_REPOSITORY,
+  COURIER_MESSAGE_REPOSITORY,
   COURIER_REPOSITORY,
   FLEET_HEALTH_READS,
   FLEET_RULES,
+  PERFORMANCE_READS,
+  SHIFT_PLAN_REPOSITORY,
+  type ActivityRepository,
   type CourierJobRepository,
+  type CourierMessageRepository,
   type CourierRepository,
   type FleetHealthReads,
   type FleetRulesProvider,
+  type PerformanceReads,
+  type ShiftPlanRepository,
 } from './application/ports';
+import {
+  ListCourierMessages,
+  ListOwnMessages,
+  SendCourierMessage,
+} from './application/use-cases/courier-actions.use-case';
+import { ViewCourierPerformance } from './application/use-cases/courier-performance.use-case';
+import {
+  CopyShiftPlanWeek,
+  PublishShiftPlanWeek,
+  RemovePlannedShift,
+  SetPlannedShift,
+  ViewOwnShiftPlan,
+  ViewShiftPlanWeek,
+} from './application/use-cases/shift-plans.use-case';
+import {
+  PurgeFleetActivity,
+  RecordDeliveryBooked,
+  RecordDeliveryProgress,
+  RecordOfferEvent,
+  type ActivityDependencies,
+} from './application/use-cases/track-activity.use-case';
+import { AdminPlanningController } from './presentation/admin-planning.controller';
+import { purgeActivityJob } from './presentation/jobs/purge-activity.job';
+import { activitySubscriptions } from './presentation/subscribers/activity.subscriptions';
 import {
   AddOwnVehicle,
   ApplyAsCourier,
@@ -36,6 +71,7 @@ import { FleetDirectory } from './application/use-cases/find-eligible-couriers.u
 import { FollowDelivery } from './application/use-cases/follow-delivery.use-case';
 import {
   ApproveCourier,
+  ForceCourierOffline,
   ListCouriers,
   OffboardCourier,
   ReinstateCourier,
@@ -99,6 +135,69 @@ function fleetUseCase<U>(
   };
 }
 
+/** The provider of a shift-plan, performance or message use case (handoff 66). */
+function planningUseCase<U>(
+  type: new (gate: UseCaseGate, deps: PlanningDependencies) => U,
+): FactoryProvider<U> {
+  return {
+    provide: type,
+    inject: [
+      USE_CASE_GATE,
+      COURIER_REPOSITORY,
+      FLEET_RULES,
+      SHIFT_PLAN_REPOSITORY,
+      PERFORMANCE_READS,
+      COURIER_MESSAGE_REPOSITORY,
+      UNIT_OF_WORK,
+      OUTBOX_WRITER,
+      AUDIT_WRITER,
+      ID_GENERATOR,
+      CLOCK,
+    ],
+    useFactory: (
+      gate: UseCaseGate,
+      couriers: CourierRepository,
+      rules: FleetRulesProvider,
+      plans: ShiftPlanRepository,
+      reads: PerformanceReads,
+      messages: CourierMessageRepository,
+      unitOfWork: UnitOfWork,
+      outbox: OutboxWriter,
+      audit: AuditWriter,
+      ids: IdGenerator,
+      clock: Clock,
+    ) =>
+      new type(gate, {
+        couriers,
+        rules,
+        plans,
+        reads,
+        messages,
+        unitOfWork,
+        outbox,
+        audit,
+        ids,
+        clock,
+      }),
+  };
+}
+
+/** The provider of a use case that feeds the performance read model from events. */
+function activityUseCase<U>(
+  type: new (gate: UseCaseGate, deps: ActivityDependencies) => U,
+): FactoryProvider<U> {
+  return {
+    provide: type,
+    inject: [USE_CASE_GATE, ACTIVITY_REPOSITORY, UNIT_OF_WORK, CLOCK],
+    useFactory: (
+      gate: UseCaseGate,
+      activity: ActivityRepository,
+      unitOfWork: UnitOfWork,
+      clock: Clock,
+    ) => new type(gate, { activity, unitOfWork, clock }),
+  };
+}
+
 /**
  * Fleet: the couriers of the hybrid fleet, their vehicles with capacity, their documents with
  * expiry, their shifts and idle time, and the answers to dispatch ("who can take this job now")
@@ -108,7 +207,7 @@ function fleetUseCase<U>(
  * and dispatchers review documents and decide about couriers from the panel.
  */
 @Module({
-  controllers: [CourierFleetController, AdminFleetController],
+  controllers: [CourierFleetController, AdminFleetController, AdminPlanningController],
   providers: [
     registerEvents('fleet', FLEET_EVENTS),
     registerAuditActions('fleet', FLEET_AUDIT_ACTIONS),
@@ -127,6 +226,7 @@ function fleetUseCase<U>(
       ChangeOwnShift,
       ListCouriers,
       ViewCourier,
+      ForceCourierOffline,
       ApproveCourier,
       SuspendCourier,
       ReinstateCourier,
@@ -141,6 +241,21 @@ function fleetUseCase<U>(
       SetVehicleCapacity,
       SweepDocumentFiles,
     ].map((type) => fleetUseCase<unknown>(type)),
+    ...[
+      ViewCourierPerformance,
+      SendCourierMessage,
+      ListCourierMessages,
+      ListOwnMessages,
+      ViewShiftPlanWeek,
+      SetPlannedShift,
+      RemovePlannedShift,
+      CopyShiftPlanWeek,
+      PublishShiftPlanWeek,
+      ViewOwnShiftPlan,
+    ].map((type) => planningUseCase<unknown>(type)),
+    ...[RecordDeliveryBooked, RecordDeliveryProgress, RecordOfferEvent, PurgeFleetActivity].map(
+      (type) => activityUseCase<unknown>(type),
+    ),
     FleetDirectory,
     ...fleetProviders,
     {
@@ -156,6 +271,12 @@ function fleetUseCase<U>(
     registerSubscriptionsFrom('fleet', [FollowDelivery], (follow: FollowDelivery) =>
       deliveryJobSubscriptions(follow),
     ),
+    registerSubscriptionsFrom(
+      'fleet',
+      [RecordDeliveryBooked, RecordDeliveryProgress, RecordOfferEvent],
+      (booked: RecordDeliveryBooked, progress: RecordDeliveryProgress, offers: RecordOfferEvent) =>
+        activitySubscriptions(booked, progress, offers),
+    ),
     {
       provide: ReadFleetHealth,
       inject: [USE_CASE_GATE, FLEET_HEALTH_READS, UNIT_OF_WORK, CLOCK],
@@ -168,9 +289,15 @@ function fleetUseCase<U>(
     },
     registerJobsFrom(
       'fleet',
-      [SweepDocumentFiles, ReadFleetHealth, MetricsRegistry],
-      (sweep: SweepDocumentFiles, health: ReadFleetHealth, metrics: MetricsRegistry) => [
+      [SweepDocumentFiles, ReadFleetHealth, MetricsRegistry, PurgeFleetActivity],
+      (
+        sweep: SweepDocumentFiles,
+        health: ReadFleetHealth,
+        metrics: MetricsRegistry,
+        purge: PurgeFleetActivity,
+      ) => [
         sweepDocumentFilesJob(sweep),
+        purgeActivityJob(purge),
         reportFleetMetricsJob(health, metrics),
         watchStuckJobsJob(health, metrics),
       ],

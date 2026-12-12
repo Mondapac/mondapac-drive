@@ -13,6 +13,8 @@ import type {
   SignInInput,
   ApplyInput,
   CourierProfile,
+  CourierMessages,
+  CourierShiftPlan,
   OnboardingRules,
   PayoutOnboardingLink,
   VehicleInput,
@@ -74,6 +76,10 @@ export interface CourierApi {
   payoutOnboardingLink(): Promise<PayoutOnboardingLink>;
   /** The balance and the latest `limit` ledger entries (1 to 200), newest first. */
   balance(limit: number): Promise<EarningsBalance>;
+  /** This week's and next week's published shifts (empty weeks for a contractor). */
+  shiftPlan(): Promise<CourierShiftPlan>;
+  /** Dispatch's messages to this courier, newest first (kept 30 days). */
+  messages(): Promise<CourierMessages>;
   /** Registers this device for offer pushes; one device per session, replaced on each call. */
   registerPushDevice(device: PushDevice): Promise<void>;
   /** Stops offer pushes to this session's device; idempotent. */

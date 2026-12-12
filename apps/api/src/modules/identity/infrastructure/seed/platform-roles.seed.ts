@@ -52,7 +52,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'dispatcher',
-    seedVersion: 4,
+    seedVersion: 5,
     nameKey: 'identity.role.dispatcher',
     permissionKeys: [
       'identity.courier-account.view',
@@ -66,6 +66,8 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       'fleet.courier.decide',
       'fleet.document.review',
       'fleet.vehicle.manage',
+      'fleet.shift-plan.manage',
+      'fleet.courier.message',
       'dispatch.job.view',
       'dispatch.job.assign',
     ],

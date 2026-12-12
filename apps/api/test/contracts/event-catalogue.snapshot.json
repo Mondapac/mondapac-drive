@@ -159,6 +159,14 @@
     }
   },
   {
+    "type": "fleet.courier-messaged.v1",
+    "aggregateType": "courier-message",
+    "fields": {
+      "messageId": "id",
+      "courierId": "id"
+    }
+  },
+  {
     "type": "fleet.courier-suspended.v1",
     "aggregateType": "courier",
     "fields": {

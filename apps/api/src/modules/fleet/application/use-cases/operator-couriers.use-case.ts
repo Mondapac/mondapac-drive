@@ -3,6 +3,7 @@ import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../p
 import { COURIER_DECIDE, COURIER_VIEW } from '../../contracts/permissions';
 import {
   courierApproved,
+  courierForcedOffline,
   courierOffboarded,
   courierReinstated,
   courierSuspendedAudit,
@@ -10,6 +11,7 @@ import {
 } from '../../domain/audit-actions';
 import {
   approveCourier,
+  forceOffline,
   offboardCourier,
   reinstateCourier,
   setTaxRegistration,
@@ -18,6 +20,8 @@ import {
   type CourierState,
 } from '../../domain/courier';
 import type { CourierStatus, SuspensionReason } from '../../domain/courier-status';
+import type { ForceOfflineReason } from '../../domain/courier-state';
+import type { RosterPresence } from '../../domain/roster-presence';
 import { isOperator } from '../access';
 import type { ChangeOfCourier } from '../courier-changes';
 import { readCourier } from '../courier-reads';
@@ -38,6 +42,9 @@ export const MAX_COURIER_PAGE = 100;
 
 export interface ListCouriersInput {
   readonly status?: CourierStatus;
+  /** A service area code of the Market; an unknown code lists nothing. */
+  readonly serviceArea?: string;
+  readonly presence?: RosterPresence;
   /** `next` of the previous page; absent for the first page. */
   readonly after?: Id<'Courier'>;
   readonly limit: number;
@@ -77,6 +84,8 @@ export class ListCouriers extends UseCase<ListCouriersInput, CourierPage, FleetF
         // One row more than the page tells whether another page exists.
         const rows = await this.deps.couriers.list(market, {
           ...(input.status === undefined ? {} : { status: input.status }),
+          ...(input.serviceArea === undefined ? {} : { serviceArea: input.serviceArea }),
+          ...(input.presence === undefined ? {} : { presence: input.presence }),
           ...(input.after === undefined ? {} : { after: input.after }),
           limit: limit + 1,
         });
@@ -278,6 +287,37 @@ export class SetCourierTaxRegistration extends UseCase<
           before: { taxRegistered: before.taxRegistered },
           after: { taxRegistered: after.taxRegistered },
         }),
+    });
+  }
+}
+
+export interface ForceOfflineInput extends CourierRef {
+  readonly reason: ForceOfflineReason;
+}
+
+/**
+ * Moves a courier's shift to offline with a reason code (handoff 66): refused while they carry
+ * a delivery, a no-op when they are already offline. They see the reason until they next go
+ * online. Rule `permissions [fleet.courier.decide]`.
+ */
+export class ForceCourierOffline extends UseCase<ForceOfflineInput, CourierState, FleetFailure> {
+  static override readonly access: AccessDeclaration = {
+    name: 'fleet.force-courier-offline',
+    rule: { kind: 'permissions', allOf: [COURIER_DECIDE.key] },
+  };
+
+  constructor(
+    gate: UseCaseGate,
+    private readonly deps: FleetDependencies,
+  ) {
+    super(gate);
+  }
+
+  protected handle(context: CallContext, input: ForceOfflineInput): Outcome<CourierState> {
+    return decide(this.deps, context, input.courierId, {
+      decide: (courier, _rules, now) => forceOffline(courier, input.reason, now),
+      audit: (_before, after) =>
+        courierForcedOffline.entry(after.id, { after: { reason: input.reason } }),
     });
   }
 }

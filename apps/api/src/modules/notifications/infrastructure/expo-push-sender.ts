@@ -1,5 +1,5 @@
 import type { PushSender, PushTicket } from '../application/ports';
-import type { ExpoPushToken, OfferPush } from '../domain/push-device';
+import type { CourierPush, ExpoPushToken } from '../domain/push-device';
 import type { FetchLike } from './twilio-sms-sender';
 
 /** Expo's push API (https://docs.expo.dev/push-notifications/sending-notifications/). */
@@ -44,7 +44,7 @@ export class ExpoPushSender implements PushSender {
     private readonly fetchImpl: FetchLike = fetch,
   ) {}
 
-  async send(to: readonly ExpoPushToken[], push: OfferPush): Promise<PushTicket[]> {
+  async send(to: readonly ExpoPushToken[], push: CourierPush): Promise<PushTicket[]> {
     const tickets: PushTicket[] = [];
     for (let start = 0; start < to.length; start += EXPO_BATCH) {
       tickets.push(...(await this.batch(to.slice(start, start + EXPO_BATCH), push)));
@@ -52,7 +52,7 @@ export class ExpoPushSender implements PushSender {
     return tickets;
   }
 
-  private async batch(to: readonly ExpoPushToken[], push: OfferPush): Promise<PushTicket[]> {
+  private async batch(to: readonly ExpoPushToken[], push: CourierPush): Promise<PushTicket[]> {
     const messages = to.map((token) => ({
       to: token,
       title: push.title,

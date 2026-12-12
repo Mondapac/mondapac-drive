@@ -83,9 +83,8 @@ export const adminNav: NavConfig = {
       group: 'dispatch',
       anyOf: ['tracking.map.view'],
     },
-    // One entry for couriers (handoff 61): their accounts (/couriers) and their fleet records
-    // (/fleet, which shows this entry as active). /couriers sends an admin who may only read
-    // the fleet to /fleet. Package 66 builds the one courier page.
+    // One entry for couriers (handoff 61): the roster, profiles and accounts at /couriers
+    // (package 66); /fleet redirects there.
     {
       id: 'deliveries',
       icon: 'package',
@@ -101,6 +100,14 @@ export const adminNav: NavConfig = {
       href: '/couriers',
       group: 'couriers',
       anyOf: ['identity.courier-account.view', 'fleet.courier.view'],
+    },
+    // Package 66: the weekly plan of employed couriers, under Couriers.
+    {
+      id: 'shifts',
+      icon: 'clock',
+      labelKey: 'nav.shifts',
+      href: '/couriers/shifts',
+      anyOf: ['fleet.courier.view'],
     },
     {
       id: 'payouts',

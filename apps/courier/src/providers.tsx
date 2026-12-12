@@ -251,6 +251,9 @@ export const queryKeys = {
   profile: ['profile'] as const,
   onboardingRules: ['onboarding-rules'] as const,
   balance: ['balance'] as const,
+  shiftPlan: ['shift-plan'] as const,
+  messages: ['messages'] as const,
+  seenMessage: ['seen-message'] as const,
 };
 
 /** The courier's Market settings (currency, cold-chain limits, support phone) from the API. */

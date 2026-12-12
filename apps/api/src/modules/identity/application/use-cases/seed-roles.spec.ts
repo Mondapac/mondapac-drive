@@ -92,7 +92,7 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
 
     expect(roleOf('platform', 'dispatcher')).toMatchObject({
       kind: 'default',
-      seedVersion: 4,
+      seedVersion: 5,
       permissionKeys: [
         'delivery.delivery.cancel',
         'delivery.delivery.dispatch',
@@ -100,8 +100,10 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
         'dispatch.job.assign',
         'dispatch.job.view',
         'fleet.courier.decide',
+        'fleet.courier.message',
         'fleet.courier.view',
         'fleet.document.review',
+        'fleet.shift-plan.manage',
         'fleet.vehicle.manage',
         'identity.courier-account.disable',
         'identity.courier-account.invite',
@@ -139,7 +141,7 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
       role.seedCode === 'dispatcher'
         ? {
             ...role,
-            seedVersion: 5,
+            seedVersion: 6,
             permissionKeys: ['delivery.delivery.view', 'identity.merchant.view'],
           }
         : role,
@@ -152,16 +154,16 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
 
     expect(roleOf('platform', 'dispatcher')).toMatchObject({
       id: before.id,
-      seedVersion: 5,
+      seedVersion: 6,
       version: before.version + 1,
       permissionKeys: ['delivery.delivery.view', 'identity.merchant.view'],
     });
     expect(fakes.audits).toEqual([
       {
         ...RoleSeedApplied.entry(before.id, {
-          before: { seedVersion: 4 },
+          before: { seedVersion: 5 },
           after: {
-            seedVersion: 5,
+            seedVersion: 6,
             addedKeys: ['identity.merchant.view'],
             removedKeys: [
               'delivery.delivery.cancel',
@@ -169,8 +171,10 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
               'dispatch.job.assign',
               'dispatch.job.view',
               'fleet.courier.decide',
+              'fleet.courier.message',
               'fleet.courier.view',
               'fleet.document.review',
+              'fleet.shift-plan.manage',
               'fleet.vehicle.manage',
               'identity.courier-account.disable',
               'identity.courier-account.invite',
@@ -185,8 +189,8 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
     ]);
     expect(logged('identity.seed-roles.upgraded')?.[0]).toMatchObject({
       roleId: before.id,
-      fromSeedVersion: 4,
-      seedVersion: 5,
+      fromSeedVersion: 5,
+      seedVersion: 6,
     });
 
     // Applied once: the next run finds the role current and writes nothing.

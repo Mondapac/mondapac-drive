@@ -10,6 +10,7 @@ import {
 } from '../../../platform/call-context/route-population.decorator';
 import {
   ApproveCourier,
+  ForceCourierOffline,
   ListCouriers,
   OffboardCourier,
   ReinstateCourier,
@@ -34,6 +35,7 @@ import {
   approveBody,
   capacityBody,
   courierListQuery,
+  forceOfflineBody,
   expiringDocumentsQuery,
   refuseDocumentBody,
   suspendBody,
@@ -70,6 +72,7 @@ export class AdminFleetController {
     private readonly suspendCourier: SuspendCourier,
     private readonly reinstateCourier: ReinstateCourier,
     private readonly offboardCourier: OffboardCourier,
+    private readonly forceOffline: ForceCourierOffline,
     private readonly setTaxRegistration: SetCourierTaxRegistration,
     private readonly verifyDocument: VerifyCourierDocument,
     private readonly rejectDocument: RejectCourierDocument,
@@ -85,10 +88,12 @@ export class AdminFleetController {
   @ApiOperation({
     summary: 'The couriers of the Market, oldest first',
     description:
-      `Filter by \`status\`; paged with \`after\` (the \`next\` of the previous page) and ` +
+      `Filter by \`status\`, \`serviceArea\` and \`presence\` (online, busy, idle, offline); paged with \`after\` (the \`next\` of the previous page) and ` +
       `\`limit\` (1 to 100, default ${DEFAULT_COURIER_PAGE}). Not cached.`,
   })
   @ApiQuery({ name: 'status', required: false })
+  @ApiQuery({ name: 'serviceArea', required: false })
+  @ApiQuery({ name: 'presence', required: false })
   @ApiQuery({ name: 'after', required: false })
   @ApiQuery({ name: 'limit', required: false })
   async list(
@@ -96,10 +101,14 @@ export class AdminFleetController {
     @Query() query: unknown,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { status, after, limit } = parsed(() => courierListQuery.parse(query));
+    const { status, serviceArea, presence, after, limit } = parsed(() =>
+      courierListQuery.parse(query),
+    );
     const page = await answer(() =>
       this.listCouriers.execute(context, {
         ...(status === undefined ? {} : { status }),
+        ...(serviceArea === undefined ? {} : { serviceArea }),
+        ...(presence === undefined ? {} : { presence }),
         ...(after === undefined ? {} : { after: after as Id<'Courier'> }),
         limit: limit ?? DEFAULT_COURIER_PAGE,
       }),
@@ -216,6 +225,29 @@ export class AdminFleetController {
     const courierId = courierIdOf(raw);
     return adminCourierBody(
       await answer(() => this.offboardCourier.execute(context, { courierId })),
+    );
+  }
+
+  @Post('couriers/:courierId/force-offline')
+  @HttpCode(200)
+  @ReadsSession()
+  @ApiHeader(CSRF)
+  @ApiOperation({
+    summary: "Move a courier's shift to offline with a reason code",
+    description:
+      'Audited. A courier already offline: 200, nothing changes. 409 ' +
+      '`fleet.shift.active-delivery` while they carry a delivery (unassign first). The courier ' +
+      'sees `forcedOffline: {reason, at}` until they next go online.',
+  })
+  async forceCourierOffline(
+    @Call() context: CallContext,
+    @Param('courierId') raw: string,
+    @Body() body: unknown,
+  ) {
+    const courierId = courierIdOf(raw);
+    const { reason } = parsed(() => forceOfflineBody.parse(body));
+    return adminCourierBody(
+      await answer(() => this.forceOffline.execute(context, { courierId, reason })),
     );
   }
 

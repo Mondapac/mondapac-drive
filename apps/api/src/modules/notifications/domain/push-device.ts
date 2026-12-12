@@ -97,3 +97,32 @@ export function offerPush(
     ttlSeconds: seconds,
   };
 }
+
+/** The wording of the push that tells a courier a message from dispatch is waiting. */
+export const MESSAGE_PUSH_TITLE = 'New message from dispatch';
+export const MESSAGE_PUSH_BODY = 'Open the app to read it.';
+/** A message push is worth showing for a day. */
+export const MESSAGE_PUSH_TTL_SECONDS = 24 * 60 * 60;
+
+/**
+ * One push of a new message from dispatch: the message id only, never the text (the courier app
+ * reads it from fleet), no sender and no recipient detail.
+ */
+export interface MessagePush {
+  readonly title: string;
+  readonly body: string;
+  readonly data: { readonly kind: 'message'; readonly messageId: string };
+  readonly ttlSeconds: number;
+}
+
+export function messagePush(messageId: string): MessagePush {
+  return {
+    title: MESSAGE_PUSH_TITLE,
+    body: MESSAGE_PUSH_BODY,
+    data: { kind: 'message', messageId },
+    ttlSeconds: MESSAGE_PUSH_TTL_SECONDS,
+  };
+}
+
+/** What the push sender sends. */
+export type CourierPush = OfferPush | MessagePush;

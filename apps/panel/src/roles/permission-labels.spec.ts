@@ -21,6 +21,8 @@ const ADMIN_KEYS = [
   'dispatch.job.assign',
   'fleet.courier.view',
   'fleet.courier.decide',
+  'fleet.courier.message',
+  'fleet.shift-plan.manage',
   'fleet.document.review',
   'fleet.vehicle.manage',
   'identity.admin-account.view',

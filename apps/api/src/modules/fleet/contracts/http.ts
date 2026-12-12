@@ -187,7 +187,11 @@ export interface ShiftPlanWeek {
    */
   readonly coverage: readonly {
     readonly date: string;
-    readonly hours: readonly { readonly hour: number; readonly planned: number; readonly expected: number }[];
+    readonly hours: readonly {
+      readonly hour: number;
+      readonly planned: number;
+      readonly expected: number;
+    }[];
   }[];
 }
 

@@ -11,6 +11,8 @@ export default function HomeRoute() {
     <HomeScreen
       onOpenJob={(id) => router.push({ pathname: '/job/[id]', params: { id } })}
       onOpenEarnings={() => router.push('/earnings')}
+      onOpenShifts={() => router.push('/shifts')}
+      onOpenMessages={() => router.push('/messages')}
       onNeedLocation={() => router.push('/location-permission')}
       onOfferPush={() => router.navigate('/home')}
       goOnline={goOnline === '1'}

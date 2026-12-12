@@ -255,6 +255,8 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
       columnUpdate: [
         'cold_chain_capable',
         'employment_type',
+        'forced_offline_at',
+        'forced_offline_reason',
         'idle_since',
         'shift',
         'status',
@@ -279,6 +281,39 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     // 20261027050000 (handoff 35): DELETE for platform.inbox-retention.
     'fleet.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    // 20261213060000..060200 (handoff 66): shift plans (a shift is replaced in place and deleted
+    // when removed), the performance read model and the courier messages (rows deleted only by
+    // the daily fleet.purge-activity job), and the courier's forced-offline marks.
+    'fleet.planned_shifts': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['minutes', 'service_area_code', 'start_minute', 'vehicle_id', 'version'],
+    },
+    'fleet.shift_plan_weeks': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: ['changed_at', 'dirty', 'published_at', 'snapshot'],
+    },
+    'fleet.delivery_activity': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: [
+        'assigned_at',
+        'courier_account_id',
+        'delivered_at',
+        'drop_seconds',
+        'failed_at',
+        'on_time',
+        'picked_up_at',
+        'pickup_seconds',
+        'promised_end',
+        'revision',
+        'status_version',
+      ],
+    },
+    'fleet.offer_activity': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['outcome', 'outcome_at', 'sent_at'],
+    },
+    'fleet.demand_hours': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: ['bookings'] },
+    'fleet.courier_messages': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     // The payouts module (20261025100000): the ledger, delivery records, runs and handled
     // provider events are append-only; a line changes only its transfer state, an account only
     // whether it can be paid out.

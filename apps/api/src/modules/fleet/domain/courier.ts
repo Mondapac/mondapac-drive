@@ -19,7 +19,8 @@ import { courierSuspended, courierWentOffline, courierWentOnline } from './event
 import type { MarketFleetRules } from './fleet-rules';
 import { assertShiftChange, type ShiftState } from './shift';
 import { checkCapacity, newVehicle, type NewVehicle, type VehicleCapacity } from './vehicle';
-import type { CourierState } from './courier-state';
+import type { CourierState, ForceOfflineReason } from './courier-state';
+import { FORCE_OFFLINE_REASONS } from './courier-state';
 
 export type { CourierState } from './courier-state';
 
@@ -460,7 +461,12 @@ export function changeShift(
   if (to === 'online' && courier.shift !== 'on_delivery') requireEligible(courier, rules, now);
   const startsWaiting =
     to === 'online' && (courier.shift === 'offline' || courier.shift === 'on_delivery');
-  const changed = next(courier, { shift: to, ...(startsWaiting ? { idleSince: now } : {}) });
+  const changed = next(courier, {
+    shift: to,
+    ...(startsWaiting ? { idleSince: now } : {}),
+    // Going online again ends the operator's forced offline.
+    ...(to === 'online' ? { forcedOffline: undefined } : {}),
+  });
   const events: PendingEvent[] = [];
   if (courier.shift === 'offline' && to === 'online') {
     events.push(
@@ -482,4 +488,40 @@ export function changeShift(
     );
   }
   return { courier: changed, events };
+}
+
+/**
+ * An operator moves an active courier's shift to offline with a reason (codes only). A courier
+ * already offline stays as they are (nothing changes); one who carries a delivery keeps it: the
+ * dispatcher unassigns first. Publishes the same event as the courier going offline themself, so
+ * dispatch's pool drops them. The mark stays until the courier next goes online.
+ */
+export function forceOffline(
+  courier: CourierState,
+  reason: ForceOfflineReason,
+  now: Temporal.Instant,
+): CourierChange {
+  if (!(FORCE_OFFLINE_REASONS as readonly string[]).includes(reason)) {
+    throw new FleetDomainError('fleet.shift.force-reason-unknown', 'Unknown reason');
+  }
+  requireStatus(courier, ['active'], 'fleet.courier.not-active');
+  if (courier.shift === 'offline') return unchanged(courier);
+  if (courier.activeDeliveryId !== undefined) {
+    throw new FleetDomainError(
+      'fleet.shift.active-delivery',
+      'A courier on a delivery finishes it, or is unassigned, before going offline',
+    );
+  }
+  const changed = next(courier, { shift: 'offline', forcedOffline: { reason, at: now } });
+  return {
+    courier: changed,
+    events: [
+      courierWentOffline.record({
+        aggregateId: courier.id,
+        aggregateVersion: changed.version,
+        occurredAt: now,
+        payload: { courierId: courier.id, cause: 'courier' },
+      }),
+    ],
+  };
 }

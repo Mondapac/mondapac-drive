@@ -1,5 +1,6 @@
 import { auditField, defineAuditAction } from '@mondapac-drive/shared-kernel';
 import { COURIER_STATUSES, EMPLOYMENT_TYPES, SUSPENSION_REASONS } from './courier-status';
+import { FORCE_OFFLINE_REASONS } from './courier-state';
 import { REJECTION_REASONS } from './documents';
 
 // The operator decisions the fleet module audits (platform/audit). Every document verification
@@ -111,7 +112,76 @@ export const documentDownloaded = defineAuditAction({
   after: { courierId: auditField.id() },
 });
 
+/** An operator moved a courier's shift to offline, with a reason code. */
+export const courierForcedOffline = defineAuditAction({
+  action: 'fleet.courier.forced-offline',
+  targetType: 'fleet.courier',
+  actors: ['authenticated'],
+  after: { reason: auditField.enumOf(FORCE_OFFLINE_REASONS) },
+});
+
+/** An operator messaged a courier. The message id only: never the text. */
+export const courierMessageSent = defineAuditAction({
+  action: 'fleet.courier.message-sent',
+  targetType: 'fleet.courier-message',
+  actors: ['authenticated'],
+  after: { courierId: auditField.id() },
+});
+
+// Shift plans (handoff 66). A day is recorded as the instant its shift starts (the local date and
+// time in the Market's zone), a week as the instant its Monday starts: no free text.
+
+/** An operator set (created or replaced) a courier's planned shift. */
+export const plannedShiftSet = defineAuditAction({
+  action: 'fleet.shift-plan.shift-set',
+  targetType: 'fleet.planned-shift',
+  actors: ['authenticated'],
+  after: {
+    courierId: auditField.id(),
+    startsAt: auditField.instant(),
+    minutes: auditField.integer(),
+  },
+});
+
+export const plannedShiftRemoved = defineAuditAction({
+  action: 'fleet.shift-plan.shift-removed',
+  targetType: 'fleet.planned-shift',
+  actors: ['authenticated'],
+  before: { courierId: auditField.id(), startsAt: auditField.instant() },
+});
+
+/** A week's shifts were copied into another week (the target id is a fresh id of the action). */
+export const shiftPlanCopied = defineAuditAction({
+  action: 'fleet.shift-plan.copied',
+  targetType: 'fleet.shift-plan-week',
+  actors: ['authenticated'],
+  after: {
+    fromWeek: auditField.instant(),
+    toWeek: auditField.instant(),
+    copied: auditField.integer(),
+    skipped: auditField.integer(),
+  },
+});
+
+/** A week was published: couriers now see its shifts. */
+export const shiftPlanPublished = defineAuditAction({
+  action: 'fleet.shift-plan.published',
+  targetType: 'fleet.shift-plan-week',
+  actors: ['authenticated'],
+  after: {
+    week: auditField.instant(),
+    shifts: auditField.integer(),
+    couriers: auditField.integer(),
+  },
+});
+
 export const FLEET_AUDIT_ACTIONS = [
+  courierForcedOffline,
+  courierMessageSent,
+  plannedShiftSet,
+  plannedShiftRemoved,
+  shiftPlanCopied,
+  shiftPlanPublished,
   courierApproved,
   courierSuspendedAudit,
   courierReinstated,

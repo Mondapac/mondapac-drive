@@ -4,6 +4,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { ShiftState } from '../api/schemas';
 import { OfferCard } from '../components/OfferCard';
 import { formatMoney } from '../domain/format';
+import { dateIn, formatShiftRange, shiftOn } from '../domain/shift-plan';
+import { useMessages } from '../messages/use-messages';
 import { LiveMap, type MapStop } from '../map/LiveMap';
 import { offerArea } from '../components/OfferCard';
 import { devicePush } from '../push/device-push';
@@ -29,9 +31,24 @@ const SHIFT_LABEL: Readonly<Record<ShiftState, TranslationKey>> = {
   paused: 'home.paused',
 };
 
+const FORCED_REASON: Readonly<Record<string, TranslationKey>> = {
+  'shift-ended': 'forcedOffline.reasons.shift-ended',
+  'vehicle-problem': 'forcedOffline.reasons.vehicle-problem',
+  'document-expired': 'forcedOffline.reasons.document-expired',
+  conduct: 'forcedOffline.reasons.conduct',
+};
+
+/** A reason code in words; a code this app does not know reads as "other". */
+function forcedReason(reason: string): TranslationKey {
+  return FORCED_REASON[reason] ?? 'forcedOffline.reasons.other';
+}
+
 interface Props {
   readonly onOpenJob: (deliveryId: string) => void;
   readonly onOpenEarnings: () => void;
+  /** The shifts screen, offered to employed couriers only. */
+  readonly onOpenShifts?: () => void;
+  readonly onOpenMessages?: () => void;
   readonly onNeedLocation: () => void;
   /** Brings the home screen forward when an offer push arrives or is tapped. */
   readonly onOfferPush?: () => void;
@@ -45,6 +62,8 @@ interface Props {
 export function HomeScreen({
   onOpenJob,
   onOpenEarnings,
+  onOpenShifts,
+  onOpenMessages,
   onNeedLocation,
   onOfferPush,
   push = devicePush,
@@ -62,6 +81,18 @@ export function HomeScreen({
   const status = useQuery({ queryKey: queryKeys.status, queryFn: () => api.status() });
   // Today's takings in the status panel; the panel simply leaves them out if the call fails.
   const earnings = useQuery({ queryKey: queryKeys.earnings, queryFn: () => api.earnings() });
+  const profile = useQuery({ queryKey: queryKeys.profile, queryFn: () => api.profile() });
+  const employee = profile.data?.employmentType === 'employee';
+  // Today's shift is a hint only: the panel leaves it out if the plan cannot be read.
+  const plan = useQuery({
+    queryKey: queryKeys.shiftPlan,
+    queryFn: () => api.shiftPlan(),
+    enabled: employee,
+  });
+  const { unread } = useMessages();
+  const todaysShift = plan.data
+    ? shiftOn(plan.data, dateIn(clock.now(), plan.data.timeZone))
+    : null;
   const online = status.data?.shift === 'online';
   const activeDeliveryId = status.data?.activeDeliveryId ?? null;
 
@@ -127,6 +158,7 @@ export function HomeScreen({
   }, [goOnline, status.data, shift, onWentOnline]);
 
   const shiftState = status.data?.shift ?? 'offline';
+  const forced = shiftState === 'offline' ? (status.data?.forcedOffline ?? null) : null;
   const error = shift.error ?? respond.error ?? status.error;
   const today = earnings.data && settings ? earnings.data : null;
   // An offer's stops are areas (suburb and postcode), shown as pins until the courier decides.
@@ -213,6 +245,14 @@ export function HomeScreen({
         ) : online && !activeDeliveryId && !offer.data ? (
           <Text style={styles.heroHint}>{t('home.waiting')}</Text>
         ) : null}
+        {employee && todaysShift && settings && plan.data && (
+          <Text style={styles.heroHint} testID="home-shift-today">
+            {t('home.shiftToday', {
+              time: formatShiftRange(todaysShift, settings.locale),
+              area: todaysShift.serviceAreaCode,
+            })}
+          </Text>
+        )}
         {today && settings && (
           <Text style={styles.today}>
             {t('home.todaySummary', {
@@ -221,6 +261,36 @@ export function HomeScreen({
             })}
           </Text>
         )}
+      </View>
+
+      {forced && (
+        <View testID="home-forced-offline">
+          <Notice
+            tone="warning"
+            text={t('home.forcedOffline', { reason: t(forcedReason(forced.reason)) })}
+          />
+        </View>
+      )}
+      <View style={styles.row}>
+        {employee && (
+          <Button
+            label={t('home.shifts')}
+            variant="secondary"
+            size="small"
+            grow
+            testID="home-shifts"
+            onPress={() => onOpenShifts?.()}
+          />
+        )}
+        <Button
+          label={unread > 0 ? t('home.messagesUnread') : t('home.messages')}
+          variant="secondary"
+          size="small"
+          grow
+          badge={unread > 0}
+          testID="home-messages"
+          onPress={() => onOpenMessages?.()}
+        />
       </View>
 
       {waiting.length > 0 ? (
