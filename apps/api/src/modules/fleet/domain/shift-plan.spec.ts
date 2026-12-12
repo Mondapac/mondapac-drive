@@ -87,6 +87,15 @@ describe.each(TEST_MARKET_IDS)('shift plans in market %s', (marketId) => {
       );
     });
 
+    it('plans at most 56 days ahead, in a shift and in a copy', () => {
+      const { courier } = employee();
+      const today = PlainDate.from('2026-12-15').subtract({ days: 56 });
+      expect(planShift(courier, input(), context(today), ids).date).toBe('2026-12-15');
+      expect(() => planShift(courier, input(), context(today.subtract({ days: 1 })), ids)).toThrow(
+        code('fleet.shift-plan.date-invalid'),
+      );
+    });
+
     it.each([
       ['not a multiple of 15', { minutes: 100 }],
       ['under an hour', { minutes: 45 }],

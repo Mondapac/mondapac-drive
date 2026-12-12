@@ -7,7 +7,7 @@ import {
   type Temporal,
 } from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
-import { COURIER_MESSAGE, COURIER_VIEW, PROFILE_MANAGE } from '../../contracts/permissions';
+import { COURIER_MESSAGE, PROFILE_MANAGE } from '../../contracts/permissions';
 import { courierMessageSent } from '../../domain/audit-actions';
 import {
   MESSAGE_LIST_LIMIT,
@@ -97,7 +97,10 @@ export class SendCourierMessage extends UseCase<
   }
 }
 
-/** The last messages sent to one courier, newest first. Rule `[fleet.courier.view]`, admins only. */
+/**
+ * The last messages sent to one courier, newest first. Rule `[fleet.courier.message]`, admins
+ * only: message text is free text, so only those who may send it read it (Hassan L2 on 66).
+ */
 export class ListCourierMessages extends UseCase<
   { readonly courierId: Id<'Courier'> },
   readonly CourierMessage[],
@@ -105,7 +108,7 @@ export class ListCourierMessages extends UseCase<
 > {
   static override readonly access: AccessDeclaration = {
     name: 'fleet.list-courier-messages',
-    rule: { kind: 'permissions', allOf: [COURIER_VIEW.key] },
+    rule: { kind: 'permissions', allOf: [COURIER_MESSAGE.key] },
   };
 
   constructor(

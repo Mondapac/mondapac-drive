@@ -1028,7 +1028,7 @@ describe('fleet roster, performance, shift plans and courier actions (database i
 
         const admin = await http()
           .get(`/fleet/admin/couriers/${employee.courierId}/messages`)
-          .set(as(operator.headers));
+          .set(as(dispatcher.headers));
         expect(admin.status).toBe(200);
         expect(admin.headers['cache-control']).toBe('no-store');
         expect(admin.body).toEqual({ items: [{ id: messageId, text, sentAt }] });
@@ -1138,6 +1138,12 @@ describe('fleet roster, performance, shift plans and courier actions (database i
           .set(as(dispatcher.headers));
         expect(list.status).toBe(200);
         expect((list.body as { items: unknown[] }).items.length).toBeLessThanOrEqual(50);
+        // Message text is read only with fleet.courier.message (Hassan L2): the operator holds
+        // fleet.courier.view but not that key.
+        const asOperator = await http()
+          .get(`/fleet/admin/couriers/${employee.courierId}/messages`)
+          .set(as(operator.headers));
+        expect(asOperator.status).toBe(403);
         expect(applicantOnly.accountId).toBeDefined();
       });
     });

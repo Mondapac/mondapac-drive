@@ -176,7 +176,8 @@ describe('courier profile page', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Noor Haddad');
     expect(screen.getByText('tag idle')).toBeTruthy();
     expect(screen.getByText(/Employee, Van 123ABC, inner/)).toBeTruthy();
-    expect(tabs()).toEqual(['Overview', 'Documents', 'Vehicles', 'Messages', 'Shifts']);
+    // Messages only with fleet.courier.message (message text is free text).
+    expect(tabs()).toEqual(['Overview', 'Documents', 'Vehicles', 'Shifts']);
     // Without the other keys: no actions either.
     expect(screen.queryByRole('button')).toBeNull();
   });
@@ -282,15 +283,16 @@ describe('courier profile page', () => {
     expect(screen.getByText('lines settle=false')).toBeTruthy();
   });
 
-  it('lists the messages sent, with the send button for a holder of the key', async () => {
+  it('lists the messages sent, with the send button, only for a holder of the key', async () => {
     await show({ tab: 'messages' });
-    expect(screen.getByText('messages: 1')).toBeTruthy();
+    expect(screen.queryByText('messages: 1')).toBeNull();
     cleanup();
     mocks.session.mockResolvedValue({
       kind: 'ok',
       session: session([VIEW, 'fleet.courier.message']),
     });
     await show({ tab: 'messages' });
+    expect(screen.getByText('messages: 1')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'Message' })).toHaveLength(1);
   });
 

@@ -23,7 +23,9 @@ const hasControlCharacter = (text: string): boolean => {
     const code = character.codePointAt(0)!;
     if (code < 0x20 || (code >= 0x7f && code <= 0x9f)) return true;
   }
-  return false;
+  // Invisible format characters (zero-width, bidirectional overrides) and line or paragraph
+  // separators could make the text read differently than it is (Hassan L1 on package 66).
+  return /[\p{Cf}\p{Zl}\p{Zp}]/u.test(text);
 };
 
 /** The text to send: trimmed, 1 to 500 characters, no control characters (not even a newline). */

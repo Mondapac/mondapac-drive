@@ -18,6 +18,11 @@ describe('a message to a courier', () => {
     ['a tab', 'one\ttwo'],
     ['a NUL', 'one\u0000two'],
     ['a C1 control', 'one\u0085two'],
+    ['a zero-width space', 'one\u200btwo'],
+    ['a right-to-left override', 'call \u202e0412'],
+    ['a bidirectional isolate', 'one\u2066two\u2069'],
+    ['a line separator', 'one\u2028two'],
+    ['a paragraph separator', 'one\u2029two'],
   ])('refuses %s', (_name, text) => {
     expect(() => messageText(text)).toThrow(code('fleet.message.text-invalid'));
   });

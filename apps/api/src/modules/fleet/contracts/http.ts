@@ -121,7 +121,7 @@ export interface SentCourierMessage {
 }
 
 /**
- * `GET /fleet/admin/couriers/:courierId/messages` (fleet.courier.view) 200: the last 50, newest
+ * `GET /fleet/admin/couriers/:courierId/messages` (fleet.courier.message) 200: the last 50, newest
  * first. `GET /fleet/courier/me/messages` (courier) 200: the same shape, own messages only.
  */
 export interface CourierMessageList {
@@ -199,7 +199,8 @@ export interface ShiftPlanWeek {
  * `PUT /fleet/admin/shift-plans/shifts` (fleet.shift-plan.manage) 200 {@link PlannedShift}:
  * sets the courier's shift of that day (creates or replaces). Errors: 409
  * fleet.shift-plan.not-employed (contractor), fleet.courier.not-active, fleet.shift-plan.past
- * (the date is before today), 400 fleet.shift-plan.time-invalid, fleet.service-area.unknown,
+ * (the date is before today), 400 fleet.shift-plan.time-invalid, fleet.shift-plan.date-invalid
+ * (more than 56 days ahead; copy's `to` too), fleet.service-area.unknown,
  * 404 fleet.vehicle.not-found (not the courier's active vehicle).
  */
 export interface SetShiftBody {

@@ -89,6 +89,19 @@ export function isWeekPast(week: Temporal.PlainDate, today: Temporal.PlainDate):
   return Temporal.PlainDate.compare(week.add({ days: 6 }), today) < 0;
 }
 
+/** How far ahead a shift may be planned: 8 weeks from today (Hassan L5 on package 66). */
+export const PLAN_HORIZON_DAYS = 56;
+
+/** Refuses a date beyond the planning horizon. */
+export function checkWithinHorizon(date: Temporal.PlainDate, today: Temporal.PlainDate): void {
+  if (Temporal.PlainDate.compare(date, today.add({ days: PLAN_HORIZON_DAYS })) > 0) {
+    refuse(
+      'fleet.shift-plan.date-invalid',
+      `Shifts are planned at most ${PLAN_HORIZON_DAYS} days ahead`,
+    );
+  }
+}
+
 export const isDatePast = (date: Temporal.PlainDate, today: Temporal.PlainDate): boolean =>
   Temporal.PlainDate.compare(date, today) < 0;
 
@@ -176,6 +189,7 @@ export function planShift(
   if (isDatePast(date, context.today)) {
     refuse('fleet.shift-plan.past', 'A day that has begun cannot be planned any more');
   }
+  checkWithinHorizon(date, context.today);
   requirePlannable(courier);
   if (!context.hasServiceArea(input.serviceAreaCode)) {
     refuse('fleet.service-area.unknown', 'The Market has no such service area');
@@ -229,6 +243,7 @@ export function copyWeek(
   if (Temporal.PlainDate.compare(from, to) === 0) {
     refuse('fleet.shift-plan.week-invalid', 'Copy a week to another week');
   }
+  checkWithinHorizon(to, context.today);
   const offset = from.until(to, { largestUnit: 'days' }).days;
   const shifts: PlannedShiftState[] = [];
   const taken = new Set(occupied);

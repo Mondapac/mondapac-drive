@@ -88,8 +88,13 @@ export default async function CourierProfilePage({
   const query = await searchParams;
   const canDeliveries = keys.has(COURIER_KEYS.deliveryView);
   const canPayouts = keys.has(COURIER_KEYS.ledgerView);
+  // Message text is free text: only those who may send messages read them (Hassan L2 on 66).
+  const canMessages = keys.has(COURIER_KEYS.message);
   const available = TABS.filter(
-    (id) => (id !== 'deliveries' || canDeliveries) && (id !== 'payouts' || canPayouts),
+    (id) =>
+      (id !== 'deliveries' || canDeliveries) &&
+      (id !== 'payouts' || canPayouts) &&
+      (id !== 'messages' || canMessages),
   );
   const asked = one(query['tab']);
   const tab: ProfileTab = available.find((id) => id === asked) ?? 'overview';

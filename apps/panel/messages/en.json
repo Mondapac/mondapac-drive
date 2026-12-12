@@ -2714,7 +2714,7 @@
     },
     "offline": {
       "title": "{count, plural, one {Force # courier offline?} other {Force # couriers offline?}}",
-      "intro": "They stop getting offers until they go online again. The reason is logged and shown to them. A courier carrying a delivery cannot be forced offline.",
+      "intro": "They stop getting offers until they go online again, which they can do at once: to keep them off the road, suspend them. The reason is logged and shown to them. A courier carrying a delivery cannot be forced offline.",
       "action": "Force offline",
       "done": "Offline",
       "skipped": "Not changed: stopped by the request limit"
@@ -2771,7 +2771,7 @@
     "offline": {
       "button": "Force offline…",
       "title": "Force this courier offline?",
-      "body": "They stop getting offers until they go online again. The reason is logged and shown to them.",
+      "body": "They stop getting offers until they go online again, which they can do at once: to keep them off the road, suspend them. The reason is logged and shown to them.",
       "action": "Force offline",
       "done": "The courier is offline.",
       "reason": "Reason",

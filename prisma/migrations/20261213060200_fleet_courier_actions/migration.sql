@@ -3,7 +3,7 @@ SET lock_timeout = '5s';
 
 -- Actions on one courier (handoff 66): why and when an operator forced the shift offline (cleared
 -- when the courier next goes online), and the messages operators send couriers (kept 30 days by
--- the daily fleet.purge-activity job, which holds the DELETE grant).
+-- the daily fleet.purge-activity job, which deletes them; DELETE is granted to drive_app, the one application role).
 
 -- AlterTable
 ALTER TABLE "fleet"."couriers" ADD COLUMN     "forced_offline_at" TIMESTAMPTZ(6),

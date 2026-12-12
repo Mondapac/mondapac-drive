@@ -5,7 +5,7 @@ SET lock_timeout = '5s';
 -- events (each event handled once through fleet.inbox): one row per delivery with the courier who
 -- carries it and the times the figures need, one row per dispatch offer with how it ended, and
 -- bookings per UTC hour for the shift plan's expected demand. The first two are kept 90 days and
--- the third 8 weeks (the daily fleet.purge-activity job holds the DELETE grant).
+-- the third 8 weeks (the daily fleet.purge-activity job deletes them; DELETE is granted to drive_app, the one application role).
 
 -- CreateTable
 CREATE TABLE "fleet"."delivery_activity" (
