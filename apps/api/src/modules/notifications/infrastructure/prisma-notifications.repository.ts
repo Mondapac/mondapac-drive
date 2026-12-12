@@ -293,6 +293,14 @@ export class PrismaOutboundRepository implements OutboundRepository {
     return updated.count === 1;
   }
 
+  async latestSms(market: MarketContext, deliveryId: string, kinds: readonly SmsKind[]) {
+    const row = await this.prisma.tx(market).notificationsSmsMessage.findFirst({
+      where: { ...scope(market), deliveryId, kind: { in: [...kinds] } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+    return row === null ? undefined : readSms(row);
+  }
+
   async saveSms(market: MarketContext, message: SmsMessage, expectedAttempts: number) {
     const updated = await this.prisma.tx(market).notificationsSmsMessage.updateMany({
       where: { ...scope(market), id: message.id, attempts: expectedAttempts },

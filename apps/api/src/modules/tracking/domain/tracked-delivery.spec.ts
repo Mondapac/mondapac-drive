@@ -208,6 +208,29 @@ describe('following the delivery lifecycle (handoff 26)', () => {
     expect(afterEnd).toEqual({ ok: true, value: delivered.value });
   });
 
+  it('reopens a failed delivery for a re-attempt (package 64), and only for a newer version', () => {
+    const step = (state: ReturnType<typeof booked>, version: number, status: string) => {
+      const next = followDelivery(
+        state,
+        deliveryId,
+        { deliveryVersion: version, status: status as 'PICKED_UP', courierId: courier },
+        undefined,
+        later,
+      );
+      if (!next.ok) throw new Error('refused');
+      return next.value;
+    };
+    const failed = step(step(booked(), 2, 'PICKED_UP'), 3, 'DELIVERY_FAILED');
+    expect(failed.endedAt).toEqual(later);
+    expect(step(failed, 3, 'PICKED_UP')).toEqual(failed);
+
+    const again = step(failed, 4, 'PICKED_UP');
+    expect(again).toMatchObject({ status: 'PICKED_UP', courierId: courier, deliveryVersion: 4 });
+    expect(again.endedAt).toBeUndefined();
+    // A return after a failure stays ended.
+    expect(step(failed, 4, 'RETURNING')).toEqual(failed);
+  });
+
   it('records the version of an event that changes nothing else', () => {
     const state = booked();
     const same = followDelivery(

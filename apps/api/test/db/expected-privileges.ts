@@ -84,8 +84,20 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     // flag and the wrong-PIN count are set outside the version (20261026010000, 20261026011000).
     'delivery.deliveries': {
       table: ['INSERT', 'SELECT'],
-      columnUpdate: ['courier_id', 'exception', 'status', 'version', 'wrong_pins'],
+      columnUpdate: [
+        'attempt',
+        'courier_id',
+        'dropoff',
+        'exception',
+        'status',
+        'version',
+        'wrong_pins',
+      ],
     },
+    // Admin operations (20261213040000): the per-market number counter moves forward only, and
+    // the internal timeline is append-only.
+    'delivery.number_counters': { table: ['INSERT', 'SELECT'], columnUpdate: ['last_number'] },
+    'delivery.activity': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     // Proof photos are append-only (20261026011000).
     'delivery.proof_photos': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     'delivery.delivery_events': { table: ['INSERT', 'SELECT'], columnUpdate: [] },

@@ -31,6 +31,7 @@ export class ConfigMarketSettingsProvider implements MarketSettingsProvider {
       rateCard: market.delivery.rateCard,
       coldChain: market.delivery.coldChain,
       scheduling: market.delivery.scheduling,
+      promise: market.delivery.promise,
       proofOfDelivery: market.delivery.proofOfDelivery,
       responseBudget: market.delivery.responseBudget,
       serviceLevel: market.delivery.serviceLevel,

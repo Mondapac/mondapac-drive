@@ -556,6 +556,17 @@ const deliverySchema = z.strictObject({
     minWindowMinutes: z.number().int().positive(),
   }),
   /**
+   * What the panel shows a delivery was promised by: a scheduled delivery its window's end, an
+   * on-demand one its booking plus `onDemandMinutes`. Past it, a delivery under way is late.
+   */
+  promise: z.strictObject({
+    onDemandMinutes: z
+      .number()
+      .int()
+      .min(10)
+      .max(24 * 60),
+  }),
+  /**
    * The recipient's PIN: its digits, and how many wrong PINs a delivery takes before the
    * courier must prove the hand-over with a photo instead.
    */

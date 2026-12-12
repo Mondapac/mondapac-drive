@@ -9,7 +9,13 @@ import {
 import type { Prisma } from '../../../generated/prisma/client';
 import type { PrismaService } from '../../../platform/persistence/prisma.service';
 import { StaleAggregateError } from '../../../platform/unit-of-work/errors';
-import type { DeliveryListFilter, DeliveryRepository, DeliverySummary } from '../application/ports';
+import type {
+  DeliveryCounts,
+  DeliveryListFilter,
+  DeliveryRepository,
+  DeliverySearch,
+  DeliverySummary,
+} from '../application/ports';
 import {
   ATTENTION_STATUSES,
   type DeliveryException,
@@ -128,6 +134,8 @@ interface DeliveryRow {
   readonly exception: string | null;
   readonly createdAt: Date;
   readonly version: number;
+  readonly number: bigint | null;
+  readonly attempt: number;
 }
 
 interface EventRow {
@@ -165,6 +173,8 @@ const SELECT_DELIVERY = {
   exception: true,
   createdAt: true,
   version: true,
+  number: true,
+  attempt: true,
 } as const;
 
 /** A point on the delivery list: 4 decimals, about 11 m. */
@@ -219,6 +229,61 @@ function readDelivery(
     history: events.map(readEntry),
     createdAt: toInstant(row.createdAt),
     version: row.version,
+    attempt: row.attempt,
+    ...(row.number === null ? {} : { number: Number(row.number) }),
+  };
+}
+
+/** The search of the list as a `where`: every field narrows. */
+function searchWhere(
+  market: MarketContext,
+  search: DeliverySearch,
+): Prisma.DeliveryDeliveryWhereInput {
+  const and: Prisma.DeliveryDeliveryWhereInput[] = [];
+  const text = search.text;
+  if (text !== undefined && text !== '') {
+    // "#12" is the delivery number only; bare digits are also a phone end (3 or more) or text.
+    const numberOnly = /^#([0-9]{1,18})$/.exec(text)?.[1];
+    const compact = text.replace(/[\s()+-]/g, '');
+    const digits = /^[0-9]{1,18}$/.test(compact) ? compact : undefined;
+    if (numberOnly !== undefined) {
+      and.push({ number: BigInt(numberOnly) });
+    } else {
+      and.push({
+        OR: [
+          { searchText: { contains: text } },
+          ...(digits === undefined ? [] : [{ number: BigInt(digits) }]),
+          ...(digits === undefined || digits.length < 3
+            ? []
+            : [{ dropoffPhoneDigits: { endsWith: digits } }]),
+        ],
+      });
+    }
+  }
+  if (search.seller !== undefined && search.seller !== '') {
+    and.push({ sellerName: { contains: search.seller } });
+  }
+  const booked = range(search.bookedFrom, search.bookedTo);
+  if (booked !== undefined) and.push({ createdAt: booked });
+  const window = range(search.windowFrom, search.windowTo);
+  if (window !== undefined) and.push({ windowStart: window });
+  return {
+    marketId: market.marketId,
+    tenantId: market.tenantId,
+    ...(search.merchantId === undefined ? {} : { merchantId: search.merchantId }),
+    ...(search.courierId === undefined ? {} : { courierId: search.courierId }),
+    ...(and.length === 0 ? {} : { AND: and }),
+  };
+}
+
+function range(
+  from: Temporal.Instant | undefined,
+  to: Temporal.Instant | undefined,
+): { gte?: Date; lt?: Date } | undefined {
+  if (from === undefined && to === undefined) return undefined;
+  return {
+    ...(from === undefined ? {} : { gte: toDate(from) }),
+    ...(to === undefined ? {} : { lt: toDate(to) }),
   };
 }
 
@@ -264,11 +329,21 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
   async insert(market: MarketContext, delivery: DeliveryState): Promise<boolean> {
     const tx = this.prisma.tx(market);
     const scope = { marketId: market.marketId, tenantId: market.tenantId };
+    // One INSERT ... ON CONFLICT DO UPDATE ... RETURNING: the counter row stays locked until
+    // the unit ends, so two bookings never share a number. A retried booking leaves a gap.
+    const counter = await tx.deliveryNumberCounter.upsert({
+      where: { marketId: market.marketId, marketId_tenantId: scope },
+      create: { ...scope, lastNumber: 1n },
+      update: { lastNumber: { increment: 1n } },
+      select: { lastNumber: true },
+    });
     const created = await tx.deliveryDelivery.createMany({
       data: [
         {
           ...scope,
           id: delivery.id,
+          number: counter.lastNumber,
+          attempt: delivery.attempt,
           merchantId: delivery.merchantId,
           externalReference: delivery.externalReference,
           serviceAreaCode: delivery.serviceAreaCode,
@@ -306,11 +381,8 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
   async list(market: MarketContext, filter: DeliveryListFilter): Promise<DeliverySummary[]> {
     const rows = await this.prisma.tx(market).deliveryDelivery.findMany({
       where: {
-        marketId: market.marketId,
-        tenantId: market.tenantId,
+        ...searchWhere(market, filter),
         ...(filter.statuses === undefined ? {} : { status: { in: [...filter.statuses] } }),
-        ...(filter.merchantId === undefined ? {} : { merchantId: filter.merchantId }),
-        ...(filter.courierId === undefined ? {} : { courierId: filter.courierId }),
         ...(filter.attention === true
           ? { OR: [{ exception: { not: null } }, { status: { in: [...ATTENTION_STATUSES] } }] }
           : {}),
@@ -338,6 +410,13 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
         courierId: true,
         exception: true,
         createdAt: true,
+        number: true,
+        attempt: true,
+        events: {
+          where: { type: 'delivered' },
+          select: { at: true },
+          take: 1,
+        },
       },
       orderBy: { id: 'desc' },
       take: filter.limit,
@@ -362,7 +441,31 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
       ...(row.courierId === null ? {} : { courierId: row.courierId }),
       ...(row.exception === null ? {} : { exception: row.exception as DeliveryException }),
       createdAt: toInstant(row.createdAt),
+      number: row.number === null ? null : Number(row.number),
+      attempt: row.attempt,
+      ...((row.dropoff as unknown as StoredStop).suburb === undefined
+        ? {}
+        : { dropoffSuburb: (row.dropoff as unknown as StoredStop).suburb }),
+      sellerName: (row.pickup as unknown as StoredStop).contactName,
+      ...(row.events[0] === undefined ? {} : { deliveredAt: toInstant(row.events[0].at) }),
     }));
+  }
+
+  async count(market: MarketContext, search: DeliverySearch): Promise<DeliveryCounts> {
+    const tx = this.prisma.tx(market);
+    const where = searchWhere(market, search);
+    const [groups, attention] = await Promise.all([
+      tx.deliveryDelivery.groupBy({ by: ['status'], where, _count: { _all: true } }),
+      tx.deliveryDelivery.count({
+        where: {
+          ...where,
+          OR: [{ exception: { not: null } }, { status: { in: [...ATTENTION_STATUSES] } }],
+        },
+      }),
+    ]);
+    const byStatus: Partial<Record<DeliveryStatus, number>> = {};
+    for (const group of groups) byStatus[group.status as DeliveryStatus] = group._count._all;
+    return { byStatus, attention };
   }
 
   async update(
@@ -381,6 +484,8 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
       data: {
         status: delivery.status,
         courierId: delivery.courierId ?? null,
+        dropoff: storedStop(delivery.dropoff) as unknown as Prisma.InputJsonValue,
+        attempt: delivery.attempt,
         // Only a step that clears the flag writes it: a flag raised since the read stays.
         ...(delivery.exception === undefined && clearsException(delivery)
           ? { exception: null }

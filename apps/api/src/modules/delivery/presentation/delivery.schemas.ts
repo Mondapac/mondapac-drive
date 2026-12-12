@@ -1,5 +1,6 @@
 import { parsePlainText, Temporal } from '@mondapac-drive/shared-kernel';
 import { z } from 'zod';
+import { CREDIT_SHARES, FAILURE_REASONS } from '../domain/admin-operations';
 import { DELIVERY_STATUSES } from '../domain/delivery-status';
 import { TEMPERATURES } from '../domain/parcel';
 import { VEHICLE_TYPES } from '../domain/vehicle';
@@ -123,6 +124,19 @@ export const cancelBody = z.strictObject({ reason: plainText(z.string().min(1).m
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const queryText = (max: number) => z.string().min(1).max(max);
 
+/** A calendar day, `YYYY-MM-DD`, read in the Market's time zone. */
+const day = z
+  .string()
+  .regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)
+  .transform((value, ctx) => {
+    try {
+      return Temporal.PlainDate.from(value, { overflow: 'reject' });
+    } catch {
+      ctx.addIssue({ code: 'custom', message: 'not a day' });
+      return z.NEVER;
+    }
+  });
+
 /**
  * The operations panel's delivery list query: `status` (comma-separated, each a status),
  * `merchantId`, `courierId`, `attention` (`true`: only the deliveries with an exception or a
@@ -140,6 +154,11 @@ export const deliveryListQuery = z.strictObject({
     .enum(['true', 'false'])
     .transform((value) => value === 'true')
     .optional(),
+  q: queryText(100).optional(),
+  seller: queryText(120).optional(),
+  bookedFrom: day.optional(),
+  bookedTo: day.optional(),
+  scheduledOn: day.optional(),
   before: queryText(36).regex(UUID).optional(),
   limit: queryText(3)
     .regex(/^[1-9][0-9]{0,2}$/)
@@ -147,3 +166,49 @@ export const deliveryListQuery = z.strictObject({
     .pipe(z.number().max(100))
     .optional(),
 });
+
+/** The search part of the list query, for the tab counts. */
+export const deliveryCountQuery = deliveryListQuery.omit({
+  status: true,
+  attention: true,
+  before: true,
+  limit: true,
+});
+
+/** An internal note on a delivery's timeline. */
+export const noteBody = z.strictObject({ body: plainText(z.string().trim().min(1).max(1000)) });
+
+/** The drop-off fields an admin may change before pickup; at least one. */
+export const dropoffEditBody = z
+  .strictObject({
+    contactName: plainText(z.string().trim().min(1).max(120)).optional(),
+    contactPhone: z
+      .string()
+      .regex(/^\+?[0-9 ]{6,20}$/)
+      .optional(),
+    notes: plainText(z.string().max(500)).optional(),
+    expectedVersion: z.number().int().min(1).optional(),
+  })
+  .refine(
+    (body) =>
+      body.contactName !== undefined || body.contactPhone !== undefined || body.notes !== undefined,
+    { message: 'change at least one field', path: ['contactName'] },
+  );
+
+/** Why a delivery failed at the door, and an optional note. */
+export const markFailedBody = z.strictObject({
+  reason: z.enum(FAILURE_REASONS),
+  note: plainText(z.string().max(300)).optional(),
+});
+
+/** Book a copy: on demand, or in a new window. */
+export const bookAgainBody = z.strictObject({ window: window.optional() });
+
+/** A credit note on the fee. */
+export const creditBody = z.strictObject({
+  share: z.enum(CREDIT_SHARES),
+  note: plainText(z.string().max(300)).optional(),
+});
+
+/** An empty JSON body (a step that takes nothing). */
+export const emptyBody = z.strictObject({});

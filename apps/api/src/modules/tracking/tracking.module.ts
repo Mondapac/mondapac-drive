@@ -4,7 +4,10 @@ import { registerPermissions, USE_CASE_GATE, type UseCaseGate } from '../../plat
 import { CLOCK } from '../../platform/clock/clock.module';
 import { DeliveryModule, DeliveryDispatchView, DeliveryReferences } from '../delivery';
 import { IDENTITY_FACADE, IdentityModule, type IdentityFacade } from '../identity';
+import { registerAuditActions } from '../../platform/audit/audit-action-catalogue';
+import { AUDIT_WRITER, type AuditWriter } from '../../platform/audit/audit-writer';
 import { registerSubscriptionsFrom } from '../../platform/events/event-subscriptions';
+import { PersistenceModule } from '../../platform/persistence/persistence.module';
 import { registerJobsFrom } from '../../platform/scheduler/job-registry';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../platform/unit-of-work/unit-of-work';
 import {
@@ -27,7 +30,10 @@ import type { PositionDependencies } from './application/positions';
 import { CourierPositions } from './application/use-cases/courier-positions.use-case';
 import { FollowDelivery } from './application/use-cases/follow-delivery.use-case';
 import { DeliveryTrail } from './application/use-cases/delivery-trail.use-case';
-import { IssueTrackingLink } from './application/use-cases/issue-tracking-link.use-case';
+import {
+  IssueOperatorTrackingLink,
+  IssueTrackingLink,
+} from './application/use-cases/issue-tracking-link.use-case';
 import { PurgeTrackingData } from './application/use-cases/purge-tracking-data.use-case';
 import { RecordLocationPing } from './application/use-cases/record-location-ping.use-case';
 import { TrackDelivery } from './application/use-cases/track-delivery.use-case';
@@ -37,6 +43,7 @@ import {
 } from './application/use-cases/view-courier-positions.use-case';
 import { ViewTrackingLink } from './application/use-cases/view-tracking-link.use-case';
 import { TRACKING_PERMISSIONS } from './contracts/permissions';
+import { TRACKING_AUDIT_ACTIONS } from './domain/audit-actions';
 import { DeliveryDispatchRoutes } from './infrastructure/delivery-routes.adapter';
 import { IdentityCourierNames } from './infrastructure/identity-courier-names';
 import { trackingProviders } from './infrastructure/tracking-providers';
@@ -81,6 +88,8 @@ function positionUseCase<U>(
   controllers: [TrackingLinkController, CourierTrackingController, DispatcherTrackingController],
   providers: [
     registerPermissions('tracking', TRACKING_PERMISSIONS),
+    PersistenceModule.auditWriterFor('tracking'),
+    registerAuditActions('tracking', TRACKING_AUDIT_ACTIONS),
     ...trackingProviders,
     AdminSessionCheck,
     {
@@ -144,6 +153,35 @@ function positionUseCase<U>(
         unitOfWork: UnitOfWork,
         clock: Clock,
       ) => new IssueTrackingLink(gate, { tracking, settings, tokens, unitOfWork, clock }),
+    },
+    {
+      provide: IssueOperatorTrackingLink,
+      inject: [
+        USE_CASE_GATE,
+        TRACKING_REPOSITORY,
+        TRACKING_SETTINGS,
+        TRACKING_TOKENS,
+        UNIT_OF_WORK,
+        CLOCK,
+        AUDIT_WRITER,
+      ],
+      useFactory: (
+        gate: UseCaseGate,
+        tracking: TrackingRepository,
+        settings: TrackingSettingsProvider,
+        tokens: TrackingTokens,
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+        audit: AuditWriter,
+      ) =>
+        new IssueOperatorTrackingLink(gate, {
+          tracking,
+          settings,
+          tokens,
+          unitOfWork,
+          clock,
+          audit,
+        }),
     },
     {
       provide: ViewTrackingLink,

@@ -177,6 +177,7 @@
       "maxDaysAhead": 7,
       "minWindowMinutes": 60
     },
+    "promise": { "onDemandMinutes": 60 },
     "proofOfDelivery": {
       "pinLength": 4,
       "maxPinAttempts": 5

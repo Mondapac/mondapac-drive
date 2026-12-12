@@ -83,11 +83,18 @@ export interface DeliveryState {
   readonly createdAt: Temporal.Instant;
   /** Optimistic-concurrency version, bumped on every change. */
   readonly version: number;
+  /** The attempt at the door: 1, plus one for each re-attempt after a failed one. */
+  readonly attempt: number;
+  /**
+   * The delivery's readable number in its Market (1, 2, 3, ...), given by the store when the
+   * delivery is inserted; absent on a delivery not stored yet.
+   */
+  readonly number?: number;
 }
 
 export type NewDelivery = Omit<
   DeliveryState,
-  'status' | 'history' | 'version' | 'courierId' | 'exception'
+  'status' | 'history' | 'version' | 'courierId' | 'exception' | 'attempt' | 'number'
 >;
 
 export function createDelivery(input: NewDelivery): DeliveryState {
@@ -110,6 +117,7 @@ export function createDelivery(input: NewDelivery): DeliveryState {
     history:
       status === 'DISPATCHING' ? [{ type: 'dispatch_opened', status, at: input.createdAt }] : [],
     version: 1,
+    attempt: 1,
   };
 }
 
@@ -129,6 +137,7 @@ export function applyDeliveryEvent(
   }
 
   let courierId = delivery.courierId;
+  let attempt = delivery.attempt;
   switch (event.type) {
     case 'courier_assigned':
       if (!event.courierId || !event.vehicle) {
@@ -170,6 +179,21 @@ export function applyDeliveryEvent(
         );
       }
       break;
+    case 'reattempt_started':
+      if (courierId === undefined) {
+        throw new DeliveryDomainError(
+          'delivery.courier-required',
+          'A re-attempt needs the courier who holds the parcel',
+        );
+      }
+      if (attempt >= MAX_ATTEMPTS) {
+        throw new DeliveryDomainError(
+          'delivery.attempts-exhausted',
+          `A delivery takes at most ${MAX_ATTEMPTS} attempts; return it or book it again`,
+        );
+      }
+      attempt += 1;
+      break;
     default:
       break;
   }
@@ -181,10 +205,14 @@ export function applyDeliveryEvent(
     ...(exception === undefined || clearsException ? {} : { exception }),
     status: transition.to,
     courierId,
+    attempt,
     history: [...delivery.history, { ...event, status: transition.to, at }],
     version: delivery.version + 1,
   };
 }
+
+/** The most attempts at the door one delivery takes (the column's CHECK allows 20). */
+export const MAX_ATTEMPTS = 5;
 
 function assertColdChain(
   parcel: Parcel,

@@ -8,6 +8,7 @@ import {
 import { lastValueFrom, toArray } from 'rxjs';
 import type { Authenticator } from '../../../platform/authz';
 import type { DeliveryTrail } from '../application/use-cases/delivery-trail.use-case';
+import type { IssueOperatorTrackingLink } from '../application/use-cases/issue-tracking-link.use-case';
 import type {
   ViewCourierPosition,
   ViewNearbyCouriers,
@@ -61,6 +62,7 @@ function controller(live: () => boolean | 'throws' = () => true) {
     {} as ViewCourierPosition,
     {} as DeliveryTrail,
     new AdminSessionCheck(authenticator(live)),
+    {} as IssueOperatorTrackingLink,
   );
 }
 

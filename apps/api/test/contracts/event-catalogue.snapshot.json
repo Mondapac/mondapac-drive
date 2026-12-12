@@ -82,6 +82,18 @@
     }
   },
   {
+    "type": "delivery.credit-requested.v1",
+    "aggregateType": "delivery-credit-request",
+    "fields": {
+      "requestId": "id",
+      "deliveryId": "id",
+      "merchantId": "id",
+      "share": "enumOf(full|half|cold-chain)",
+      "amount": "integer",
+      "requestedBy": "id"
+    }
+  },
+  {
     "type": "delivery.status-changed.v1",
     "aggregateType": "delivery",
     "fields": {

@@ -24,6 +24,7 @@ import {
   RegisterPushDevice,
   RemovePushDevice,
 } from '../application/use-cases/push-devices.use-case';
+import { ResendRecipientSms } from '../application/use-cases/resend-recipient-sms.use-case';
 import {
   SubscribeToWebhooks,
   type SubscriptionWithSecret,
@@ -254,5 +255,29 @@ export class AdminWebhookSubscriptionController {
       })),
       next: page.next,
     };
+  }
+}
+
+/**
+ * A delivery's recipient messages, for the panel's delivery page (the admin session cookie; an
+ * unsafe method needs the CSRF token): send the tracking link again. Rule `permissions
+ * [notifications.recipient-sms.resend]`; audited.
+ */
+@ApiTags('notifications')
+@RoutePopulation('admin')
+@Controller('notifications/admin/deliveries')
+export class AdminRecipientSmsController {
+  constructor(private readonly resendSms: ResendRecipientSms) {}
+
+  @Post(':id/recipient-sms/resend')
+  @HttpCode(200)
+  @ReadsSession()
+  @ApiHeader(CSRF)
+  @ApiOperation({
+    summary: "Send the recipient's newest SMS with the tracking link again, with a new link",
+  })
+  async resend(@Call() context: CallContext, @Param('id') id: string) {
+    const deliveryId = pathId(id, 'delivery');
+    return answer(await this.resendSms.execute(context, { deliveryId }));
   }
 }

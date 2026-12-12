@@ -10,6 +10,7 @@ import { IDENTITY_FACADE, type IdentityFacade } from '../../identity';
 import { ROUTING_PROVIDER, type RoutingProvider } from '../../../platform/routing';
 import {
   COURIER_ACCOUNTS,
+  DELIVERY_ACTIVITY,
   DELIVERY_REPOSITORY,
   DISTANCE_PROVIDER,
   GEOCODER,
@@ -19,6 +20,7 @@ import {
   type MarketSettingsProvider,
 } from '../application/ports';
 import { HmacRecipientPins, pinKey } from './hmac-recipient-pins';
+import { PrismaDeliveryActivityRepository } from './prisma-delivery-activity.repository';
 import { PrismaProofPhotoRepository } from './prisma-proof-photo.repository';
 import { ConfigMarketSettingsProvider } from './config-market-settings.provider';
 import { IdentityCourierAccounts } from './identity-courier-accounts';
@@ -35,6 +37,11 @@ export const deliveryProviders: Provider[] = [
     provide: DELIVERY_REPOSITORY,
     inject: [PrismaService],
     useFactory: (prisma: PrismaService) => new PrismaDeliveryRepository(prisma),
+  },
+  {
+    provide: DELIVERY_ACTIVITY,
+    inject: [PrismaService],
+    useFactory: (prisma: PrismaService) => new PrismaDeliveryActivityRepository(prisma),
   },
   {
     provide: PROOF_PHOTOS,

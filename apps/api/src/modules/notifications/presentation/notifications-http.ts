@@ -12,6 +12,11 @@ const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'webhook-call.changed': 409,
   'push-device.invalid-token': 400,
   'webhook-subscription.page-limit': 400,
+  'sms.not-found': 404,
+  'sms.changed': 409,
+  'sms.already-queued': 409,
+  'sms.resent-too-soon': 429,
+  'delivery.not-found': 404,
   ...ACCESS_DENIED_STATUS,
 });
 
@@ -49,7 +54,10 @@ export function answer<T>(
 }
 
 /** A path id: a malformed one answers as a missing `what`. */
-export function pathId(raw: string, what: 'webhook-subscription' | 'webhook-call'): string {
+export function pathId(
+  raw: string,
+  what: 'webhook-subscription' | 'webhook-call' | 'delivery',
+): string {
   const id = parseId(raw.toLowerCase());
   if (!id.ok) throw fail(404, `${what}.not-found`);
   return id.value;
