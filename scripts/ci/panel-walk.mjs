@@ -122,11 +122,27 @@ async function main() {
   await page.locator('input[name="password"]').fill(seed.admin.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.getByRole('heading', { name: /6-digit code/i }).waitFor({ timeout: 15_000 });
-  // A code near the end of its 30 s step may expire on the way: wait for a fresh step.
-  if (Date.now() % 30_000 > 25_000) await page.waitForTimeout(30_000 - (Date.now() % 30_000) + 500);
-  await page.locator('input').first().focus();
-  await page.keyboard.type(totp(seed.admin.totpSecret));
-  await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'), { timeout: 15_000 });
+  // A code is accepted once: the seed may have used this step's code moments ago, and a code near
+  // the end of its 30 s step may expire on the way. So a refused code waits for the next step.
+  let signedIn = false;
+  for (let attempt = 0; attempt < 3 && !signedIn; attempt += 1) {
+    const intoStep = Date.now() % 30_000;
+    if (attempt > 0 || intoStep > 25_000) await page.waitForTimeout(30_500 - intoStep);
+    const boxes = page.locator('input');
+    for (let box = (await boxes.count()) - 1; box >= 0; box -= 1) await boxes.nth(box).fill('');
+    await boxes.first().focus();
+    await page.keyboard.type(totp(seed.admin.totpSecret));
+    signedIn = await page
+      .waitForURL((url) => !url.pathname.startsWith('/sign-in'), { timeout: 10_000 })
+      .then(() => true)
+      .catch(() => false);
+  }
+  if (!signedIn) {
+    await page.screenshot({ path: path.join(out, 'sign-in-failed.png'), fullPage: true });
+    throw new Error(
+      `sign-in did not finish: ${(await page.locator('body').innerText()).slice(0, 500)}`,
+    );
+  }
 
   const queue = [
     ...navHrefs(readFileSync(path.join(root, 'apps/panel/src/nav.ts'), 'utf8')),
