@@ -120,7 +120,7 @@ describe('delivery list filter in the URL', () => {
       `/deliveries?show=done&q=%2312&courier=${COURIER}&from=2026-12-01&before=${CURSOR}`,
     );
     expect(exportHref(filter)).toBe(
-      `/deliveries/export?show=done&q=%2312&courier=${COURIER}&from=2026-12-01`,
+      `/deliveries/export.csv?show=done&q=%2312&courier=${COURIER}&from=2026-12-01`,
     );
     expect(apiQuery(filter, null)).toBe(
       `?status=DELIVERED%2CDELIVERY_FAILED%2CRETURNED%2CCANCELLED&q=%2312&courierId=${COURIER}&bookedFrom=2026-12-01`,

@@ -147,7 +147,7 @@ export function listHref(filter: Partial<ListFilter>): string {
 /** The export link of a filter: the same filter, every page, as CSV. */
 export function exportHref(filter: ListFilter): string {
   const href = listHref({ ...filter, before: null });
-  return href.replace(/^\/deliveries/, '/deliveries/export');
+  return href.replace(/^\/deliveries/, '/deliveries/export.csv');
 }
 
 /** The search part of a filter as API query pairs. */
