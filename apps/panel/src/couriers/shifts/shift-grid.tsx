@@ -105,7 +105,7 @@ export function ShiftGrid({
           {plan.publishedAt === null
             ? t('shift-plans.status.never-published')
             : t('shift-plans.status.published', {
-                when: formatInstantInZone(plan.publishedAt, locale, plan.timeZone),
+                when: formatInstantInZone(plan.publishedAt, locale, plan.timeZone, plan.timeZone),
               })}
           {plan.changedSincePublish ? (
             <Badge tone="attention">{t('shift-plans.status.unpublished')}</Badge>

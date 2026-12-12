@@ -15,6 +15,7 @@ vi.mock('next-intl/server', () => ({
       ),
     ),
   getLocale: () => Promise.resolve('en-AU'),
+  getTimeZone: () => Promise.resolve('Australia/Brisbane'),
 }));
 
 import { CourierWeek, MessagesList, NowAndDetails, PerformanceView } from './profile-parts.tsx';

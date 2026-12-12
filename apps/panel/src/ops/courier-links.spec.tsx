@@ -33,7 +33,7 @@ describe('CourierLinks', () => {
     await mount({ activeDeliveryId: DELIVERY });
     expect(screen.getByRole('navigation', { name: "This courier's other pages" })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Fleet profile' }).getAttribute('href')).toBe(
-      `/fleet/couriers/${FLEET}`,
+      `/couriers/${FLEET}`,
     );
     expect(screen.getByRole('link', { name: 'Payouts' }).getAttribute('href')).toBe(
       `/payouts/couriers/${ACCOUNT}`,

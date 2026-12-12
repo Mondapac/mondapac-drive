@@ -70,7 +70,7 @@ export async function FleetTable({
               <td className={CARD_TABLE.cell}>
                 <a
                   className="inline-flex min-h-12 items-center break-words font-medium text-link underline"
-                  href={`/fleet/couriers/${courier.id}`}
+                  href={`/couriers/${courier.id}`}
                 >
                   {names.get(courier.accountId) ??
                     t('fleet.courier-ref', { id: shortId(courier.id) })}

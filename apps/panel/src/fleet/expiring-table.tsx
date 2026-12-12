@@ -61,7 +61,7 @@ export async function ExpiringTable({
                 <td className={CARD_TABLE.labelled} data-label={t('fleet.expiring.courier')}>
                   <a
                     className="inline-flex min-h-12 items-center break-words font-medium text-link underline"
-                    href={`/fleet/couriers/${document.courierId}`}
+                    href={`/couriers/${document.courierId}`}
                   >
                     {couriers.get(document.accountId) ??
                       t('fleet.courier-ref', { id: shortId(document.courierId) })}

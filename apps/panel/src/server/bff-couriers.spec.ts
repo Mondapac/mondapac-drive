@@ -14,6 +14,7 @@ const config: PanelConfig = {
   locale: 'en',
   supportEmail: 'support@example.com',
   clientAddressKey: null,
+  timeZone: 'Pacific/Auckland',
 };
 const sameOrigin = {
   host: 'admin.localhost:3002',

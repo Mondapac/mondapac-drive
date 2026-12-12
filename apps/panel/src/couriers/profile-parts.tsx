@@ -1,5 +1,5 @@
 import { Badge, Card, EmptyState, StatCard, StatGrid } from '@mondapac-drive/ui';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { DecisionButton } from '../fleet/decision-button.tsx';
 import type { FleetCourier } from '../fleet/types.ts';
@@ -191,6 +191,7 @@ export async function NowAndDetails({
 }) {
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card title={t('courier-profile.now.title')}>
@@ -221,7 +222,7 @@ export async function NowAndDetails({
             {t(`fleet.shift.${courier.shift}`)}
             {courier.idleSince === null ? null : (
               <div className="text-xs text-fg-muted">
-                {t('fleet.idle-since', { when: shortInstant(courier.idleSince, locale) })}
+                {t('fleet.idle-since', { when: shortInstant(courier.idleSince, locale, timeZone) })}
               </div>
             )}
           </Fact>
@@ -231,7 +232,9 @@ export async function NowAndDetails({
           <Fact label={t('fleet.label.tax')}>
             {courier.taxRegistered ? t('fleet.tax.registered') : t('fleet.tax.not-registered')}
           </Fact>
-          <Fact label={t('fleet.label.joined')}>{formatInstant(courier.createdAt, locale)}</Fact>
+          <Fact label={t('fleet.label.joined')}>
+            {formatInstant(courier.createdAt, locale, timeZone)}
+          </Fact>
         </dl>
       </Card>
     </div>
@@ -242,6 +245,7 @@ export async function NowAndDetails({
 export async function MessagesList({ list }: { readonly list: CourierMessageList }) {
   const t = await getTranslations('courier-profile.messages');
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   if (list.items.length === 0) {
     return <EmptyState icon="mail" title={t('empty-title')} body={t('empty-body')} />;
   }
@@ -254,7 +258,9 @@ export async function MessagesList({ list }: { readonly list: CourierMessageList
         {list.items.map((item) => (
           <li key={item.id} className="flex flex-col gap-1 p-4">
             <span className="whitespace-pre-wrap break-words">{item.text}</span>
-            <span className="text-xs text-fg-muted">{formatInstant(item.sentAt, locale)}</span>
+            <span className="text-xs text-fg-muted">
+              {formatInstant(item.sentAt, locale, timeZone)}
+            </span>
           </li>
         ))}
       </ul>
@@ -308,7 +314,7 @@ export async function CourierWeek({
         {plan.publishedAt === null
           ? t('never-published')
           : t('published', {
-              when: formatInstantInZone(plan.publishedAt, locale, plan.timeZone),
+              when: formatInstantInZone(plan.publishedAt, locale, plan.timeZone, plan.timeZone),
             })}
         {plan.changedSincePublish ? (
           <>
