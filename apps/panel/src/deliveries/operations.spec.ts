@@ -109,8 +109,9 @@ describe('the delivery export (CSV)', () => {
 
 describe('the actions of a delivery', () => {
   it('offers each step only where the status and the keys allow it', () => {
-    expect(availableActions('ASSIGNED', true, true)).toEqual(['edit', 'again', 'credit']);
-    expect(availableActions('AT_DROPOFF', true, false)).toEqual(['fail', 'again']);
+    expect(availableActions('ASSIGNED', true, true)).toEqual(['edit', 'credit']);
+    expect(availableActions('AT_DROPOFF', true, false)).toEqual(['fail']);
+    expect(availableActions('CANCELLED', true, false)).toEqual(['again']);
     expect(availableActions('DELIVERY_FAILED', true, true)).toEqual([
       'reattempt',
       'return',

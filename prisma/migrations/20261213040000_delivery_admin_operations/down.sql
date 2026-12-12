@@ -15,7 +15,7 @@ ALTER TABLE "delivery"."deliveries"
   DROP COLUMN "dropoff_phone_digits",
   DROP COLUMN "search_text";
 
-DROP INDEX "delivery"."deliveries_market_id_number_key";
+DROP INDEX "delivery"."deliveries_market_id_tenant_id_number_key";
 ALTER TABLE "delivery"."deliveries"
   DROP CONSTRAINT "deliveries_number_check",
   DROP CONSTRAINT "deliveries_attempt_check",

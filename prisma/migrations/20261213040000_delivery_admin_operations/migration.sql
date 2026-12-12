@@ -42,7 +42,7 @@ SELECT "market_id", "tenant_id", MAX("number")
   FROM "delivery"."deliveries"
  GROUP BY "market_id", "tenant_id";
 
-CREATE UNIQUE INDEX "deliveries_market_id_number_key" ON "delivery"."deliveries"("market_id", "number");
+CREATE UNIQUE INDEX "deliveries_market_id_tenant_id_number_key" ON "delivery"."deliveries"("market_id", "tenant_id", "number");
 
 -- 2. Search columns the database keeps from the stops (never written by the application):
 --    reference, drop-off suburb, address and postcode in lower case; the drop-off phone's digits

@@ -83,6 +83,14 @@ export const FAILURE_REASONS = [
 export const CREDIT_SHARES = ['full', 'half', 'cold-chain'] as const;
 
 /** Statuses before the courier has the parcel: the drop-off can still change. */
+/** Statuses after which the parcel will not arrive, so a copy may be booked (API: REBOOKABLE). */
+export const REBOOKABLE: ReadonlySet<DeliveryStatus> = new Set([
+  'DELIVERY_FAILED',
+  'RETURNING',
+  'RETURNED',
+  'CANCELLED',
+]);
+
 export const BEFORE_PICKUP: ReadonlySet<DeliveryStatus> = new Set([
   'SCHEDULED',
   'DISPATCHING',

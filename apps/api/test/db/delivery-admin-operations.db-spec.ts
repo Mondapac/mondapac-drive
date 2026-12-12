@@ -264,13 +264,36 @@ describe('delivery admin operations (database integration)', () => {
         'marked-failed',
       ]);
       const history = (read as unknown as { history: { type: string; reason?: string }[] }).history;
+      // The history keeps the code (the merchant and the courier read it); the note is the
+      // admin timeline's alone (Hassan, package 64 M1).
       expect(history.find((entry) => entry.type === 'delivery_failed')?.reason).toBe(
+        'recipient-not-home',
+      );
+      expect(read.activity.find((entry) => entry.kind === 'marked-failed')?.body).toBe(
         'recipient-not-home: No answer at the door',
       );
+      const merchantView = await request(app.getHttpServer())
+        .get(`/delivery/deliveries/${id}`)
+        .set({ 'x-market-id': code, ...merchant.headers });
+      expect(merchantView.status).toBe(200);
+      expect(JSON.stringify(merchantView.body)).not.toContain('No answer at the door');
     });
 
     it('books a copy for the same merchant with a -R reference and names it on the original', async () => {
       const original = await book();
+      const live = await post(
+        `/delivery/admin/deliveries/${original.id}/book-again`,
+        admin.headers,
+      );
+      // Only a delivery that will not arrive can be booked again (Hassan, package 64 M3).
+      expect([live.status, (live.body as { code: string }).code]).toEqual([
+        409,
+        'delivery.not-rebookable',
+      ]);
+      await toDropoff(original.id);
+      await post(`/delivery/admin/deliveries/${original.id}/fail`, admin.headers, {
+        reason: 'recipient-not-home',
+      });
 
       const copy = await post(
         `/delivery/admin/deliveries/${original.id}/book-again`,
@@ -322,6 +345,15 @@ describe('delivery admin operations (database integration)', () => {
         kind: 'credit-requested',
         body: 'half: Late by an hour',
       });
+      const twice = await post(
+        `/delivery/admin/deliveries/${ambient.id}/credit-requests`,
+        admin.headers,
+        { share: 'full' },
+      );
+      expect([twice.status, (twice.body as { code: string }).code]).toEqual([
+        409,
+        'credit.already-requested',
+      ]);
     });
 
     it('serves a proof photo to an admin through the API and writes the opening on the timeline', async () => {

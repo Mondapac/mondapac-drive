@@ -86,16 +86,24 @@ export function editDropoff(delivery: DeliveryState, changes: DropoffChanges): D
   return { ...delivery, dropoff, version: delivery.version + 1 };
 }
 
-/** A dispatcher marks the delivery failed at the door: only once the courier has the parcel. */
+/**
+ * A dispatcher marks the delivery failed at the door: only once the courier has the parcel. The
+ * history keeps the reason code alone, since the merchant and the courier read the history; the
+ * dispatcher's note goes on the admin-only timeline (Hassan, package 64 M1).
+ */
 export function markFailed(
   delivery: DeliveryState,
   reason: FailureReason,
-  note: string | undefined,
   at: Temporal.Instant,
   settings: Pick<MarketDeliverySettings, 'coldChain'>,
 ): DeliveryState {
-  const text = note?.trim() ? `${reason}: ${note.trim()}` : reason;
-  return applyDeliveryEvent(delivery, { type: 'delivery_failed', reason: text }, at, settings);
+  return applyDeliveryEvent(delivery, { type: 'delivery_failed', reason }, at, settings);
+}
+
+/** The timeline text of a failure: the reason code, and the dispatcher's note after it. */
+export function failureEntry(reason: FailureReason, note: string | undefined): string {
+  const text = note?.trim();
+  return text ? `${reason}: ${text}` : reason;
 }
 
 /** The time the delivery was promised by: the window's end, or booking plus the Market's promise. */

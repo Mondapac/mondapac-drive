@@ -37,8 +37,12 @@ export async function Timeline({
           .split(',')
           .map((field) => (t.has(`fields.${field}`) ? t(`fields.${field}`) : field))
           .join(', ');
-      case 'marked-failed':
-        return word(`fail.reasons.${body}`, body);
+      case 'marked-failed': {
+        const [reason = '', ...rest] = body.split(': ');
+        const note = rest.join(': ');
+        const words = word(`fail.reasons.${reason}`, reason);
+        return note === '' ? words : `${words}: ${note}`;
+      }
       case 'reattempt-started':
         return /^[0-9]+$/.test(body) ? t('attempt', { attempt: Number(body) }) : body;
       case 'booked-again':

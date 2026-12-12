@@ -1005,6 +1005,7 @@
         "nothing-changed": "Nothing was changed.",
         "attempts-exhausted": "This delivery had the most attempts allowed. Start the return instead.",
         "rebooked-too-often": "This delivery was booked again too many times.",
+        "not-rebookable": "Only a delivery that failed, was returned or was cancelled can be booked again.",
         "proof-required": "The courier has not proved the drop-off yet."
       },
       "validation": {
@@ -1021,7 +1022,8 @@
       },
       "credit": {
         "no-cold-chain-fee": "This delivery paid no cold-chain fee.",
-        "nothing-to-credit": "There is nothing to credit on this delivery."
+        "nothing-to-credit": "There is nothing to credit on this delivery.",
+        "already-requested": "A credit note was already requested for this delivery."
       },
       "proof-photo": {
         "not-found": "This photo was not found.",

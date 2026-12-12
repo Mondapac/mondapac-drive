@@ -6,6 +6,7 @@ import {
   creditAmount,
   deliveredAt,
   editDropoff,
+  failureEntry,
   isLate,
   likeText,
   markFailed,
@@ -101,31 +102,30 @@ describe.each([AU, ZZ])('admin operations on a delivery in market %s', (marketId
   });
 
   describe('failure, re-attempt and return', () => {
-    it('marks a delivery failed at the door with the reason and note, then re-attempts it', () => {
-      const failed = markFailed(
-        atDoor(booked()),
-        'recipient-not-home',
-        ' rang twice ',
-        at,
-        settings,
-      );
+    it('marks a delivery failed at the door with the reason code only, then re-attempts it', () => {
+      const failed = markFailed(atDoor(booked()), 'recipient-not-home', at, settings);
       expect(failed.status).toBe('DELIVERY_FAILED');
+      // The history is shared with the merchant and the courier: the admin's note stays out.
       expect(failed.history.at(-1)).toMatchObject({
         type: 'delivery_failed',
-        reason: 'recipient-not-home: rang twice',
+        reason: 'recipient-not-home',
       });
+      expect(failureEntry('recipient-not-home', 'rang twice')).toBe(
+        'recipient-not-home: rang twice',
+      );
+      expect(failureEntry('other', undefined)).toBe('other');
 
       const again = run(failed, { type: 'reattempt_started' });
       expect(again).toMatchObject({ status: 'PICKED_UP', attempt: 2, courierId: 'c1' });
       const returning = run(
-        markFailed(run(again, { type: 'arrived_at_dropoff' }), 'other', undefined, at, settings),
+        markFailed(run(again, { type: 'arrived_at_dropoff' }), 'other', at, settings),
         { type: 'return_started' },
       );
       expect(returning.status).toBe('RETURNING');
     });
 
     it('refuses a failure before the courier has the parcel', () => {
-      expect(refusal(() => markFailed(booked(), 'wrong-address', undefined, at, settings))).toBe(
+      expect(refusal(() => markFailed(booked(), 'wrong-address', at, settings))).toBe(
         'delivery.invalid-transition',
       );
     });
@@ -134,13 +134,13 @@ describe.each([AU, ZZ])('admin operations on a delivery in market %s', (marketId
       let delivery = atDoor(booked());
       for (let n = 1; n < MAX_ATTEMPTS; n++) {
         delivery = run(
-          markFailed(delivery, 'recipient-not-home', undefined, at, settings),
+          markFailed(delivery, 'recipient-not-home', at, settings),
           { type: 'reattempt_started' },
           { type: 'arrived_at_dropoff' },
         );
       }
       expect(delivery.attempt).toBe(MAX_ATTEMPTS);
-      const failed = markFailed(delivery, 'recipient-not-home', undefined, at, settings);
+      const failed = markFailed(delivery, 'recipient-not-home', at, settings);
       expect(refusal(() => run(failed, { type: 'reattempt_started' }))).toBe(
         'delivery.attempts-exhausted',
       );

@@ -99,6 +99,8 @@ const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'proof-photo.storage-unavailable': 503,
   'proof-photo.not-found': 404,
   'delivery.rebooked-too-often': 409,
+  'delivery.not-rebookable': 409,
+  'credit.already-requested': 409,
   ...ACCESS_DENIED_STATUS,
 });
 

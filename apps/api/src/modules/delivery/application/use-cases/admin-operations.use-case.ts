@@ -26,6 +26,7 @@ import {
   deliveredAt,
   editDropoff,
   isLate,
+  failureEntry,
   markFailed,
   promisedBy,
   rebookedReference,
@@ -36,6 +37,8 @@ import {
   type DropoffChanges,
   type FailureReason,
 } from '../../domain/admin-operations';
+import type { DeliveryStatus } from '../../domain/delivery-status';
+import { DeliveryDomainError } from '../../domain/errors';
 import {
   bookedAgainAudit,
   creditRequestedAudit,
@@ -70,6 +73,18 @@ import type {
   ProofPhotoRepository,
 } from '../ports';
 import type { DeliveryRef } from './merchant-deliveries.use-case';
+
+
+/** The statuses whose delivery may be booked again: it did not reach the recipient. */
+const REBOOKABLE: ReadonlySet<DeliveryStatus> = new Set([
+  'DELIVERY_FAILED',
+  'RETURNING',
+  'RETURNED',
+  'CANCELLED',
+]);
+
+/** Timeline entries read to find an earlier credit request. */
+const MAX_TIMELINE_SCAN = 1000;
 
 export type { DeliveryActivityEntry, DeliveryCounts, DeliverySearchQuery, ProofPhoto };
 
@@ -458,7 +473,7 @@ export class MarkDeliveryFailed extends UseCase<MarkFailedInput, DeliveryState, 
     const { market } = context;
     const settings = this.deps.markets.get(market.marketId);
     return changeDelivery(this.deps, market, input.deliveryId, async (delivery) => {
-      const next = markFailed(delivery, input.reason, input.note, this.deps.clock.now(), settings);
+      const next = markFailed(delivery, input.reason, this.deps.clock.now(), settings);
       await recordAdminStep(
         this.deps,
         context,
@@ -466,7 +481,7 @@ export class MarkDeliveryFailed extends UseCase<MarkFailedInput, DeliveryState, 
         delivery,
         next,
         'marked-failed',
-        input.reason,
+        failureEntry(input.reason, input.note),
       );
       await this.deps.audit.record(
         context,
@@ -620,6 +635,14 @@ export class BookDeliveryAgain extends UseCase<BookAgainInput, DeliveryState, De
     );
     if (!read.ok) return read;
     const original = read.value;
+    // A copy is for a delivery that did not reach the recipient; a live one is still under way
+    // (Hassan, package 64 M3).
+    if (!REBOOKABLE.has(original.status)) {
+      return err({
+        code: 'delivery.not-rebookable',
+        message: `A ${original.status} delivery is not booked again`,
+      });
+    }
     const mode = input.window === undefined ? 'on_demand' : 'scheduled';
     // Pricing reads no row, so it runs before the unit, as a merchant's booking does.
     const quoted = await pricing.price(
@@ -725,6 +748,15 @@ export class RequestDeliveryCredit extends UseCase<
     const { ids, clock, outbox, activity, audit } = this.deps;
     return changeDelivery(this.deps, market, input.deliveryId, async (delivery) => {
       assertCreditShare(delivery, input.share);
+      // One credit request per delivery, so repeats never ask back more than the fee (Hassan,
+      // package 64 M2). Package 67 settles it and must keep the same ceiling.
+      const timeline = await activity.listFor(market, delivery.id, MAX_TIMELINE_SCAN);
+      if (timeline.some((entry) => entry.kind === 'credit-requested')) {
+        throw new DeliveryDomainError(
+          'credit.already-requested',
+          'A credit note was already requested for this delivery',
+        );
+      }
       const amount = creditAmount(delivery, input.share);
       const requestId = ids.next<'CreditRequest'>();
       const now = clock.now();

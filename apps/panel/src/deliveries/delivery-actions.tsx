@@ -8,7 +8,7 @@ import { callApi } from '../api/client.ts';
 import { messageFor } from '../ops/errors.ts';
 import { useNotice } from '../ops/notice.tsx';
 import type { DeliveryStatus } from '../ops/types.ts';
-import { BEFORE_PICKUP, CREDIT_SHARES, FAILURE_REASONS } from './types.ts';
+import { BEFORE_PICKUP, CREDIT_SHARES, FAILURE_REASONS, REBOOKABLE } from './types.ts';
 
 /** The commands of the actions menu (package 64). */
 type ActionId = 'edit' | 'fail' | 'reattempt' | 'return' | 'again' | 'credit';
@@ -43,7 +43,7 @@ export function availableActions(
     if (BEFORE_PICKUP.has(status)) ids.push('edit');
     if (status === 'PICKED_UP' || status === 'AT_DROPOFF') ids.push('fail');
     if (status === 'DELIVERY_FAILED') ids.push('reattempt', 'return');
-    ids.push('again');
+    if (REBOOKABLE.has(status)) ids.push('again');
   }
   if (canCredit) ids.push('credit');
   return ids;

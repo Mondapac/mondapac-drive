@@ -160,10 +160,10 @@ export function requeue(
   if (message.status === 'pending') {
     throw new NotificationsDomainError('sms.already-queued', 'The message is already queued');
   }
-  if (
-    message.sentAt !== null &&
-    Temporal.Instant.compare(now, message.sentAt.add({ seconds: cooldownSeconds })) < 0
-  ) {
+  // The cooldown runs from the last sending, or from when a message that never went out was
+  // given up (Hassan, package 64 L1), so a click cannot run up provider attempts either.
+  const last = message.sentAt ?? message.deadAt;
+  if (last !== null && Temporal.Instant.compare(now, last.add({ seconds: cooldownSeconds })) < 0) {
     throw new NotificationsDomainError(
       'sms.resent-too-soon',
       'The message was sent a moment ago; wait before sending it again',

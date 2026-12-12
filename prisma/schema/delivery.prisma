@@ -61,7 +61,7 @@ model DeliveryDelivery {
 
   @@unique([marketId, id])
   @@unique([marketId, merchantId, externalReference])
-  @@unique([marketId, number])
+  @@unique([marketId, tenantId, number])
   @@index([marketId, status])
   @@index([marketId, createdAt])
   @@index([marketId, windowStart])
