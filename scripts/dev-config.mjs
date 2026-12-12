@@ -3,7 +3,9 @@
 // admin and courier `allowedOrigins` list filled with the origin of that population's link pages
 // (the value the panel and the app are expected to configure; AU keeps its lists empty until the
 // real hosts are known). DEV_ADMIN_ORIGINS adds origins to every admin list (comma-separated,
-// for a panel on http://localhost:<port>). Never used by a deployed stack: config/ is untouched.
+// for a panel on http://localhost:<port>). DEV_DEFAULT_PER_MINUTE raises every Market's
+// `requestLimits.defaultPerMinute` (the panel page walk opens ~40 pages from one address within a
+// minute, past ZZ's 60). Never used by a deployed stack: config/ is untouched.
 //
 // `node scripts/dev-config.mjs` writes the folders and prints the variables the API needs,
 // one KEY=value per line, for `export $(node scripts/dev-config.mjs)` or `>> "$GITHUB_ENV"`.
@@ -42,7 +44,7 @@ export function writeDevConfig(env = process.env) {
           writeFileSync(
             path.join(directory, entry.name),
             kind === 'markets'
-              ? `${JSON.stringify(withOrigins(JSON.parse(text), extraAdmin), null, 2)}\n`
+              ? `${JSON.stringify(withLimits(withOrigins(JSON.parse(text), extraAdmin), env), null, 2)}\n`
               : text,
           );
         }
@@ -66,6 +68,20 @@ function withOrigins(market, extraAdmin) {
   for (const origin of extraAdmin) {
     if (!market.allowedOrigins.admin.includes(origin)) market.allowedOrigins.admin.push(origin);
   }
+  return market;
+}
+
+function withLimits(market, env) {
+  const raw = env.DEV_DEFAULT_PER_MINUTE?.trim();
+  if (raw === undefined || raw === '') return market;
+  const perMinute = Number(raw);
+  if (!Number.isInteger(perMinute) || perMinute < 1) {
+    throw new Error('DEV_DEFAULT_PER_MINUTE must be a whole number above 0');
+  }
+  market.requestLimits.defaultPerMinute = Math.max(
+    market.requestLimits.defaultPerMinute,
+    perMinute,
+  );
   return market;
 }
 

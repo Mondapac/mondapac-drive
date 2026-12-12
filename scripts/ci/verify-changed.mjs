@@ -17,7 +17,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { kindOf } from './changes.mjs';
+import { kindOf, walksPanel } from './changes.mjs';
 
 const root = path.join(import.meta.dirname, '../..');
 const args = process.argv.slice(2);
@@ -145,6 +145,13 @@ if (apiAffected || prismaChanged) {
       }
     }
   }
+}
+
+if (everything || files.some(walksPanel)) {
+  notes.push(
+    'The panel or packages/ui changed: run `pnpm walk:panel` against a running, seeded panel ' +
+      '(CI runs it on this pull request).',
+  );
 }
 
 for (const note of notes) console.log(`note: ${note}`);

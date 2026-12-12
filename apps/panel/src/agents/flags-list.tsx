@@ -1,4 +1,4 @@
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { ActionButton } from '../ops/action-button.tsx';
 import { rowName } from '../ops/row-name.ts';
 import { shortInstant } from '../shared/format.ts';
@@ -24,6 +24,7 @@ export async function FlagsList({
 }) {
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   if (flags.length === 0) return <p className="text-fg-muted">{t('agents.flags.none')}</p>;
   const order = { open: 0, acknowledged: 1, resolved: 2 } as const;
   const rows = [...flags].sort(
@@ -39,7 +40,7 @@ export async function FlagsList({
             <span className="text-xs text-fg-muted">
               {t('agents.flags.raised', {
                 by: t(`agents.flags.by.${side}-${flag.raisedBy}`),
-                when: shortInstant(flag.raisedAt, locale),
+                when: shortInstant(flag.raisedAt, locale, timeZone),
               })}
             </span>
             {flag.resolutionNote !== null && flag.resolutionNote !== '' ? (

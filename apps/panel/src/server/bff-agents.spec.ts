@@ -12,6 +12,7 @@ const config: PanelConfig = {
   passwordMaxLength: 128,
   marketName: 'Zedland',
   locale: 'en',
+  timeZone: 'Pacific/Auckland',
   supportEmail: 'support@example.com',
   clientAddressKey: null,
 };

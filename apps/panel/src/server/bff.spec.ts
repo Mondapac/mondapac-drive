@@ -9,6 +9,7 @@ const config: PanelConfig = {
   passwordMaxLength: 128,
   marketName: 'Australia',
   locale: 'en-AU',
+  timeZone: 'Australia/Brisbane',
   supportEmail: 'support@example.com',
   clientAddressKey: null,
 };

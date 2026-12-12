@@ -1,6 +1,6 @@
 import { CARD_TABLE, EmptyState } from '@mondapac-drive/ui';
 import { useTranslations } from 'next-intl';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { ActionButton } from '../ops/action-button.tsx';
 import { formatMoney } from '../ops/money.ts';
 import { rowName } from '../ops/row-name.ts';
@@ -20,10 +20,10 @@ import {
 const TH = 'px-4 py-3 font-medium';
 
 /** A day ("2026-12-01") or an instant from the API, in the locale. */
-export function dayOrInstant(value: string, locale: string): string {
+export function dayOrInstant(value: string, locale: string, timeZone: string): string {
   return /^\d{4}-\d{2}-\d{2}$/u.test(value)
     ? formatDay(value, locale)
-    : shortInstant(value, locale);
+    : shortInstant(value, locale, timeZone);
 }
 
 /**
@@ -41,6 +41,7 @@ export async function RateHistory({
 }) {
   const t = await getTranslations('agents');
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   if (history.length === 0) return <p className="text-fg-muted">{t('rate.history.empty')}</p>;
   const rows = [...history].reverse();
   return (
@@ -74,13 +75,13 @@ export async function RateHistory({
                   ) : null}
                 </td>
                 <td className={CARD_TABLE.labelled} data-label={t('label.from')}>
-                  {dayOrInstant(row.effectiveFrom, locale)}
+                  {dayOrInstant(row.effectiveFrom, locale, timeZone)}
                 </td>
                 <td className={CARD_TABLE.labelled} data-label={t('label.set-by')}>
                   {row.setBy === null
                     ? t('rate.history.at-join')
                     : t('rate.history.set-by', {
-                        when: shortInstant(row.setAt, locale),
+                        when: shortInstant(row.setAt, locale, timeZone),
                         who: names.get(row.setBy) ?? t('rate.history.an-admin'),
                       })}
                 </td>
@@ -108,6 +109,7 @@ export async function ReferralsTable({
 }) {
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   if (referrals.length === 0) {
     return (
       <EmptyState
@@ -149,13 +151,13 @@ export async function ReferralsTable({
                   <span className="break-all font-medium">{shop}</span>
                 </td>
                 <td className={CARD_TABLE.labelled} data-label={t('agents.label.since')}>
-                  {dayOrInstant(referral.startsAt, locale)}
+                  {dayOrInstant(referral.startsAt, locale, timeZone)}
                 </td>
                 <td className={CARD_TABLE.labelled} data-label={t('agents.label.until')}>
                   {referral.endedAt === null
                     ? t('agents.referrals.ongoing')
                     : t(`agents.referrals.ended-${referral.endReason ?? 'ended'}`, {
-                        when: dayOrInstant(referral.endedAt, locale),
+                        when: dayOrInstant(referral.endedAt, locale, timeZone),
                       })}
                 </td>
                 {canManage ? (
@@ -370,6 +372,7 @@ export function StatementActions({
 export async function LinesTable({ lines }: { readonly lines: readonly CommissionLine[] }) {
   const t = await getTranslations('agents');
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   if (lines.length === 0) return <p className="text-fg-muted">{t('lines.empty')}</p>;
   return (
     <div className="relative overflow-x-auto rounded-lg border border-line bg-surface">
@@ -406,7 +409,7 @@ export async function LinesTable({ lines }: { readonly lines: readonly Commissio
                 )}
               </td>
               <td className={CARD_TABLE.labelled} data-label={t('label.when')}>
-                {shortInstant(line.occurredAt, locale)}
+                {shortInstant(line.occurredAt, locale, timeZone)}
               </td>
               <td
                 className={`${CARD_TABLE.labelled} tabular-nums`}

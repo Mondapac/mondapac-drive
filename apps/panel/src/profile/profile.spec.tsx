@@ -251,7 +251,7 @@ describe('PreferencesCard', () => {
     cleanup();
     mount();
     expect(zone().value).toBe('');
-    expect(zone().selectedOptions[0]?.textContent).toBe('Default (UTC)');
+    expect(zone().selectedOptions[0]?.textContent).toBe('Default (Market time zone)');
     expect(language().value).toBe('');
   });
 

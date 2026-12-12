@@ -1,5 +1,5 @@
 import { Badge, CARD_TABLE, EmptyState, type BadgeTone } from '@mondapac-drive/ui';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { ActionButton } from '../ops/action-button.tsx';
 import { formatMoney } from '../ops/money.ts';
 import { rowName } from '../ops/row-name.ts';
@@ -33,6 +33,7 @@ export async function LinesTable({
 }) {
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   if (lines.length === 0) {
     return (
       <EmptyState icon="wallet" title={t('payouts.empty.title')} body={t('payouts.empty.body')} />
@@ -106,7 +107,7 @@ export async function LinesTable({
                 )}
               </td>
               <td className={CARD_TABLE.labelled} data-label={t('payouts.label.created')}>
-                {shortInstant(line.createdAt, locale)}
+                {shortInstant(line.createdAt, locale, timeZone)}
               </td>
               <td className={CARD_TABLE.labelled} data-label={t('payouts.label.actions')}>
                 {canSettle && line.status === 'unresolved' ? (

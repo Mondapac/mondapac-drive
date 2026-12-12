@@ -309,6 +309,37 @@ if ($panelLines -notcontains $wanted) {
   Write-Ok "در apps\panel\.env.local گذاشته شد: $wanted"
 }
 
+# Settings that apps\panel\.env.example gained after this .env.local was made (for example
+# PANEL_TIME_ZONE, handoff 61) are added with their example values.
+$panelLines = @(Get-Content $panelEnv)
+$added = @()
+foreach ($line in Get-Content (Join-Path $Root 'apps\panel\.env.example')) {
+  if ($line -match '^([A-Z0-9_]+)=') {
+    $name = $Matches[1]
+    if (-not ($panelLines | Where-Object { $_ -match "^$name=" })) {
+      $panelLines += $line
+      $added += $name
+    }
+  }
+}
+if ($added.Count -gt 0) {
+  Set-Content -Path $panelEnv -Value $panelLines -Encoding ASCII
+  Write-Ok ("به apps\panel\.env.local اضافه شد: " + ($added -join ', '))
+}
+
+# --- 8b. Base map (first run only, handoff 61) -----------------------------------------------
+
+$mapFile = Join-Path $Root "apps\panel\map-data\$Market.pmtiles"
+if (Test-Path $mapFile) {
+  Write-Step "نقشه‌ی پایه: قبلاً دریافت شده ($mapFile)"
+} else {
+  Write-Step 'دریافت نقشه‌ی پایه (فقط بار اول؛ چند دقیقه و چند صد مگابایت)'
+  & node scripts/map/fetch-base-map.mjs --market $Market
+  if ($LASTEXITCODE -ne 0) {
+    Write-Warn 'نقشه‌ی پایه دریافت نشد؛ پنل بدون نقشه اجرا می‌شود. بعداً دوباره: pnpm map:fetch --market AU'
+  }
+}
+
 # --- 9. Start the API, the worker and the panel ----------------------------------------------
 
 Write-Step 'روشن کردن API، worker و پنل در سه پنجره‌ی جدا'

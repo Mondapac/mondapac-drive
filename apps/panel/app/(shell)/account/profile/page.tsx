@@ -1,5 +1,5 @@
 import { Badge, Card, DataList, EmailText, LoadError } from '@mondapac-drive/ui';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { DisplayNameCard } from '../../../../src/profile/display-name-card.tsx';
 import { PasswordCard } from '../../../../src/profile/password-card.tsx';
 import { PANEL_LANGUAGES } from '../../../../src/profile/languages.ts';
@@ -22,6 +22,7 @@ export default async function ProfilePage() {
   const gate = await requireSession();
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   if (gate.kind === 'unavailable') {
     return <LoadError message={t('profile.unavailable')} retryLabel={t('load.retry')} />;
   }
@@ -66,8 +67,13 @@ export default async function ProfilePage() {
                 ) : (
                   <time dateTime={session.lastSignInAt}>
                     {session.timezone === null
-                      ? formatInstant(session.lastSignInAt, locale)
-                      : formatInstantInZone(session.lastSignInAt, locale, session.timezone)}
+                      ? formatInstant(session.lastSignInAt, locale, timeZone)
+                      : formatInstantInZone(
+                          session.lastSignInAt,
+                          locale,
+                          session.timezone,
+                          timeZone,
+                        )}
                   </time>
                 ),
             },

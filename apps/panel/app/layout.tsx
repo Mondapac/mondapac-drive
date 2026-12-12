@@ -1,6 +1,6 @@
 import { THEME_COOKIE, themeChoice } from '@mondapac-drive/ui';
 import { NextIntlClientProvider } from 'next-intl';
-import { getLocale, getMessages } from 'next-intl/server';
+import { getLocale, getMessages, getTimeZone } from 'next-intl/server';
 import { cookies, headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import './globals.css';
@@ -13,6 +13,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const nonce = (await headers()).get('x-nonce') ?? undefined;
   const messages = await getMessages();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   // A saved theme is set here; "system" is resolved by the head script before the first paint,
   // which changes the attribute React rendered, hence suppressHydrationWarning.
   const choice = themeChoice((await cookies()).get(THEME_COOKIE)?.value);
@@ -29,7 +30,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <script nonce={nonce} src="/theme.js" />
       </head>
       <body>
-        <NextIntlClientProvider messages={messages}>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider messages={messages} timeZone={timeZone}>
+          {children}
+        </NextIntlClientProvider>
       </body>
     </html>
   );

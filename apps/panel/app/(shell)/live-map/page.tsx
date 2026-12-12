@@ -12,6 +12,7 @@ import { AdminShell } from '../../../src/server/admin-shell.tsx';
 import { panelHostFor } from '../../../src/server/bff.ts';
 import { panelConfig } from '../../../src/server/config.ts';
 import { mapConfig } from '../../../src/server/map-config.ts';
+import { baseMapFor } from '../../../src/server/map-data.ts';
 import { requireSession } from '../../../src/server/session.ts';
 
 export async function generateMetadata() {
@@ -64,7 +65,7 @@ export default async function LiveMapPage() {
         <Banner tone="attention">{t('live-map.no-center')}</Banner>
       ) : (
         <LiveMap
-          styleUrl={map.styleUrl}
+          baseMap={baseMapFor(map, host?.marketId)}
           center={center}
           zoom={map.zoom}
           deliveries={deliveries}

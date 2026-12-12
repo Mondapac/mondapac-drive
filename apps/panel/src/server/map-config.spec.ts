@@ -4,8 +4,15 @@ import { parseMapCenters, parseMapConfig } from './map-config.ts';
 const style = 'https://tiles.example.com/maps/streets/style.json?key=k';
 
 describe('map configuration', () => {
-  it('has no base map and no centers when nothing is set', () => {
-    expect(parseMapConfig({})).toEqual({ styleUrl: null, origins: [], centers: {}, zoom: 11 });
+  it('has no provider style and no centers when nothing is set; the extract folder is map-data', () => {
+    expect(parseMapConfig({})).toEqual({
+      styleUrl: null,
+      origins: [],
+      centers: {},
+      zoom: 11,
+      dataDir: 'map-data',
+    });
+    expect(parseMapConfig({ PANEL_MAP_DATA_DIR: ' /srv/map ' }).dataDir).toBe('/srv/map');
   });
 
   it('reads a center for each Market, AU and ZZ alike, and the style origins', () => {
@@ -20,6 +27,7 @@ describe('map configuration', () => {
       origins: ['https://tiles.example.com', 'https://glyphs.example.com'],
       centers: { AU: { lat: -27.4698, lng: 153.0251 }, ZZ: { lat: 35.6812, lng: 139.7671 } },
       zoom: 12,
+      dataDir: 'map-data',
     });
   });
 

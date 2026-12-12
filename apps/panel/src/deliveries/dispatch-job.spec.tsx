@@ -12,6 +12,7 @@ vi.mock('next-intl/server', () => ({
   getTranslations: (namespace?: string) =>
     Promise.resolve(createTranslator({ locale: 'en-AU', messages, namespace: namespace as never })),
   getLocale: () => Promise.resolve('en-AU'),
+  getTimeZone: () => Promise.resolve('Australia/Brisbane'),
 }));
 
 import { callApi } from '../api/client.ts';
@@ -135,7 +136,8 @@ describe('dispatch job card', () => {
     const round2 = screen.getByText('Round 2').parentElement as HTMLElement;
     expect(within(round2).getByText(/Accepted/)).toBeTruthy();
     // A courier whose name the session may not read shows a short id, never a blank.
-    expect(within(round2).getByText(/unknown- · Car/)).toBeTruthy();
+    // A courier without a readable name shows the end of the id (handoff 61).
+    expect(within(round2).getByText(/URIER-ID · Car/)).toBeTruthy();
     expect(within(round2).getByText(/Withdrawn$/)).toBeTruthy();
     const round1 = screen.getByText('Round 1').parentElement as HTMLElement;
     expect(within(round1).getByText(/Expired/)).toBeTruthy();

@@ -1,5 +1,5 @@
 import { Card, CARD_TABLE, EmptyState } from '@mondapac-drive/ui';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { formatMoney } from '../ops/money.ts';
 import { shortInstant } from '../shared/format.ts';
 import type { CourierBalance } from './types.ts';
@@ -8,6 +8,7 @@ import type { CourierBalance } from './types.ts';
 export async function BalanceView({ found }: { readonly found: CourierBalance }) {
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   const { balance, entries } = found;
   return (
     <div className="flex flex-col gap-4">
@@ -48,7 +49,9 @@ export async function BalanceView({ found }: { readonly found: CourierBalance })
             <tbody className={CARD_TABLE.body}>
               {entries.map((entry) => (
                 <tr key={entry.id} className={CARD_TABLE.row}>
-                  <td className={CARD_TABLE.cell}>{shortInstant(entry.occurredAt, locale)}</td>
+                  <td className={CARD_TABLE.cell}>
+                    {shortInstant(entry.occurredAt, locale, timeZone)}
+                  </td>
                   <td className={CARD_TABLE.labelled} data-label={t('payouts.entries.kind')}>
                     {t(`payouts.kind.${entry.kind}`)}
                   </td>

@@ -2,8 +2,12 @@ import 'server-only';
 import { serverGet } from '../server/server-fetch.ts';
 import { UUID, type CourierRow, type CourierPage, type Merchant } from '../ops/types.ts';
 
-/** The first 8 characters of an id, for a row whose name the session may not read. */
-export const shortId = (id: string): string => id.slice(0, 8);
+/**
+ * A short reference for a row whose name the session may not read: the panel's one rule (the
+ * END of the id). The start of a time-ordered UUID is its creation time, the same for every row
+ * made in the same minutes, so it told rows apart badly (handoff 61).
+ */
+export { shortId } from '../shared/short-id.ts';
 
 /** Pages of the courier list read at most for one screen (100 rows each). */
 const MAX_COURIER_PAGES = 20;

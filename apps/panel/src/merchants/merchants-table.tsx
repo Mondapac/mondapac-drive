@@ -1,5 +1,5 @@
 import { Badge, CARD_TABLE, EmptyState, LinkButton } from '@mondapac-drive/ui';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { ActionButton } from '../ops/action-button.tsx';
 import type { Merchant } from '../ops/types.ts';
 import { formatInstant } from '../shared/format.ts';
@@ -16,6 +16,7 @@ export async function MerchantsTable({
 }) {
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   if (merchants.length === 0) {
     return (
       <EmptyState
@@ -55,7 +56,7 @@ export async function MerchantsTable({
                 </Badge>
               </td>
               <td className={CARD_TABLE.labelled} data-label={t('merchants.label.created')}>
-                {formatInstant(merchant.createdAt, locale)}
+                {formatInstant(merchant.createdAt, locale, timeZone)}
               </td>
               <td
                 className={`${CARD_TABLE.labelled} lg:text-end`}

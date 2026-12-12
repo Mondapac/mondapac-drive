@@ -1,5 +1,5 @@
 import { Badge, CARD_TABLE, EmptyState } from '@mondapac-drive/ui';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { formatInstant, shortInstant } from '../shared/format.ts';
 import { endpointText } from './endpoint.ts';
 import type { WebhookSubscription } from './types.ts';
@@ -15,6 +15,7 @@ export async function SubscriptionsTable({
 }) {
   const t = await getTranslations('webhooks');
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   if (subscriptions.length === 0) {
     return (
       <EmptyState
@@ -68,11 +69,11 @@ export async function SubscriptionsTable({
                   ? t('secret.version', { version: row.secretVersion })
                   : t('secret.rotating', {
                       version: row.secretVersion,
-                      until: formatInstant(row.previousSecretValidUntil, locale),
+                      until: formatInstant(row.previousSecretValidUntil, locale, timeZone),
                     })}
               </td>
               <td className={CARD_TABLE.labelled} data-label={t('label.created')}>
-                {shortInstant(row.createdAt, locale)}
+                {shortInstant(row.createdAt, locale, timeZone)}
               </td>
             </tr>
           ))}

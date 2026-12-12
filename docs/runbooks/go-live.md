@@ -70,7 +70,9 @@ Not secrets, but they must hold the real values before go-live (a code change, r
 | `API_BASE_URL` | The API the BFF calls | Kazem |
 | `PANEL_HOSTS` | `origin=MARKET` pairs the panel serves (for example `https://dispatch.au.drive.mondapac.com=AU`) | Kazem |
 | `PANEL_LOCALE`, `PANEL_MARKET_NAME`, `PANEL_SUPPORT_EMAIL`, `PANEL_PASSWORD_LENGTH` | What the panel shows per Market | Kazem, from the owner |
-| `PANEL_MAP_STYLE_URL`, `PANEL_MAP_ORIGINS` | The live map's tile style and the hosts its tiles load from (CSP) | Owner (map provider account) → Kazem |
+| `PANEL_TIME_ZONE` | The Market's IANA zone (`timezone` in `config/markets/<CODE>.json`); every time in the panel is shown in it | Kazem |
+| `PANEL_MAP_DATA_DIR` | The self-hosted base map (handoff 61): `<CODE>.pmtiles`, fonts and sprites from `pnpm map:fetch --market <CODE>` (area in `config/maps/<CODE>.json`); no provider, no key | Kazem |
+| `PANEL_MAP_STYLE_URL`, `PANEL_MAP_ORIGINS` | Optional: a paid provider's style instead of the self-hosted map, and the hosts its tiles load from (CSP) | Owner (map provider account) → Kazem |
 | `PANEL_MAP_CENTERS`, `PANEL_MAP_ZOOM` | The map's starting view per Market | Kazem |
 
 ## Recipient tracking page (`apps/track`, package 54)

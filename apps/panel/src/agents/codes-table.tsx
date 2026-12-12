@@ -1,5 +1,5 @@
 import { CARD_TABLE, EmptyState } from '@mondapac-drive/ui';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { ActionButton } from '../ops/action-button.tsx';
 import { rowName } from '../ops/row-name.ts';
 import { shortInstant } from '../shared/format.ts';
@@ -19,6 +19,7 @@ export async function CodesTable({
 }) {
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   if (codes.length === 0) {
     return (
       <EmptyState
@@ -68,10 +69,10 @@ export async function CodesTable({
                 <StatusBadge kind="code" status={code.status} />
               </td>
               <td className={CARD_TABLE.labelled} data-label={t('agents.label.issued')}>
-                {shortInstant(code.issuedAt, locale)}
+                {shortInstant(code.issuedAt, locale, timeZone)}
               </td>
               <td className={CARD_TABLE.labelled} data-label={t('agents.label.expires')}>
-                {shortInstant(code.expiresAt, locale)}
+                {shortInstant(code.expiresAt, locale, timeZone)}
               </td>
               {canRevoke ? (
                 <td className={CARD_TABLE.labelled} data-label={t('agents.label.actions')}>

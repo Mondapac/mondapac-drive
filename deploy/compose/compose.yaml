@@ -123,6 +123,11 @@ services:
       CLIENT_ADDRESS_SOURCE: edge
       EDGE_CIDRS: 172.30.0.2/32
       EDGE_CLIENT_ADDRESS_HEADER: x-drive-edge-client
+      PANEL_MAP_DATA_DIR: /app/map-data
+    volumes:
+      # The self-hosted base map (handoff 61): `pnpm map:fetch --market AU --out map-data` on any
+      # machine, then copy the folder here. Empty: the live map lists couriers without a map.
+      - ./map-data:/app/map-data:ro
     networks:
       edge: {}
       # Fixed, so the api trusts the signed client address from this one address (Hassan L8).

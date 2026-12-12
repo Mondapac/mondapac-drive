@@ -15,6 +15,7 @@ const baseEnv = {
   PANEL_PASSWORD_LENGTH: '15-128',
   PANEL_MARKET_NAME: 'Australia',
   PANEL_LOCALE: 'en-AU',
+  PANEL_TIME_ZONE: 'Australia/Brisbane',
   PANEL_SUPPORT_EMAIL: 'support@example.com',
 };
 

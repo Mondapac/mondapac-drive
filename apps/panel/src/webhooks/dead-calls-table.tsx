@@ -1,5 +1,5 @@
 import { CARD_TABLE, EmptyState } from '@mondapac-drive/ui';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { ActionButton } from '../ops/action-button.tsx';
 import { UUID } from '../ops/types.ts';
 import { shortInstant } from '../shared/format.ts';
@@ -39,6 +39,7 @@ export async function DeadCallsTable({
 }) {
   const t = await getTranslations('webhooks');
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   if (calls.length === 0) {
     return (
       <EmptyState
@@ -122,7 +123,7 @@ export async function DeadCallsTable({
                   {call.attempts}
                 </td>
                 <td className={CARD_TABLE.labelled} data-label={t('label.dead-at')}>
-                  {shortInstant(call.deadAt, locale)}
+                  {shortInstant(call.deadAt, locale, timeZone)}
                 </td>
                 {canResend ? (
                   <td className={CARD_TABLE.labelled} data-label={t('label.actions')}>

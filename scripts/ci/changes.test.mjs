@@ -1,7 +1,7 @@
 // node --test scripts/ci/*.test.mjs (run by CI's `changes` job and `pnpm verify:changed`).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { kindOf, plan } from './changes.mjs';
+import { kindOf, plan, walksPanel } from './changes.mjs';
 
 test('markdown and docs/ are docs, wherever they are', () => {
   assert.equal(kindOf('docs/process/speed-mode.md'), 'docs');
@@ -64,4 +64,17 @@ test('pull requests use one Node version; manual and weekly runs use both', () =
     ['minimum', '.nvmrc'],
   );
   assert.equal(plan([], { everything: true }).full, true);
+});
+
+test('the panel page walk runs for the panel, its components and the walk, and on full runs', () => {
+  assert.equal(walksPanel('apps/panel/src/nav.ts'), true);
+  assert.equal(walksPanel('packages/ui/src/form/button.tsx'), true);
+  assert.equal(walksPanel('scripts/ci/panel-walk.mjs'), true);
+  assert.equal(walksPanel('apps/panel/README.md'), false);
+  assert.equal(walksPanel('apps/api/src/main.ts'), false);
+  assert.equal(walksPanel('apps/panel-other/x.ts'), false);
+  assert.equal(plan(['apps/api/src/main.ts']).panel, false);
+  assert.equal(plan(['apps/panel/app/page.tsx']).panel, true);
+  assert.equal(plan(['docs/a.md']).panel, false);
+  assert.equal(plan([], { everything: true }).panel, true);
 });

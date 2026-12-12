@@ -1,5 +1,5 @@
 import { Badge, Card, CARD_TABLE, EmptyState, type BadgeTone } from '@mondapac-drive/ui';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { formatInstant, shortInstant } from '../shared/format.ts';
 import { rowName } from '../ops/row-name.ts';
@@ -45,6 +45,7 @@ export async function CourierView({
 }) {
   const t = await getTranslations();
   const locale = await getLocale();
+  const timeZone = await getTimeZone();
   const base = `fleet/admin/couriers/${courier.id}`;
   const number = new Intl.NumberFormat(locale);
   const reasonField = (reasons: readonly string[], scope: string): DecisionField => ({
@@ -86,11 +87,13 @@ export async function CourierView({
             {t(`fleet.shift.${courier.shift}`)}
             {courier.idleSince === null ? null : (
               <div className="text-xs text-fg-muted">
-                {t('fleet.idle-since', { when: shortInstant(courier.idleSince, locale) })}
+                {t('fleet.idle-since', { when: shortInstant(courier.idleSince, locale, timeZone) })}
               </div>
             )}
           </Fact>
-          <Fact label={t('fleet.label.joined')}>{formatInstant(courier.createdAt, locale)}</Fact>
+          <Fact label={t('fleet.label.joined')}>
+            {formatInstant(courier.createdAt, locale, timeZone)}
+          </Fact>
         </dl>
         {can.decide && live ? (
           <div className="flex flex-wrap gap-3">
@@ -363,10 +366,10 @@ export async function CourierView({
                     <td className={CARD_TABLE.labelled} data-label={t('fleet.documents.expires')}>
                       {document.expiresAt === null
                         ? t('fleet.documents.no-expiry')
-                        : shortInstant(document.expiresAt, locale)}
+                        : shortInstant(document.expiresAt, locale, timeZone)}
                     </td>
                     <td className={CARD_TABLE.labelled} data-label={t('fleet.documents.submitted')}>
-                      {shortInstant(document.submittedAt, locale)}
+                      {shortInstant(document.submittedAt, locale, timeZone)}
                     </td>
                     <td className={CARD_TABLE.labelled} data-label={t('fleet.label.actions')}>
                       {can.review ? (

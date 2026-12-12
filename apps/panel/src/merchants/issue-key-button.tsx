@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { FormButton } from '../ops/form-button.tsx';
 import { formatInstant } from '../shared/format.ts';
 import type { ApiKeyIssued } from '../ops/types.ts';
+import { useMarketTimeZone } from '../shared/market-zone.ts';
 
 /**
  * "Issue API key" (identity.merchant-api-key.issue) with the copy-once dialog: the answer's key
@@ -23,6 +24,7 @@ export function IssueKeyButton({
   const t = useTranslations('merchants.keys');
   const ops = useTranslations('ops');
   const locale = useLocale();
+  const timeZone = useMarketTimeZone();
   const [issued, setIssued] = useState<ApiKeyIssued | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -79,7 +81,7 @@ export function IssueKeyButton({
                 {issued.key}
               </output>
               <p className="text-sm text-fg-muted">
-                {t('issued.expires', { when: formatInstant(issued.expiresAt, locale) })}
+                {t('issued.expires', { when: formatInstant(issued.expiresAt, locale, timeZone) })}
               </p>
             </div>
             <div>

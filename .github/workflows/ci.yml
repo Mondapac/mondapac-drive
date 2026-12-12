@@ -30,6 +30,7 @@ jobs:
       full: ${{ steps.plan.outputs.full }}
       courier: ${{ steps.plan.outputs.courier }}
       smoke: ${{ steps.plan.outputs.smoke }}
+      panel: ${{ steps.plan.outputs.panel }}
       node_matrix: ${{ steps.plan.outputs.node_matrix }}
     steps:
       - uses: actions/checkout@v4
@@ -44,8 +45,8 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Test the classifier
-        run: node --test 'scripts/ci/*.test.mjs'
+      - name: Test the classifier and the script helpers
+        run: node --test 'scripts/ci/*.test.mjs' 'scripts/map/*.test.mjs'
 
       - name: Plan
         id: plan
@@ -348,6 +349,129 @@ jobs:
         if: failure()
         run: tail -n 200 worker.log || true
 
+  # Handoff 61: the operations panel's page walk (scripts/ci/panel-walk.mjs), only when the panel,
+  # packages/ui or the walk changed (and on manual and weekly runs). A seeded API, the built panel
+  # in production mode for AU and then ZZ (each its own locale and time zone), and Chromium: every
+  # nav page, tab and one detail page of each kind must open without an error page, a console
+  # error or a 5xx. Screenshots are kept only when it fails.
+  panel-walk:
+    name: Panel page walk (AU and ZZ)
+    needs: changes
+    if: needs.changes.outputs.panel == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://drive_api:drive_api@localhost:5432/drive_test
+      HOSTED_MARKETS: AU,ZZ
+      NODE_ENV: test
+      DEV_ADMIN_ORIGINS: http://admin.localhost:3002,http://zz-admin.localhost:3002
+      # ~40 pages a minute from one address: past ZZ's limit of 60 API calls a minute.
+      DEV_DEFAULT_PER_MINUTE: '1000'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create the drive_test database and its roles
+        run: |
+          container="${{ job.services.postgres.id }}"
+          docker cp scripts/db/bootstrap-dev.sql "$container":/tmp/bootstrap-dev.sql
+          docker exec "$container" psql -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            -c 'CREATE DATABASE drive_test TEMPLATE template1'
+          docker exec "$container" psql -v ON_ERROR_STOP=1 -q -U postgres -d drive_test \
+            -f /tmp/bootstrap-dev.sql
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies and Chromium
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+
+      - name: Build the API and the panel, apply migrations
+        run: |
+          pnpm --filter @mondapac-drive/shared-kernel build
+          pnpm --filter @mondapac-drive/api build
+          pnpm --filter @mondapac-drive/panel build
+          pnpm db:migrate
+        env:
+          MIGRATION_DATABASE_URL: postgresql://drive_migrator:drive_migrator@localhost:5432/drive_test
+
+      - name: Write the local Market configuration
+        run: node scripts/dev-config.mjs >> "$GITHUB_ENV"
+
+      - name: Start the API and seed ZZ, then AU
+        env:
+          DEV_SEED_SKIP_BUILD: '1'
+        run: |
+          APP_ROLE=api PORT=3100 node apps/api/dist/main > api.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            curl --silent --fail http://localhost:3100/health/ready > /dev/null && break
+            sleep 1
+          done
+          pnpm dev:seed --market ZZ
+          pnpm dev:seed --market AU
+
+      - name: Walk the AU panel, then the ZZ panel
+        working-directory: apps/panel
+        env:
+          NODE_ENV: production
+          PORT: '3002'
+          API_BASE_URL: http://localhost:3100
+          PANEL_PASSWORD_LENGTH: 15-128
+          PANEL_SUPPORT_EMAIL: support@example.com
+          CLIENT_ADDRESS_SOURCE: socket
+          PANEL_MAP_CENTERS: AU:-27.4698,153.0251;ZZ:-36.8485,174.7633
+        run: |
+          # walk <origin> <market> <locale> <time zone>
+          walk() {
+            PANEL_HOSTS="$1=$2" PANEL_MARKET_NAME="$2" PANEL_LOCALE="$3" PANEL_TIME_ZONE="$4" \
+              node server.mjs > "../../panel-$2.log" 2>&1 &
+            panel=$!
+            for attempt in $(seq 1 60); do
+              curl --silent --output /dev/null --fail -H "Host: ${1#http://}" \
+                http://localhost:3002/sign-in && break
+              sleep 1
+            done
+            status=0
+            (cd ../.. && pnpm walk:panel --base "$1" --market "$2" --out "panel-walk/$2") || status=$?
+            kill -TERM "$panel"; wait "$panel" || true
+            return $status
+          }
+          walk http://admin.localhost:3002 AU en-AU Australia/Brisbane
+          walk http://zz-admin.localhost:3002 ZZ en-ZZ Pacific/Auckland
+
+      - name: Keep the walk's screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel-walk
+          path: |
+            panel-walk/
+            panel-*.log
+            api.log
+          retention-days: 7
+
   # A pull request that touches only apps/courier: its lint, typecheck and tests, no database.
   # (The full verify runs the same tests through `pnpm -r test` when anything else changed.)
   courier:
@@ -382,7 +506,7 @@ jobs:
   # one fails this, so a docs-only pull request is mergeable and a broken one is not.
   result:
     name: CI result
-    needs: [changes, verify, courier, courier-smoke]
+    needs: [changes, verify, courier, courier-smoke, panel-walk]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2

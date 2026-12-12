@@ -4,7 +4,8 @@
 
 /**
  * `mapOrigins` are the live map's tile origins (PANEL_MAP_STYLE_URL): MapLibre fetches tiles,
- * glyphs and sprites from them and decodes images into blobs; its worker is the panel's own file.
+ * glyphs and sprites from them. The self-hosted base map (handoff 61) comes from 'self'. Either
+ * way MapLibre decodes images into blobs and its worker is the panel's own file.
  */
 export function contentSecurityPolicy(
   nonce: string,
@@ -18,10 +19,10 @@ export function contentSecurityPolicy(
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development ? " 'unsafe-eval'" : ''}`,
     // Tailwind output is a linked stylesheet; React inline style attributes need this.
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data:${map === '' ? '' : ` blob:${map}`}`,
+    `img-src 'self' data: blob:${map}`,
     "font-src 'self'",
     `connect-src 'self'${map}`,
-    ...(map === '' ? [] : ["worker-src 'self'"]),
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",

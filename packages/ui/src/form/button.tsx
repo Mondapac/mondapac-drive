@@ -1,3 +1,5 @@
+'use client';
+
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'link' | 'destructive';

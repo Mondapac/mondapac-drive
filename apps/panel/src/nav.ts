@@ -20,19 +20,15 @@ export const adminNav: NavConfig = {
       href: '/live-map',
       anyOf: ['tracking.map.view'],
     },
+    // One entry for couriers (handoff 61): their accounts (/couriers) and their fleet records
+    // (/fleet, which shows this entry as active). /couriers sends an admin who may only read
+    // the fleet to /fleet. Package 66 builds the one courier page.
     {
       id: 'couriers',
       icon: 'users',
       labelKey: 'nav.couriers',
       href: '/couriers',
-      anyOf: ['identity.courier-account.view'],
-    },
-    {
-      id: 'fleet',
-      icon: 'truck',
-      labelKey: 'nav.fleet',
-      href: '/fleet',
-      anyOf: ['fleet.courier.view'],
+      anyOf: ['identity.courier-account.view', 'fleet.courier.view'],
     },
     {
       id: 'payouts',
