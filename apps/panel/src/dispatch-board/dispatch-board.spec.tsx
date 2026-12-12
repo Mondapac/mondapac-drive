@@ -83,7 +83,7 @@ function props(over: Partial<DispatchBoardProps> = {}): DispatchBoardProps {
     truncated: false,
     readAt: NOW,
     map: {
-      styleUrl: 'https://tiles.example/style.json',
+      baseMap: { kind: 'style', url: 'https://tiles.example/style.json' },
       center: { lat: -27.47, lng: 153.02 },
       zoom: 11,
     },
@@ -155,7 +155,7 @@ describe('DispatchBoard (handoff 63)', () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: /ORD-2/ }));
     const assignBen = await screen.findByRole('button', {
-      name: `Assign Ben Courier to delivery ${id(2).replace(/-/g, '').slice(-6).toUpperCase()}`,
+      name: `Assign Ben Courier to delivery ${id(2).slice(-8).toUpperCase()}`,
     });
     expect(call).toHaveBeenCalledWith('GET', `dispatch/admin/deliveries/${id(2)}/couriers`);
     expect(screen.getByText(/declined it/)).toBeTruthy();
@@ -203,7 +203,7 @@ describe('DispatchBoard (handoff 63)', () => {
     show({ rows: [exhausted(3), exhausted(4), row(5, { flag: 'cold-chain-breach' })] });
     fireEvent.click(screen.getByRole('button', { name: 'Exceptions (3)' }));
     for (const n of [3, 4, 5]) {
-      const number = id(n).replace(/-/g, '').slice(-6).toUpperCase();
+      const number = id(n).slice(-8).toUpperCase();
       fireEvent.click(
         screen.getByRole('checkbox', { name: `Tick delivery ${number} for a bulk action` }),
       );
@@ -221,7 +221,7 @@ describe('DispatchBoard (handoff 63)', () => {
   it('assigns ticked deliveries to one courier with their quoted vehicles', async () => {
     show({ rows: [row(1), row(2, { vehicle: 'van' })] });
     for (const n of [1, 2]) {
-      const number = id(n).replace(/-/g, '').slice(-6).toUpperCase();
+      const number = id(n).slice(-8).toUpperCase();
       fireEvent.click(
         screen.getByRole('checkbox', { name: `Tick delivery ${number} for a bulk action` }),
       );

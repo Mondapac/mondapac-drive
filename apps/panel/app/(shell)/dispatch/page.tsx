@@ -13,6 +13,7 @@ import { AdminShell } from '../../../src/server/admin-shell.tsx';
 import { panelHostFor } from '../../../src/server/bff.ts';
 import { panelConfig } from '../../../src/server/config.ts';
 import { mapConfig } from '../../../src/server/map-config.ts';
+import { baseMapFor } from '../../../src/server/map-data.ts';
 import { requireSession } from '../../../src/server/session.ts';
 
 export const dynamic = 'force-dynamic';
@@ -65,7 +66,7 @@ export default async function DispatchBoardPage() {
             readAt={new Date().toISOString()}
             map={
               keys.has(PERMISSION.mapView) && center !== undefined
-                ? { styleUrl: map.styleUrl, center, zoom: map.zoom }
+                ? { baseMap: baseMapFor(map, host?.marketId), center, zoom: map.zoom }
                 : null
             }
             courierNames={Object.fromEntries(names.couriers)}

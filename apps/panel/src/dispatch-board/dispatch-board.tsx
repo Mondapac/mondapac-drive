@@ -16,6 +16,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { callApi } from '../api/client.ts';
+import type { BaseMap } from '../live-map/base-style.ts';
 import { MapCanvas } from '../live-map/map-canvas.tsx';
 import { MapStream } from '../live-map/map-stream.ts';
 import type { MapDelivery, NearbyCourier } from '../live-map/model.ts';
@@ -29,7 +30,6 @@ import {
   bestSuggestion,
   canAssign,
   canRedispatch,
-  deliveryNumber,
   exceptionOf,
   liveOffers,
   minutesLeft,
@@ -58,7 +58,8 @@ export interface DispatchBoardProps {
   readonly readAt: string;
   /** Null without `tracking.map.view` or a map center for the Market. */
   readonly map: {
-    readonly styleUrl: string | null;
+    /** Null: no base map for this Market; the queues and the detail still work. */
+    readonly baseMap: BaseMap | null;
     readonly center: GeoPoint;
     readonly zoom: number;
   } | null;
@@ -252,7 +253,7 @@ export function DispatchBoard({
     }
     notify({
       tone: 'success',
-      text: t('assigned', { number: deliveryNumber(row.id), name: nameOf(suggestion.courierId) }),
+      text: t('assigned', { number: shortId(row.id), name: nameOf(suggestion.courierId) }),
     });
     router.refresh();
     void loadSuggestions(row.id);
@@ -273,7 +274,7 @@ export function DispatchBoard({
       setProblem(messageFor(root, result.failure.code, 'deliveries'));
       return;
     }
-    notify({ tone: 'success', text: t('redispatched', { number: deliveryNumber(row.id) }) });
+    notify({ tone: 'success', text: t('redispatched', { number: shortId(row.id) }) });
     router.refresh();
   }
 
@@ -445,7 +446,7 @@ export function DispatchBoard({
                 const offers = liveOffers(row, now);
                 const kind = exceptionOf(row, now);
                 const left = minutesLeft(row, now);
-                const number = deliveryNumber(row.id);
+                const number = shortId(row.id);
                 return (
                   <li key={row.id} className="flex items-start gap-2 py-1">
                     {tickable ? (
@@ -522,11 +523,11 @@ export function DispatchBoard({
         <Card title={t('map.title', { count: couriers.length })}>
           {map === null ? (
             <p className="text-fg-muted">{t('map.none')}</p>
-          ) : map.styleUrl === null ? (
+          ) : map.baseMap === null ? (
             <Banner tone="info">{t('map.no-base-map')}</Banner>
           ) : (
             <MapCanvas
-              styleUrl={map.styleUrl}
+              baseMap={map.baseMap}
               center={map.center}
               zoom={map.zoom}
               label={t('map.label')}
@@ -543,7 +544,13 @@ export function DispatchBoard({
                 if (row !== undefined) setQueue(queueOf(row, now));
                 select(id);
               }}
-              onView={() => undefined}
+              fit={
+                selected === null
+                  ? undefined
+                  : [selected.pickup, selected.dropoff].filter(
+                      (point): point is GeoPoint => point !== null,
+                    )
+              }
             />
           )}
         </Card>
@@ -602,7 +609,7 @@ export function DispatchBoard({
     const kind = exceptionOf(row, now);
     const offers = liveOffers(row, now);
     const list = suggestions?.deliveryId === row.id ? suggestions.list : null;
-    const number = deliveryNumber(row.id);
+    const number = shortId(row.id);
     return (
       <Card title={t('detail.title', { number })}>
         <p className="flex flex-wrap gap-2">

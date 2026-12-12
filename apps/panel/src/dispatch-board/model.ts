@@ -182,9 +182,6 @@ export function canAssign(row: Pick<BoardRow, 'job' | 'status'>): boolean {
   return row.job !== null && !PICKED_UP.has(row.status);
 }
 
-/** A short readable number for a delivery: the last 6 characters of its id. */
-export const deliveryNumber = (id: string): string => id.replace(/-/g, '').slice(-6).toUpperCase();
-
 /** The delivery list joined with the open jobs into board rows. */
 export function boardRows(
   deliveries: readonly DeliverySummary[],
