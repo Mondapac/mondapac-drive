@@ -1,7 +1,8 @@
 import 'server-only';
 import type { ServerGet } from '../server/server-fetch.ts';
-import { UUID, type DeliveryPage, type DeliverySummary } from '../ops/types.ts';
-import { apiQuery, type ListFilter } from './filters.ts';
+import { UUID } from '../ops/types.ts';
+import { apiQuery, countsQuery, type ListFilter } from './filters.ts';
+import type { DeliveryCounts, DeliveryRow, DeliveryRowPage } from './types.ts';
 
 /** Rows of one list page. */
 export const PAGE_ROWS = 50;
@@ -9,7 +10,7 @@ export const PAGE_ROWS = 50;
 export type ListPage =
   | {
       readonly kind: 'ok';
-      readonly items: readonly DeliverySummary[];
+      readonly items: readonly DeliveryRow[];
       readonly next: string | null;
     }
   | { readonly kind: 'signed-out' }
@@ -22,7 +23,7 @@ export type ListPage =
  */
 export async function readListPage(
   filter: ListFilter,
-  read: (path: string) => Promise<ServerGet<DeliveryPage>>,
+  read: (path: string) => Promise<ServerGet<DeliveryRowPage>>,
 ): Promise<ListPage> {
   const answer = await read(`delivery/admin/deliveries${apiQuery(filter, filter.before)}`);
   if (answer.kind === 'signed-out') return answer;
@@ -33,4 +34,13 @@ export async function readListPage(
     items: answer.body.items,
     next: next !== null && UUID.test(next) ? next : null,
   };
+}
+
+/** The tab counts of a filter's search; null when they cannot be read (tabs then show none). */
+export async function readCounts(
+  filter: ListFilter,
+  read: (path: string) => Promise<ServerGet<DeliveryCounts>>,
+): Promise<DeliveryCounts | null> {
+  const answer = await read(`delivery/admin/deliveries/counts${countsQuery(filter)}`);
+  return answer.kind === 'ok' ? answer.body : null;
 }
