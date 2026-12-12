@@ -1,11 +1,9 @@
 import { Badge, Card, DataList, EmailText, LoadError } from '@mondapac-drive/ui';
 import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { DisplayNameCard } from '../../../../src/profile/display-name-card.tsx';
-import { PasswordCard } from '../../../../src/profile/password-card.tsx';
 import { PANEL_LANGUAGES } from '../../../../src/profile/languages.ts';
 import { PreferencesCard } from '../../../../src/profile/preferences-card.tsx';
 import { AdminShell } from '../../../../src/server/admin-shell.tsx';
-import { panelConfig } from '../../../../src/server/config.ts';
 import { requireSession } from '../../../../src/server/session.ts';
 import { formatInstant, formatInstantInZone } from '../../../../src/shared/format.ts';
 
@@ -28,7 +26,6 @@ export default async function ProfilePage() {
   }
   const { session } = gate;
   const title = t('profile.title');
-  const config = panelConfig();
   const status = session.secondFactorActive ? (
     <Badge tone="success">{t('profile.two-step-on')}</Badge>
   ) : (
@@ -87,11 +84,6 @@ export default async function ProfilePage() {
           locale={session.locale}
           zones={ZONES}
           csrfToken={session.csrfToken}
-        />
-        <PasswordCard
-          csrfToken={session.csrfToken}
-          passwordMin={config.passwordMinLength}
-          passwordMax={config.passwordMaxLength}
         />
       </div>
     </AdminShell>

@@ -50,6 +50,9 @@ export const EXTRA_PAGES = [
   '/fleet',
   '/account/profile',
   '/account/sessions',
+  '/account/security',
+  '/team',
+  '/?range=7d',
   '/roles',
   '/roles/new',
 ];

@@ -50,8 +50,8 @@ vi.mock('../../../src/roles/role-view.tsx', () => ({
 vi.mock('../../../src/roles/roles-page-gate.tsx', () => ({
   RolesNoAccess: () => <p>No access</p>,
 }));
-vi.mock('../../../src/server/admin-shell.tsx', () => ({
-  AdminShell: ({ children }: { readonly children: ReactNode }) => <main>{children}</main>,
+vi.mock('../../../src/server/settings-shell.tsx', () => ({
+  SettingsShell: ({ children }: { readonly children: ReactNode }) => <main>{children}</main>,
 }));
 
 const VIEW = 'identity.platform-role.view';

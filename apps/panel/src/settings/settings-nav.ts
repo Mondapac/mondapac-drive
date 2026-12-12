@@ -1,0 +1,103 @@
+import type { IconName, PaletteSettingSpec } from '@mondapac-drive/ui';
+
+// The one map of the panel's Settings pages (package 72, as the marketplace admin's
+// settings-nav). The hub, the Settings menu in the sidebar and the command palette all read it,
+// so they never disagree. Pages that have not shipped are absent, not disabled: package 69 adds
+// its pages (service areas, rate card, dispatch rules, courier pay ...) to the groups below,
+// append-only. Filtering is presentation only: the server authorises every route.
+
+export interface SettingsLink {
+  readonly id: string;
+  /** Message key of the link's label (also its entry in the Settings menu). */
+  readonly labelKey: string;
+  /** Message key of extra comma-separated search words (a former name, synonyms). */
+  readonly keywordsKey?: string;
+  /** Message key of the one-line description under the link on the hub. */
+  readonly descriptionKey?: string;
+  readonly href: string;
+  /** The page shows with any one of these. */
+  readonly view: readonly string[];
+  /** Holding a view key but none of these makes the page "View only". */
+  readonly manage: readonly string[];
+}
+
+export interface SettingsGroup {
+  readonly id: string;
+  readonly labelKey: string;
+  readonly icon: IconName;
+  readonly links: readonly SettingsLink[];
+}
+
+export const settingsGroups: readonly SettingsGroup[] = [
+  {
+    id: 'team',
+    labelKey: 'settings.hub.group.team',
+    icon: 'lock',
+    links: [
+      {
+        id: 'admins',
+        labelKey: 'settings.hub.link.admins',
+        keywordsKey: 'settings.hub.words.admins',
+        descriptionKey: 'settings.hub.about.admins',
+        href: '/team',
+        view: ['identity.admin-account.view'],
+        manage: ['identity.admin-account.invite', 'identity.platform-role.assign'],
+      },
+      {
+        id: 'roles',
+        labelKey: 'settings.hub.link.roles',
+        keywordsKey: 'settings.hub.words.roles',
+        descriptionKey: 'settings.hub.about.roles',
+        href: '/roles',
+        view: ['identity.platform-role.view'],
+        manage: ['identity.platform-role.create'],
+      },
+    ],
+  },
+];
+
+/** Every key that opens a settings page: the sidebar's Settings item shows with any one. */
+export const SETTINGS_VIEW_KEYS: readonly string[] = [
+  ...new Set(settingsGroups.flatMap((group) => group.links.flatMap((link) => link.view))),
+];
+
+export interface VisibleSettingsLink {
+  readonly link: SettingsLink;
+  readonly viewOnly: boolean;
+}
+
+export interface VisibleSettingsGroup {
+  readonly group: SettingsGroup;
+  readonly links: readonly VisibleSettingsLink[];
+}
+
+/** The groups and links the caller may open, in config order; a group without a link is left out. */
+export function visibleSettings(keys: readonly string[]): readonly VisibleSettingsGroup[] {
+  const held = new Set(keys);
+  return settingsGroups.flatMap((group) => {
+    const links = group.links
+      .filter((link) => link.view.some((key) => held.has(key)))
+      .map((link) => ({ link, viewOnly: !link.manage.some((key) => held.has(key)) }));
+    return links.length === 0 ? [] : [{ group, links }];
+  });
+}
+
+/** A link and the group it sits in, by link id. */
+export function settingsLink(
+  id: string,
+): { readonly group: SettingsGroup; readonly link: SettingsLink } | undefined {
+  for (const group of settingsGroups) {
+    const link = group.links.find((candidate) => candidate.id === id);
+    if (link !== undefined) return { group, link };
+  }
+  return undefined;
+}
+
+/**
+ * Settings the command palette finds by name, on a page of the map above (the page's row with
+ * the same id is highlighted at `#setting-<id>` once it tags it). Labels live under
+ * `palette.setting`.
+ */
+export const settingEntries: readonly PaletteSettingSpec[] = [
+  { id: 'two-step', pageId: 'account-security', labelKey: 'palette.setting.two-step' },
+];

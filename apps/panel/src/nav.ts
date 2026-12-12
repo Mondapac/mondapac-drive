@@ -1,33 +1,105 @@
 import type { NavConfig } from '@mondapac-drive/ui';
 import { AGENT_PERMISSION } from './agents/types.ts';
+import { SETTINGS_VIEW_KEYS } from './settings/settings-nav.ts';
 
-// The operations panel's nav (marketplace panels IA 3.1). Each item shows only to an admin who
-// holds one of its keys; the API checks every call again.
+// The operations panel's nav (package 72, the owner-approved mockup, which copies the marketplace
+// admin): Dashboard, then Inbox (every queue that waits on someone, with counts), then topic
+// groups; Settings is pinned to the sidebar footer and opens its own menu. Each item shows only
+// to an admin who holds one of its keys; the API checks every call again. Items of a page that
+// has not shipped are absent, not disabled. Packages that add a page add its item to the group
+// it belongs to (append-only): dispatch board and planner to `dispatch`, sellers to
+// `deliveries`, shift plans to `couriers`, settlement to `money`, reports as their own item.
 export const adminNav: NavConfig = {
+  groups: [
+    { id: 'inbox', labelKey: 'nav.group.inbox', icon: 'inbox', compact: true, alwaysGroup: true },
+    { id: 'dispatch', labelKey: 'nav.group.dispatch', icon: 'map-pin', alwaysGroup: true },
+    { id: 'deliveries', labelKey: 'nav.group.deliveries', icon: 'package', alwaysGroup: true },
+    { id: 'couriers', labelKey: 'nav.group.couriers', icon: 'users', alwaysGroup: true },
+    { id: 'money', labelKey: 'nav.group.money', icon: 'wallet', alwaysGroup: true },
+    { id: 'agents', labelKey: 'nav.group.agents', icon: 'briefcase' },
+    { id: 'integrations', labelKey: 'nav.group.integrations', icon: 'link', alwaysGroup: true },
+  ],
   items: [
     { id: 'home', icon: 'home', labelKey: 'nav.home', href: '/' },
+    // Inbox: the counts come from the same first-page reads as the dashboard's cards.
     {
-      id: 'deliveries',
-      icon: 'package',
-      labelKey: 'nav.deliveries',
-      href: '/deliveries',
+      id: 'exceptions',
+      icon: 'alert-triangle',
+      labelKey: 'nav.exceptions',
+      href: '/deliveries?show=attention',
+      group: 'inbox',
       anyOf: ['delivery.delivery.view'],
+      badgeSource: 'deliveries-attention',
+    },
+    {
+      id: 'applicants',
+      icon: 'user',
+      labelKey: 'nav.applicants',
+      href: '/fleet',
+      group: 'inbox',
+      anyOf: ['fleet.courier.view'],
+      badgeSource: 'fleet-applicants',
+    },
+    {
+      id: 'documents',
+      icon: 'file-text',
+      labelKey: 'nav.documents',
+      href: '/fleet?show=all',
+      group: 'inbox',
+      anyOf: ['fleet.courier.view'],
+      badgeSource: 'fleet-documents',
+    },
+    {
+      id: 'payout-holds',
+      icon: 'wallet',
+      labelKey: 'nav.payout-holds',
+      href: '/payouts',
+      group: 'inbox',
+      anyOf: ['payouts.ledger.view'],
+      badgeSource: 'payout-lines',
+    },
+    {
+      id: 'webhooks',
+      icon: 'bell',
+      labelKey: 'nav.webhooks',
+      href: '/webhooks',
+      group: 'inbox',
+      anyOf: ['notifications.webhook-call.resend'],
+      badgeSource: 'dead-webhooks',
+    },
+    {
+      id: 'agent-inbox',
+      icon: 'inbox',
+      labelKey: 'nav.agent-inbox',
+      href: '/agents/inbox',
+      group: 'inbox',
+      anyOf: [AGENT_PERMISSION.conversationReply],
     },
     {
       id: 'live-map',
       icon: 'map-pin',
       labelKey: 'nav.live-map',
       href: '/live-map',
+      group: 'dispatch',
       anyOf: ['tracking.map.view'],
     },
     // One entry for couriers (handoff 61): their accounts (/couriers) and their fleet records
     // (/fleet, which shows this entry as active). /couriers sends an admin who may only read
     // the fleet to /fleet. Package 66 builds the one courier page.
     {
+      id: 'deliveries',
+      icon: 'package',
+      labelKey: 'nav.deliveries',
+      href: '/deliveries',
+      group: 'deliveries',
+      anyOf: ['delivery.delivery.view'],
+    },
+    {
       id: 'couriers',
       icon: 'users',
       labelKey: 'nav.couriers',
       href: '/couriers',
+      group: 'couriers',
       anyOf: ['identity.courier-account.view', 'fleet.courier.view'],
     },
     {
@@ -35,42 +107,32 @@ export const adminNav: NavConfig = {
       icon: 'wallet',
       labelKey: 'nav.payouts',
       href: '/payouts',
+      group: 'money',
       anyOf: ['payouts.ledger.view'],
-    },
-    {
-      id: 'merchants',
-      icon: 'store',
-      labelKey: 'nav.merchants',
-      href: '/merchants',
-      anyOf: ['identity.merchant.view'],
-    },
-    {
-      id: 'webhooks',
-      icon: 'bell',
-      labelKey: 'nav.webhooks',
-      href: '/webhooks',
-      anyOf: ['notifications.webhook-call.resend'],
     },
     {
       id: 'agents',
       icon: 'briefcase',
       labelKey: 'nav.agents',
       href: '/agents',
+      group: 'agents',
       anyOf: [AGENT_PERMISSION.view, AGENT_PERMISSION.codesIssue],
     },
     {
-      id: 'agent-inbox',
-      icon: 'inbox',
-      labelKey: 'nav.agent-inbox',
-      href: '/agents/inbox',
-      anyOf: [AGENT_PERMISSION.conversationReply],
+      id: 'merchants',
+      icon: 'store',
+      labelKey: 'nav.merchants',
+      href: '/merchants',
+      group: 'integrations',
+      anyOf: ['identity.merchant.view'],
     },
     {
-      id: 'team',
-      icon: 'key',
-      labelKey: 'nav.team',
-      href: '/team',
-      anyOf: ['identity.admin-account.view'],
+      id: 'settings',
+      icon: 'sliders',
+      labelKey: 'nav.settings',
+      href: '/settings',
+      anyOf: [...SETTINGS_VIEW_KEYS],
+      placement: 'footer',
     },
   ],
 };

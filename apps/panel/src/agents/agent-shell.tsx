@@ -40,6 +40,7 @@ export async function AgentShell({
         main: t('nav.main'),
         collapse: t('nav.collapse'),
         expand: t('nav.expand'),
+        toasts: { region: t('toast.region'), close: t('toast.close') },
       }}
       collapsed={sidebarCollapsed(jar.get(SIDEBAR_COOKIE)?.value)}
       sidebar={
