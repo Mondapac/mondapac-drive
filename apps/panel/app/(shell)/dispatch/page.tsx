@@ -1,0 +1,84 @@
+import { LoadError } from '@mondapac-drive/ui';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
+import { DISPATCH_PERMISSION } from '../../../src/deliveries/dispatch-job.ts';
+import { namesFor } from '../../../src/deliveries/names.ts';
+import { readBoard } from '../../../src/dispatch-board/board-data.ts';
+import { DispatchBoard } from '../../../src/dispatch-board/dispatch-board.tsx';
+import { NoAccess } from '../../../src/ops/no-access.tsx';
+import { NoticeProvider } from '../../../src/ops/notice.tsx';
+import { PERMISSION } from '../../../src/ops/types.ts';
+import { AdminShell } from '../../../src/server/admin-shell.tsx';
+import { panelHostFor } from '../../../src/server/bff.ts';
+import { panelConfig } from '../../../src/server/config.ts';
+import { mapConfig } from '../../../src/server/map-config.ts';
+import { requireSession } from '../../../src/server/session.ts';
+
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata() {
+  const t = await getTranslations();
+  return { title: t('dispatch-board.title') };
+}
+
+/**
+ * The dispatch board (handoff 63): one screen to run the day. Needs the delivery list
+ * (`delivery.delivery.view`) and dispatch's jobs (`dispatch.job.view`); assigning and
+ * redispatching need `dispatch.job.assign`, cancelling `delivery.delivery.cancel`, and the map
+ * `tracking.map.view`. The browser gets ids, statuses, times and rounded points only.
+ */
+export default async function DispatchBoardPage() {
+  const gate = await requireSession();
+  const t = await getTranslations();
+  if (gate.kind === 'unavailable') {
+    return <LoadError message={t('identity.error.unknown')} retryLabel={t('load.retry')} />;
+  }
+  const { session } = gate;
+  const keys = new Set(session.permissionKeys);
+  const title = t('dispatch-board.title');
+  if (!keys.has(PERMISSION.deliveryView) || !keys.has(DISPATCH_PERMISSION.jobView)) {
+    return (
+      <AdminShell session={session} activeId="dispatch-board" title={title}>
+        <NoAccess scope="dispatch-board" />
+      </AdminShell>
+    );
+  }
+  const host = panelHostFor(panelConfig(), (await headers()).get('host'));
+  const map = mapConfig();
+  const center = host === undefined ? undefined : map.centers[host.marketId];
+  const [read, names] = await Promise.all([readBoard(), namesFor(keys)]);
+  if (read.kind === 'signed-out') redirect('/session-ended');
+  return (
+    <AdminShell session={session} activeId="dispatch-board" title={title}>
+      {read.kind !== 'ok' ? (
+        <>
+          <h1 className="mb-4 text-2xl font-semibold">{title}</h1>
+          <LoadError message={t('identity.error.unknown')} retryLabel={t('load.retry')} />
+        </>
+      ) : (
+        <NoticeProvider>
+          <DispatchBoard
+            rows={read.rows}
+            settings={read.settings}
+            truncated={read.truncated}
+            readAt={new Date().toISOString()}
+            map={
+              keys.has(PERMISSION.mapView) && center !== undefined
+                ? { styleUrl: map.styleUrl, center, zoom: map.zoom }
+                : null
+            }
+            courierNames={Object.fromEntries(names.couriers)}
+            merchantNames={Object.fromEntries(names.merchants)}
+            activeCouriers={names.activeCouriers}
+            can={{
+              assign: keys.has(DISPATCH_PERMISSION.jobAssign),
+              cancel: keys.has(PERMISSION.deliveryCancel),
+            }}
+            csrfToken={session.csrfToken}
+          />
+        </NoticeProvider>
+      )}
+    </AdminShell>
+  );
+}

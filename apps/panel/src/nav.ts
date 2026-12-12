@@ -6,6 +6,15 @@ import { AGENT_PERMISSION } from './agents/types.ts';
 export const adminNav: NavConfig = {
   items: [
     { id: 'home', icon: 'home', labelKey: 'nav.home', href: '/' },
+    // Dispatch board (handoff 63): first after Home. Its group is the shell's Dispatch group (72).
+    {
+      id: 'dispatch-board',
+      icon: 'clipboard',
+      labelKey: 'nav.dispatch-board',
+      href: '/dispatch',
+      group: 'dispatch',
+      anyOf: ['dispatch.job.view'],
+    },
     {
       id: 'deliveries',
       icon: 'package',

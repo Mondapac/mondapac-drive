@@ -129,6 +129,8 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'tracking/admin/deliveries/:id/trail',
     // Drive fleet: a courier's document file (audited by the API; same-origin only, below).
     'fleet/admin/couriers/:id/documents/:id/file',
+    // Drive dispatch board (handoff 63): the couriers to suggest for one delivery (read-only).
+    'dispatch/admin/deliveries/:id/couriers',
   ],
 };
 
