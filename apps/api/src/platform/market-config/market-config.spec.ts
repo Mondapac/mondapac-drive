@@ -38,6 +38,7 @@ const DELIVERY = {
     estimateRoadFactor: 1.3,
     geocodeCacheSeconds: 86400,
   },
+  serviceLevel: { onDemandMinutes: 90, onTimeTargetPercent: 95 },
 };
 
 /** The identity and origin sections of the ZZ fixture: this spec checks the other sections. */

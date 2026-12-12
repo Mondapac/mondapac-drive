@@ -586,6 +586,19 @@ const deliverySchema = z.strictObject({
       message: 'geocodeMs + routeMs must be at most 1900',
       path: ['routeMs'],
     }),
+  /**
+   * The service level the panel's dashboard measures against: an on-demand delivery is on time
+   * when it is delivered within `onDemandMinutes` of booking (a scheduled one, by its window's
+   * end), and `onTimeTargetPercent` is the goal line of the on-time chart.
+   */
+  serviceLevel: z.strictObject({
+    onDemandMinutes: z
+      .number()
+      .int()
+      .min(10)
+      .max(24 * 60),
+    onTimeTargetPercent: z.number().min(50).max(100),
+  }),
 });
 
 /**

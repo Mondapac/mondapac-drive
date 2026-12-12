@@ -17,7 +17,9 @@
     "sessions": "Signed-in devices",
     "sign-out": "Sign out",
     "signing-out": "Signing out…",
-    "sign-out-failed": "We couldn't sign you out. Check your connection and try again."
+    "sign-out-failed": "We couldn't sign you out. Check your connection and try again.",
+    "security": "Account security",
+    "zone": "Times are in {zone}."
   },
   "nav": {
     "menu": "Open navigation menu",
@@ -27,22 +29,38 @@
     "breadcrumb": "Breadcrumb",
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
-    "home": "Home",
+    "home": "Dashboard",
     "team": "Roles & permissions",
-    "deliveries": "Deliveries",
-    "couriers": "Couriers",
-    "merchants": "Merchants",
-    "webhooks": "Webhooks",
+    "deliveries": "All deliveries",
+    "couriers": "All couriers",
+    "merchants": "Marketplace account",
+    "webhooks": "Failed webhooks",
     "live-map": "Live map",
-    "payouts": "Payouts",
-    "fleet": "Fleet",
+    "payouts": "Courier payouts",
     "agents": "Agents",
     "agent-inbox": "Agent inbox",
+    "exceptions": "Exceptions",
+    "applicants": "Courier applicants",
+    "documents": "Documents to review",
+    "payout-holds": "Payout holds",
+    "settings": "Settings",
+    "group": {
+      "inbox": "Inbox",
+      "dispatch": "Dispatch",
+      "deliveries": "Deliveries",
+      "couriers": "Couriers",
+      "money": "Money",
+      "agents": "Agents",
+      "integrations": "Integrations"
+    },
+    "badge": {
+      "waiting": "{count} waiting"
+    },
     "dispatch-board": "Dispatch board"
   },
   "home": {
-    "title": "Home",
-    "intro": "Welcome, {name}. Pick where to start.",
+    "title": "Dashboard",
+    "intro": "Welcome, {name}. Here is what is happening on the road.",
     "shortcuts": "Sections",
     "deliveries": "Follow every delivery of the Market, dispatch a courier or cancel.",
     "couriers": "Invite couriers, approve applicants, and look after their accounts, documents and vehicles.",
@@ -2224,6 +2242,376 @@
         "conflict": "Something changed at the same time. Reload and try again.",
         "suspended": "Your agent account is suspended."
       }
+    }
+  },
+  "toast": {
+    "region": "Action notifications",
+    "close": "Close notification"
+  },
+  "palette": {
+    "search": "Search",
+    "title": "Search",
+    "placeholder": "Search pages, settings and actions",
+    "close": "Close search",
+    "results": "Search results",
+    "recent": "Recent",
+    "recent-heading": "Recent",
+    "pinned": "Pinned",
+    "kind": {
+      "page": "Pages",
+      "setting": "Settings",
+      "action": "Actions"
+    },
+    "empty": "No results for “{query}”",
+    "count-one": "1 result",
+    "count-many": "{count} results",
+    "hint-move": "to move",
+    "hint-open": "to open",
+    "hint-close": "to close",
+    "hint-shortcuts": "for shortcuts",
+    "group": {
+      "account": "Account"
+    },
+    "pin": {
+      "pin": "Pin {page}",
+      "limit": "You can pin up to 5 pages. Unpin one first."
+    },
+    "shortcuts": {
+      "title": "Keyboard shortcuts",
+      "close": "Close",
+      "open-search": "Search",
+      "settings-search": "Search the Settings menu",
+      "show-list": "Show keyboard shortcuts",
+      "then": "then",
+      "go-settings": "Go to Settings",
+      "single-key": "Single-key shortcuts",
+      "single-key-hint": "Turn off if they clash with your assistive technology.",
+      "pin-hint": "Pin or unpin a page: use the star in the top bar.",
+      "go-deliveries": "Go to Deliveries",
+      "go-live-map": "Go to Live map"
+    },
+    "action": {
+      "create-role": "Create role",
+      "invite-admin": "Invite admin",
+      "invite-courier": "Invite courier"
+    },
+    "setting": {
+      "two-step": "Two-step sign-in"
+    },
+    "empty-hint": "Check the spelling or try a shorter word.",
+    "page": {
+      "system-requests-words": "maker checker, approval, review, change request, revert"
+    }
+  },
+  "help": {
+    "button": "Help",
+    "close": "Close",
+    "about": "About",
+    "this-tab": "This tab",
+    "good-to-know": "Good to know",
+    "related": "Related",
+    "learn-more": "Learn more",
+    "pages": {
+      "home": {
+        "title": "Dashboard",
+        "about": "What needs someone now, how today compares with last week, and what is on the road. Pick Today, 7 days or 30 days for the figures.",
+        "good": [
+          "Each card shows only what your role can open.",
+          "Figures are in the Market's time zone and update when you reload the page."
+        ],
+        "related": [
+          {
+            "label": "All deliveries",
+            "href": "/deliveries"
+          },
+          {
+            "label": "Live map",
+            "href": "/live-map"
+          }
+        ]
+      },
+      "deliveries": {
+        "title": "Deliveries",
+        "about": "Every delivery the marketplace booked in this Market. Open one to dispatch a courier, see its history or cancel it before pickup.",
+        "good": ["Dates and times are in your time zone ({zone}). Change it in My profile."],
+        "related": [
+          {
+            "label": "Live map",
+            "href": "/live-map"
+          }
+        ]
+      },
+      "live-map": {
+        "title": "Live map",
+        "about": "Couriers with a fresh position and the deliveries that need attention, on the map.",
+        "good": ["A courier shows while their app sends positions."],
+        "related": [
+          {
+            "label": "All deliveries",
+            "href": "/deliveries"
+          }
+        ]
+      },
+      "couriers": {
+        "title": "Roster",
+        "about": "Courier accounts: invite a courier, and turn an account off or on.",
+        "good": ["Dates and times are in your time zone ({zone}). Change it in My profile."],
+        "related": [
+          {
+            "label": "Fleet",
+            "href": "/fleet"
+          }
+        ]
+      },
+      "fleet": {
+        "title": "Fleet",
+        "about": "Applicants to approve, courier documents to review and the vehicles couriers drive.",
+        "good": ["Documents expiring in the next 30 days show under Expiring."],
+        "related": [
+          {
+            "label": "Roster",
+            "href": "/couriers"
+          }
+        ]
+      },
+      "payouts": {
+        "title": "Courier payouts",
+        "about": "Payout lines that are held or need a decision, and each courier's balance.",
+        "good": ["Dates and times are in your time zone ({zone}). Change it in My profile."],
+        "related": []
+      },
+      "webhooks": {
+        "title": "Failed webhooks",
+        "about": "Webhook calls to the marketplace that kept failing after every retry. Send one again once the cause is fixed.",
+        "good": [],
+        "related": []
+      },
+      "merchants": {
+        "title": "Marketplace account",
+        "about": "The marketplace's account with Drive: its API keys and webhook address.",
+        "good": ["Drive serves only the Mondapac marketplace for now."],
+        "related": []
+      },
+      "agents": {
+        "title": "Agents",
+        "about": "Agents who refer shops: their rates, shops, statements and join codes.",
+        "good": [],
+        "related": [
+          {
+            "label": "Agent inbox",
+            "href": "/agents/inbox"
+          }
+        ]
+      },
+      "settings": {
+        "title": "Settings",
+        "about": "Everything set once and changed rarely, grouped by topic. Use the search in the menu to find a page.",
+        "good": ["Pages you can only view are marked View only."],
+        "related": []
+      },
+      "team": {
+        "title": "Admins",
+        "about": "People who can sign in to this panel, their roles, and invitations.",
+        "good": [],
+        "related": [
+          {
+            "label": "Roles and permissions",
+            "href": "/roles"
+          }
+        ]
+      },
+      "roles": {
+        "title": "Roles and permissions",
+        "about": "What each role may see and do. A custom role is a copy you can change.",
+        "good": [],
+        "related": [
+          {
+            "label": "Admins",
+            "href": "/team"
+          }
+        ]
+      }
+    },
+    "tabbed": {}
+  },
+  "settings": {
+    "title": "Settings",
+    "back-home": "Back to Dashboard",
+    "menu": {
+      "label": "Settings menu",
+      "back": "Back to Dashboard",
+      "search": "Search settings",
+      "empty": "No settings match"
+    },
+    "sub": {
+      "back": "Back to Settings"
+    },
+    "hub": {
+      "view-only": "View only",
+      "no-access-title": "No settings for your role",
+      "no-access-body": "Your role cannot open any settings page. Ask an administrator if you need one.",
+      "later": "Pricing, dispatch rules, service areas and courier pay join this page as they move out of the Market's config file.",
+      "group": {
+        "team": "Team and access"
+      },
+      "link": {
+        "admins": "Admins",
+        "roles": "Roles and permissions"
+      },
+      "about": {
+        "admins": "Invite people to the panel and turn their access off",
+        "roles": "What each role may see and do"
+      },
+      "words": {
+        "admins": "team, users, people, invite, staff",
+        "roles": "permissions, access, rights"
+      }
+    }
+  },
+  "security": {
+    "title": "Account security",
+    "two-step": "Two-step sign-in",
+    "two-step-help": "Two-step sign-in is required for every admin of this panel. To reset it, ask an administrator."
+  },
+  "alerts": {
+    "button": "Alerts",
+    "title": "Alerts",
+    "intro": "Exceptions and lists that are waiting on someone",
+    "none": "Nothing needs you right now."
+  },
+  "dashboard": {
+    "live": "Live",
+    "error": "The dashboard figures could not be loaded. Reload the page to try again.",
+    "kpis": "How it is going",
+    "range": {
+      "label": "Period",
+      "today": "Today",
+      "7d": "7 days",
+      "30d": "30 days"
+    },
+    "scope": {
+      "today": "Today so far",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days"
+    },
+    "compared": {
+      "today": "vs same time last week",
+      "7d": "vs the 7 days before",
+      "30d": "vs the 30 days before"
+    },
+    "series": {
+      "today": "Today",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "previous-today": "Same day last week",
+      "previous-7d": "The 7 days before",
+      "previous-30d": "The 30 days before"
+    },
+    "change": {
+      "percent": "{amount}%",
+      "points": "{amount} pts",
+      "minutes": "{amount} min"
+    },
+    "minutes": "{value} min",
+    "kpi": {
+      "what": "What is {name}?",
+      "none": "Nothing to measure yet",
+      "booked": {
+        "label": "Deliveries booked",
+        "definition": "Deliveries the marketplace booked in the period, cancelled ones included."
+      },
+      "delivered": {
+        "label": "Delivered",
+        "definition": "Deliveries handed over in the period."
+      },
+      "onTimePercent": {
+        "label": "On time",
+        "definition": "Of the deliveries handed over in the period, the share delivered by the promised time: a scheduled delivery by its window's end, an on-demand one within {minutes} minutes of booking."
+      },
+      "toPickupMinutes": {
+        "label": "Booking to pickup",
+        "definition": "Median minutes from dispatch opening (an on-demand delivery: its booking) to the courier picking it up."
+      },
+      "toDropoffMinutes": {
+        "label": "Pickup to drop-off",
+        "definition": "Median minutes from pickup to hand-over, for deliveries handed over in the period."
+      },
+      "failedPercent": {
+        "label": "Failed deliveries",
+        "definition": "Hand-overs that failed, of every hand-over tried in the period."
+      },
+      "cancelled": {
+        "label": "Cancelled",
+        "definition": "Deliveries cancelled in the period."
+      },
+      "coldBreaches": {
+        "label": "Cold-chain breaches",
+        "definition": "Bookings of the period whose cold box went above its limit."
+      },
+      "feesMinor": {
+        "label": "Delivery fees",
+        "definition": "The booked price of the period's deliveries that were not cancelled, tax included as the Market shows prices."
+      }
+    },
+    "bookings": {
+      "title-hour": "Deliveries booked by hour",
+      "title-day": "Deliveries booked by day",
+      "action": "All deliveries",
+      "empty": "No deliveries were booked in this period or the one before."
+    },
+    "live-now": {
+      "title": "Live now",
+      "scope": "Deliveries not finished yet; {attention} need attention",
+      "action": "Live map",
+      "empty": "No delivery is in progress right now."
+    },
+    "status": {
+      "SCHEDULED": "Scheduled",
+      "DISPATCHING": "Finding a courier",
+      "ASSIGNED": "Courier assigned",
+      "AT_PICKUP": "At pickup",
+      "PICKED_UP": "Picked up",
+      "AT_DROPOFF": "At drop-off",
+      "DELIVERY_FAILED": "Failed",
+      "RETURNING": "Returning"
+    },
+    "on-time": {
+      "title": "On-time rate, last {days} days",
+      "scope": "Target {target}%; on demand means within {minutes} minutes of booking",
+      "series": "On time",
+      "target": "Target {target}%",
+      "empty": "Nothing was delivered in these days."
+    },
+    "couriers": {
+      "title": "Couriers online",
+      "scope": "Sending positions now",
+      "online": "Online",
+      "busy": "On a delivery",
+      "idle": "Free",
+      "note": "Online means the courier app sent a fresh position near the Market.",
+      "error": "Couriers online could not be loaded."
+    },
+    "sellers": {
+      "title": "Busiest sellers"
+    },
+    "areas": {
+      "title": "Service areas"
+    },
+    "suburbs": {
+      "title": "Top drop-off suburbs"
+    },
+    "group-empty": "No deliveries in this period.",
+    "on-time-detail": "{percent}% on time",
+    "footer": "Times are in {zone}. Figures as of {at}.",
+    "chart": {
+      "view-table": "View as table",
+      "view-chart": "View as chart",
+      "time-column": "Time",
+      "other": "Other",
+      "total": "Total",
+      "status-column": "Status",
+      "count-column": "Deliveries",
+      "share-column": "Share"
     }
   },
   "dispatch-board": {

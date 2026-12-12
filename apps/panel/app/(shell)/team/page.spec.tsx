@@ -24,8 +24,8 @@ vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
 vi.mock('../../../src/server/server-fetch.ts', () => ({ serverGet: mocks.get }));
 vi.mock('../../../src/server/session.ts', () => ({ requireSession: mocks.session }));
 vi.mock('../../../src/team/team-table.tsx', () => ({ TeamTable: () => <table /> }));
-vi.mock('../../../src/server/admin-shell.tsx', () => ({
-  AdminShell: ({ children }: { readonly children: ReactNode }) => <main>{children}</main>,
+vi.mock('../../../src/server/settings-shell.tsx', () => ({
+  SettingsShell: ({ children }: { readonly children: ReactNode }) => <main>{children}</main>,
 }));
 
 const VIEW = 'identity.admin-account.view';

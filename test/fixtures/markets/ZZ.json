@@ -170,6 +170,10 @@
       "routeMs": 500,
       "estimateRoadFactor": 1.5,
       "geocodeCacheSeconds": 3600
+    },
+    "serviceLevel": {
+      "onDemandMinutes": 45,
+      "onTimeTargetPercent": 90
     }
   },
   "routing": {
