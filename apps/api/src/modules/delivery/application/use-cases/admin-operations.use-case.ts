@@ -74,7 +74,6 @@ import type {
 } from '../ports';
 import type { DeliveryRef } from './merchant-deliveries.use-case';
 
-
 /** The statuses whose delivery may be booked again: it did not reach the recipient. */
 const REBOOKABLE: ReadonlySet<DeliveryStatus> = new Set([
   'DELIVERY_FAILED',
