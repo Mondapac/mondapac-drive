@@ -55,7 +55,8 @@
     },
     "badge": {
       "waiting": "{count} waiting"
-    }
+    },
+    "dispatch-board": "Dispatch board"
   },
   "home": {
     "title": "Dashboard",
@@ -70,7 +71,8 @@
     "payouts": "Courier payouts that are held or need a decision, and each courier's balance.",
     "fleet": "Approve applicants, review courier documents and look after their vehicles.",
     "agents": "Agents who refer shops: their rates, shops, statements and join codes.",
-    "agent-inbox": "Conversations with agents and the issues they flag."
+    "agent-inbox": "Conversations with agents and the issues they flag.",
+    "dispatch-board": "Run the day: queues of deliveries by urgency, couriers on the map, one-click assign and redispatch."
   },
   "home-now": {
     "title": "Needs you now",
@@ -2610,6 +2612,103 @@
       "status-column": "Status",
       "count-column": "Deliveries",
       "share-column": "Share"
+    }
+  },
+  "dispatch-board": {
+    "title": "Dispatch board",
+    "intro": "Every open delivery by urgency. On-demand deliveries are due {minutes} minutes after booking, scheduled ones at the end of their window; a job goes to Exceptions after {rounds, plural, one {# offer round} other {# offer rounds}} without a courier.",
+    "live": "Live · refreshes every {seconds} s",
+    "queues": "Queues",
+    "rows": "Deliveries in this queue",
+    "queue": {
+      "unassigned": "Unassigned ({count})",
+      "offering": "Offering ({count})",
+      "assigned": "Assigned ({count})",
+      "picked-up": "Picked up ({count})",
+      "exceptions": "Exceptions ({count})"
+    },
+    "empty": "Nothing here right now.",
+    "truncated": "There are more open deliveries than the board shows. The most urgent may be missing: narrow the work on the deliveries page.",
+    "tick": "Tick delivery {number} for a bulk action",
+    "scheduled": "Scheduled",
+    "temperature": {
+      "ambient": "Ambient",
+      "chilled": "Chilled",
+      "frozen": "Frozen"
+    },
+    "exception": {
+      "cold-chain-breach": "Cold chain breach",
+      "dispatch-exhausted": "No courier accepted",
+      "failed": "Delivery failed",
+      "late": "Late"
+    },
+    "offer": "Round {round} · {seconds} s",
+    "route": "{merchant} · {from} → {to}",
+    "due": {
+      "left": "{minutes} min",
+      "late": "{minutes} min late"
+    },
+    "distance": "{km} km",
+    "assigned": "Delivery {number} assigned to {name}.",
+    "redispatched": "Delivery {number} is offered to couriers again.",
+    "redispatch": "Redispatch",
+    "open": "Open delivery",
+    "keys": "Keys: j and k move through the queue, a assigns the first suggested courier, r redispatches, x ticks for a bulk action.",
+    "alerts": {
+      "new": "{count, plural, one {# new exception} other {# new exceptions}}",
+      "sound-on": "Sound on",
+      "sound-off": "Turn sound on"
+    },
+    "bulk": {
+      "label": "Bulk action",
+      "ticked": "{count, plural, one {# delivery ticked} other {# deliveries ticked}}",
+      "redispatch": "Redispatch ticked ({count})",
+      "assign": "Assign ticked to one courier ({count})",
+      "clear": "Clear selection",
+      "assign-title": "Assign {count, plural, one {# delivery} other {# deliveries}} to one courier",
+      "assign-help": "Each delivery keeps the vehicle it was quoted for. Offers still out are withdrawn.",
+      "courier": "Courier",
+      "choose": "Choose a courier",
+      "keep": "Keep as they are",
+      "assign-action": "Assign",
+      "redispatch-done": "{done} of {total} redispatched.",
+      "assign-done": "{done} of {total} assigned."
+    },
+    "map": {
+      "title": "Live map ({count} couriers)",
+      "label": "Map of couriers and the selected delivery's stops",
+      "none": "The map is not available to your role or for this Market.",
+      "no-base-map": "The base map is not set up for this panel."
+    },
+    "detail": {
+      "title": "Delivery {number}",
+      "title-none": "Delivery",
+      "pick": "Pick a delivery from the queue.",
+      "reference": "Reference",
+      "due": "Due by",
+      "merchant": "Merchant",
+      "stops": "Postcodes",
+      "postcodes": "{from} → {to}",
+      "parcel": "Parcel",
+      "parcel-value": "{vehicle}, {temperature}",
+      "courier": "Courier",
+      "offered": "Offered to {names}, round {round} of {rounds}",
+      "no-courier": "None yet"
+    },
+    "suggest": {
+      "title": "Nearest suitable couriers to pickup",
+      "loading": "Finding couriers…",
+      "none": "No available courier near the pickup can carry this parcel.",
+      "cold-box": "cold box",
+      "offered": "offered now",
+      "declined": "declined it",
+      "assign": "Assign",
+      "reassign": "Reassign",
+      "assign-name": "Assign {name} to delivery {number}"
+    },
+    "no-access": {
+      "title": "You don't have access to the dispatch board",
+      "body": "Your role doesn't include deliveries and dispatch jobs."
     }
   }
 }

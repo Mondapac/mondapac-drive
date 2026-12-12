@@ -53,6 +53,7 @@ const DISPATCH = {
   searchRadiusMetres: 8000,
   candidateLimit: 20,
   offerPointDecimals: 3,
+  onDemandTargetMinutes: 60,
 };
 
 const TRACKING = {

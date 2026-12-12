@@ -19,13 +19,19 @@ import { TrackingModule } from '../tracking';
 import { JobAdvancer } from './application/job-advancer';
 import {
   COURIER_ACCOUNTS,
+  COURIER_AVAILABILITY,
+  COURIER_PROXIMITY,
   DELIVERY_FACTS,
+  DISPATCH_BOARD_READS,
   DISPATCH_HEALTH_READS,
   DISPATCH_JOB_REPOSITORY,
   DISPATCH_SETTINGS,
   OFFER_EARNINGS,
   type CourierAccounts,
+  type CourierAvailability,
+  type CourierProximity,
   type DeliveryFacts,
+  type DispatchBoardReads,
   type DispatchHealthReads,
   type DispatchJobRepository,
   type DispatchSettingsProvider,
@@ -45,6 +51,9 @@ import { DISPATCH_AUDIT_ACTIONS } from './domain/audit-actions';
 import { DISPATCH_EVENTS } from './domain/events/dispatch-events';
 import { dispatchProviders } from './infrastructure/dispatch-providers';
 import { CourierOffersController, DispatcherController } from './presentation/dispatch.controller';
+import { DispatchBoardController } from './presentation/dispatch-board.controller';
+import { SuggestCouriers } from './application/use-cases/suggest-couriers.use-case';
+import { ViewDispatchBoard } from './application/use-cases/view-dispatch-board.use-case';
 import { advanceDispatchJobsJob } from './presentation/jobs/advance-dispatch-jobs.job';
 import { reportDispatchMetricsJob } from './presentation/jobs/report-dispatch-metrics.job';
 import { ReadDispatchHealth } from './application/use-cases/read-dispatch-health.use-case';
@@ -62,7 +71,7 @@ import { deliverySubscriptions } from './presentation/subscribers/delivery.subsc
  */
 @Module({
   imports: [DeliveryModule, FleetModule, TrackingModule, IdentityModule, PayoutsModule],
-  controllers: [CourierOffersController, DispatcherController],
+  controllers: [CourierOffersController, DispatcherController, DispatchBoardController],
   providers: [
     JobAdvancer,
     ...dispatchProviders,
@@ -217,6 +226,35 @@ import { deliverySubscriptions } from './presentation/subscribers/delivery.subsc
         unitOfWork: UnitOfWork,
         clock: Clock,
       ) => new ReadDispatchHealth(gate, { reads, unitOfWork, clock }),
+    },
+    {
+      provide: ViewDispatchBoard,
+      inject: [USE_CASE_GATE, DISPATCH_BOARD_READS, DISPATCH_SETTINGS, UNIT_OF_WORK],
+      useFactory: (
+        gate: UseCaseGate,
+        reads: DispatchBoardReads,
+        settings: DispatchSettingsProvider,
+        unitOfWork: UnitOfWork,
+      ) => new ViewDispatchBoard(gate, { reads, settings, unitOfWork }),
+    },
+    {
+      provide: SuggestCouriers,
+      inject: [
+        USE_CASE_GATE,
+        DISPATCH_JOB_REPOSITORY,
+        COURIER_AVAILABILITY,
+        COURIER_PROXIMITY,
+        DISPATCH_SETTINGS,
+        UNIT_OF_WORK,
+      ],
+      useFactory: (
+        gate: UseCaseGate,
+        jobs: DispatchJobRepository,
+        availability: CourierAvailability,
+        proximity: CourierProximity,
+        settings: DispatchSettingsProvider,
+        unitOfWork: UnitOfWork,
+      ) => new SuggestCouriers(gate, { jobs, availability, proximity, settings, unitOfWork }),
     },
     registerJobsFrom(
       'dispatch',
