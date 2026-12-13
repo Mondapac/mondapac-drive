@@ -3,7 +3,9 @@ import { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ShiftState } from '../api/schemas';
 import { OfferCard } from '../components/OfferCard';
-import { formatMoney } from '../domain/format';
+import { formatMoney, formatTime, formatTimeRange } from '../domain/format';
+import { nextVisit, visitName } from '../components/VisitLabel';
+import { Card } from '../ui/Card';
 import { dateIn, formatShiftRange, shiftOn } from '../domain/shift-plan';
 import { useMessages } from '../messages/use-messages';
 import { LiveMap, type MapStop } from '../map/LiveMap';
@@ -23,6 +25,8 @@ import { makeStyles, radius, space, text } from '../ui/theme';
 export const OFFER_POLL_MS = 5_000;
 /** The fallback poll once this device gets offer pushes. */
 export const OFFER_POLL_PUSH_MS = 30_000;
+/** How often the home screen asks whether dispatch released or changed a route. */
+export const ROUTE_POLL_MS = 30_000;
 
 const SHIFT_LABEL: Readonly<Record<ShiftState, TranslationKey>> = {
   offline: 'home.offline',
@@ -49,6 +53,8 @@ interface Props {
   /** The shifts screen, offered to employed couriers only. */
   readonly onOpenShifts?: () => void;
   readonly onOpenMessages?: () => void;
+  /** The released multi-drop route's screen. */
+  readonly onOpenRoute?: () => void;
   readonly onNeedLocation: () => void;
   /** Brings the home screen forward when an offer push arrives or is tapped. */
   readonly onOfferPush?: () => void;
@@ -64,6 +70,7 @@ export function HomeScreen({
   onOpenEarnings,
   onOpenShifts,
   onOpenMessages,
+  onOpenRoute,
   onNeedLocation,
   onOfferPush,
   push = devicePush,
@@ -88,6 +95,13 @@ export function HomeScreen({
     queryKey: queryKeys.shiftPlan,
     queryFn: () => api.shiftPlan(),
     enabled: employee,
+  });
+  // A released route is a hint on top of the single job: the card is left out if it cannot be read.
+  const route = useQuery({
+    queryKey: queryKeys.route,
+    queryFn: () => api.route(),
+    enabled: session !== null,
+    refetchInterval: ROUTE_POLL_MS,
   });
   const { unread } = useMessages();
   const todaysShift = plan.data
@@ -158,6 +172,10 @@ export function HomeScreen({
   }, [goOnline, status.data, shift, onWentOnline]);
 
   const shiftState = status.data?.shift ?? 'offline';
+  const routeData = route.data ?? null;
+  const routeNext = routeData ? nextVisit(routeData.visits) : null;
+  const inRoute = routeData?.visits.some((visit) => visit.deliveryId === activeDeliveryId) ?? false;
+  const locale = settings?.locale ?? 'en';
   const forced = shiftState === 'offline' ? (status.data?.forcedOffline ?? null) : null;
   const error = shift.error ?? respond.error ?? status.error;
   const today = earnings.data && settings ? earnings.data : null;
@@ -310,13 +328,49 @@ export function HomeScreen({
       ) : null}
       {error && <Notice tone="danger" text={errorMessage(error)} />}
 
-      {activeDeliveryId ? (
+      {routeData && (
+        <Card label={t('home.routeTitle')}>
+          <View testID="home-route">
+            <Text accessibilityRole="header" style={styles.routeTitle}>
+              {t('home.routeTitle')}
+            </Text>
+            <Text style={styles.routeMeta} testID="home-route-window">
+              {formatTimeRange(routeData.window.start, routeData.window.end, locale)}
+            </Text>
+            <Text style={styles.routeMeta} testID="home-route-count">
+              {t('route.deliveries', { count: routeData.deliveries })}
+            </Text>
+          </View>
+          {routeNext ? (
+            <Button
+              label={t('home.routeNext', {
+                visit: visitName(routeNext),
+                time: formatTime(routeNext.at, locale),
+              })}
+              testID="home-route-next"
+              onPress={() => onOpenRoute?.()}
+            />
+          ) : (
+            <Text style={styles.routeMeta} testID="home-route-done">
+              {t('home.routeAllDone')}
+            </Text>
+          )}
+          <Button
+            label={t('home.openRoute')}
+            variant="secondary"
+            size="small"
+            testID="home-open-route"
+            onPress={() => onOpenRoute?.()}
+          />
+        </Card>
+      )}
+      {activeDeliveryId && (!routeData || !inRoute) ? (
         <Button
           label={t('home.activeJob')}
           testID="home-active-job"
           onPress={() => onOpenJob(activeDeliveryId)}
         />
-      ) : (
+      ) : activeDeliveryId ? null : (
         online &&
         offer.data &&
         settings && (
@@ -352,5 +406,7 @@ const useStyles = makeStyles((c) =>
       fontVariant: ['tabular-nums'],
     },
     row: { flexDirection: 'row', gap: space.sm },
+    routeTitle: { fontSize: text.heading, fontWeight: '800', color: c.text },
+    routeMeta: { fontSize: text.body, color: c.muted, fontVariant: ['tabular-nums'] },
   }),
 );

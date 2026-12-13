@@ -69,6 +69,11 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     'settings/admin/pricing/changes',
     'settings/admin/dispatch/changes',
     'settings/admin/operations/changes',
+    // Drive delivery planner (handoff 65, dispatch.route.plan): auto-plan a window into routes,
+    // add an empty route, and move a delivery between routes or back to unplanned.
+    'dispatch/admin/planner/auto-plan',
+    'dispatch/admin/planner/routes',
+    'dispatch/admin/planner/move',
   ]),
 };
 
@@ -165,6 +170,11 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // Recipient texts also wait for a second admin (Hassan M3).
     'settings/admin/operations/changes/:id/approve',
     'settings/admin/operations/changes/:id/reject',
+    // Drive delivery planner (handoff 65, dispatch.route.plan): choose a route's courier and
+    // vehicle, release it to the courier, or delete a planned route.
+    'dispatch/admin/planner/routes/:id/courier',
+    'dispatch/admin/planner/routes/:id/release',
+    'dispatch/admin/planner/routes/:id/delete',
   ],
   PUT: [
     'identity/admin/roles/:id',

@@ -386,3 +386,32 @@ export const courierMessages = z.object({
 });
 export type CourierMessages = z.infer<typeof courierMessages>;
 export type CourierMessage = CourierMessages['items'][number];
+
+/** `GET /dispatch/courier/route`: the multi-drop route dispatch released to this courier. */
+export const courierRoute = z.object({
+  route: z
+    .object({
+      id: z.string().min(1),
+      status: z.enum(['RELEASED', 'IN_PROGRESS']),
+      window: z.object({
+        start: z.iso.datetime({ offset: true }),
+        end: z.iso.datetime({ offset: true }),
+      }),
+      vehicle: z.string().nullable().optional(),
+      deliveries: z.number().int().nonnegative(),
+      /** In visit order: each drop-off comes after its pickup. */
+      visits: z.array(
+        z.object({
+          deliveryId: z.string().min(1),
+          kind: z.enum(['pickup', 'dropoff']),
+          /** The estimated time of the visit. */
+          at: z.iso.datetime({ offset: true }),
+          done: z.boolean(),
+        }),
+      ),
+    })
+    .nullable(),
+});
+export type CourierRouteResponse = z.infer<typeof courierRoute>;
+export type CourierRoute = NonNullable<CourierRouteResponse['route']>;
+export type RouteVisit = CourierRoute['visits'][number];

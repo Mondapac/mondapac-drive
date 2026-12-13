@@ -47,3 +47,20 @@ export function formatDateTime(instant: string, locale: string): string {
   if (Number.isNaN(ms)) return '';
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(ms);
 }
+
+/** A moment from the API as the time of day on this device (local time), such as `9:30 am`. */
+export function formatTime(instant: string, locale: string): string {
+  const ms = Date.parse(instant);
+  if (Number.isNaN(ms)) return '';
+  return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(ms);
+}
+
+/** `9:00 am – 12:30 pm` for a window of two instants, in local time. */
+export function formatTimeRange(start: string, end: string, locale: string): string {
+  return `${formatTime(start, locale)} – ${formatTime(end, locale)}`;
+}
+
+/** A delivery id as the courier reads it out: its first 8 characters, upper case. */
+export function shortId(id: string): string {
+  return id.slice(0, 8).toUpperCase();
+}

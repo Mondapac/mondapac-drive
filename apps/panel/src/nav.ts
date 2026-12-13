@@ -84,6 +84,15 @@ export const adminNav: NavConfig = {
       group: 'dispatch',
       anyOf: ['dispatch.job.view'],
     },
+    // Delivery planner (handoff 65): scheduled deliveries into routes, after the dispatch board.
+    {
+      id: 'planner',
+      icon: 'list-checks',
+      labelKey: 'nav.planner',
+      href: '/planner',
+      group: 'dispatch',
+      anyOf: ['dispatch.route.view'],
+    },
     {
       id: 'live-map',
       icon: 'map-pin',

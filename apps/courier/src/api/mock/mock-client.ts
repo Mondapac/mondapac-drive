@@ -21,6 +21,7 @@ import {
   type CourierProfile,
   type CourierMessage,
   type CourierShiftPlan,
+  type CourierRoute,
   type OnboardingRules,
 } from '../schemas';
 import fixture from './mock-market.json';
@@ -40,6 +41,8 @@ interface MockOptions {
    * show before the first delivery: the demo build does this.
    */
   readonly sampleHistory?: boolean;
+  /** Start with a released two-delivery route, so the home and route screens have one to show. */
+  readonly sampleRoute?: boolean;
 }
 
 /** Which event may follow which status, as the delivery API enforces it. */
@@ -137,6 +140,44 @@ export function createMockCourierApi(options: MockOptions) {
   let device: PushDevice | null = null;
   let shiftPlan: CourierShiftPlan = { timeZone: 'UTC', weeks: [] };
   let messages: CourierMessage[] = [];
+  /** A route set by a test; null leaves the answer to the sample route (or none). */
+  let routeOverride: { route: CourierRoute | null } | null = null;
+  const SAMPLE_ROUTE_DELIVERIES = ['mock-route-aaaa1111', 'mock-route-bbbb2222'] as const;
+  if (options.sampleRoute) {
+    SAMPLE_ROUTE_DELIVERIES.forEach((id, index) => {
+      const source = fixture.offers[index % fixture.offers.length]!;
+      jobs.set(id, {
+        id,
+        status: 'ASSIGNED',
+        pickup: source.pickup,
+        dropoff: source.dropoff,
+        parcel: { ...source.parcel, temperature: source.temperature as Temperature },
+      });
+    });
+  }
+
+  /** The sample route: two pickups then two drop-offs; a visit is done once its job has moved on. */
+  function sampleRoute(): CourierRoute {
+    const [a, b] = SAMPLE_ROUTE_DELIVERIES;
+    const at = (minutes: number) => new Date(clock.now() + minutes * 60_000).toISOString();
+    const passed = (id: string, statuses: readonly Job['status'][]) =>
+      statuses.includes(jobs.get(id)?.status as Job['status']);
+    const pickedUp = ['PICKED_UP', 'AT_DROPOFF', 'DELIVERED', 'DELIVERY_FAILED'] as const;
+    const closed = ['DELIVERED', 'DELIVERY_FAILED'] as const;
+    return {
+      id: 'mock-route-1',
+      status: 'RELEASED',
+      window: { start: at(0), end: at(90) },
+      vehicle: 'MOCK01',
+      deliveries: 2,
+      visits: [
+        { deliveryId: a, kind: 'pickup', at: at(10), done: passed(a, pickedUp) },
+        { deliveryId: b, kind: 'pickup', at: at(25), done: passed(b, pickedUp) },
+        { deliveryId: a, kind: 'dropoff', at: at(45), done: passed(a, closed) },
+        { deliveryId: b, kind: 'dropoff', at: at(70), done: passed(b, closed) },
+      ],
+    };
+  }
 
   const money = (amount: bigint) => ({ amount: amount.toString(), currency: settings.currency });
   const ledger: LedgerEntry[] = options.sampleHistory
@@ -483,6 +524,11 @@ export function createMockCourierApi(options: MockOptions) {
       requireProfile();
       return Promise.resolve({ items: messages });
     },
+    route() {
+      requireSession();
+      if (routeOverride) return Promise.resolve(routeOverride.route);
+      return Promise.resolve(options.sampleRoute ? sampleRoute() : null);
+    },
     registerPushDevice(input) {
       requireSession();
       const parsed = pushDeviceSchema.safeParse(input);
@@ -505,6 +551,10 @@ export function createMockCourierApi(options: MockOptions) {
     /** Dispatch publishes the courier's weeks, as the operator's planner would. */
     setShiftPlan: (plan: CourierShiftPlan) => {
       shiftPlan = plan;
+    },
+    /** Dispatch releases a route (or takes it back, with null). */
+    setRoute: (route: CourierRoute | null) => {
+      routeOverride = { route };
     },
     /** Dispatch sends a message; kept newest first, as the API lists them. */
     sendMessage: (message: CourierMessage) => {

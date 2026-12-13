@@ -13,6 +13,7 @@ export default function HomeRoute() {
       onOpenEarnings={() => router.push('/earnings')}
       onOpenShifts={() => router.push('/shifts')}
       onOpenMessages={() => router.push('/messages')}
+      onOpenRoute={() => router.push('/route')}
       onNeedLocation={() => router.push('/location-permission')}
       onOfferPush={() => router.navigate('/home')}
       goOnline={goOnline === '1'}
