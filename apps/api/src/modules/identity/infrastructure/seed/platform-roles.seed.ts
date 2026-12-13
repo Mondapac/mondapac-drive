@@ -28,7 +28,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'operator',
-    seedVersion: 9,
+    seedVersion: 10,
     nameKey: 'identity.role.operator',
     permissionKeys: [
       'identity.admin-account.view',
@@ -50,6 +50,12 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       'delivery.credit.request',
       'notifications.recipient-sms.resend',
       'tracking.link.issue',
+      // Package 67: the sellers view and their handover notes, settlement statements (read,
+      // prepare; issuing one is protected and stays with the Platform Administrator).
+      'delivery.seller.view',
+      'delivery.seller.manage',
+      'billing.statement.view',
+      'billing.statement.prepare',
       // Package 71: the reports and their figures by day and area as a CSV file.
       'reporting.report.view',
       'reporting.report.export',
@@ -64,7 +70,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'dispatcher',
-    seedVersion: 8,
+    seedVersion: 9,
     nameKey: 'identity.role.dispatcher',
     permissionKeys: [
       'identity.courier-account.view',
@@ -87,6 +93,9 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       'delivery.proof.view',
       'notifications.recipient-sms.resend',
       'tracking.link.issue',
+      // Package 67: the sellers view and their handover notes.
+      'delivery.seller.view',
+      'delivery.seller.manage',
       // Package 71: the reports and their figures by day and area as a CSV file.
       'reporting.report.view',
       'reporting.report.export',

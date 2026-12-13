@@ -43,6 +43,11 @@ export const CREDIT_REQUEST = platform('delivery.credit.request');
 /** Open a proof-of-delivery photo (each opening is audited). */
 export const PROOF_VIEW = platform('delivery.proof.view');
 
+/** Read the sellers (pickup points) of the marketplace: their volumes, failures, late pickups. */
+export const SELLER_VIEW = platform('delivery.seller.view');
+/** Keep a seller's opening hours and handover notes (package 67). */
+export const SELLER_MANAGE = platform('delivery.seller.manage');
+
 /** Every permission delivery declares, for its module's registration. */
 export const DELIVERY_PERMISSIONS = declarePermissions('delivery', [
   QUOTE_CREATE,
@@ -57,4 +62,6 @@ export const DELIVERY_PERMISSIONS = declarePermissions('delivery', [
   DELIVERY_MANAGE,
   CREDIT_REQUEST,
   PROOF_VIEW,
+  SELLER_VIEW,
+  SELLER_MANAGE,
 ]);

@@ -3,7 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { testCallContext } from '@mondapac-drive/shared-kernel/testing';
+import type { Id } from '@mondapac-drive/shared-kernel';
 import request from 'supertest';
+import { DeliveryRecipients } from '../../src/modules/delivery';
 import { RATE_LIMIT_COUNTERS } from '../../src/platform/rate-limit/rate-limit-counters';
 import { createTestApp } from '../support/test-app';
 import { panelHeaders, TEST_MARKETS } from '../support/test-config';
@@ -13,6 +16,7 @@ import {
   type CourierActor,
   type MerchantActor,
 } from './actor-support';
+import { marketOf } from './persistence-support';
 import { testDatabaseUrl } from './test-database';
 
 // Package 64 on the real application and database, for both Market fixtures: the readable
@@ -318,6 +322,18 @@ describe('delivery admin operations (database integration)', () => {
 
     it('requests a credit note on the fee, and refuses a cold-chain credit for an ambient parcel', async () => {
       const ambient = await book();
+      // A credit needs a billed delivery: this one arrives first.
+      await toDropoff(ambient.id, ['arrived_at_pickup', 'picked_up', 'arrived_at_dropoff']);
+      const pin = (await app
+        .get(DeliveryRecipients, { strict: false })
+        .forNotification(testCallContext(marketOf(code), 'system'), ambient.id as Id<'Delivery'>))!
+        .recipientPin!;
+      const arrived = await post(
+        `/delivery/courier/deliveries/${ambient.id}/events`,
+        courier.headers,
+        { type: 'delivered', proof: { kind: 'pin', pin } },
+      );
+      expect(arrived.status).toBe(200);
       const refused = await post(
         `/delivery/admin/deliveries/${ambient.id}/credit-requests`,
         admin.headers,

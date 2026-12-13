@@ -89,6 +89,8 @@ const LEAD_KEYS = [
   'delivery.delivery.manage',
   'delivery.delivery.view',
   'delivery.proof.view',
+  'delivery.seller.manage',
+  'delivery.seller.view',
   'dispatch.job.assign',
   'dispatch.job.view',
   'fleet.courier.decide',
@@ -350,11 +352,11 @@ describe.each(TEST_MARKETS)('ListPlatformRoles in market %s (slice 10a)', (code)
       roleId: roleOf('operator'),
       kind: 'default',
       seedCode: 'operator',
-      permissionCount: 20,
+      permissionCount: 24,
       grantable: true,
     });
     expect(byId(items, roleOf('operator')).name).toBeNull();
-    expect(byId(items, roleOf('operator')).permissionKeys).toHaveLength(20);
+    expect(byId(items, roleOf('operator')).permissionKeys).toHaveLength(24);
     expect(byId(items, LEAD_ROLE)).toMatchObject({
       kind: 'custom',
       seedCode: null,

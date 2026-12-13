@@ -40,12 +40,14 @@ const DELIVERY = {
     geocodeCacheSeconds: 86400,
   },
   serviceLevel: { onDemandMinutes: 90, onTimeTargetPercent: 95 },
+  credit: { maxAmount: 5000 },
+  sellers: { latePickupMinutes: 10 },
 };
 
 /** The identity and origin sections of the ZZ fixture: this spec checks the other sections. */
 const ZZ_FILE = JSON.parse(
   readFileSync(path.join(TEST_MARKET_CONFIG_DIRS[1], 'ZZ.json'), 'utf8'),
-) as { allowedOrigins: unknown; identity: unknown; agents: unknown };
+) as { allowedOrigins: unknown; identity: unknown; agents: unknown; billing: unknown };
 const DISPATCH = {
   offerTimeoutSeconds: 30,
   waveSize: 1,
@@ -148,6 +150,7 @@ const VALID = {
   fleet: FLEET,
   payouts: PAYOUTS,
   agents: ZZ_FILE.agents,
+  billing: ZZ_FILE.billing,
   events: { inboxRetentionDays: 30 },
 };
 
@@ -325,6 +328,32 @@ describe('loadMarketConfigs', () => {
         },
       }),
       /delivery\.responseBudget\.routeMs/,
+    ],
+    [
+      'a zero credit ceiling',
+      delivery({ credit: { maxAmount: 0 } }),
+      /delivery\.credit\.maxAmount/,
+    ],
+    [
+      'a fractional credit ceiling',
+      delivery({ credit: { maxAmount: 10.5 } }),
+      /delivery\.credit\.maxAmount/,
+    ],
+    [
+      'a zero late-pickup threshold',
+      delivery({ sellers: { latePickupMinutes: 0 } }),
+      /delivery\.sellers\.latePickupMinutes/,
+    ],
+    ['no billing section', { billing: undefined }, /billing/],
+    [
+      'a cancellation share above 100 %',
+      { billing: { taxLabel: 'VAT', cancellationFeeBps: { assigned: 10_001 } } },
+      /billing\.cancellationFeeBps\.assigned/,
+    ],
+    [
+      'a cancellation share for a status that cannot be cancelled',
+      { billing: { taxLabel: 'VAT', cancellationFeeBps: { 'picked-up': 100 } } },
+      /billing\.cancellationFeeBps/,
     ],
     ['no fleet section', { fleet: undefined }, /fleet/],
     [

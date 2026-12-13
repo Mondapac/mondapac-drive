@@ -35,6 +35,21 @@ describe('admin nav', () => {
     ]);
   });
 
+  it('puts sellers under Deliveries and settlement under Money, each behind its view key', () => {
+    const sellers = adminNav.items.find((item) => item.id === 'sellers');
+    const settlement = adminNav.items.find((item) => item.id === 'settlement');
+    expect(sellers).toMatchObject({
+      group: 'deliveries',
+      href: '/sellers',
+      anyOf: ['delivery.seller.view'],
+    });
+    expect(settlement).toMatchObject({
+      group: 'money',
+      href: '/billing',
+      anyOf: ['billing.statement.view'],
+    });
+  });
+
   it('opens Inbox first among the groups', () => {
     const firstGrouped = adminNav.items.find((item) => item.group !== undefined);
     expect(firstGrouped?.group).toBe('inbox');

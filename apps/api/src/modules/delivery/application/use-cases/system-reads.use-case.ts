@@ -1,5 +1,12 @@
-import { err, ok } from '@mondapac-drive/shared-kernel';
-import type { CallContext, GeoPoint, Id, Result, Temporal } from '@mondapac-drive/shared-kernel';
+import { err, money, ok } from '@mondapac-drive/shared-kernel';
+import type {
+  CallContext,
+  GeoPoint,
+  Id,
+  Money,
+  Result,
+  Temporal,
+} from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
 import type { DeliveryState } from '../../domain/delivery';
 import { isFinal, type DeliveryStatus } from '../../domain/delivery-status';
@@ -350,4 +357,80 @@ export function reportFacts(delivery: DeliveryState): DeliveryForReport {
     feeMinor: Number(delivery.quote.total.amount),
     currency: delivery.quote.total.currency,
   };
+}
+
+/** What billing settles a delivery from: its booked fee, never the recipient or the courier. */
+export interface DeliveryForBilling {
+  readonly merchantId: string;
+  /** The merchant's own reference (the marketplace's sub-order id). */
+  readonly externalReference: string;
+  /** The delivery's readable number in its Market; null before the store gave one. */
+  readonly number: number | null;
+  /** The seller: the pickup contact's name, trimmed, for display. */
+  readonly sellerName: string;
+  readonly status: DeliveryStatus;
+  /** The booked quote's total and the tax inside it, in the delivery's currency. */
+  readonly total: Money;
+  readonly tax: Money;
+  /** What the marketplace charged its customer for delivery at checkout, when it reported it. */
+  readonly checkoutFee: Money | null;
+  readonly createdAt: Temporal.Instant;
+}
+
+/** Billing's read of a delivery's fee (rule `system`, package 67). */
+export class DeliveryBillingView extends UseCase<
+  DeliveryRef,
+  DeliveryForBilling | undefined,
+  DeliveryFailure
+> {
+  static override readonly access: AccessDeclaration = {
+    name: 'delivery.view-for-billing',
+    rule: { kind: 'system' },
+  };
+
+  constructor(
+    gate: UseCaseGate,
+    private readonly deps: DeliveryAccessDependencies,
+  ) {
+    super(gate);
+  }
+
+  /** The delivery's booked fee and references, or undefined when the Market has no such delivery. */
+  async feeOf(
+    context: CallContext,
+    deliveryId: Id<'Delivery'>,
+  ): Promise<DeliveryForBilling | undefined> {
+    return unwrap(await this.execute(context, { deliveryId }));
+  }
+
+  protected async handle(
+    context: CallContext,
+    input: DeliveryRef,
+  ): Promise<Result<DeliveryForBilling | undefined, DeliveryFailure>> {
+    if (context.actor.kind !== 'system') return err(SYSTEM_ONLY);
+    const { market } = context;
+    const read = await this.deps.unitOfWork.run(
+      market,
+      async () => {
+        const delivery = await this.deps.deliveries.findById(market, input.deliveryId);
+        if (delivery === undefined) return ok(undefined);
+        const checkoutFee = await this.deps.deliveries.checkoutFeeOf(market, delivery.id);
+        return ok({ delivery, checkoutFee });
+      },
+      { readOnly: true },
+    );
+    if (!read.ok || read.value === undefined) return ok(undefined);
+    const { delivery, checkoutFee } = read.value;
+    return ok({
+      merchantId: delivery.merchantId,
+      externalReference: delivery.externalReference,
+      number: delivery.number ?? null,
+      sellerName: delivery.pickup.contactName.trim(),
+      status: delivery.status,
+      total: delivery.quote.total,
+      tax: delivery.quote.tax,
+      checkoutFee: checkoutFee === null ? null : money(checkoutFee, delivery.quote.total.currency),
+      createdAt: delivery.createdAt,
+    });
+  }
 }

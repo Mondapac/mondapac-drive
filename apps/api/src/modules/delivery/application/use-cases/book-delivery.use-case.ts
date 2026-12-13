@@ -27,6 +27,12 @@ export interface BookDeliveryInput extends Omit<QuoteDeliveryInput, 'pickup' | '
   readonly dropoff: BookedStop;
   /** The total the merchant accepted from a quote; booking fails if the price has changed. */
   readonly expectedTotal?: bigint;
+  /**
+   * What the marketplace charged its customer for delivery at checkout, in minor units of the
+   * Market's currency (package 67). Absent when not reported. Stored for settlement
+   * reconciliation, never in an event and never shown to the courier.
+   */
+  readonly checkoutFee?: bigint;
 }
 
 /** The stop as stored: the request's, at its point, with the geocoder's suburb if any. */
@@ -108,7 +114,7 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
       return this.deps.unitOfWork.run(
         market,
         async (): Promise<Result<BookedDelivery, DeliveryFailure>> => {
-          if (await this.deps.deliveries.insert(market, delivery)) {
+          if (await this.deps.deliveries.insert(market, delivery, input.checkoutFee)) {
             await this.deps.outbox.append(context, [bookedEvent(delivery)]);
             return ok({ delivery, created: true });
           }

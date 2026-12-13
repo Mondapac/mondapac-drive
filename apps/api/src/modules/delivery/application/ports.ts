@@ -26,9 +26,13 @@ export interface DeliveryRepository {
   ): Promise<DeliveryState | undefined>;
   /**
    * Inserts a new delivery (version 1) and its history. Answers false, and writes nothing, when
-   * the merchant already booked this external reference.
+   * the merchant already booked this external reference. `checkoutFee` (minor units, package 67)
+   * is what the marketplace charged its customer for delivery; it is stored with the delivery
+   * and never part of its state.
    */
-  insert(market: MarketContext, delivery: DeliveryState): Promise<boolean>;
+  insert(market: MarketContext, delivery: DeliveryState, checkoutFee?: bigint): Promise<boolean>;
+  /** The checkout fee reported at booking, or null (not reported, or no such delivery). */
+  checkoutFeeOf(market: MarketContext, id: Id<'Delivery'>): Promise<bigint | null>;
   /**
    * Saves `delivery` over version `fromVersion` (by default the one before it: one step) and
    * appends its new history entries. Throws `StaleAggregateError` when the stored version is no
@@ -272,7 +276,11 @@ export interface DeliveryActivityEntry {
 
 /** The operations timeline of a Market's deliveries, inside the caller's unit of work. */
 export interface DeliveryActivityRepository {
-  insert(market: MarketContext, entry: DeliveryActivityEntry): Promise<void>;
+  /**
+   * Appends the entry. False, and nothing written, when a unique rule refuses it (a delivery's
+   * second `credit-requested` entry).
+   */
+  insert(market: MarketContext, entry: DeliveryActivityEntry): Promise<boolean>;
   /** The delivery's newest `limit` entries, newest first. */
   listFor(
     market: MarketContext,

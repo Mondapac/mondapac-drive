@@ -326,7 +326,11 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
     return row === null ? undefined : this.withHistory(market, row);
   }
 
-  async insert(market: MarketContext, delivery: DeliveryState): Promise<boolean> {
+  async insert(
+    market: MarketContext,
+    delivery: DeliveryState,
+    checkoutFee?: bigint,
+  ): Promise<boolean> {
     const tx = this.prisma.tx(market);
     const scope = { marketId: market.marketId, tenantId: market.tenantId };
     // One INSERT ... ON CONFLICT DO UPDATE ... RETURNING: the counter row stays locked until
@@ -369,6 +373,7 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
           courierId: delivery.courierId ?? null,
           createdAt: toDate(delivery.createdAt),
           version: delivery.version,
+          checkoutFeeAmount: checkoutFee ?? null,
         },
       ],
       skipDuplicates: true,
@@ -376,6 +381,14 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
     if (created.count === 0) return false;
     await this.appendHistory(market, delivery, 0);
     return true;
+  }
+
+  async checkoutFeeOf(market: MarketContext, id: Id<'Delivery'>): Promise<bigint | null> {
+    const row = await this.prisma.tx(market).deliveryDelivery.findFirst({
+      where: { marketId: market.marketId, tenantId: market.tenantId, id },
+      select: { checkoutFeeAmount: true },
+    });
+    return row?.checkoutFeeAmount ?? null;
   }
 
   async list(market: MarketContext, filter: DeliveryListFilter): Promise<DeliverySummary[]> {

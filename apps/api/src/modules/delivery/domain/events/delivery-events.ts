@@ -80,7 +80,11 @@ export const DELIVERY_CANCELLED = defineEvent({
 /**
  * An admin asked for a credit note on a delivery's fee (package 64), for settlement with the
  * merchant (package 67 consumes it). Its own aggregate, the request, at version 1: it is not a
- * step of the delivery. `amount` is minor units of the Market's currency.
+ * step of the delivery. `amount` is minor units of the currency of the delivery's booked quote:
+ * the kernel's event vocabulary has no currency kind (enum codes are lower case, at most 256),
+ * so the event carries none and billing reads the currency, the fee and the tax through
+ * `DeliveryBillingView` (a `system` read). The amount is at most the Market's
+ * `delivery.credit.maxAmount`; billing never credits more than the delivery's fee.
  */
 export const DELIVERY_CREDIT_REQUESTED = defineEvent({
   type: 'delivery.credit-requested.v1',

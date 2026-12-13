@@ -101,6 +101,8 @@ const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'delivery.rebooked-too-often': 409,
   'delivery.not-rebookable': 409,
   'credit.already-requested': 409,
+  'credit.above-ceiling': 422,
+  'credit.not-billable': 422,
   ...ACCESS_DENIED_STATUS,
 });
 

@@ -79,6 +79,18 @@ export const createDeliveryBody = z.strictObject({
     .regex(/^(0|[1-9][0-9]{0,15})$/)
     .transform((value) => BigInt(value))
     .optional(),
+  /**
+   * What the marketplace charged its customer for delivery at checkout, minor units of the
+   * Market's currency (package 67): decimal text like `expectedTotal`, or a whole number. Not
+   * reported when absent. Kept for settlement reconciliation; never in an event.
+   */
+  checkoutFee: z
+    .union([
+      z.string().regex(/^(0|[1-9][0-9]{0,15})$/),
+      z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+    ])
+    .transform((value) => BigInt(value))
+    .optional(),
   ...shared,
 });
 

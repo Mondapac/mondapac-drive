@@ -19,6 +19,19 @@ import {
   type DeliveryOverviewReader,
 } from './application/overview-ports';
 import { ViewDeliveryOverview } from './application/use-cases/delivery-overview.use-case';
+import {
+  SELLER_PROFILES,
+  SELLER_READER,
+  type SellerProfileRepository,
+  type SellerReader,
+} from './application/seller-ports';
+import {
+  ListSellers,
+  SaveSellerProfile,
+  ViewSeller,
+  type SellerDependencies,
+} from './application/use-cases/sellers.use-case';
+import { AdminSellerController } from './presentation/seller.controller';
 import { overviewProviders } from './infrastructure/overview-providers';
 import { AdminDeliveryOverviewController } from './presentation/delivery-overview.controller';
 import {
@@ -71,6 +84,7 @@ import {
 import { CancelBooking, ViewBooking } from './application/use-cases/merchant-deliveries.use-case';
 import { QuoteDelivery } from './application/use-cases/quote-delivery.use-case';
 import {
+  DeliveryBillingView,
   DeliveryDispatchView,
   DeliveryReportView,
   DeliveryRecipients,
@@ -171,6 +185,35 @@ function operationsUseCase<U>(
   };
 }
 
+/** The provider of a use case of the sellers view (package 67). */
+function sellerUseCase<U>(
+  type: new (gate: UseCaseGate, deps: SellerDependencies) => U,
+): FactoryProvider<U> {
+  return {
+    provide: type,
+    inject: [
+      USE_CASE_GATE,
+      SELLER_READER,
+      SELLER_PROFILES,
+      MARKET_SETTINGS,
+      UNIT_OF_WORK,
+      CLOCK,
+      ID_GENERATOR,
+      AUDIT_WRITER,
+    ],
+    useFactory: (
+      gate: UseCaseGate,
+      sellers: SellerReader,
+      profiles: SellerProfileRepository,
+      markets: MarketSettingsProvider,
+      unitOfWork: UnitOfWork,
+      clock: Clock,
+      ids: IdGenerator,
+      audit: AuditWriter,
+    ) => new type(gate, { sellers, profiles, markets, unitOfWork, clock, ids, audit }),
+  };
+}
+
 /**
  * Delivery: quote, book and follow a delivery through its lifecycle, with cold-chain readings
  * and proof of delivery. Deliveries are stored in PostgreSQL through the platform's unit of work.
@@ -188,6 +231,7 @@ function operationsUseCase<U>(
     CourierDeliveryController,
     AdminDeliveryController,
     AdminDeliveryOverviewController,
+    AdminSellerController,
   ],
   providers: [
     registerPermissions('delivery', DELIVERY_PERMISSIONS),
@@ -286,6 +330,10 @@ function operationsUseCase<U>(
       ) => new ViewDeliveryOverview(gate, { overview, markets, unitOfWork, clock }),
     },
     deliveryUseCase(ViewDelivery),
+    // Package 67: the sellers (pickup points) view and their ops profiles.
+    sellerUseCase(ListSellers),
+    sellerUseCase(ViewSeller),
+    sellerUseCase(SaveSellerProfile),
     operationsUseCase(CountDeliveries),
     operationsUseCase(ViewDeliveryDetail),
     operationsUseCase(ViewProofPhoto),
@@ -321,6 +369,7 @@ function operationsUseCase<U>(
     deliveryUseCase(RecordDispatchAssignment),
     deliveryUseCase(RecordDispatchExhausted),
     deliveryUseCase(DeliveryDispatchView),
+    deliveryUseCase(DeliveryBillingView),
     deliveryUseCase(DeliveryReferences),
     deliveryUseCase(DeliveryReportView),
     {
@@ -347,6 +396,12 @@ function operationsUseCase<U>(
         dispatchSubscriptions(assignment, exhausted),
     ),
   ],
-  exports: [DeliveryDispatchView, DeliveryRecipients, DeliveryReferences, DeliveryReportView],
+  exports: [
+    DeliveryDispatchView,
+    DeliveryRecipients,
+    DeliveryReferences,
+    DeliveryBillingView,
+    DeliveryReportView,
+  ],
 })
 export class DeliveryModule {}

@@ -60,6 +60,17 @@
     }
   },
   {
+    "type": "billing.statement-issued.v1",
+    "aggregateType": "statement",
+    "fields": {
+      "statementId": "id",
+      "merchantId": "id",
+      "period": "enumOf(week|month)",
+      "periodStart": "instant",
+      "periodEnd": "instant"
+    }
+  },
+  {
     "type": "delivery.booked.v1",
     "aggregateType": "delivery",
     "fields": {

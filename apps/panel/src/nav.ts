@@ -100,6 +100,15 @@ export const adminNav: NavConfig = {
       group: 'deliveries',
       anyOf: ['delivery.delivery.view'],
     },
+    // Package 67: the marketplace's sellers, built from the pickup contact of each booking.
+    {
+      id: 'sellers',
+      icon: 'store',
+      labelKey: 'nav.sellers',
+      href: '/sellers',
+      group: 'deliveries',
+      anyOf: ['delivery.seller.view'],
+    },
     // The roster, profiles and accounts at /couriers (package 66); /fleet redirects there.
     {
       id: 'couriers',
@@ -125,6 +134,15 @@ export const adminNav: NavConfig = {
       href: '/payouts',
       group: 'money',
       anyOf: ['payouts.ledger.view'],
+    },
+    // Package 67: statements of Drive's delivery fees with the marketplace.
+    {
+      id: 'settlement',
+      icon: 'file-text',
+      labelKey: 'nav.settlement',
+      href: '/billing',
+      group: 'money',
+      anyOf: ['billing.statement.view'],
     },
     // Package 71: the reports, an item of their own after Money.
     {

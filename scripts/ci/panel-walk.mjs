@@ -40,6 +40,9 @@ export const EXTRA_PAGES = [
   '/?range=7d',
   '/roles',
   '/roles/new',
+  // Package 67: sellers (a seller's page is reached from the list) and settlement statements.
+  '/sellers',
+  '/billing',
   '/reports?range=30d',
 ];
 

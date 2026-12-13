@@ -1,6 +1,8 @@
 import { geoPoint, Temporal, type Id } from '@mondapac-drive/shared-kernel';
 import { AU, markets, ZZ } from '../../../../test/support/delivery-markets';
 import {
+  assertCreditBillable,
+  assertCreditCeiling,
   assertCreditShare,
   changedFields,
   creditAmount,
@@ -189,6 +191,70 @@ describe.each([AU, ZZ])('admin operations on a delivery in market %s', (marketId
     it('refuses a cold-chain credit for an ambient parcel', () => {
       expect(refusal(() => assertCreditShare(booked(), 'cold-chain'))).toBe(
         'credit.no-cold-chain-fee',
+      );
+    });
+  });
+
+  describe('credit billable', () => {
+    const assigned = (d: DeliveryState) =>
+      run(d, { type: 'courier_assigned', courierId: 'c1', vehicle: 'bicycle' });
+
+    it('takes a delivered delivery', () => {
+      expect(() => assertCreditBillable(atDoor(booked()), settings)).toThrow(DeliveryDomainError);
+      const delivered = run(atDoor(booked()), {
+        type: 'delivered',
+        proof: { kind: 'pin', pin: '0000' },
+      } as never);
+      expect(() => assertCreditBillable(delivered, settings)).not.toThrow();
+    });
+
+    it('refuses a delivery that is still open or was never billed', () => {
+      expect(refusal(() => assertCreditBillable(booked(), settings))).toBe('credit.not-billable');
+    });
+
+    it('refuses a cancel from a status that costs nothing (dispatching)', () => {
+      const cancelled = run(booked(), {
+        type: 'cancelled',
+        reason: 'changed mind',
+        reasonCode: 'operator-cancelled',
+      });
+      expect(settings.cancellationFeeBps['dispatching'] ?? 0).toBe(0);
+      expect(refusal(() => assertCreditBillable(cancelled, settings))).toBe('credit.not-billable');
+    });
+
+    it('refuses a cancel from scheduled, which has no history before the cancel', () => {
+      const cancelled = {
+        status: 'CANCELLED',
+        mode: 'scheduled',
+        history: [{ type: 'cancelled', status: 'CANCELLED', at }],
+      } as const;
+      expect(refusal(() => assertCreditBillable(cancelled as never, settings))).toBe(
+        'credit.not-billable',
+      );
+    });
+
+    it('takes a cancel from a status that costs a share of the fee (assigned)', () => {
+      expect(settings.cancellationFeeBps['assigned']).toBeGreaterThan(0);
+      const cancelled = run(assigned(booked()), {
+        type: 'cancelled',
+        reason: 'changed mind',
+        reasonCode: 'operator-cancelled',
+      });
+      expect(() => assertCreditBillable(cancelled, settings)).not.toThrow();
+    });
+  });
+
+  describe('credit ceiling', () => {
+    const ceiling = BigInt(settings.credit.maxAmount);
+
+    it('takes an amount up to the Market ceiling', () => {
+      expect(() => assertCreditCeiling(ceiling, settings)).not.toThrow();
+      expect(() => assertCreditCeiling(1n, settings)).not.toThrow();
+    });
+
+    it('refuses an amount above the ceiling', () => {
+      expect(refusal(() => assertCreditCeiling(ceiling + 1n, settings))).toBe(
+        'credit.above-ceiling',
       );
     });
   });
