@@ -17,6 +17,15 @@
     }
   },
   {
+    "type": "agents.driver-qualified.v1",
+    "aggregateType": "referral",
+    "fields": {
+      "referralId": "id",
+      "agentId": "id",
+      "commissionEndsAt": "instant"
+    }
+  },
+  {
     "type": "agents.rate-set.v1",
     "aggregateType": "agent-rate",
     "fields": {

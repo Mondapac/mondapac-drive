@@ -51,6 +51,8 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     'identity/agent/sign-out',
     'agents/join',
     'agents/me/redeem',
+    // Agents: open Stripe onboarding (answers a one-time connect.stripe.com link).
+    'agents/me/payout-account/link',
     // Admins: issue a join code (protected) and close a month into statements (protected).
     'agents/admin/codes',
     'agents/admin/statements/close',
@@ -129,7 +131,7 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'agents/admin/referrals/:id/reassign',
     'agents/admin/referrals/:id/end',
     'agents/admin/statements/:id/approve',
-    'agents/admin/statements/:id/mark-paid',
+    'agents/admin/statements/:id/pay',
     'agents/admin/threads/:id/messages',
     'agents/admin/threads/:id/flags',
     'agents/admin/flags/:id/acknowledge',

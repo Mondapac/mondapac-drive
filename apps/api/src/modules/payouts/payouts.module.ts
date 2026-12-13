@@ -44,6 +44,7 @@ import { RecordAdjustment } from './application/use-cases/record-adjustment.use-
 import { AcknowledgeDeliveryStatus } from './application/use-cases/acknowledge-delivery-status.use-case';
 import { RecordDeliveryEarning } from './application/use-cases/record-delivery-earning.use-case';
 import { RecordTip } from './application/use-cases/record-tip.use-case';
+import { DriverEarnings } from './application/use-cases/driver-earnings.use-case';
 import { ReverseDeliveryEarning } from './application/use-cases/reverse-delivery-earning.use-case';
 import { RunPayouts } from './application/use-cases/run-payouts.use-case';
 import { SettleUnresolvedLine } from './application/use-cases/settle-unresolved-line.use-case';
@@ -141,6 +142,7 @@ function useCase<U>(
     useCase(RecordTip),
     useCase(RecordAdjustment),
     useCase(ReverseDeliveryEarning),
+    useCase(DriverEarnings),
     useCase(GetCourierBalance),
     useCase(GetEarningsSummary),
     useCase(ViewCourierBalance),
@@ -159,6 +161,6 @@ function useCase<U>(
         deliveryEarningSubscriptions(record, acknowledge),
     ),
   ],
-  exports: [EarningsQuote, DeliveryCourierCost],
+  exports: [EarningsQuote, DeliveryCourierCost, DriverEarnings],
 })
 export class PayoutsModule {}

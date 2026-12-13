@@ -29,6 +29,7 @@ import {
   courierShiftPlan,
   documentSubmitted,
   courierProfile,
+  courierReferral,
   onboardingRules,
   payoutOnboardingLink,
 } from './schemas';
@@ -70,6 +71,7 @@ export const ROUTES = {
   vehicles: '/fleet/courier/me/vehicles',
   documents: '/fleet/courier/me/documents',
   payoutOnboarding: '/payouts/courier/me/onboarding-link',
+  referral: '/agents/courier/referral',
   balance: (limit: number) => `/payouts/courier/me/balance?limit=${Math.trunc(limit)}`,
   pushDevice: '/notifications/courier/me/push-device',
 } as const;
@@ -260,6 +262,8 @@ export function createHttpCourierApi(options: Options): CourierApi {
       return (await call('POST', ROUTES.documents, documentSubmitted, form)).profile;
     },
     payoutOnboardingLink: () => call('POST', ROUTES.payoutOnboarding, payoutOnboardingLink, {}),
+    referral: () => call('GET', ROUTES.referral, courierReferral),
+    linkReferral: (code) => call('POST', ROUTES.referral, courierReferral, { code }),
     balance: (limit) => call('GET', () => ROUTES.balance(limit), earningsBalance),
     shiftPlan: () => call('GET', ROUTES.shiftPlan, courierShiftPlan),
     messages: () => call('GET', ROUTES.messages, courierMessages),

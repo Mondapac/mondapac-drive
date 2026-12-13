@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { CallContext } from '@mondapac-drive/shared-kernel';
 import { Call } from '../../../platform/call-context/call-context.decorator';
@@ -11,8 +11,10 @@ import { JoinAsAgent, RedeemCode } from '../application/use-cases/join.use-case'
 import {
   MyAgent,
   MyEarnings,
+  MyDrivers,
   MyLines,
-  MyShops,
+  MyPayoutAccount,
+  MyPayoutOnboardingLink,
   MyStatement,
   MyStatements,
 } from '../application/use-cases/me.use-case';
@@ -21,12 +23,13 @@ import {
   answer,
   defined,
   earningsQuery,
+  emptyBody,
   joinBody,
   lineBody,
   moneyBody,
   myAgentBody,
   myLinesQuery,
-  myShopsQuery,
+  myDriversQuery,
   pageBody,
   pageQuery,
   parsed,
@@ -51,7 +54,9 @@ export class AgentPortalController {
     private readonly joinAsAgent: JoinAsAgent,
     private readonly redeemCode: RedeemCode,
     private readonly myAgent: MyAgent,
-    private readonly myShops: MyShops,
+    private readonly myDrivers: MyDrivers,
+    private readonly myPayoutAccount: MyPayoutAccount,
+    private readonly myPayoutLink: MyPayoutOnboardingLink,
     private readonly myEarnings: MyEarnings,
     private readonly myStatements: MyStatements,
     private readonly myStatement: MyStatement,
@@ -83,23 +88,45 @@ export class AgentPortalController {
 
   @Get('me')
   @ReadsSession()
-  @ApiOperation({ summary: "The agent's rate, shops and this month's accrual" })
+  @ApiOperation({ summary: "The agent's rate, drivers, referral code and this month's accrual" })
   async me(@Call() context: CallContext): Promise<Wire.MyAgent> {
     return myAgentBody(answer(await this.myAgent.execute(context, {})));
   }
 
-  @Get('me/shops')
+  @Get('me/drivers')
   @ReadsSession()
-  @ApiOperation({ summary: "The agent's referred shops" })
-  async shops(@Call() context: CallContext, @Query() query: unknown) {
-    const input = parsed(() => myShopsQuery.parse(query));
-    const referrals = answer(await this.myShops.execute(context, defined(input)));
+  @ApiOperation({ summary: 'The drivers the agent recruited, active first' })
+  async drivers(@Call() context: CallContext, @Query() query: unknown) {
+    const input = parsed(() => myDriversQuery.parse(query));
+    const referrals = answer(await this.myDrivers.execute(context, defined(input)));
     return { items: referrals.map(referralBody) };
+  }
+
+  @Get('me/payout-account')
+  @ReadsSession()
+  @ApiOperation({ summary: "The agent's Stripe Connect account: none, pending or ready" })
+  async payoutAccount(
+    @Call() context: CallContext,
+  ): Promise<{ readonly status: Wire.PayoutAccountStatus }> {
+    return answer(await this.myPayoutAccount.execute(context, {}));
+  }
+
+  @Post('me/payout-account/link')
+  @HttpCode(200)
+  @ReadsSession()
+  @ApiOperation({ summary: "A one-time link to Stripe's payout onboarding (opens the account)" })
+  async payoutLink(
+    @Call() context: CallContext,
+    @Body() body: unknown,
+  ): Promise<Wire.PayoutOnboardingLink> {
+    parsed(() => emptyBody.parse(body ?? {}));
+    const link = answer(await this.myPayoutLink.execute(context, {}));
+    return { url: link.url, expiresAt: link.expiresAt.toString() };
   }
 
   @Get('me/earnings')
   @ReadsSession()
-  @ApiOperation({ summary: 'Net sales and commission per month, oldest first (at most 24)' })
+  @ApiOperation({ summary: 'Driver earnings and commission per month, oldest first (at most 24)' })
   async earnings(
     @Call() context: CallContext,
     @Query() query: unknown,
@@ -109,7 +136,7 @@ export class AgentPortalController {
     return {
       periods: periods.map((period) => ({
         period: period.period,
-        netSales: moneyBody(period.netSales),
+        driverEarnings: moneyBody(period.driverEarnings),
         commission: moneyBody(period.commission),
         lineCount: period.lineCount,
       })),

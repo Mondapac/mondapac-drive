@@ -16,6 +16,7 @@ import type {
   CourierMessages,
   CourierShiftPlan,
   CourierRoute,
+  CourierReferral,
   OnboardingRules,
   PayoutOnboardingLink,
   VehicleInput,
@@ -75,6 +76,14 @@ export interface CourierApi {
   addVehicle(input: VehicleInput): Promise<CourierProfile>;
   submitDocument(upload: DocumentUpload): Promise<CourierProfile>;
   payoutOnboardingLink(): Promise<PayoutOnboardingLink>;
+  /** Whether the courier is linked to a recruiting agent (`GET /agents/courier/referral`). */
+  referral(): Promise<CourierReferral>;
+  /**
+   * Links the courier to the agent whose referral code this is, before the first paid delivery.
+   * Refusals: 422 agents.referral-code-rejected, 409 agents.courier-already-referred and
+   * agents.courier-has-deliveries.
+   */
+  linkReferral(code: string): Promise<CourierReferral>;
   /** The balance and the latest `limit` ledger entries (1 to 200), newest first. */
   balance(limit: number): Promise<EarningsBalance>;
   /** This week's and next week's published shifts (empty weeks for a contractor). */

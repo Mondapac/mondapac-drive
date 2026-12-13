@@ -16,6 +16,7 @@ export async function createHarness(
     access?: LocationAccess;
     onboardingRules?: OnboardingRules | null;
     newCourier?: boolean;
+    alreadyReferred?: boolean;
     sampleHistory?: boolean;
   } = {},
 ) {
@@ -25,6 +26,7 @@ export async function createHarness(
     ...(options.settings ? { settings: options.settings } : {}),
     ...(options.onboardingRules === undefined ? {} : { onboardingRules: options.onboardingRules }),
     ...(options.newCourier ? { newCourier: true } : {}),
+    ...(options.alreadyReferred ? { alreadyReferred: true } : {}),
     ...(options.sampleHistory ? { sampleHistory: true } : {}),
   });
   const session = await mock.api.signIn({ email: 'courier@example.test', password: 'secret-1' });

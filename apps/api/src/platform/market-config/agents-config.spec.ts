@@ -6,7 +6,13 @@ describe('agentsSchema', () => {
     maxRateBps: 3000,
     codeTtlHours: 72,
     codeMaxTtlHours: 336,
-    referralBackdateDays: 31,
+    qualifyingDeliveries: 10,
+    commissionMonths: 6,
+    messagesPer10Minutes: 30,
+    referralAttemptsPerHour: 10,
+    payoutAccountCountry: 'AU',
+    payoutReturnUrl: 'https://drive.example.test/agent/payouts/return',
+    payoutRefreshUrl: 'https://drive.example.test/agent/payouts/refresh',
   };
 
   it('accepts a complete section', () => {
@@ -20,7 +26,10 @@ describe('agentsSchema', () => {
     ['a code lifetime above its ceiling', { codeTtlHours: 400 }],
     ['a code lifetime of zero', { codeTtlHours: 0 }],
     ['a ceiling above 30 days', { codeMaxTtlHours: 721 }],
-    ['a backdating above a year', { referralBackdateDays: 366 }],
+    ['no qualifying delivery', { qualifyingDeliveries: 0 }],
+    ['a window of zero months', { commissionMonths: 0 }],
+    ['an http return url', { payoutReturnUrl: 'http://drive.example.test/r' }],
+    ['a country in lower case', { payoutAccountCountry: 'au' }],
     ['an unknown key', { extra: true }],
   ])('rejects %s', (_, change) => {
     expect(agentsSchema.safeParse({ ...VALID, ...change }).success).toBe(false);

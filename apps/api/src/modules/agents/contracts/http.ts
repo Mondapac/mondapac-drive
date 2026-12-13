@@ -1,6 +1,8 @@
 /**
- * The HTTP contract of the agent (marketer) hub, fixed for the panel and agent portal (handoff
- * 57). Wire shapes only: every id is a string, every instant an ISO-8601 UTC string, every date
+ * The HTTP contract of the agent hub, fixed for the panel and agent portal (handoff 57). Since
+ * the repurpose of 2026-12-13, agents recruit drivers (couriers) and earn a share of what a
+ * recruited contractor driver earns per delivery, for a limited window once the driver
+ * qualifies; shop referral moved to the marketplace. Wire shapes only: every id is a string, every instant an ISO-8601 UTC string, every date
  * `YYYY-MM-DD` in the Market's time zone, every period `YYYY-MM` in the Market's time zone.
  *
  * Populations and transports:
@@ -11,7 +13,7 @@
  *   `GET /identity/agent/session` -> {@link AgentSession}; `POST /identity/agent/sign-out` -> 204.
  * - Join `/agents/join` is anonymous (rate-limited): a verification code creates the account and
  *   the agent at once and signs nothing in; the new agent then signs in.
- * - Webhook `/agents/webhooks/net-sales`: the marketplace, signed like Drive's own webhooks.
+ * - Courier routes `/agents/courier/*`: the courier's bearer session (the courier app).
  *
  * Errors are the platform's `{ code, message?, details? }`; the codes each route can answer are
  * listed beside it. Every route may also answer 409 agents.conflict (changed meanwhile: read and
@@ -28,6 +30,13 @@ export interface Money {
 export type AgentStatus = 'active' | 'suspended';
 export type CodeStatus = 'issued' | 'redeemed' | 'revoked' | 'expired';
 export type StatementStatus = 'accrued' | 'approved' | 'paid';
+/** The agent's Stripe Connect account: none yet, onboarding not finished, or able to be paid. */
+export type PayoutAccountStatus = 'none' | 'pending' | 'ready';
+/**
+ * Where a recruited driver stands: `counting` deliveries toward the qualifying number,
+ * `earning` inside the commission window, `finished` (window over), or `ended` by an admin.
+ */
+export type ReferralStatus = 'counting' | 'earning' | 'finished' | 'ended';
 export type FlagStatus = 'open' | 'acknowledged' | 'resolved';
 
 // ---------------------------------------------------------------------------------------------
@@ -98,8 +107,11 @@ export interface AgentSummary {
   readonly status: AgentStatus;
   /** The rate in force now, in basis points (100 = 1 %). */
   readonly rateBps: number;
-  /** Shops with an active referral now. */
-  readonly referredShops: number;
+  /** Drivers with an active (not ended) referral now. */
+  readonly referredDrivers: number;
+  /** The code drivers type in the courier app to link to this agent. */
+  readonly referralCode: string;
+  readonly payoutAccount: PayoutAccountStatus;
   /** Commission accrued this calendar month (Market time zone), not yet on a statement. */
   readonly accruedThisMonth: Money;
   readonly joinedAt: string;
@@ -193,32 +205,47 @@ export interface CodeSummary {
 // ---------------------------------------------------------------------------------------------
 // admin: referrals (key agents.referral.manage, protected; reads need agents.agent.view)
 
+/**
+ * One driver an agent recruited. The courier is named by its identity account id (the id
+ * payouts and dispatch use). Deliveries count from `startsAt`; the delivery that reaches the
+ * Market's `agents.qualifyingDeliveries` qualifies the driver, and commission accrues on the
+ * driver's later deliveries until `commissionEndsAt` (Market `agents.commissionMonths` after
+ * qualifying). Only contractor drivers earn per delivery, so only they count. A delivery made
+ * means fleet had approved the driver's documents (dispatch offers work to approved couriers
+ * only).
+ */
 export interface Referral {
   readonly referralId: string;
   readonly agentId: string;
-  /** The marketplace seller id. */
-  readonly shopId: string;
+  readonly courierId: string;
+  /** `code`: the driver typed the agent's referral code; `admin`: an admin linked them. */
+  readonly source: 'code' | 'admin';
   readonly startsAt: string;
+  readonly deliveries: number;
+  readonly qualifyingDeliveries: number;
+  readonly qualifiedAt: string | null;
+  readonly commissionEndsAt: string | null;
+  readonly status: ReferralStatus;
   readonly endedAt: string | null;
   /** Why it ended: `ended` by an admin or `reassigned` to another agent. */
   readonly endReason: 'ended' | 'reassigned' | null;
 }
 
 /**
- * `POST /agents/admin/agents/:agentId/referrals` 201 {@link Referral}. `startsAt` is an ISO
- * instant or a day `YYYY-MM-DD` (its start in the Market's time zone); absent = now; not before
- * now minus Market `agents.referralBackdateDays`, not in the future. 409 agents.shop-already-referred
- * (another active referral holds the shop: reassign it instead); 409 agents.agent-state.
+ * `POST /agents/admin/agents/:agentId/referrals { courierId }` 201 {@link Referral}: links a
+ * driver from now (an admin fixing a missed code). 409 agents.courier-already-referred (the
+ * driver has or had a referral: reassign it instead); 409 agents.agent-state; 400
+ * validation.failed.
  */
 export interface CreateReferralRequest {
-  readonly shopId: string;
-  readonly startsAt?: string;
+  readonly courierId: string;
 }
 
 /**
  * `POST /agents/admin/referrals/:referralId/reassign` 201 {@link Referral} (the new one): ends
- * this referral now and starts one for `agentId` now. Audited. `reason` is accepted, not stored.
- * 404 agents.referral-not-found; 409 agents.referral-ended.
+ * this referral now and starts one for `agentId` now that keeps the delivery count,
+ * qualification and window. Audited. `reason` is accepted, not stored. 404
+ * agents.referral-not-found; 409 agents.referral-ended.
  */
 export interface ReassignReferralRequest {
   readonly agentId: string;
@@ -227,56 +254,38 @@ export interface ReassignReferralRequest {
 
 /** `POST /agents/admin/referrals/:referralId/end` `{ reason? }` (not stored) 200 {@link Referral}. */
 
-/** `GET /agents/admin/referrals?shopId&agentId&active&cursor&limit` -> {@link Page}<{@link Referral}>. */
+/** `GET /agents/admin/referrals?courierId&agentId&active&cursor&limit` -> {@link Page}<{@link Referral}>. */
 
 // ---------------------------------------------------------------------------------------------
-// net sales and commission
+// courier (the courier app; key agents.courier.refer)
 
 /**
- * One fact of a shop's net sales: net = after discounts and refunds, without GST. A refund is a
- * negative `netSales` under a new `id`. Sent by the marketplace to
- * `POST /agents/webhooks/net-sales` (headers `Drive-Timestamp`, `Drive-Signature: v1=<hex>` =
- * HMAC-SHA256 over `<timestamp>.<raw body>` with the shared secret, `Drive-Event-Id` = `id`,
- * 300 s window, `x-market-id`) -> 200 `{ recorded: boolean }` (false = seen before, same
- * content), 409 agents.sale-conflict (same id, other content), 401 webhook.signature-invalid,
- * 422 agents.sale-currency (not the Market's currency), 503 agents.webhook-disabled (no secret
- * configured).
+ * `GET /agents/courier/referral` 200 {@link CourierReferral}.
+ * `POST /agents/courier/referral { code }` 201 {@link CourierReferral}: the signed-in courier
+ * links to the agent whose referral code this is. Only before the courier's first paid delivery.
+ * Errors: 422 agents.referral-code-rejected (unknown code or suspended agent, one answer for
+ * both), 409 agents.courier-already-referred, 409 agents.courier-has-deliveries, 429
+ * request.throttled.
  */
-export interface NetSalesFact {
-  readonly id: string;
-  readonly type: 'marketplace.shop-net-sales.v1';
-  /** The Market code, equal to `x-market-id`: the signature covers the body, not the header. */
-  readonly market: string;
-  readonly shopId: string;
-  /** One of `orderId` (a seller order) or `period` (`YYYY-MM-DD/YYYY-MM-DD`, a summary). */
-  readonly orderId?: string;
-  readonly period?: string;
-  readonly netSales: Money;
-  readonly occurredAt: string;
+export interface CourierReferral {
+  readonly linked: boolean;
+}
+export interface LinkReferralRequest {
+  readonly code: string;
 }
 
-/**
- * `POST /agents/admin/sales/import` (key agents.sales.import, protected), JSON body `{ csv }`:
- * the CSV text with header `id,shopId,orderId,netSalesMinor,currency,occurredAt`, at most 1000
- * rows (and the 64 KiB JSON body limit). The rows go through the same rules as the webhook. 200
- * {@link SalesImportResult}: bad rows are listed in `rejected`, the good ones recorded; 400
- * validation.failed for a wrong header or too many rows.
- */
-export interface SalesImportResult {
-  readonly recorded: number;
-  readonly duplicates: number;
-  readonly rejected: readonly { readonly row: number; readonly code: string }[];
-}
+// ---------------------------------------------------------------------------------------------
+// commission
 
-/** One commission line: one per sale fact that had a referred shop. */
+/** One commission line: what one delivery of a recruited driver earned the agent. */
 export interface CommissionLine {
   readonly lineId: string;
-  readonly saleId: string;
-  readonly shopId: string;
-  readonly orderId: string | null;
-  readonly netSales: Money;
+  readonly deliveryId: string;
+  readonly courierId: string;
+  /** What the driver earned for the delivery, before tax. */
+  readonly driverEarning: Money;
   readonly rateBps: number;
-  /** round-half-away-from-zero(netSales x rateBps / 10000), so a full refund cancels exactly. */
+  /** round-half-away-from-zero(driverEarning x rateBps / 10000). */
   readonly commission: Money;
   readonly occurredAt: string;
   readonly statementId: string | null;
@@ -285,7 +294,8 @@ export interface CommissionLine {
 /**
  * Statements: closing a period gathers, per agent, every line not yet on a statement that
  * occurred before the period's end. An agent whose total would be zero or less gets none; the
- * lines wait for the next period.
+ * lines wait for the next period. Approving a statement pays it at once through Stripe Connect
+ * to the agent's connected account; `paid` carries the transfer id as `paymentReference`.
  */
 export interface StatementSummary {
   readonly statementId: string;
@@ -299,6 +309,12 @@ export interface StatementSummary {
   readonly approvedBy: string | null;
   readonly paidAt: string | null;
   readonly paymentReference: string | null;
+  /**
+   * Why the last payment attempt of an approved statement failed (a code such as
+   * `agents.payout-account-missing`, `agents.payout-account-not-ready`, `agents.payouts-disabled`
+   * or `stripe.<code>`), null otherwise. Retry with `pay`.
+   */
+  readonly payoutError: string | null;
 }
 
 export interface StatementDetail extends StatementSummary {
@@ -311,16 +327,14 @@ export interface StatementDetail extends StatementSummary {
  * - `GET /agents/admin/statements/:statementId` -> StatementDetail
  * - `POST /agents/admin/statements/close { period: 'YYYY-MM' }` -> `{ created: number }`; the
  *   period must have ended; closing again only adds statements for lines that arrived since.
- * - `POST /agents/admin/statements/:statementId/approve {}` -> StatementSummary (accrued -> approved)
- * - `POST /agents/admin/statements/:statementId/mark-paid { paymentReference }` -> StatementSummary
- *   (approved -> paid; the money moves outside Drive until payouts takes agents). 409
- *   agents.statement-state.
+ * - `POST /agents/admin/statements/:statementId/approve {}` -> StatementSummary: accrued ->
+ *   approved, then the Stripe transfer is tried at once (paid, or approved with `payoutError`).
+ * - `POST /agents/admin/statements/:statementId/pay {}` -> StatementSummary: tries the transfer
+ *   of an approved statement again. Never pays twice: a transfer already made for the statement
+ *   is found and recorded instead. 409 agents.statement-state.
  */
 export interface ClosePeriodRequest {
   readonly period: string;
-}
-export interface MarkPaidRequest {
-  readonly paymentReference: string;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -333,12 +347,28 @@ export interface MyAgent {
   readonly rateBps: number;
   /** A change already set for the future, if any. */
   readonly nextRate: { readonly rateBps: number; readonly effectiveFrom: string } | null;
-  readonly referredShops: number;
+  readonly referredDrivers: number;
   readonly accruedThisMonth: Money;
   readonly joinedAt: string;
+  /** The code to give drivers: they type it in the courier app while signing up. */
+  readonly referralCode: string;
+  readonly payoutAccount: PayoutAccountStatus;
 }
 
-/** `GET /agents/me/shops?active` -> `{ items: Referral[] }` (all of them; an agent has few). */
+/** `GET /agents/me/drivers?active` -> `{ items: Referral[] }` (all of them). */
+
+/**
+ * The agent's Stripe Connect account (key agents.me.view):
+ * - `GET /agents/me/payout-account` -> `{ status: PayoutAccountStatus }`, read again from Stripe
+ *   while pending.
+ * - `POST /agents/me/payout-account/link {}` -> {@link PayoutOnboardingLink}: opens the account
+ *   when there is none and answers a one-time Stripe onboarding link (https on
+ *   connect.stripe.com). 503 agents.payouts-disabled when Drive has no Stripe key.
+ */
+export interface PayoutOnboardingLink {
+  readonly url: string;
+  readonly expiresAt: string;
+}
 
 /**
  * `GET /agents/me/earnings?from=YYYY-MM&to=YYYY-MM` (at most 24 months) ->
@@ -346,7 +376,8 @@ export interface MyAgent {
  */
 export interface EarningsPeriod {
   readonly period: string;
-  readonly netSales: Money;
+  /** What the agent's drivers earned on the deliveries that made commission. */
+  readonly driverEarnings: Money;
   readonly commission: Money;
   readonly lineCount: number;
 }
@@ -363,8 +394,8 @@ export interface EarningsPeriod {
 export interface ConversationThread {
   readonly threadId: string;
   readonly agentId: string;
-  /** A thread about one shop, or null for the agent's general thread. */
-  readonly shopId: string | null;
+  /** A thread about one recruited driver, or null for the agent's general thread. */
+  readonly courierId: string | null;
   readonly subject: string;
   readonly lastMessageAt: string;
   readonly openFlags: number;
@@ -400,7 +431,7 @@ export interface IssueFlag {
  * Admin conversation routes (key agents.conversation.reply):
  * - `GET /agents/admin/threads?agentId&flag=open&cursor&limit` -> Page<ConversationThread>, by
  *   last message, newest first; `flag=open` keeps threads with an open or acknowledged flag.
- * - `POST /agents/admin/agents/:agentId/threads { subject, shopId?, body }` 201 ->
+ * - `POST /agents/admin/agents/:agentId/threads { subject, courierId?, body }` 201 ->
  *   ConversationThread (subject 1..200, body 1..4000 characters of plain text: no control,
  *   bidi or zero-width characters; render it as text, never as markup); 404
  *   agents.agent-not-found.
@@ -418,8 +449,8 @@ export interface IssueFlag {
  *   agents.flag-state when already resolved).
  * Agent routes (key agents.me.converse), scoped to the agent's own threads (another agent's
  * thread answers 404); a suspended agent gets 403 agents.suspended:
- * - `GET /agents/me/threads?flag&cursor&limit`, `POST /agents/me/threads { subject, shopId?, body }`
- *   (`shopId` must be a shop the agent referred, now or before), `GET /agents/me/threads/:threadId`,
+ * - `GET /agents/me/threads?flag&cursor&limit`, `POST /agents/me/threads { subject, courierId?, body }`
+ *   (`courierId` must be a driver the agent recruited, now or before), `GET /agents/me/threads/:threadId`,
  *   `GET|POST /agents/me/threads/:threadId/messages`, `POST /agents/me/threads/:threadId/flags`,
  *   `GET /agents/me/flags?status&cursor&limit`. An agent raises flags; only admins acknowledge or
  *   resolve them.
@@ -432,6 +463,6 @@ export interface ThreadDetail {
 
 export interface StartThreadRequest {
   readonly subject: string;
-  readonly shopId?: string;
+  readonly courierId?: string;
   readonly body: string;
 }

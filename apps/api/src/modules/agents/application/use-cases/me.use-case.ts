@@ -6,14 +6,15 @@ import {
   type CallContext,
   type Money,
   type Result,
+  type Temporal,
 } from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
 import { ME_VIEW } from '../../contracts/permissions';
-import type { Agent } from '../../domain/agent';
+import { payoutAccountStatus, type Agent, type PayoutAccountStatus } from '../../domain/agent';
 import type { CommissionLine } from '../../domain/commission';
 import { AgentsDomainError } from '../../domain/errors';
 import { parsePeriod, periodBounds, periodOf, periodsBetween } from '../../domain/periods';
-import type { Referral } from '../../domain/referral';
+import { viewOf, type ReferralView } from '../../domain/referral';
 import type { Statement } from '../../domain/statement';
 import { agentAccountOf } from '../callers';
 import type { AgentsDependencies } from '../dependencies';
@@ -66,7 +67,7 @@ export async function ownAgent(
   return ok(found.value);
 }
 
-/** The agent's own rate (and a change already set), shops and this month's accrual. */
+/** The agent's own rate (and a change already set), drivers and this month's accrual. */
 export class MyAgent extends UseCase<Record<string, never>, AgentOverview, AgentsFailure> {
   static override readonly access: AccessDeclaration = {
     name: 'agents.my-agent',
@@ -96,13 +97,13 @@ export class MyAgent extends UseCase<Record<string, never>, AgentOverview, Agent
 }
 
 /** The agent's own referrals, active first (an agent has few: all of them, at most 500). */
-export class MyShops extends UseCase<
+export class MyDrivers extends UseCase<
   { readonly active?: unknown },
-  readonly Referral[],
+  readonly ReferralView[],
   AgentsFailure
 > {
   static override readonly access: AccessDeclaration = {
-    name: 'agents.my-shops',
+    name: 'agents.my-drivers',
     rule: { kind: 'permissions', allOf: [ME_VIEW.key] },
   };
 
@@ -116,7 +117,7 @@ export class MyShops extends UseCase<
   protected async handle(
     context: CallContext,
     input: { readonly active?: unknown },
-  ): Promise<Result<readonly Referral[], AgentsFailure>> {
+  ): Promise<Result<readonly ReferralView[], AgentsFailure>> {
     if (input.active !== undefined && typeof input.active !== 'boolean') {
       return err({ code: 'validation.failed', message: 'active must be true or false' });
     }
@@ -131,10 +132,13 @@ export class MyShops extends UseCase<
           ...(input.active === undefined ? {} : { active: input.active as boolean }),
           limit: 500,
         });
-        return ok([
-          ...rows.filter((row) => row.endedAt === null),
-          ...rows.filter((row) => row.endedAt !== null),
-        ]);
+        const now = this.deps.clock.now();
+        return ok(
+          [
+            ...rows.filter((row) => row.endedAt === null),
+            ...rows.filter((row) => row.endedAt !== null),
+          ].map((row) => viewOf(row, now)),
+        );
       },
       { readOnly: true },
     );
@@ -144,7 +148,7 @@ export class MyShops extends UseCase<
 /** One month of an agent's earnings. */
 export interface EarningsPeriod {
   readonly period: string;
-  readonly netSales: Money;
+  readonly driverEarnings: Money;
   readonly commission: Money;
   readonly lineCount: number;
 }
@@ -156,7 +160,7 @@ const MAX_EARNINGS_LINES = 20_000;
 
 /**
  * The agent's earnings per month from `from` to `to` (`YYYY-MM`, at most 24 months, by when the
- * sales occurred in the Market's zone), oldest first, zeros included.
+ * deliveries were made in the Market's zone), oldest first, zeros included.
  */
 export class MyEarnings extends UseCase<
   { readonly from: unknown; readonly to: unknown },
@@ -215,13 +219,13 @@ export class MyEarnings extends UseCase<
           const sums = new Map(
             periods.map((period) => [
               period as string,
-              { period, netSales: zero, commission: zero, lineCount: 0 },
+              { period, driverEarnings: zero, commission: zero, lineCount: 0 },
             ]),
           );
           for (const line of lines) {
             const entry = sums.get(periodOf(line.occurredAt, settings.timeZone));
             if (entry === undefined) continue;
-            entry.netSales = addMoney(entry.netSales, line.netSales);
+            entry.driverEarnings = addMoney(entry.driverEarnings, line.driverEarning);
             entry.commission = addMoney(entry.commission, line.commission);
             entry.lineCount += 1;
           }
@@ -335,5 +339,124 @@ export class MyLines extends UseCase<MyLinesInput, Page<CommissionLine>, AgentsF
         { readOnly: true },
       );
     });
+  }
+}
+
+/** Stripe's onboarding link answered to the agent. */
+export interface OnboardingLink {
+  readonly url: string;
+  readonly expiresAt: Temporal.Instant;
+}
+
+const PAYOUTS_DISABLED: AgentsFailure = Object.freeze({
+  code: 'agents.payouts-disabled',
+  message: 'Payouts are not set up on this server',
+});
+
+/**
+ * The agent's Stripe Connect account: none, pending (onboarding not finished) or ready. While
+ * pending, Stripe is asked again and a change is saved. Rule `permissions [agents.me.view]`.
+ */
+export class MyPayoutAccount extends UseCase<
+  Record<string, never>,
+  { readonly status: PayoutAccountStatus },
+  AgentsFailure
+> {
+  static override readonly access: AccessDeclaration = {
+    name: 'agents.my-payout-account',
+    rule: { kind: 'permissions', allOf: [ME_VIEW.key] },
+  };
+
+  constructor(
+    gate: UseCaseGate,
+    private readonly deps: AgentsDependencies,
+  ) {
+    super(gate);
+  }
+
+  protected async handle(
+    context: CallContext,
+  ): Promise<Result<{ readonly status: PayoutAccountStatus }, AgentsFailure>> {
+    const deps = this.deps;
+    const found = await ownAgent(deps, context, true);
+    if (!found.ok) return found;
+    const agent = found.value;
+    if (agent.payoutAccountId === null || agent.payoutReady || !deps.gateway.enabled) {
+      return ok({ status: payoutAccountStatus(agent) });
+    }
+    const ready = await deps.gateway.accountReady(agent.payoutAccountId);
+    if (!ready.ok || !ready.value) return ok({ status: payoutAccountStatus(agent) });
+    return refusingBrokenRules(() =>
+      deps.unitOfWork.run(context.market, async () => {
+        const current = await deps.agents.findById(context.market, agent.id);
+        if (current === null) return err(NOT_JOINED);
+        const next: Agent = { ...current, payoutReady: true, version: current.version + 1 };
+        await deps.agents.save(context.market, next, current.version);
+        return ok({ status: payoutAccountStatus(next) });
+      }),
+    );
+  }
+}
+
+/**
+ * Opens the agent's Stripe Connect Express account when it has none (the idempotency key is the
+ * agent id, so a retry opens no second one) and answers a one-time onboarding link; Stripe
+ * collects identity and bank details on its own pages. Rule `permissions [agents.me.view]`.
+ */
+export class MyPayoutOnboardingLink extends UseCase<
+  Record<string, never>,
+  OnboardingLink,
+  AgentsFailure
+> {
+  static override readonly access: AccessDeclaration = {
+    name: 'agents.my-payout-onboarding-link',
+    rule: { kind: 'permissions', allOf: [ME_VIEW.key] },
+  };
+
+  constructor(
+    gate: UseCaseGate,
+    private readonly deps: AgentsDependencies,
+  ) {
+    super(gate);
+  }
+
+  protected async handle(context: CallContext): Promise<Result<OnboardingLink, AgentsFailure>> {
+    const deps = this.deps;
+    if (!deps.gateway.enabled) return err(PAYOUTS_DISABLED);
+    const found = await ownAgent(deps, context);
+    if (!found.ok) return found;
+    const { market } = context;
+    const settings = deps.settings.get(market.marketId);
+    let accountId = found.value.payoutAccountId;
+    if (accountId === null) {
+      const opened = await deps.gateway.createAccount({
+        country: settings.payoutAccountCountry,
+        idempotencyKey: `agents-account-${found.value.id}`,
+        metadata: { agentId: found.value.id, marketId: market.marketId },
+      });
+      if (!opened.ok) return err({ code: 'agents.payout-provider', provider: opened.error.code });
+      accountId = opened.value.accountId;
+      const saved = await refusingBrokenRules(() =>
+        deps.unitOfWork.run<null, AgentsFailure>(market, async () => {
+          const current = await deps.agents.findById(market, found.value.id);
+          if (current === null) return err(NOT_JOINED);
+          if (current.payoutAccountId !== null) return ok(null);
+          await deps.agents.save(
+            market,
+            { ...current, payoutAccountId: accountId, version: current.version + 1 },
+            current.version,
+          );
+          return ok(null);
+        }),
+      );
+      if (!saved.ok) return saved;
+    }
+    const link = await deps.gateway.createOnboardingLink({
+      accountId: accountId,
+      returnUrl: settings.payoutReturnUrl,
+      refreshUrl: settings.payoutRefreshUrl,
+    });
+    if (!link.ok) return err({ code: 'agents.payout-provider', provider: link.error.code });
+    return ok(link.value);
   }
 }

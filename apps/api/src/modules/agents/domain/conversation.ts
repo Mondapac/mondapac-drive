@@ -13,7 +13,7 @@ export type FlagStatus = (typeof FLAG_STATUSES)[number];
 export interface Thread {
   readonly id: Id<'Thread'>;
   readonly agentId: Id<'Agent'>;
-  readonly shopId: string | null;
+  readonly courierId: string | null;
   readonly subject: string;
   readonly startedBy: Side;
   readonly startedByAccountId: string;

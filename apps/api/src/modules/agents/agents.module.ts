@@ -9,7 +9,9 @@ import { OUTBOX_WRITER, type OutboxWriter } from '../../platform/events/outbox-w
 import { ID_GENERATOR } from '../../platform/ids/ids.module';
 import { PersistenceModule } from '../../platform/persistence/persistence.module';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../platform/unit-of-work/unit-of-work';
+import { registerSubscriptionsFrom } from '../../platform/events/event-subscriptions';
 import { IdentityModule } from '../identity';
+import { PayoutsModule } from '../payouts';
 import type { AgentsDependencies } from './application/dependencies';
 import {
   AGENT_ACCOUNTS,
@@ -19,9 +21,14 @@ import {
   CODE_SECRETS,
   COMMISSION_REPOSITORY,
   CONVERSATION_REPOSITORY,
+  AGENT_PAYOUT_GATEWAY,
+  DRIVER_EARNINGS,
   REFERRAL_REPOSITORY,
-  SALES_WEBHOOK_VERIFIER,
+  SUBJECT_LIMITER,
   type AgentAccounts,
+  type AgentPayoutGateway,
+  type DriverEarnings,
+  type SubjectLimiter,
   type AgentRepository,
   type AgentsSettingsProvider,
   type CodeRepository,
@@ -29,7 +36,6 @@ import {
   type CommissionRepository,
   type ConversationRepository,
   type ReferralRepository,
-  type SalesWebhookVerifier,
 } from './application/ports';
 import {
   ChangeAgentStatus,
@@ -56,27 +62,32 @@ import {
   MyThreads,
   ResolveFlag,
 } from './application/use-cases/conversation.use-case';
+import { RecordDriverDelivery } from './application/use-cases/driver-deliveries.use-case';
 import { JoinAsAgent, RedeemCode } from './application/use-cases/join.use-case';
 import {
   MyAgent,
+  MyDrivers,
   MyEarnings,
   MyLines,
-  MyShops,
+  MyPayoutAccount,
+  MyPayoutOnboardingLink,
   MyStatement,
   MyStatements,
 } from './application/use-cases/me.use-case';
 import {
   CreateReferral,
   EndReferral,
+  GetCourierReferral,
+  LinkCourierReferral,
   ListReferrals,
   ReassignReferral,
 } from './application/use-cases/referrals.use-case';
-import { ImportNetSales, ReceiveNetSale } from './application/use-cases/sales.use-case';
 import {
+  ApproveStatement,
   ClosePeriod,
   GetStatement,
   ListStatements,
-  SettleStatement,
+  PayStatement,
 } from './application/use-cases/statements.use-case';
 import { AGENTS_PERMISSIONS } from './contracts/permissions';
 import { AGENTS_AUDIT_ACTIONS } from './domain/audit-actions';
@@ -86,7 +97,8 @@ import { AdminAgentsController } from './presentation/admin-agents.controller';
 import { AdminConversationController } from './presentation/admin-conversation.controller';
 import { AgentConversationController } from './presentation/agent-conversation.controller';
 import { AgentPortalController } from './presentation/agent-portal.controller';
-import { NetSalesWebhookController } from './presentation/net-sales-webhook.controller';
+import { CourierReferralController } from './presentation/courier-referral.controller';
+import { driverDeliverySubscriptions } from './presentation/subscribers/driver-delivery.subscriptions';
 
 /** The ports of {@link AgentsDependencies}, in the order the factory receives them. */
 const DEPENDENCY_TOKENS = [
@@ -96,7 +108,9 @@ const DEPENDENCY_TOKENS = [
   COMMISSION_REPOSITORY,
   CONVERSATION_REPOSITORY,
   CODE_SECRETS,
-  SALES_WEBHOOK_VERIFIER,
+  DRIVER_EARNINGS,
+  AGENT_PAYOUT_GATEWAY,
+  SUBJECT_LIMITER,
   AGENT_ACCOUNTS,
   AGENTS_SETTINGS,
   UNIT_OF_WORK,
@@ -121,7 +135,9 @@ function useCase<U>(
       commissions: CommissionRepository,
       conversations: ConversationRepository,
       secrets: CodeSecrets,
-      webhook: SalesWebhookVerifier,
+      earnings: DriverEarnings,
+      gateway: AgentPayoutGateway,
+      limiter: SubjectLimiter,
       accounts: AgentAccounts,
       settings: AgentsSettingsProvider,
       unitOfWork: UnitOfWork,
@@ -137,7 +153,9 @@ function useCase<U>(
         commissions,
         conversations,
         secrets,
-        webhook,
+        earnings,
+        gateway,
+        limiter,
         accounts,
         settings,
         unitOfWork,
@@ -150,22 +168,23 @@ function useCase<U>(
 }
 
 /**
- * The agent (marketer) hub (handoff 56): agents join with a single-use verification code a
- * master admin issued for their email or phone, are referred shops (one active agent per
- * shop), and earn an admin-set share (basis points) of those shops' net sales. Net sales come
- * from the marketplace's signed webhook or an admin CSV import; each fact for a referred shop
- * accrues one commission line at the rate in force when the sale occurred. Closing a month
- * gathers the lines into statements that admins approve and mark paid; the money moves
- * outside Drive (payouts is not edited: it can follow `agents.statement-approved.v1`).
+ * The agent hub (handoff 56), repurposed on 2026-12-13 for agents who recruit drivers: agents
+ * join with a single-use verification code a master admin issued for their email or phone, and
+ * get a referral code that drivers type in the courier app while signing up (an admin can also
+ * link a driver). Each paid delivery of a recruited contractor driver is counted (delivery's
+ * DELIVERED status change, the pay read from payouts); the qualifying delivery opens a window
+ * of Market `agents.commissionMonths` in which every delivery earns the agent a share (basis
+ * points) of what the driver earned. Closing a month gathers the lines into statements; an
+ * admin approves one and it is paid at once by a Stripe Connect transfer to the agent.
  */
 @Module({
-  imports: [IdentityModule],
+  imports: [IdentityModule, PayoutsModule],
   controllers: [
     AgentPortalController,
     AgentConversationController,
     AdminAgentsController,
     AdminConversationController,
-    NetSalesWebhookController,
+    CourierReferralController,
   ],
   providers: [
     registerPermissions('agents', AGENTS_PERMISSIONS),
@@ -177,7 +196,9 @@ function useCase<U>(
     useCase(JoinAsAgent),
     useCase(RedeemCode),
     useCase(MyAgent),
-    useCase(MyShops),
+    useCase(MyDrivers),
+    useCase(MyPayoutAccount),
+    useCase(MyPayoutOnboardingLink),
     useCase(MyEarnings),
     useCase(MyStatements),
     useCase(MyStatement),
@@ -193,10 +214,12 @@ function useCase<U>(
     useCase(ReassignReferral),
     useCase(EndReferral),
     useCase(ListReferrals),
-    useCase(ReceiveNetSale),
-    useCase(ImportNetSales),
+    useCase(GetCourierReferral),
+    useCase(LinkCourierReferral),
+    useCase(RecordDriverDelivery),
     useCase(ClosePeriod),
-    useCase(SettleStatement),
+    useCase(ApproveStatement),
+    useCase(PayStatement),
     useCase(ListStatements),
     useCase(GetStatement),
     useCase(AdminListThreads),
@@ -215,6 +238,9 @@ function useCase<U>(
     useCase(MyPostMessage),
     useCase(MyRaiseFlag),
     useCase(MyFlags),
+    registerSubscriptionsFrom('agents', [RecordDriverDelivery], (record: RecordDriverDelivery) =>
+      driverDeliverySubscriptions(record),
+    ),
   ],
 })
 export class AgentsModule {}

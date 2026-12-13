@@ -19,13 +19,13 @@ export async function EarningsTable({ periods }: { readonly periods: readonly Ea
               {t('label.period')}
             </th>
             <th scope="col" className="px-4 py-3 font-medium">
-              {t('label.net-sales')}
+              {t('label.driver-earnings')}
             </th>
             <th scope="col" className="px-4 py-3 font-medium">
               {t('label.commission')}
             </th>
             <th scope="col" className="px-4 py-3 font-medium">
-              {t('label.sales')}
+              {t('label.deliveries')}
             </th>
           </tr>
         </thead>
@@ -37,9 +37,9 @@ export async function EarningsTable({ periods }: { readonly periods: readonly Ea
               </td>
               <td
                 className={`${CARD_TABLE.labelled} tabular-nums`}
-                data-label={t('label.net-sales')}
+                data-label={t('label.driver-earnings')}
               >
-                {formatMoney(row.netSales, locale)}
+                {formatMoney(row.driverEarnings, locale)}
               </td>
               <td
                 className={`${CARD_TABLE.labelled} tabular-nums`}
@@ -47,7 +47,10 @@ export async function EarningsTable({ periods }: { readonly periods: readonly Ea
               >
                 {formatMoney(row.commission, locale)}
               </td>
-              <td className={`${CARD_TABLE.labelled} tabular-nums`} data-label={t('label.sales')}>
+              <td
+                className={`${CARD_TABLE.labelled} tabular-nums`}
+                data-label={t('label.deliveries')}
+              >
                 {row.lineCount}
               </td>
             </tr>

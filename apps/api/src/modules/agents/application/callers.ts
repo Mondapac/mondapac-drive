@@ -14,3 +14,9 @@ export function agentAccountOf(context: CallContext): string | null {
   const { actor } = context;
   return actor.kind === 'authenticated' && actor.population === 'agent' ? actor.accountId : null;
 }
+
+/** The account of a signed-in courier (the courier app), or null for any other actor. */
+export function courierAccountOf(context: CallContext): string | null {
+  const { actor } = context;
+  return actor.kind === 'authenticated' && actor.population === 'courier' ? actor.accountId : null;
+}

@@ -4,6 +4,7 @@ import type { NavConfig } from '@mondapac-drive/ui';
 export const agentNav: NavConfig = {
   items: [
     { id: 'home', icon: 'home', labelKey: 'portal.nav.home', href: '/agent' },
+    { id: 'drivers', icon: 'users', labelKey: 'portal.nav.drivers', href: '/agent/drivers' },
     { id: 'earnings', icon: 'wallet', labelKey: 'portal.nav.earnings', href: '/agent/earnings' },
     {
       id: 'statements',

@@ -7,7 +7,7 @@ import { LiveRefresh } from './live-refresh.tsx';
 import type { ConversationMessage, ConversationThread, IssueFlag } from './types.ts';
 
 /**
- * One conversation for either side: the subject (and shop), the issue flags, the messages and
+ * One conversation for either side: the subject (and driver), the issue flags, the messages and
  * the composer. Admins work the flags; agents raise them and read their state. The page keeps
  * itself current by polling (the API has no push stream yet).
  */
@@ -42,9 +42,9 @@ export async function ThreadView({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h2 className="break-words text-xl font-semibold">{thread.subject}</h2>
-          {thread.shopId === null ? null : (
+          {thread.courierId === null ? null : (
             <p className="break-all text-sm text-fg-muted">
-              {t('threads.about-shop', { shop: thread.shopId })}
+              {t('threads.about-driver', { driver: thread.courierId })}
             </p>
           )}
         </div>

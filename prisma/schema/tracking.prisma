@@ -6,22 +6,22 @@
 
 /// Tracking's view of one delivery, reported by delivery and dispatch.
 model TrackingDelivery {
-  marketId        String    @map("market_id") @db.VarChar(8)
-  tenantId        String    @map("tenant_id")
-  deliveryId      String    @map("delivery_id") @db.Uuid
-  status          String    @db.VarChar(24)
-  courierId       String?   @map("courier_id") @db.VarChar(64)
-  vehicle         String?   @db.VarChar(16)
-  pickupLat       Float     @map("pickup_lat")
-  pickupLng       Float     @map("pickup_lng")
-  dropoffLat      Float     @map("dropoff_lat")
-  dropoffLng      Float     @map("dropoff_lng")
-  startedAt       DateTime  @map("started_at") @db.Timestamptz(6)
-  updatedAt       DateTime  @map("updated_at") @db.Timestamptz(6)
-  endedAt         DateTime? @map("ended_at") @db.Timestamptz(6)
-  version         Int
+  marketId         String    @map("market_id") @db.VarChar(8)
+  tenantId         String    @map("tenant_id")
+  deliveryId       String    @map("delivery_id") @db.Uuid
+  status           String    @db.VarChar(24)
+  courierId        String?   @map("courier_id") @db.VarChar(64)
+  vehicle          String?   @db.VarChar(16)
+  pickupLat        Float     @map("pickup_lat")
+  pickupLng        Float     @map("pickup_lng")
+  dropoffLat       Float     @map("dropoff_lat")
+  dropoffLng       Float     @map("dropoff_lng")
+  startedAt        DateTime  @map("started_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @map("updated_at") @db.Timestamptz(6)
+  endedAt          DateTime? @map("ended_at") @db.Timestamptz(6)
+  version          Int
   /// The last delivery aggregate version a lifecycle event applied; null for direct reports.
-  deliveryVersion Int?      @map("delivery_version")
+  deliveryVersion  Int?      @map("delivery_version")
   /// The merchant's order reference, shown on the recipient's tracking page (package 54).
   reference        String?   @db.VarChar(128)
   /// Personal. The assigned courier's first name while the delivery runs; null once it ends.

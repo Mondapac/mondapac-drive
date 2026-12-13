@@ -1,4 +1,11 @@
-import { err, ok, Temporal, type CallContext, type Result } from '@mondapac-drive/shared-kernel';
+import {
+  err,
+  ok,
+  Temporal,
+  type CallContext,
+  type Id,
+  type Result,
+} from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
 import { AGENT_VIEW, STATEMENT_SETTLE } from '../../contracts/permissions';
 import { statementCreatedAudit, statementSettledAudit } from '../../domain/audit-actions';
@@ -6,10 +13,12 @@ import type { CommissionLine } from '../../domain/commission';
 import { AgentsDomainError } from '../../domain/errors';
 import { statementApproved, statementPaid } from '../../domain/events';
 import { parsePeriod, periodBounds } from '../../domain/periods';
+import type { Agent } from '../../domain/agent';
 import {
   approve,
   draftStatement,
-  markPaid,
+  paidByTransfer,
+  payoutFailed,
   STATEMENT_STATUSES,
   type Statement,
   type StatementStatus,
@@ -39,7 +48,7 @@ export const MAX_STATEMENT_LINES = 5000;
 /**
  * An admin closes a period (`YYYY-MM`, ended in the Market's zone): every agent's lines on no
  * statement that occurred before the period's end become one statement of that period. Lines
- * that arrive later (a late refund) wait for the next close; an agent whose total would be zero
+ * that arrive later wait for the next close; an agent whose total would be zero
  * or less gets none. Closing again adds statements only for lines that arrived since. Rule
  * `permissions [agents.statement.settle]` (protected). One audit row per statement.
  */
@@ -122,21 +131,112 @@ export class ClosePeriod extends UseCase<
   }
 }
 
-export interface SettleInput {
-  readonly statementId: string;
-  readonly to: Extract<StatementStatus, 'approved' | 'paid'>;
-  readonly paymentReference?: unknown;
+/**
+ * Tries to pay an approved statement by a Stripe Connect transfer to its agent's account, then
+ * records the outcome in its own unit: `paid` with the transfer id (event
+ * `agents.statement-paid.v1`, audited), or still approved with `payoutError`. A transfer an
+ * earlier attempt made (found by its transfer group, the statement id) is recorded instead of
+ * made again, and every transfer carries the statement's idempotency key, so a statement is
+ * never paid twice. Stripe is called outside any unit.
+ */
+async function payStatement(
+  deps: AgentsDependencies,
+  context: CallContext,
+  statementId: Id<'Statement'>,
+  admin: string,
+): Promise<Result<Statement, AgentsFailure>> {
+  const { market } = context;
+  const read = await deps.unitOfWork.run<
+    { readonly statement: Statement; readonly agent: Agent | null },
+    AgentsFailure
+  >(
+    market,
+    async () => {
+      const statement = await deps.commissions.findStatement(market, statementId);
+      if (statement === null) return err(notFound('statement'));
+      return ok({ statement, agent: await deps.agents.findById(market, statement.agentId) });
+    },
+    { readOnly: true },
+  );
+  if (!read.ok) return read;
+  const { statement, agent } = read.value;
+  if (statement.status !== 'approved') {
+    return err({ code: 'agents.statement-state', message: 'Only an approved statement is paid' });
+  }
+
+  const outcome = await transferFor(deps, statement, agent);
+  return refusingBrokenRules(() =>
+    deps.unitOfWork.run<Statement, AgentsFailure>(market, async () => {
+      const current = await deps.commissions.findStatement(market, statementId);
+      if (current === null) return err(notFound('statement'));
+      if (current.status === 'paid') return ok(current);
+      const now = deps.clock.now();
+      if (!outcome.ok) {
+        const failed = payoutFailed(current, outcome.error);
+        await deps.commissions.saveStatement(market, failed, current.version);
+        return ok(failed);
+      }
+      const paid = paidByTransfer(current, outcome.value, admin, now);
+      await deps.commissions.saveStatement(market, paid, current.version);
+      await deps.outbox.append(context, [
+        statementPaid.record({
+          aggregateId: current.id,
+          aggregateVersion: paid.version,
+          occurredAt: now,
+          payload: { statementId: current.id, agentId: current.agentId },
+        }),
+      ]);
+      await deps.audit.record(
+        context,
+        statementSettledAudit.entry(current.id, {
+          before: { status: current.status },
+          after: { status: paid.status, agentId: current.agentId, total: current.total },
+        }),
+      );
+      return ok(paid);
+    }),
+  );
+}
+
+/** The transfer id that pays `statement`, or the code of why it cannot be paid now. */
+async function transferFor(
+  deps: AgentsDependencies,
+  statement: Statement,
+  agent: Agent | null,
+): Promise<Result<string, string>> {
+  const { gateway } = deps;
+  if (!gateway.enabled) return err('agents.payouts-disabled');
+  if (agent === null || agent.payoutAccountId === null) return err('agents.payout-account-missing');
+  const group = `agents-statement-${statement.id}`;
+  const earlier = await gateway.transfersOfGroup(group);
+  if (!earlier.ok) return err(earlier.error.code);
+  const made = earlier.value[0];
+  if (made !== undefined) return ok(made);
+  const ready = await gateway.accountReady(agent.payoutAccountId);
+  if (!ready.ok) return err(ready.error.code);
+  if (!ready.value) return err('agents.payout-account-not-ready');
+  const transfer = await gateway.createTransfer({
+    amount: statement.total,
+    destination: agent.payoutAccountId,
+    group,
+    idempotencyKey: group,
+    metadata: { statementId: statement.id, agentId: statement.agentId, period: statement.period },
+  });
+  return transfer.ok ? ok(transfer.value.transferId) : err(transfer.error.code);
 }
 
 /**
- * An admin approves a statement (accrued -> approved; event `agents.statement-approved.v1`, what
- * a payout system pays from) or records that it was paid (approved -> paid, with the transfer's
- * reference; event `agents.statement-paid.v1`). Rule `permissions [agents.statement.settle]`
- * (protected). Audited.
+ * An admin approves an accrued statement (event `agents.statement-approved.v1`, audited), and
+ * its payment is tried at once (see {@link payStatement}): the answer is the statement after
+ * that attempt. Rule `permissions [agents.statement.settle]` (protected).
  */
-export class SettleStatement extends UseCase<SettleInput, Statement, AgentsFailure> {
+export class ApproveStatement extends UseCase<
+  { readonly statementId: string },
+  Statement,
+  AgentsFailure
+> {
   static override readonly access: AccessDeclaration = {
-    name: 'agents.settle-statement',
+    name: 'agents.approve-statement',
     rule: { kind: 'permissions', allOf: [STATEMENT_SETTLE.key] },
   };
 
@@ -147,28 +247,24 @@ export class SettleStatement extends UseCase<SettleInput, Statement, AgentsFailu
     super(gate);
   }
 
-  protected handle(
+  protected async handle(
     context: CallContext,
-    input: SettleInput,
+    input: { readonly statementId: string },
   ): Promise<Result<Statement, AgentsFailure>> {
     const admin = adminOf(context);
-    if (admin === null) return Promise.resolve(err(ACCESS_DENIED));
+    if (admin === null) return err(ACCESS_DENIED);
     const { market } = context;
     const deps = this.deps;
-    return refusingBrokenRules(() => {
+    const approved = await refusingBrokenRules(() => {
       const statementId = idOf<'Statement'>(input.statementId, 'statementId');
       return deps.unitOfWork.run<Statement, AgentsFailure>(market, async () => {
         const statement = await deps.commissions.findStatement(market, statementId);
         if (statement === null) return err(notFound('statement'));
         const now = deps.clock.now();
-        const next =
-          input.to === 'approved'
-            ? approve(statement, admin, now)
-            : markPaid(statement, input.paymentReference, admin, now);
+        const next = approve(statement, admin, now);
         await deps.commissions.saveStatement(market, next, statement.version);
-        const event = input.to === 'approved' ? statementApproved : statementPaid;
         await deps.outbox.append(context, [
-          event.record({
+          statementApproved.record({
             aggregateId: statement.id,
             aggregateVersion: next.version,
             occurredAt: now,
@@ -185,6 +281,42 @@ export class SettleStatement extends UseCase<SettleInput, Statement, AgentsFailu
         return ok(next);
       });
     });
+    if (!approved.ok) return approved;
+    return payStatement(deps, context, approved.value.id, admin);
+  }
+}
+
+/**
+ * An admin tries the payment of an approved statement again (after `payoutError`, such as an
+ * agent who had not finished Stripe's onboarding). Rule `permissions [agents.statement.settle]`
+ * (protected). Audited when it pays.
+ */
+export class PayStatement extends UseCase<
+  { readonly statementId: string },
+  Statement,
+  AgentsFailure
+> {
+  static override readonly access: AccessDeclaration = {
+    name: 'agents.pay-statement',
+    rule: { kind: 'permissions', allOf: [STATEMENT_SETTLE.key] },
+  };
+
+  constructor(
+    gate: UseCaseGate,
+    private readonly deps: AgentsDependencies,
+  ) {
+    super(gate);
+  }
+
+  protected handle(
+    context: CallContext,
+    input: { readonly statementId: string },
+  ): Promise<Result<Statement, AgentsFailure>> {
+    const admin = adminOf(context);
+    if (admin === null) return Promise.resolve(err(ACCESS_DENIED));
+    return refusingBrokenRules(() =>
+      payStatement(this.deps, context, idOf<'Statement'>(input.statementId, 'statementId'), admin),
+    );
   }
 }
 

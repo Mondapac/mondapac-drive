@@ -108,15 +108,15 @@ model PayoutsLine {
 
 /// A courier's connected account at the payment provider: its id only, no identity or bank data.
 model PayoutsAccount {
-  marketId          String   @map("market_id") @db.VarChar(8)
-  tenantId          String   @map("tenant_id")
-  courierId         String   @map("courier_id") @db.VarChar(64)
-  providerAccountId String   @map("provider_account_id") @db.VarChar(64)
-  payoutsEnabled    Boolean  @map("payouts_enabled")
+  marketId          String    @map("market_id") @db.VarChar(8)
+  tenantId          String    @map("tenant_id")
+  courierId         String    @map("courier_id") @db.VarChar(64)
+  providerAccountId String    @map("provider_account_id") @db.VarChar(64)
+  payoutsEnabled    Boolean   @map("payouts_enabled")
   /// When the provider produced the stored state (its event's `created`); older reports lose.
   providerStateAt   DateTime? @map("provider_state_at") @db.Timestamptz(6)
-  createdAt         DateTime @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime @map("updated_at") @db.Timestamptz(6)
+  createdAt         DateTime  @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @map("updated_at") @db.Timestamptz(6)
 
   @@id([marketId, courierId])
   @@unique([marketId, providerAccountId])

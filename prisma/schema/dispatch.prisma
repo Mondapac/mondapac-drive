@@ -164,26 +164,26 @@ model DispatchRoute {
 /// One delivery of a route, with what planning needs of it and its place in the visit order.
 /// A delivery is on one route at most.
 model DispatchRouteStop {
-  marketId        String        @map("market_id") @db.VarChar(8)
-  tenantId        String        @map("tenant_id")
-  routeId         String        @map("route_id") @db.Uuid
-  deliveryId      String        @map("delivery_id") @db.Uuid
-  pickupLat       Float         @map("pickup_lat")
-  pickupLng       Float         @map("pickup_lng")
+  marketId        String   @map("market_id") @db.VarChar(8)
+  tenantId        String   @map("tenant_id")
+  routeId         String   @map("route_id") @db.Uuid
+  deliveryId      String   @map("delivery_id") @db.Uuid
+  pickupLat       Float    @map("pickup_lat")
+  pickupLng       Float    @map("pickup_lng")
   /// Location data: null once the route is done.
-  dropoffLat      Float?        @map("dropoff_lat")
-  dropoffLng      Float?        @map("dropoff_lng")
-  minimumVehicle  String        @map("minimum_vehicle") @db.VarChar(16)
-  weightGrams     Int           @map("weight_grams")
-  volumeLitres    Int           @map("volume_litres")
-  temperature     String        @db.VarChar(8)
-  windowStart     DateTime      @map("window_start") @db.Timestamptz(6)
-  windowEnd       DateTime      @map("window_end") @db.Timestamptz(6)
-  state           String        @db.VarChar(16)
-  deliveryVersion Int           @map("delivery_version")
+  dropoffLat      Float?   @map("dropoff_lat")
+  dropoffLng      Float?   @map("dropoff_lng")
+  minimumVehicle  String   @map("minimum_vehicle") @db.VarChar(16)
+  weightGrams     Int      @map("weight_grams")
+  volumeLitres    Int      @map("volume_litres")
+  temperature     String   @db.VarChar(8)
+  windowStart     DateTime @map("window_start") @db.Timestamptz(6)
+  windowEnd       DateTime @map("window_end") @db.Timestamptz(6)
+  state           String   @db.VarChar(16)
+  deliveryVersion Int      @map("delivery_version")
   /// 1-based places in the route's visit order.
-  pickupSeq       Int           @map("pickup_seq")
-  dropoffSeq      Int           @map("dropoff_seq")
+  pickupSeq       Int      @map("pickup_seq")
+  dropoffSeq      Int      @map("dropoff_seq")
 
   route DispatchRoute @relation(fields: [marketId, routeId], references: [marketId, id], onDelete: Restrict, onUpdate: Restrict)
 

@@ -134,4 +134,27 @@ describe('HTTP adapter: onboarding', () => {
       });
     }
   });
+
+  it('reads whether the courier is linked and links a referral code with a JSON body', async () => {
+    const read = setup({ body: { linked: false } });
+    await expect(read.api.referral()).resolves.toEqual({ linked: false });
+    expect(read.fetch.mock.calls[0]![0]).toBe('https://api.example.test/agents/courier/referral');
+
+    const link = setup({ status: 201, body: { linked: true } });
+    await expect(link.api.linkReferral('ABCD2345')).resolves.toEqual({ linked: true });
+    const [url, init] = link.fetch.mock.calls[0]!;
+    expect([url, init.method, init.body]).toEqual([
+      'https://api.example.test/agents/courier/referral',
+      'POST',
+      JSON.stringify({ code: 'ABCD2345' }),
+    ]);
+  });
+
+  it('passes on the API refusals of a referral code', async () => {
+    const { api } = setup({ status: 422, body: { code: 'agents.referral-code-rejected' } });
+    await expect(api.linkReferral('ABCD2345')).rejects.toMatchObject({
+      status: 422,
+      code: 'agents.referral-code-rejected',
+    });
+  });
 });

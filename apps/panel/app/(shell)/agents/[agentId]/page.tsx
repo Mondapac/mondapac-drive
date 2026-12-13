@@ -8,7 +8,7 @@ import {
 } from '../../../../src/agents/agent-forms.tsx';
 import {
   RateHistory,
-  ReferralsTable,
+  DriversTable,
   StatementsTable,
   dayOrInstant,
 } from '../../../../src/agents/agent-sections.tsx';
@@ -35,7 +35,7 @@ export async function generateMetadata() {
 }
 
 /**
- * One agent: status and figures, the rate with its history, referred shops, statements and
+ * One agent: status and figures, the rate with its history, recruited drivers, statements and
  * conversations. Each command shows only to a holder of its key; the API checks again.
  */
 export default async function AgentPage({ params }: { params: Promise<{ agentId: string }> }) {
@@ -69,9 +69,7 @@ export default async function AgentPage({ params }: { params: Promise<{ agentId:
         const name = agentName(agent);
         const now = new Date();
         const next = agent.rateHistory.find((row) => Date.parse(row.effectiveFrom) > now.getTime());
-        const activeShops = agent.referrals
-          .filter((row) => row.endedAt === null)
-          .map((row) => row.shopId);
+        const drivers = [...new Set(agent.referrals.map((row) => row.courierId))];
         const others = (agents ?? [])
           .filter((row) => row.agentId !== agent.agentId && row.status === 'active')
           .map((row) => ({ agentId: row.agentId, name: agentName(row) }));
@@ -98,7 +96,7 @@ export default async function AgentPage({ params }: { params: Promise<{ agentId:
                   {canReply ? (
                     <StartThreadButton
                       path={`agents/admin/agents/${agent.agentId}/threads`}
-                      shops={activeShops}
+                      drivers={drivers}
                       csrfToken={session.csrfToken}
                     />
                   ) : null}
@@ -151,8 +149,20 @@ export default async function AgentPage({ params }: { params: Promise<{ agentId:
                   )}
                 </div>
                 <div>
-                  <dt className="text-sm text-fg-muted">{t('agents.label.shops')}</dt>
-                  <dd className="font-medium tabular-nums">{agent.referredShops}</dd>
+                  <dt className="text-sm text-fg-muted">{t('agents.label.drivers')}</dt>
+                  <dd className="font-medium tabular-nums">{agent.referredDrivers}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-fg-muted">{t('agents.label.referral-code')}</dt>
+                  <dd className="font-mono font-medium" dir="ltr">
+                    {agent.referralCode}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-fg-muted">{t('agents.label.payout-account')}</dt>
+                  <dd>
+                    <StatusBadge kind="payout" status={agent.payoutAccount} />
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-sm text-fg-muted">{t('agents.label.accrued-month')}</dt>
@@ -181,7 +191,7 @@ export default async function AgentPage({ params }: { params: Promise<{ agentId:
                   <AddReferralButton agentId={agent.agentId} csrfToken={session.csrfToken} />
                 ) : null}
               </div>
-              <ReferralsTable
+              <DriversTable
                 referrals={agent.referrals}
                 otherAgents={others}
                 canManage={canReferral}

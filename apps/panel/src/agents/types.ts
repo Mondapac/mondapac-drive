@@ -15,7 +15,6 @@ export const AGENT_PERMISSION = {
   rateSet: 'agents.rate.set',
   codesIssue: 'agents.codes.issue',
   referralManage: 'agents.referral.manage',
-  salesImport: 'agents.sales.import',
   statementSettle: 'agents.statement.settle',
   conversationReply: 'agents.conversation.reply',
 } as const;
@@ -27,6 +26,10 @@ export const AGENT_STATUSES = ['active', 'suspended'] as const;
 export type AgentStatus = (typeof AGENT_STATUSES)[number];
 export type CodeStatus = 'issued' | 'redeemed' | 'revoked' | 'expired';
 export type StatementStatus = 'accrued' | 'approved' | 'paid';
+/** The agent's Stripe Connect account: none yet, onboarding not finished, or able to be paid. */
+export type PayoutAccountStatus = 'none' | 'pending' | 'ready';
+/** Where a recruited driver stands in the commission window. */
+export type ReferralStatus = 'counting' | 'earning' | 'finished' | 'ended';
 export type FlagStatus = 'open' | 'acknowledged' | 'resolved';
 
 export interface Page<T> {
@@ -41,7 +44,11 @@ export interface AgentSummary {
   readonly email: string | null;
   readonly status: AgentStatus;
   readonly rateBps: number;
-  readonly referredShops: number;
+  /** Drivers with an active (not ended) referral now. */
+  readonly referredDrivers: number;
+  /** The code drivers type in the courier app. */
+  readonly referralCode: string;
+  readonly payoutAccount: PayoutAccountStatus;
   readonly accruedThisMonth: Money;
   readonly joinedAt: string;
 }
@@ -56,9 +63,16 @@ export interface RateChange {
 export interface Referral {
   readonly referralId: string;
   readonly agentId: string;
-  /** The marketplace seller id: an opaque string. */
-  readonly shopId: string;
+  /** The driver's identity account id. */
+  readonly courierId: string;
+  /** `code`: the driver typed the agent's code; `admin`: an admin linked them. */
+  readonly source: 'code' | 'admin';
   readonly startsAt: string;
+  readonly deliveries: number;
+  readonly qualifyingDeliveries: number;
+  readonly qualifiedAt: string | null;
+  readonly commissionEndsAt: string | null;
+  readonly status: ReferralStatus;
   readonly endedAt: string | null;
   readonly endReason: 'ended' | 'reassigned' | null;
 }
@@ -76,14 +90,16 @@ export interface StatementSummary {
   readonly approvedBy: string | null;
   readonly paidAt: string | null;
   readonly paymentReference: string | null;
+  /** Why the last payment attempt failed (an error code), else null. */
+  readonly payoutError: string | null;
 }
 
 export interface CommissionLine {
   readonly lineId: string;
-  readonly saleId: string;
-  readonly shopId: string;
-  readonly orderId: string | null;
-  readonly netSales: Money;
+  readonly deliveryId: string;
+  readonly courierId: string;
+  /** What the driver earned for the delivery, before tax. */
+  readonly driverEarning: Money;
   readonly rateBps: number;
   readonly commission: Money;
   readonly occurredAt: string;
@@ -126,15 +142,23 @@ export interface MyAgent {
   readonly status: AgentStatus;
   readonly rateBps: number;
   readonly nextRate: { readonly rateBps: number; readonly effectiveFrom: string } | null;
-  readonly referredShops: number;
+  readonly referredDrivers: number;
   readonly accruedThisMonth: Money;
   readonly joinedAt: string;
+  readonly referralCode: string;
+  readonly payoutAccount: PayoutAccountStatus;
+}
+
+/** `POST agents/me/payout-account/link`: a one-time Stripe onboarding link. */
+export interface PayoutOnboardingLink {
+  readonly url: string;
+  readonly expiresAt: string;
 }
 
 export interface EarningsPeriod {
   /** YYYY-MM. */
   readonly period: string;
-  readonly netSales: Money;
+  readonly driverEarnings: Money;
   readonly commission: Money;
   readonly lineCount: number;
 }
@@ -142,7 +166,8 @@ export interface EarningsPeriod {
 export interface ConversationThread {
   readonly threadId: string;
   readonly agentId: string;
-  readonly shopId: string | null;
+  /** A thread about one recruited driver, or null for the general thread. */
+  readonly courierId: string | null;
   readonly subject: string;
   readonly lastMessageAt: string;
   readonly openFlags: number;

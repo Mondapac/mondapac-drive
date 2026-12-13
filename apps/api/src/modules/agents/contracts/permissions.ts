@@ -5,7 +5,7 @@ import { declarePermissions, definePermission } from '../../../platform/authz';
 // moves or attributes money, or lets a new agent in, is protected: only the Platform
 // Administrator, or a custom role it grants, holds it.
 
-/** See agents, their rates, referred shops, statements and conversations. */
+/** See agents, their rates, recruited drivers, statements and conversations. */
 export const AGENT_VIEW = definePermission('agents', {
   key: 'agents.agent.view',
   scope: 'platform',
@@ -33,21 +33,14 @@ export const CODES_ISSUE = definePermission('agents', {
   protected: true,
 });
 
-/** Start, reassign or end the referral of a shop to an agent. */
+/** Link a driver to an agent, reassign or end the referral. */
 export const REFERRAL_MANAGE = definePermission('agents', {
   key: 'agents.referral.manage',
   scope: 'platform',
   protected: true,
 });
 
-/** Import shops' net sales from a CSV while the marketplace feed is not live. */
-export const SALES_IMPORT = definePermission('agents', {
-  key: 'agents.sales.import',
-  scope: 'platform',
-  protected: true,
-});
-
-/** Close a period into statements, approve a statement, record that it was paid. */
+/** Close a period into statements, approve a statement (which pays it), retry its payment. */
 export const STATEMENT_SETTLE = definePermission('agents', {
   key: 'agents.statement.settle',
   scope: 'platform',
@@ -61,7 +54,7 @@ export const CONVERSATION_REPLY = definePermission('agents', {
   protected: false,
 });
 
-/** An agent: see one's own profile, shops, earnings and statements; redeem a code. */
+/** An agent: see one's own profile, drivers, earnings and statements; redeem a code; set up payouts. */
 export const ME_VIEW = definePermission('agents', {
   key: 'agents.me.view',
   scope: 'agent',
@@ -75,6 +68,13 @@ export const ME_CONVERSE = definePermission('agents', {
   protected: false,
 });
 
+/** A courier: link oneself to the agent whose referral code one typed (the courier app). */
+export const COURIER_REFER = definePermission('agents', {
+  key: 'agents.courier.refer',
+  scope: 'courier',
+  protected: false,
+});
+
 /** Every permission the agents module declares, for its module's registration. */
 export const AGENTS_PERMISSIONS = declarePermissions('agents', [
   AGENT_VIEW,
@@ -82,7 +82,7 @@ export const AGENTS_PERMISSIONS = declarePermissions('agents', [
   RATE_SET,
   CODES_ISSUE,
   REFERRAL_MANAGE,
-  SALES_IMPORT,
+  COURIER_REFER,
   STATEMENT_SETTLE,
   CONVERSATION_REPLY,
   ME_VIEW,

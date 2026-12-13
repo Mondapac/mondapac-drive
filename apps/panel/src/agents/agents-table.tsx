@@ -11,7 +11,7 @@ export function agentName(agent: Pick<AgentSummary, 'displayName' | 'accountId'>
   return agent.displayName ?? shortId(agent.accountId);
 }
 
-/** Agents: name and email, status, rate, referred shops and what accrued this month. */
+/** Agents: name and email, status, rate, recruited drivers, payout account and what accrued this month. */
 export async function AgentsTable({ agents }: { readonly agents: readonly AgentSummary[] }) {
   const t = await getTranslations('agents');
   const locale = await getLocale();
@@ -34,7 +34,10 @@ export async function AgentsTable({ agents }: { readonly agents: readonly AgentS
               {t('label.rate')}
             </th>
             <th scope="col" className="px-4 py-3 font-medium">
-              {t('label.shops')}
+              {t('label.drivers')}
+            </th>
+            <th scope="col" className="px-4 py-3 font-medium">
+              {t('label.payout-account')}
             </th>
             <th scope="col" className="px-4 py-3 font-medium">
               {t('label.accrued-month')}
@@ -65,8 +68,11 @@ export async function AgentsTable({ agents }: { readonly agents: readonly AgentS
               <td className={`${CARD_TABLE.labelled} tabular-nums`} data-label={t('label.rate')}>
                 {t('rate.value', { rate: percentText(agent.rateBps) })}
               </td>
-              <td className={`${CARD_TABLE.labelled} tabular-nums`} data-label={t('label.shops')}>
-                {agent.referredShops}
+              <td className={`${CARD_TABLE.labelled} tabular-nums`} data-label={t('label.drivers')}>
+                {agent.referredDrivers}
+              </td>
+              <td className={CARD_TABLE.labelled} data-label={t('label.payout-account')}>
+                <StatusBadge kind="payout" status={agent.payoutAccount} />
               </td>
               <td
                 className={`${CARD_TABLE.labelled} tabular-nums`}

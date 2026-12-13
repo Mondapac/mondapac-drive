@@ -13,7 +13,8 @@ import {
   usableAt,
   type VerificationCode,
 } from './codes';
-import { commissionOf, parseNetSale, saleFingerprint, type CommissionLine } from './commission';
+import { canonicalReferralCode, REFERRAL_CODE_ALPHABET, referralCodeFrom } from './agent';
+import { commissionOf, type CommissionLine } from './commission';
 import { AgentsDomainError } from './errors';
 import {
   isTodayOrLater,
@@ -24,8 +25,15 @@ import {
   periodsBetween,
 } from './periods';
 import { checkRate, nextRateAfter, rateAt, type RateChange } from './rates';
-import { coversInstant, endReferral, type Referral } from './referral';
-import { approve, draftStatement, markPaid } from './statement';
+import {
+  countDelivery,
+  coversInstant,
+  endReferral,
+  parseCourierId,
+  referralStatus,
+  type Referral,
+} from './referral';
+import { approve, draftStatement, paidByTransfer, payoutFailed } from './statement';
 
 const at = (text: string) => Temporal.Instant.from(text);
 const refusal = (work: () => unknown): string => {
@@ -161,7 +169,7 @@ describe('rates', () => {
 
 describe('commission', () => {
   it.each(MARKETS)(
-    'is net sales x rate, rounded half away from zero, so a refund cancels exactly (%s)',
+    'is the driver earning x rate, rounded half away from zero (%s)',
     (_, settings) => {
       const { currency } = settings;
       const sale = money(10_005n, currency);
@@ -175,46 +183,6 @@ describe('commission', () => {
       expect(commissionOf(sale, 0)).toEqual(money(0n, currency));
     },
   );
-
-  it.each(MARKETS)('checks a fact in the Market currency, never from the future (%s)', (_, s) => {
-    const now = at('2031-03-10T00:00:00Z');
-    const fact = {
-      id: 'sale-1',
-      shopId: 'shop-1',
-      orderId: 'order-1',
-      netAmount: '-1500',
-      currency: s.currency,
-      occurredAt: '2031-03-09T10:00:00Z',
-    };
-    const sale = parseNetSale(fact, s.currency, now);
-    expect(sale.netSales).toEqual(money(-1500n, s.currency));
-    expect(saleFingerprint(sale)).toBe(saleFingerprint(parseNetSale(fact, s.currency, now)));
-    expect(saleFingerprint(sale)).not.toBe(
-      saleFingerprint(parseNetSale({ ...fact, netAmount: '-1501' }, s.currency, now)),
-    );
-    const other = s.currency === 'AUD' ? 'JPY' : 'AUD';
-    expect(refusal(() => parseNetSale({ ...fact, currency: other }, s.currency, now))).toBe(
-      'agents.sale-currency',
-    );
-    for (const broken of [
-      { ...fact, netAmount: '15.00' },
-      { ...fact, netAmount: 1500 },
-      { ...fact, occurredAt: '2031-03-10T00:02:00Z' },
-      { ...fact, orderId: undefined },
-      { ...fact, period: '2031-03-01/2031-03-31' },
-      { ...fact, shopId: 'shop 1' },
-      { ...fact, netAmount: '100000000001' },
-    ]) {
-      expect(refusal(() => parseNetSale(broken, s.currency, now))).toBe('validation.failed');
-    }
-    expect(
-      parseNetSale(
-        { ...fact, orderId: undefined, period: '2031-03-01/2031-03-07' },
-        s.currency,
-        now,
-      ).period,
-    ).toBe('2031-03-01/2031-03-07');
-  });
 });
 
 describe('periods', () => {
@@ -265,9 +233,14 @@ describe('referrals', () => {
   const referral: Referral = {
     id: 'ref-1' as Id<'Referral'>,
     agentId: 'agent-1' as Id<'Agent'>,
-    shopId: 'shop-1',
+    courierId: 'courier-1',
+    source: 'code',
     startsAt: at('2031-03-01T00:00:00Z'),
-    createdByAccountId: 'admin-1',
+    deliveries: 0,
+    qualifyingDeliveries: 3,
+    qualifiedAt: null,
+    commissionEndsAt: null,
+    createdByAccountId: 'courier-1',
     createdAt: at('2031-03-01T00:00:00Z'),
     endedAt: null,
     endReason: null,
@@ -284,21 +257,87 @@ describe('referrals', () => {
     expect(refusal(() => endReferral(ended, 'ended', 'admin-1', at('2031-03-11T00:00:00Z')))).toBe(
       'agents.referral-ended',
     );
+    expect(referralStatus(ended, at('2031-03-11T00:00:00Z'))).toBe('ended');
     // One that has not started yet ends at its own start: it never covered anything.
     const early = endReferral(referral, 'ended', 'admin-1', at('2031-02-20T00:00:00Z'));
     expect(early.endedAt).toEqual(referral.startsAt);
+  });
+
+  it.each(MARKETS)(
+    'qualifies on the counted delivery that reaches the goal, then earns only inside the window (%s)',
+    (_, s) => {
+      const rules = { commissionMonths: s.commissionMonths, timeZone: s.timeZone };
+      let current = referral;
+      for (const day of ['02', '03']) {
+        const counted = countDelivery(current, at(`2031-03-${day}T01:00:00Z`), rules);
+        expect(counted.earns).toBe(false);
+        current = counted.referral;
+      }
+      expect(current.deliveries).toBe(2);
+      expect(referralStatus(current, at('2031-03-04T00:00:00Z'))).toBe('counting');
+
+      const qualifying = countDelivery(current, at('2031-03-04T01:00:00Z'), rules);
+      expect(qualifying.earns).toBe(false);
+      const qualified = qualifying.referral;
+      expect(qualified.qualifiedAt).toEqual(at('2031-03-04T01:00:00Z'));
+      const expectedEnd = at('2031-03-04T01:00:00Z')
+        .toZonedDateTimeISO(s.timeZone)
+        .add({ months: s.commissionMonths })
+        .toInstant();
+      expect(qualified.commissionEndsAt).toEqual(expectedEnd);
+      expect(referralStatus(qualified, at('2031-03-05T00:00:00Z'))).toBe('earning');
+      expect(referralStatus(qualified, expectedEnd)).toBe('finished');
+
+      expect(countDelivery(qualified, at('2031-03-05T00:00:00Z'), rules).earns).toBe(true);
+      expect(countDelivery(qualified, expectedEnd.subtract({ seconds: 1 }), rules).earns).toBe(
+        true,
+      );
+      expect(countDelivery(qualified, expectedEnd, rules).earns).toBe(false);
+      // A delivery reported late, made before qualifying, still counts but never earns.
+      expect(countDelivery(qualified, at('2031-03-03T12:00:00Z'), rules).earns).toBe(false);
+      expect(countDelivery(qualified, at('2031-03-05T00:00:00Z'), rules).referral.deliveries).toBe(
+        4,
+      );
+    },
+  );
+
+  it('reads a courier id, and refuses anything else', () => {
+    expect(parseCourierId('0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b')).toBe(
+      '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
+    );
+    for (const broken of ['', 'courier 1', 'a'.repeat(65), 12, null, '<x>']) {
+      expect(refusal(() => parseCourierId(broken))).toBe('validation.failed');
+    }
+  });
+});
+
+describe('referral codes', () => {
+  it('draws 8 characters of the alphabet evenly, skipping the biased bytes', () => {
+    const size = REFERRAL_CODE_ALPHABET.length;
+    const bytes = Uint8Array.from([255, 250, 248, 0, 1, 2, 3, 4, 5, 6, size]);
+    expect(referralCodeFrom(bytes)).toBe(`${REFERRAL_CODE_ALPHABET.slice(0, 7)}2`);
+    expect(referralCodeFrom(Uint8Array.from([0, 1, 2]))).toBeNull();
+    expect(referralCodeFrom(Uint8Array.from(Array(8).fill(255)))).toBeNull();
+  });
+
+  it('reads a typed code without case, spaces or dashes, and refuses look-alike characters', () => {
+    expect(canonicalReferralCode(' abcd-efgh ')).toBe('ABCDEFGH');
+    expect(canonicalReferralCode('2345 6789')).toBe('23456789');
+    for (const broken of ['ABCDEFG', 'ABCDEFGHJ', 'ABCDEFG0', 'ABCDEFGI', 'ABCDEFGL', 7, null]) {
+      expect(canonicalReferralCode(broken)).toBeNull();
+    }
+    expect(canonicalReferralCode('A'.repeat(33))).toBeNull();
   });
 });
 
 describe('statements', () => {
   const line = (amount: bigint, currency: string): CommissionLine => ({
     id: `line-${amount}` as Id<'CommissionLine'>,
-    saleId: `sale-${amount}`,
+    deliveryId: `delivery-${amount}`,
     agentId: 'agent-1' as Id<'Agent'>,
     referralId: 'ref-1' as Id<'Referral'>,
-    shopId: 'shop-1',
-    orderId: null,
-    netSales: money(amount * 20n, currency),
+    courierId: 'courier-1',
+    driverEarning: money(amount * 20n, currency),
     rateBps: 500,
     commission: money(amount, currency),
     occurredAt: at('2031-03-05T00:00:00Z'),
@@ -328,14 +367,32 @@ describe('statements', () => {
     expect(draftStatement({ ...base, lines: [] })).toBeNull();
 
     const now = at('2031-04-03T00:00:00Z');
-    expect(refusal(() => markPaid(draft!, 'BANK-1', 'admin-1', now))).toBe(
+    expect(refusal(() => paidByTransfer(draft!, 'tr_1', 'admin-1', now))).toBe(
+      'agents.statement-state',
+    );
+    expect(refusal(() => payoutFailed(draft!, 'agents.payout-provider'))).toBe(
       'agents.statement-state',
     );
     const approved = approve(draft!, 'admin-1', now);
     expect(refusal(() => approve(approved, 'admin-1', now))).toBe('agents.statement-state');
-    expect(refusal(() => markPaid(approved, 'BANK<1>', 'admin-1', now))).toBe('validation.failed');
-    expect(markPaid(approved, ' BANK-1 ', 'admin-1', now)).toEqual(
-      expect.objectContaining({ status: 'paid', paymentReference: 'BANK-1', paidAt: now }),
+    expect(refusal(() => paidByTransfer(approved, 'tr<1>', 'admin-1', now))).toBe(
+      'validation.failed',
+    );
+    const failed = payoutFailed(approved, 'agents.payout-account-not-ready');
+    expect(failed).toEqual(
+      expect.objectContaining({
+        status: 'approved',
+        payoutError: 'agents.payout-account-not-ready',
+      }),
+    );
+    expect(payoutFailed(approved, 'Bad Code!').payoutError).toBe('agents.payout-failed');
+    expect(paidByTransfer(failed, 'tr_1AbC', 'admin-1', now)).toEqual(
+      expect.objectContaining({
+        status: 'paid',
+        paymentReference: 'tr_1AbC',
+        paidAt: now,
+        payoutError: null,
+      }),
     );
   });
 });

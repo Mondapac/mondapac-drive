@@ -3,7 +3,9 @@ import type { AppConfig } from '../../../platform/config/app-config';
 import { APP_CONFIG } from '../../../platform/config/config.module';
 import { MarketRegistry } from '../../../platform/market-config/market-registry';
 import { PrismaService } from '../../../platform/persistence/prisma.service';
+import { SubjectRateLimits } from '../../../platform/rate-limit/subject-rate-limits';
 import { IDENTITY_FACADE, type IdentityFacade } from '../../identity';
+import { DriverEarnings } from '../../payouts';
 import {
   AGENT_ACCOUNTS,
   AGENT_REPOSITORY,
@@ -12,15 +14,18 @@ import {
   CODE_SECRETS,
   COMMISSION_REPOSITORY,
   CONVERSATION_REPOSITORY,
+  AGENT_PAYOUT_GATEWAY,
+  DRIVER_EARNINGS,
   REFERRAL_REPOSITORY,
-  SALES_WEBHOOK_VERIFIER,
+  SUBJECT_LIMITER,
 } from '../application/ports';
+import { agentsKey, HmacCodeSecrets } from './agents-secrets';
+import { PayoutsDriverEarningsAdapter } from './payouts-driver-earnings';
 import {
-  agentsKey,
-  HmacCodeSecrets,
-  HmacSalesWebhookVerifier,
-  salesWebhookSecret,
-} from './agents-secrets';
+  DisabledAgentPayoutGateway,
+  StripeAgentPayoutGateway,
+} from './stripe-agent-payout-gateway';
+import { PlatformSubjectLimiter } from './subject-limiter';
 import { ConfigAgentsSettingsProvider } from './config-agents-settings.provider';
 import { IdentityAgentAccounts } from './identity-agent-accounts';
 import {
@@ -63,9 +68,25 @@ export const agentsProviders: Provider[] = [
     inject: [APP_CONFIG],
     useFactory: (config: AppConfig) => new HmacCodeSecrets(agentsKey(process.env, config)),
   },
+  SubjectRateLimits,
   {
-    provide: SALES_WEBHOOK_VERIFIER,
-    useFactory: () => new HmacSalesWebhookVerifier(salesWebhookSecret(process.env)),
+    provide: SUBJECT_LIMITER,
+    inject: [SubjectRateLimits],
+    useFactory: (limits: SubjectRateLimits) => new PlatformSubjectLimiter(limits),
+  },
+  {
+    provide: DRIVER_EARNINGS,
+    inject: [DriverEarnings],
+    useFactory: (payouts: DriverEarnings) => new PayoutsDriverEarningsAdapter(payouts),
+  },
+  // The same Stripe key as payouts; without one, agents cannot be paid (and say so).
+  {
+    provide: AGENT_PAYOUT_GATEWAY,
+    inject: [APP_CONFIG],
+    useFactory: (config: AppConfig) =>
+      config.paymentProvider === null
+        ? new DisabledAgentPayoutGateway()
+        : new StripeAgentPayoutGateway(config.paymentProvider.secretKey),
   },
   {
     provide: AGENT_ACCOUNTS,

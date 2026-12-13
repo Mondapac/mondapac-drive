@@ -22,14 +22,14 @@ export default async function AgentMessagesPage() {
       title={t('portal.messages.title')}
       intro={t('portal.messages.intro')}
       render={async (session) => {
-        const [threads, shops] = await Promise.all([
+        const [threads, driversRead] = await Promise.all([
           serverGet<Page<ConversationThread>>('agents/me/threads?limit=50'),
-          serverGet<{ readonly items: readonly Referral[] }>('agents/me/shops'),
+          serverGet<{ readonly items: readonly Referral[] }>('agents/me/drivers'),
         ]);
         if (threads.kind === 'signed-out') redirect('/agent/session-ended');
-        const active =
-          shops.kind === 'ok'
-            ? shops.body.items.filter((row) => row.endedAt === null).map((row) => row.shopId)
+        const drivers =
+          driversRead.kind === 'ok'
+            ? [...new Set(driversRead.body.items.map((row) => row.courierId))]
             : [];
         return (
           <div className="flex flex-col gap-4">
@@ -37,7 +37,7 @@ export default async function AgentMessagesPage() {
             <div>
               <StartThreadButton
                 path="agents/me/threads"
-                shops={active}
+                drivers={drivers}
                 csrfToken={session.csrfToken}
                 variant="primary"
               />

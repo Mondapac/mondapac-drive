@@ -20,12 +20,12 @@ import {
   ListReferrals,
   ReassignReferral,
 } from '../application/use-cases/referrals.use-case';
-import { ImportNetSales } from '../application/use-cases/sales.use-case';
 import {
+  ApproveStatement,
   ClosePeriod,
   GetStatement,
   ListStatements,
-  SettleStatement,
+  PayStatement,
 } from '../application/use-cases/statements.use-case';
 import type * as Wire from '../contracts/http';
 import {
@@ -39,12 +39,11 @@ import {
   defined,
   detailBody,
   endReferralBody,
-  importBody,
   issueCodeBody,
-  markPaidBody,
   pageBody,
   parsed,
   pathId,
+  payBody,
   reassignBody,
   referralBody,
   referralsQuery,
@@ -58,7 +57,7 @@ import {
 
 /**
  * The operations panel's agent hub (the admin cookie session, CSRF on unsafe methods): agents
- * and their rates, verification codes, referrals, the net-sales CSV import and statements.
+ * and their rates, verification codes, recruited drivers and statements (paid through Stripe).
  * Reads need `agents.agent.view`; every write names its own key, the money and code ones
  * protected, all audited (see contracts/permissions.ts and contracts/http.ts).
  */
@@ -79,9 +78,9 @@ export class AdminAgentsController {
     private readonly reassignReferral: ReassignReferral,
     private readonly endReferral: EndReferral,
     private readonly listReferrals: ListReferrals,
-    private readonly importSales: ImportNetSales,
     private readonly closePeriod: ClosePeriod,
-    private readonly settle: SettleStatement,
+    private readonly approveStatement: ApproveStatement,
+    private readonly payStatement: PayStatement,
     private readonly listStatements: ListStatements,
     private readonly getStatement: GetStatement,
   ) {}
@@ -193,7 +192,7 @@ export class AdminAgentsController {
 
   @Post('agents/:agentId/referrals')
   @ReadsSession()
-  @ApiOperation({ summary: 'Refer a shop to an agent (one active agent per shop; audited)' })
+  @ApiOperation({ summary: 'Link a driver to an agent from now (once per driver; audited)' })
   async refer(
     @Call() context: CallContext,
     @Param('agentId') agentId: string,
@@ -208,7 +207,7 @@ export class AdminAgentsController {
 
   @Post('referrals/:referralId/reassign')
   @ReadsSession()
-  @ApiOperation({ summary: "Move a shop's referral to another agent from now (audited)" })
+  @ApiOperation({ summary: "Move a driver's referral to another agent from now (audited)" })
   async reassign(
     @Call() context: CallContext,
     @Param('referralId') referralId: string,
@@ -239,30 +238,13 @@ export class AdminAgentsController {
 
   @Get('referrals')
   @ReadsSession()
-  @ApiOperation({ summary: 'Referrals by shop, agent or state, newest first' })
+  @ApiOperation({ summary: 'Referrals by driver, agent or state, newest first' })
   async referrals(@Call() context: CallContext, @Query() query: unknown) {
     const input = parsed(() => referralsQuery.parse(query));
     return pageBody(
       answer(await this.listReferrals.execute(context, defined(input))),
       referralBody,
     );
-  }
-
-  // --- net sales ---------------------------------------------------------------------------
-
-  @Post('sales/import')
-  @HttpCode(200)
-  @ReadsSession()
-  @ApiOperation({
-    summary: 'Import net-sales facts from CSV text (at most 1000 rows; audited)',
-    description: 'Body `{ csv }`; header `id,shopId,orderId,netSalesMinor,currency,occurredAt`.',
-  })
-  async importCsv(
-    @Call() context: CallContext,
-    @Body() body: unknown,
-  ): Promise<Wire.SalesImportResult> {
-    const input = parsed(() => importBody.parse(body));
-    return answer(await this.importSales.execute(context, input));
   }
 
   // --- statements --------------------------------------------------------------------------
@@ -303,7 +285,7 @@ export class AdminAgentsController {
   @Post('statements/:statementId/approve')
   @HttpCode(200)
   @ReadsSession()
-  @ApiOperation({ summary: 'Approve an accrued statement (audited)' })
+  @ApiOperation({ summary: 'Approve an accrued statement and pay it through Stripe (audited)' })
   async approve(
     @Call() context: CallContext,
     @Param('statementId') statementId: string,
@@ -311,32 +293,20 @@ export class AdminAgentsController {
   ): Promise<Wire.StatementSummary> {
     const id = pathId<'Statement'>(statementId, 'agents.statement-not-found');
     parsed(() => approveBody.parse(body ?? {}));
-    return statementBody(
-      answer(await this.settle.execute(context, { statementId: id, to: 'approved' })),
-    );
+    return statementBody(answer(await this.approveStatement.execute(context, { statementId: id })));
   }
 
-  @Post('statements/:statementId/mark-paid')
+  @Post('statements/:statementId/pay')
   @HttpCode(200)
   @ReadsSession()
-  @ApiOperation({
-    summary: 'Mark an approved statement paid, with the payment reference (audited)',
-  })
-  async markPaid(
+  @ApiOperation({ summary: 'Try the Stripe payment of an approved statement again (audited)' })
+  async pay(
     @Call() context: CallContext,
     @Param('statementId') statementId: string,
     @Body() body: unknown,
   ): Promise<Wire.StatementSummary> {
     const id = pathId<'Statement'>(statementId, 'agents.statement-not-found');
-    const input = parsed(() => markPaidBody.parse(body));
-    return statementBody(
-      answer(
-        await this.settle.execute(context, {
-          statementId: id,
-          to: 'paid',
-          paymentReference: input.paymentReference,
-        }),
-      ),
-    );
+    parsed(() => payBody.parse(body ?? {}));
+    return statementBody(answer(await this.payStatement.execute(context, { statementId: id })));
   }
 }

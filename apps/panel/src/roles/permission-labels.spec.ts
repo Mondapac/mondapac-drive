@@ -11,7 +11,6 @@ const ADMIN_KEYS = [
   'agents.rate.set',
   'agents.codes.issue',
   'agents.referral.manage',
-  'agents.sales.import',
   'agents.statement.settle',
   'agents.conversation.reply',
   'delivery.delivery.view',

@@ -7,7 +7,7 @@ import { AgentsDomainError } from '../../domain/errors';
 import { agentStatusChanged, rateSet } from '../../domain/events';
 import { isTodayOrLater, parseDayOrInstant } from '../../domain/periods';
 import { checkRate, rateAt, sortedHistory, type RateChange } from '../../domain/rates';
-import type { Referral } from '../../domain/referral';
+import { viewOf, type ReferralView } from '../../domain/referral';
 import type { Statement } from '../../domain/statement';
 import { adminOf } from '../callers';
 import type { AgentsDependencies } from '../dependencies';
@@ -29,7 +29,7 @@ export interface ListAgentsInput {
 }
 
 /**
- * The agents, newest first, with rate, shops and this month's accrual, and their names and
+ * The agents, newest first, with rate, drivers and this month's accrual, and their names and
  * addresses when the admin may also see agent accounts (`identity.agent-account.view`). Rule
  * `permissions [agents.agent.view]`.
  */
@@ -95,7 +95,7 @@ export class ListAgents extends UseCase<ListAgentsInput, Page<AgentOverview>, Ag
 
 /** An agent's overview with its rate history, referrals and recent statements. */
 export interface AgentDetail extends AgentOverview {
-  readonly referrals: readonly Referral[];
+  readonly referrals: readonly ReferralView[];
   readonly statements: readonly Statement[];
 }
 
@@ -126,7 +126,11 @@ async function detailOf(
       });
       const active = referrals.filter((r) => r.endedAt === null);
       const ended = referrals.filter((r) => r.endedAt !== null);
-      return ok({ ...overview!, referrals: [...active, ...ended], statements });
+      return ok({
+        ...overview!,
+        referrals: [...active, ...ended].map((referral) => viewOf(referral, now)),
+        statements,
+      });
     },
     { readOnly: true },
   );

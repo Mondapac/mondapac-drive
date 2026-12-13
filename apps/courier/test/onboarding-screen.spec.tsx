@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
+import { ApiError } from '../src/api/client';
 import { MOCK_REVIEW_MS } from '../src/api/mock/mock-client';
 import type { OnboardingRules } from '../src/api/schemas';
 import { documentLabel } from '../src/screens/onboarding/labels';
@@ -162,6 +163,89 @@ it('sends a new courier to support when the API sends no onboarding rules yet', 
   await renderOnboarding(harness);
   await screen.findByText(/Sign-up is not open in the app yet/);
   expect(screen.getByRole('button', { name: 'Call support' })).toBeOnTheScreen();
+});
+
+describe.each(ONBOARDING_MARKETS)('referral code in $settings.marketId', ({ settings, rules }) => {
+  async function toProfile(extra: { alreadyReferred?: boolean } = {}, referralCode?: string) {
+    const harness = await createHarness({
+      settings,
+      onboardingRules: rules,
+      newCourier: true,
+      ...extra,
+    });
+    const onReady = jest.fn();
+    await renderWith(harness, <OnboardingScreen onReady={onReady} referralCode={referralCode} />);
+    await screen.findByText('Step 1 of 4');
+    return harness;
+  }
+  async function fillProfile() {
+    await choose('Independent contractor');
+    if (rules.serviceAreas.length > 1) await choose(rules.serviceAreas[0]!.code);
+    await choose('Yes');
+  }
+
+  it('links a typed code when the profile is submitted', async () => {
+    const harness = await toProfile();
+    await fillProfile();
+    await fireEvent.changeText(
+      await screen.findByLabelText('Referral code (optional)'),
+      'abcd-2345',
+    );
+    await press('Continue');
+    await screen.findByText('Step 2 of 4');
+    expect(harness.mock.inspect.referralCode()).toBe('ABCD2345');
+  });
+
+  it('applies without a code and does not ask the API about one', async () => {
+    const harness = await toProfile();
+    await fillProfile();
+    await press('Continue');
+    await screen.findByText('Step 2 of 4');
+    expect(harness.mock.inspect.referralCode()).toBeNull();
+  });
+
+  it('prefills the code from the invitation link', async () => {
+    await toProfile({}, 'ABCD2345');
+    expect((await screen.findByLabelText('Referral code (optional)')).props.value).toBe('ABCD2345');
+  });
+
+  it('marks a code the API refuses on the field and stays on the step', async () => {
+    const harness = await toProfile();
+    await fillProfile();
+    await fireEvent.changeText(
+      await screen.findByLabelText('Referral code (optional)'),
+      'NOTACODE',
+    );
+    await press('Continue');
+    await screen.findByText('This code is not valid');
+    expect(screen.queryByText('Step 2 of 4')).toBeNull();
+    expect(harness.mock.inspect.referralCode()).toBeNull();
+    // Clearing the field lets the courier go on without a code.
+    await fireEvent.changeText(screen.getByLabelText('Referral code (optional)'), '');
+    await press('Continue');
+    await screen.findByText('Step 2 of 4');
+  });
+
+  it.each(['agents.courier-already-referred', 'agents.courier-has-deliveries'])(
+    'skips quietly when the API answers %s',
+    async (code) => {
+      const harness = await toProfile();
+      jest.spyOn(harness.api, 'linkReferral').mockRejectedValue(new ApiError(409, code));
+      await fillProfile();
+      await fireEvent.changeText(
+        await screen.findByLabelText('Referral code (optional)'),
+        'ABCD2345',
+      );
+      await press('Continue');
+      await screen.findByText('Step 2 of 4');
+    },
+  );
+
+  it('hides the field for a courier who is already linked', async () => {
+    await toProfile({ alreadyReferred: true });
+    await screen.findByText('Independent contractor');
+    expect(screen.queryByLabelText('Referral code (optional)')).toBeNull();
+  });
 });
 
 describe('documents', () => {

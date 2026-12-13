@@ -301,6 +301,19 @@ export const payoutOnboardingLink = z.object({
 });
 export type PayoutOnboardingLink = z.infer<typeof payoutOnboardingLink>;
 
+/** `GET|POST /agents/courier/referral`: whether the courier is linked to a recruiting agent. */
+export const courierReferral = z.object({ linked: z.boolean() });
+export type CourierReferral = z.infer<typeof courierReferral>;
+
+/** The alphabet of an agent's referral code (no 0, 1, I, L, O: they read alike). */
+export const REFERRAL_CODE_PATTERN = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$/;
+
+/** A referral code as typed or shared: spaces and dashes dropped, upper case; null if not one. */
+export function normalizeReferralCode(typed: string): string | null {
+  const code = typed.replaceAll(/[\s-]/g, '').toUpperCase();
+  return REFERRAL_CODE_PATTERN.test(code) ? code : null;
+}
+
 export const applyInput = z.object({
   employmentType: z.enum(EMPLOYMENT_TYPES),
   serviceAreaCode: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),

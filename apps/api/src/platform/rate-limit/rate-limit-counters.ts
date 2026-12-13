@@ -7,10 +7,16 @@ export const RATE_LIMIT_WINDOW_SECONDS = 60;
  * The limit classes counted per subject rather than per origin, each with its own fixed window:
  * a module counts them through {@link SubjectRateLimits} and compares the count with its own
  * limit. `assistant-message`: the buyer assistant's messages per guest token, per origin and per
- * customer account (plan section 8: 10-minute windows, the limits are Market settings). A new
+ * customer account (plan section 8: 10-minute windows, the limits are Market settings).
+ * `agents-message`: the agent hub's threads, messages and flags per account (10 minutes);
+ * `agents-referral-link`: referral codes a courier tries (an hour). A new
  * class also needs a migration that widens `rate_limit_counters_key_check`.
  */
-export const SUBJECT_LIMIT_WINDOWS = Object.freeze({ 'assistant-message': 600 } as const);
+export const SUBJECT_LIMIT_WINDOWS = Object.freeze({
+  'assistant-message': 600,
+  'agents-message': 600,
+  'agents-referral-link': 3600,
+} as const);
 export type SubjectLimitClass = keyof typeof SUBJECT_LIMIT_WINDOWS;
 
 /** Every class the counters keep: the guard's per-origin classes and the per-subject ones. */

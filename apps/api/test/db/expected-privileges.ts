@@ -398,7 +398,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     // append-only; the others change only the columns their state machines move.
     'agents.agents': {
       table: ['INSERT', 'SELECT'],
-      columnUpdate: ['status', 'status_changed_at', 'version'],
+      columnUpdate: ['payout_account_id', 'payout_ready', 'status', 'status_changed_at', 'version'],
     },
     'agents.agent_rates': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     'agents.verification_codes': {
@@ -416,9 +416,19 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     'agents.referrals': {
       table: ['INSERT', 'SELECT'],
-      columnUpdate: ['end_reason', 'ended_at', 'ended_by_account_id', 'version'],
+      columnUpdate: [
+        'commission_ends_at',
+        'deliveries',
+        'end_reason',
+        'ended_at',
+        'ended_by_account_id',
+        'qualified_at',
+        'version',
+      ],
     },
-    'agents.sales': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    // Package 73: each paid delivery of a recruited driver, stored once.
+    'agents.deliveries': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'agents.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     'agents.commission_lines': { table: ['INSERT', 'SELECT'], columnUpdate: ['statement_id'] },
     'agents.statements': {
       table: ['INSERT', 'SELECT'],
@@ -428,6 +438,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
         'paid_at',
         'paid_by_account_id',
         'payment_reference',
+        'payout_error',
         'status',
         'version',
       ],

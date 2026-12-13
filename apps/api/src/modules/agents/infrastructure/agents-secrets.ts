@@ -1,9 +1,9 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { Logger } from '@nestjs/common';
-import type { Temporal } from '@mondapac-drive/shared-kernel';
 import { type MarketId } from '@mondapac-drive/shared-kernel';
 import type { AppConfig } from '../../../platform/config/app-config';
-import type { CodeSecrets, SalesWebhookVerifier } from '../application/ports';
+import type { CodeSecrets } from '../application/ports';
+import { referralCodeFrom } from '../domain/agent';
 import { CODE_LENGTH, formatCode, type ContactKind } from '../domain/codes';
 
 /** A key of the agent hub is missing, malformed or too short where a real one is required. */
@@ -62,17 +62,6 @@ export function agentsKey(
   );
 }
 
-/**
- * The secret the marketplace signs net-sales webhooks with (`AGENTS_SALES_WEBHOOK_SECRET`,
- * base64 of at least 32 bytes), or null: the webhook is then off and only the CSV import feeds
- * sales. Never logged.
- */
-export function salesWebhookSecret(env: Env): Uint8Array | null {
-  const raw = env.AGENTS_SALES_WEBHOOK_SECRET;
-  if (raw === undefined || raw === '') return null;
-  return decodeKey('AGENTS_SALES_WEBHOOK_SECRET', raw);
-}
-
 const derive = (key: Uint8Array, purpose: string): Buffer =>
   createHmac('sha256', key).update(`mondapac-drive.agents.${purpose}.v1`).digest();
 
@@ -105,44 +94,10 @@ export class HmacCodeSecrets implements CodeSecrets {
     );
   }
 
-  contentHash(fingerprint: string): Uint8Array {
-    return new Uint8Array(createHash('sha256').update(fingerprint).digest());
-  }
-}
-
-/** The signature window, either way, in seconds (as Drive's own webhooks). */
-export const SIGNATURE_WINDOW_SECONDS = 300;
-
-/**
- * {@link SalesWebhookVerifier} in Drive's webhook format (docs/notifications/webhooks.md):
- * `Drive-Timestamp: <unix seconds>`, `Drive-Signature: v1=<hex>[,v1=<hex>]` with HMAC-SHA256 over
- * `<timestamp>.<raw body>`; any one `v1` may match (a rotation signs twice).
- */
-export class HmacSalesWebhookVerifier implements SalesWebhookVerifier {
-  constructor(private readonly secret: Uint8Array | null) {}
-
-  verify(
-    rawBody: Buffer,
-    headers: { readonly timestamp?: string; readonly signature?: string },
-    now: Temporal.Instant,
-  ): 'ok' | 'invalid' | 'disabled' {
-    if (this.secret === null) return 'disabled';
-    const { timestamp, signature } = headers;
-    if (timestamp === undefined || !/^[0-9]{1,12}$/.test(timestamp)) return 'invalid';
-    if (signature === undefined || signature.length > 1000) return 'invalid';
-    const skew = Math.abs(Number(timestamp) - Math.floor(now.epochMilliseconds / 1000));
-    if (skew > SIGNATURE_WINDOW_SECONDS) return 'invalid';
-    const expected = createHmac('sha256', this.secret)
-      .update(`${timestamp}.`)
-      .update(rawBody)
-      .digest();
-    const matches = signature
-      .split(',')
-      .map((part) => part.trim())
-      .filter((part) => part.startsWith('v1='))
-      .map((part) => part.slice(3))
-      .filter((hex) => /^[0-9a-f]{64}$/.test(hex))
-      .some((hex) => timingSafeEqual(Buffer.from(hex, 'hex'), expected));
-    return matches ? 'ok' : 'invalid';
+  newReferralCode(): string {
+    for (;;) {
+      const code = referralCodeFrom(new Uint8Array(randomBytes(16)));
+      if (code !== null) return code;
+    }
   }
 }

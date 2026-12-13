@@ -22,7 +22,7 @@ const scope = (market: MarketContext) => ({
 const THREAD = {
   id: true,
   agentId: true,
-  shopId: true,
+  courierId: true,
   subject: true,
   startedBy: true,
   startedByAccountId: true,
@@ -36,7 +36,7 @@ const THREAD = {
 interface ThreadRow {
   id: string;
   agentId: string;
-  shopId: string | null;
+  courierId: string | null;
   subject: string;
   startedBy: string;
   startedByAccountId: string;
@@ -51,7 +51,7 @@ const readThread = (row: ThreadRow): Thread =>
   Object.freeze({
     id: row.id as Id<'Thread'>,
     agentId: row.agentId as Id<'Agent'>,
-    shopId: row.shopId,
+    courierId: row.courierId,
     subject: row.subject,
     startedBy: row.startedBy as Side,
     startedByAccountId: row.startedByAccountId,
@@ -144,7 +144,7 @@ export class PrismaConversationRepository implements ConversationRepository {
         ...scope(market),
         id: thread.id,
         agentId: thread.agentId,
-        shopId: thread.shopId,
+        courierId: thread.courierId,
         subject: thread.subject,
         startedBy: thread.startedBy,
         startedByAccountId: thread.startedByAccountId,

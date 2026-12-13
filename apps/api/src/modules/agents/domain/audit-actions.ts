@@ -1,12 +1,12 @@
 import { auditField, defineAuditAction } from '@mondapac-drive/shared-kernel';
 import { AGENT_STATUSES } from './agent';
 import { CONTACT_KINDS } from './codes';
-import { REFERRAL_END_REASONS } from './referral';
+import { REFERRAL_END_REASONS, REFERRAL_SOURCES } from './referral';
 import { STATEMENT_STATUSES } from './statement';
 
 // What the agent hub audits (platform/audit): who let an agent in, changed what an agent earns
-// or attributed a shop's sales, and who settled the money. No field holds a name, an address, a
-// phone, a shop id (free text) or a payment reference.
+// or linked a driver, and who settled the money. No field holds a name, an address, a
+// phone, a courier id or a payment reference.
 
 /** A master admin issued a verification code. Target: the code. */
 export const codeIssuedAudit = defineAuditAction({
@@ -65,15 +65,22 @@ export const rateSetAudit = defineAuditAction({
   },
 });
 
-/** An admin attributed a shop to an agent. Target: the referral. */
+/**
+ * A driver was linked to an agent: by the driver typing the agent's code (the courier is the
+ * actor) or by an admin. Target: the referral.
+ */
 export const referralStartedAudit = defineAuditAction({
   action: 'agents.referral.started',
   targetType: 'agents.referral',
   actors: ['authenticated'],
-  after: { agentId: auditField.id(), startsAt: auditField.instant() },
+  after: {
+    agentId: auditField.id(),
+    startsAt: auditField.instant(),
+    source: auditField.enumOf(REFERRAL_SOURCES),
+  },
 });
 
-/** An admin ended a referral, or reassigned the shop to `toAgentId`. Target: the referral. */
+/** An admin ended a referral, or reassigned the driver to another agent. Target: the referral. */
 export const referralEndedAudit = defineAuditAction({
   action: 'agents.referral.ended',
   targetType: 'agents.referral',
@@ -86,18 +93,6 @@ export const referralEndedAudit = defineAuditAction({
   },
 });
 
-/** An admin imported shops' net sales from a CSV. Target: the admin's own account. */
-export const salesImportedAudit = defineAuditAction({
-  action: 'agents.sales.imported',
-  targetType: 'agents.import',
-  actors: ['authenticated'],
-  after: {
-    recorded: auditField.integer(),
-    duplicates: auditField.integer(),
-    rejected: auditField.integer(),
-  },
-});
-
 /** A statement was drawn up when an admin closed a period. Target: the statement. */
 export const statementCreatedAudit = defineAuditAction({
   action: 'agents.statement.created',
@@ -106,7 +101,7 @@ export const statementCreatedAudit = defineAuditAction({
   after: { agentId: auditField.id(), total: auditField.money(), lineCount: auditField.integer() },
 });
 
-/** An admin moved a statement on: approved, or paid. Target: the statement. */
+/** An admin moved a statement on: approved, or paid (by the Stripe transfer the admin started). Target: the statement. */
 export const statementSettledAudit = defineAuditAction({
   action: 'agents.statement.settled',
   targetType: 'agents.statement',
@@ -127,7 +122,6 @@ export const AGENTS_AUDIT_ACTIONS = [
   rateSetAudit,
   referralStartedAudit,
   referralEndedAudit,
-  salesImportedAudit,
   statementCreatedAudit,
   statementSettledAudit,
 ] as const;

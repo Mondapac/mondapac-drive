@@ -367,7 +367,13 @@
     "maxRateBps": 2500,
     "codeTtlHours": 48,
     "codeMaxTtlHours": 168,
-    "referralBackdateDays": 10
+    "qualifyingDeliveries": 10,
+    "commissionMonths": 6,
+    "messagesPer10Minutes": 30,
+    "referralAttemptsPerHour": 10,
+    "payoutAccountCountry": "JP",
+    "payoutReturnUrl": "https://dispatch.zz.test/agent",
+    "payoutRefreshUrl": "https://dispatch.zz.test/agent"
   },
   "billing": {
     "taxLabel": "VAT",

@@ -11,7 +11,9 @@ import type {
   CommissionRepository,
   ConversationRepository,
   ReferralRepository,
-  SalesWebhookVerifier,
+  DriverEarnings,
+  AgentPayoutGateway,
+  SubjectLimiter,
 } from './ports';
 
 /** Everything an agent-hub use case may use; each use case takes the whole set. */
@@ -22,7 +24,9 @@ export interface AgentsDependencies {
   readonly commissions: CommissionRepository;
   readonly conversations: ConversationRepository;
   readonly secrets: CodeSecrets;
-  readonly webhook: SalesWebhookVerifier;
+  readonly earnings: DriverEarnings;
+  readonly gateway: AgentPayoutGateway;
+  readonly limiter: SubjectLimiter;
   readonly accounts: AgentAccounts;
   readonly settings: AgentsSettingsProvider;
   readonly unitOfWork: UnitOfWork;

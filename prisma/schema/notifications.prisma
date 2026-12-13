@@ -5,19 +5,19 @@
 
 /// A merchant's webhook endpoint. The URL never changes; a new URL is a new subscription.
 model NotificationsWebhookSubscription {
-  id            String   @id @db.Uuid
-  marketId      String   @map("market_id") @db.VarChar(8)
-  tenantId      String   @map("tenant_id")
-  merchantId    String   @map("merchant_id") @db.VarChar(64)
-  url           String   @db.VarChar(2048)
-  eventTypes    String[] @map("event_types")
+  id                       String    @id @db.Uuid
+  marketId                 String    @map("market_id") @db.VarChar(8)
+  tenantId                 String    @map("tenant_id")
+  merchantId               String    @map("merchant_id") @db.VarChar(64)
+  url                      String    @db.VarChar(2048)
+  eventTypes               String[]  @map("event_types")
   /// The version the signing secret is derived with; a rotation adds one.
-  secretVersion Int      @map("secret_version")
+  secretVersion            Int       @map("secret_version")
   /// Until when secret_version - 1 still signs next to the current one (rotation overlap).
   previousSecretValidUntil DateTime? @map("previous_secret_valid_until") @db.Timestamptz(6)
-  status        String   @db.VarChar(16)
-  createdAt     DateTime @map("created_at") @db.Timestamptz(6)
-  version       Int
+  status                   String    @db.VarChar(16)
+  createdAt                DateTime  @map("created_at") @db.Timestamptz(6)
+  version                  Int
 
   calls NotificationsWebhookCall[]
 

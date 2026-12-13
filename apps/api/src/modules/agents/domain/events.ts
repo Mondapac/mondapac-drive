@@ -3,7 +3,7 @@ import { AGENT_STATUSES } from './agent';
 import { REFERRAL_END_REASONS } from './referral';
 
 // The facts the agent hub publishes through its outbox. Payloads hold ids, codes and a rate:
-// never an amount, a name, an address, a phone or a shop's sales.
+// never an amount, a name, an address, a phone or a courier id.
 
 /** A person joined as an agent with a verification code. */
 export const agentJoined = defineEvent({
@@ -31,14 +31,14 @@ export const rateSet = defineEvent({
   },
 });
 
-/** A shop's referral to an agent started. The shop id stays in the module's own tables. */
+/** A driver's referral to an agent started. The courier id stays in the module's own tables. */
 export const referralStarted = defineEvent({
   type: 'agents.referral-started.v1',
   aggregateType: 'referral',
   payload: { referralId: eventField.id(), agentId: eventField.id() },
 });
 
-/** A shop's referral ended, by an admin or because it was reassigned to another agent. */
+/** A driver's referral ended, by an admin or because it was reassigned to another agent. */
 export const referralEnded = defineEvent({
   type: 'agents.referral-ended.v1',
   aggregateType: 'referral',
@@ -50,16 +50,26 @@ export const referralEnded = defineEvent({
 });
 
 /**
- * An admin approved an agent's statement: it is owed. A payout system consumes this to pay it
- * (payouts does not pay agents yet; an admin records the payment by hand).
+ * A recruited driver made the qualifying delivery: the agent's commission window opened.
  */
+export const driverQualified = defineEvent({
+  type: 'agents.driver-qualified.v1',
+  aggregateType: 'referral',
+  payload: {
+    referralId: eventField.id(),
+    agentId: eventField.id(),
+    commissionEndsAt: eventField.instant(),
+  },
+});
+
+/** An admin approved an agent's statement: it is owed, and its Stripe transfer is tried. */
 export const statementApproved = defineEvent({
   type: 'agents.statement-approved.v1',
   aggregateType: 'statement',
   payload: { statementId: eventField.id(), agentId: eventField.id() },
 });
 
-/** An admin recorded that an approved statement was paid. */
+/** An approved statement was paid by a Stripe Connect transfer to the agent. */
 export const statementPaid = defineEvent({
   type: 'agents.statement-paid.v1',
   aggregateType: 'statement',
@@ -72,6 +82,7 @@ export const AGENTS_EVENTS = [
   rateSet,
   referralStarted,
   referralEnded,
+  driverQualified,
   statementApproved,
   statementPaid,
 ] as const;
