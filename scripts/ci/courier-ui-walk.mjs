@@ -131,6 +131,39 @@ function tap(node) {
   adb('shell', 'input', 'tap', String(node.cx), String(node.cy));
 }
 
+/** Whether the on-screen keyboard is up (a BACK then closes it rather than leaving the app). */
+function keyboardShown() {
+  return /mInputShown=true/.test(adb('shell', 'dumpsys', 'input_method'));
+}
+
+/**
+ * Types into a field: taps it, waits for the keyboard to take focus (typing straight after the
+ * tap lost or misplaced characters on the emulator), types, then closes the keyboard so that it
+ * covers nothing the next step taps. The field's own node is read again each time, since an open
+ * keyboard moves the layout.
+ */
+async function fill(target, value) {
+  tap((await waitFor(target)).node);
+  for (let i = 0; i < 10 && !keyboardShown(); i += 1) await sleep(300);
+  await sleep(300);
+  type(value);
+  await sleep(500);
+  if (keyboardShown()) adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
+  await sleep(500);
+}
+
+/** True when a node's bounds are a full square (the slider knob), i.e. not clipped. */
+function wholeSquare(node) {
+  const w = node.x2 - node.x1;
+  const h = node.y2 - node.y1;
+  return w > 0 && h > 0 && Math.abs(w - h) <= 4;
+}
+
+/** Drags over 1.5 s, slowly enough for the PanResponder slider to follow the whole way. */
+async function drag(fromX, y, toX) {
+  adb('shell', 'input', 'swipe', String(fromX), String(y), String(toX), String(y), '1500');
+}
+
 function type(value) {
   adb('shell', 'input', 'text', value.replace(/ /g, '%s'));
 }
@@ -187,14 +220,12 @@ async function main() {
   };
 
   console.log('1. Sign in');
-  const email = await waitFor(ID.email, { timeoutMs: 60_000, what: 'the sign-in screen' });
-  tap(email.node);
-  type('courier@demo.test');
-  tap((await waitFor(ID.password)).node);
-  type('demo-password');
-  adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); // closes the keyboard
+  await waitFor(ID.email, { timeoutMs: 60_000, what: 'the sign-in screen' });
+  await fill(ID.email, 'courier@demo.test');
+  await fill(ID.password, 'demo-password');
   screenshot('sign-in');
-  tap((await waitFor(ID.submit)).node);
+  // Enabled only once both fields hold valid input: proof the typing landed.
+  tap((await waitFor(ID.submit, { what: 'an enabled sign-in button' })).node);
 
   // Notification and location prompts are cleared by waitFor on the way home. From package 55
   // on, home may go online by itself once location is allowed.
@@ -225,13 +256,25 @@ async function main() {
   console.log('4. Accept an offer');
   const offer = await waitFor(ID.accept, { timeoutMs: 60_000, what: 'a delivery offer' });
   screenshot('offer');
-  // SlideToConfirm: drag the knob from where it sits to the right end of the track.
-  const { nodes: onOffer } = dump();
-  const knob = find(onOffer, ID.acceptKnob);
-  const track = offer.node;
+  // On a small screen the slider can sit below the fold, where uiautomator reports clipped
+  // bounds and a drag would land on whatever is drawn there. Scroll until the knob shows whole.
+  let onOffer = dump().nodes;
+  let knob = find(onOffer, ID.acceptKnob);
+  for (let i = 0; i < 6 && !(knob && wholeSquare(knob)); i += 1) {
+    const root = onOffer.find((n) => n.id === 'home-screen') ?? onOffer[0];
+    const x = Math.round((root.x1 + root.x2) / 2);
+    const at = (share) => String(Math.round(root.y1 + (root.y2 - root.y1) * share));
+    adb('shell', 'input', 'swipe', String(x), at(0.7), String(x), at(0.3), '600');
+    await sleep(800);
+    onOffer = dump().nodes;
+    knob = find(onOffer, ID.acceptKnob);
+  }
+  const track = find(onOffer, ID.accept) ?? offer.node;
   const fromX = knob ? knob.cx : track.x1 + 24;
   const y = knob ? knob.cy : track.cy;
-  adb('shell', 'input', 'swipe', String(fromX), String(y), String(track.x2 - 8), String(y), '900');
+  await drag(fromX, y, track.x2 - 8);
+  await sleep(1500);
+  screenshot('after-slide');
   await waitFor([ID.job, ID.activeJob, { label: en.job.title }], {
     what: 'the accepted delivery',
   });
