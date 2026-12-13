@@ -8,6 +8,9 @@
 **/.env
 **/.env.*
 .dev/
+# Dev-only helpers that read the seed's credentials (pnpm dev:totp, totp.cmd).
+scripts/dev-totp.mjs
+totp.cmd
 **/*.pem
 **/*.key
 **/*.p12

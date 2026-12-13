@@ -75,6 +75,18 @@ APP_ROLE=api PORT=3100 node apps/api/dist/main
 admin list. On Windows PowerShell, set the variables with `$env:NAME = "value"`; the scripts are
 plain Node.
 
+### The admin's authenticator code without an app
+
+`pnpm dev:totp --market AU` prints the seeded admin's email, password and current six-digit code
+(with the seconds it stays valid), read from `.dev/seed/<MARKET>.json`. `--watch` prints a new code
+every 30 s, `--copy` puts it on the clipboard, `--file <path>` reads another seed file. On Windows,
+double-click `totp.cmd` next to `run-local.cmd`: it runs `--watch --copy` for AU (`totp.cmd
+--market ZZ` for another Market).
+
+Development only: it refuses when `NODE_ENV=production`, only reads the git-ignored seed file, and
+`.dockerignore` keeps `scripts/dev-totp.mjs` and `totp.cmd` out of every image. The panel walk
+(`pnpm walk:panel`) signs in with the same helper.
+
 ## Smoke run
 
 ```sh
