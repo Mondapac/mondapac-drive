@@ -10,7 +10,9 @@ import type {
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
 import type { DeliveryState } from '../../domain/delivery';
 import { isFinal, type DeliveryStatus } from '../../domain/delivery-status';
+import { FAILURE_REASONS, type FailureReason } from '../../domain/admin-operations';
 import type { Temperature } from '../../domain/parcel';
+import type { DeliveryMode } from '../../domain/schedule';
 import type { VehicleType } from '../../domain/vehicle';
 import { waitingSecondsOf, type WaitingSeconds } from '../../domain/waiting-time';
 import type { DeliveryAccessDependencies } from '../deliveries';
@@ -243,6 +245,118 @@ export class DeliveryReferences extends UseCase<
     if (delivery === undefined) return ok(undefined);
     return ok({ merchantId: delivery.merchantId, externalReference: delivery.externalReference });
   }
+}
+
+/**
+ * A delivery as reporting keeps it (package 71): the facts its figures need and nothing about
+ * the recipient. The seller is the pickup's contact name (a marketplace shop); the drop-off is
+ * its suburb only. A failure reason is one of the dispatcher's codes, or `courier-reported` for
+ * the courier app's free text, which never leaves delivery.
+ */
+export interface DeliveryForReport {
+  readonly version: number;
+  readonly number: number | null;
+  readonly merchantId: string;
+  readonly sellerName: string;
+  readonly serviceAreaCode: string;
+  readonly dropoffSuburb: string | null;
+  readonly mode: DeliveryMode;
+  readonly temperature: Temperature;
+  readonly vehicle: VehicleType;
+  readonly bookedAt: Temporal.Instant;
+  readonly windowEnd: Temporal.Instant | null;
+  readonly status: DeliveryStatus;
+  /** The identity account id of the courier who carries it now, or carried it last. */
+  readonly courierId: string | null;
+  /** The last time of each step; a re-opened dispatch or a re-attempt counts from its last. */
+  readonly dispatchOpenedAt: Temporal.Instant | null;
+  readonly assignedAt: Temporal.Instant | null;
+  readonly pickedUpAt: Temporal.Instant | null;
+  readonly deliveredAt: Temporal.Instant | null;
+  readonly failedAt: Temporal.Instant | null;
+  readonly cancelledAt: Temporal.Instant | null;
+  readonly failureReason: FailureReason | 'courier-reported' | null;
+  readonly coldBreach: boolean;
+  /** What the merchant pays, tax included, in minor units of `currency`. */
+  readonly feeMinor: number;
+  readonly currency: string;
+}
+
+/** The dispatcher's code of a failure, or `courier-reported` for any other text. */
+export function failureReasonOf(reason: string | undefined): FailureReason | 'courier-reported' {
+  const code = reason?.split(':')[0]?.trim();
+  return (FAILURE_REASONS as readonly string[]).includes(code ?? '')
+    ? (code as FailureReason)
+    : 'courier-reported';
+}
+
+/** Reporting's read of a delivery (rule `system`), called by reporting's event subscribers. */
+export class DeliveryReportView extends UseCase<
+  DeliveryRef,
+  DeliveryForReport | undefined,
+  DeliveryFailure
+> {
+  static override readonly access: AccessDeclaration = {
+    name: 'delivery.view-for-report',
+    rule: { kind: 'system' },
+  };
+
+  constructor(
+    gate: UseCaseGate,
+    private readonly deps: DeliveryAccessDependencies,
+  ) {
+    super(gate);
+  }
+
+  /** The delivery's report facts, or undefined when the Market has no such delivery. */
+  async forReport(
+    context: CallContext,
+    deliveryId: Id<'Delivery'>,
+  ): Promise<DeliveryForReport | undefined> {
+    return unwrap(await this.execute(context, { deliveryId }));
+  }
+
+  protected async handle(
+    context: CallContext,
+    input: DeliveryRef,
+  ): Promise<Result<DeliveryForReport | undefined, DeliveryFailure>> {
+    if (context.actor.kind !== 'system') return err(SYSTEM_ONLY);
+    const delivery = await find(this.deps, context, input.deliveryId);
+    if (delivery === undefined) return ok(undefined);
+    return ok(reportFacts(delivery));
+  }
+}
+
+/** The report facts of a stored delivery. */
+export function reportFacts(delivery: DeliveryState): DeliveryForReport {
+  const last = (type: string) => delivery.history.filter((entry) => entry.type === type).at(-1);
+  const at = (type: string) => last(type)?.at ?? null;
+  const failed = last('delivery_failed');
+  return {
+    version: delivery.version,
+    number: delivery.number ?? null,
+    merchantId: delivery.merchantId,
+    sellerName: delivery.pickup.contactName,
+    serviceAreaCode: delivery.serviceAreaCode,
+    dropoffSuburb: delivery.dropoff.suburb ?? null,
+    mode: delivery.mode,
+    temperature: delivery.parcel.temperature,
+    vehicle: delivery.quote.vehicle,
+    bookedAt: delivery.createdAt,
+    windowEnd: delivery.window?.end ?? null,
+    status: delivery.status,
+    courierId: delivery.courierId ?? last('courier_assigned')?.courierId ?? null,
+    dispatchOpenedAt: at('dispatch_opened'),
+    assignedAt: at('courier_assigned'),
+    pickedUpAt: at('picked_up'),
+    deliveredAt: at('delivered'),
+    failedAt: failed?.at ?? null,
+    cancelledAt: at('cancelled'),
+    failureReason: failed === undefined ? null : failureReasonOf(failed.reason),
+    coldBreach: delivery.exception === 'cold-chain-breach',
+    feeMinor: Number(delivery.quote.total.amount),
+    currency: delivery.quote.total.currency,
+  };
 }
 
 /** What billing settles a delivery from: its booked fee, never the recipient or the courier. */

@@ -1,0 +1,227 @@
+import { createTranslator } from 'next-intl';
+import { describe, expect, it } from 'vitest';
+import messages from '../../messages/en.json';
+import { hoursFrom, hoursValue } from './hours-editor.tsx';
+import { cardsOf, fieldOf, SETTING_PAGES } from './pages.ts';
+import { previewQuote } from './quote-preview.ts';
+import { settingsGroups, visibleSettings } from './settings-nav.ts';
+import type { SettingLeaf } from './types.ts';
+import { displayOf, exponentOf, scaledText, scaledValue, valueOf } from './units.ts';
+import { tomorrowIn } from './when.ts';
+
+// Keys built at run time, as the pages build them.
+const t = createTranslator({ locale: 'en', messages }) as unknown as (
+  key: string,
+  values?: Record<string, string>,
+) => string;
+const leaf = (path: string, value: unknown): SettingLeaf => ({
+  path,
+  kind: typeof value === 'number' ? 'integer' : typeof value === 'boolean' ? 'boolean' : 'text',
+  value,
+  defaultValue: value,
+});
+
+describe('units', () => {
+  it('reads the minor units of a currency', () => {
+    expect(exponentOf('AUD')).toBe(2);
+    expect(exponentOf('NZD')).toBe(2);
+    expect(exponentOf('JPY')).toBe(0);
+  });
+
+  it('turns minor units into text and back without a float', () => {
+    expect(scaledText(1050, 2)).toBe('10.50');
+    expect(scaledText(5, 2)).toBe('0.05');
+    expect(scaledText(42, 0)).toBe('42');
+    expect(scaledValue('10.5', 2)).toBe(1050);
+    expect(scaledValue(' 0.07 ', 2)).toBe(7);
+    expect(scaledValue('10.505', 2)).toBeNull();
+    expect(scaledValue('-1', 2)).toBeNull();
+    expect(scaledValue('1e3', 2)).toBeNull();
+    expect(scaledValue('', 2)).toBeNull();
+  });
+
+  it('shows money in the currency, metres as km and basis points as percent', () => {
+    expect(displayOf('money', 1000, 'AUD')).toBe('10.00');
+    expect(valueOf('money', '12.34', 'AUD')).toBe(1234);
+    expect(displayOf('km', 8000, 'AUD')).toBe('8.000');
+    expect(valueOf('km', '2.5', 'NZD')).toBe(2500);
+    expect(displayOf('bps', 1000, 'AUD')).toBe('10.00');
+    expect(valueOf('bps', '12.5', 'AUD')).toBe(1250);
+    expect(valueOf('percent', '95.5', 'AUD')).toBe(95.5);
+    expect(displayOf('percent', 90, 'AUD')).toBe('90');
+    expect(valueOf('minutes', '45', 'AUD')).toBe(45);
+    expect(valueOf('minutes', '4.5', 'AUD')).toBeNull();
+    expect(valueOf('toggle', true, 'AUD')).toBe(true);
+    expect(valueOf('text', 'Hello', 'AUD')).toBe('Hello');
+  });
+});
+
+describe('quote preview', () => {
+  // Same rule as delivery/domain/pricing.ts: half up at each scaling.
+  it('prices a tax-inclusive Market (AU-like)', () => {
+    const quote = previewQuote(
+      {
+        baseFee: 1000,
+        perKm: 150,
+        coldChainFee: 300,
+        scheduledDiscountBps: 1000,
+        taxRateBps: 1000,
+        pricesIncludeTax: true,
+      },
+      5500,
+      true,
+    );
+    // 1000 + 825 + 300 = 2125; discount 212.5 -> 213; price 1912; tax 1912 * 1000 / 11000.
+    expect(quote.discount).toBe(213n);
+    expect(quote.total).toBe(1912n);
+    expect(quote.tax).toBe(174n);
+  });
+
+  it('adds tax on top in a Market that quotes without it (ZZ-like)', () => {
+    const quote = previewQuote(
+      {
+        baseFee: 2000,
+        perKm: 100,
+        coldChainFee: 0,
+        scheduledDiscountBps: 0,
+        taxRateBps: 1500,
+        pricesIncludeTax: false,
+      },
+      1000,
+      false,
+    );
+    expect(quote.discount).toBe(0n);
+    expect(quote.tax).toBe(315n);
+    expect(quote.total).toBe(2415n);
+  });
+});
+
+describe('pages', () => {
+  it('lays out a rate card by the vehicles the Market has', () => {
+    const cards = cardsOf('rate-card', [
+      leaf('delivery.rateCard.vehicles.motorbike.baseFee', 800),
+      leaf('delivery.rateCard.vehicles.motorbike.perKm', 100),
+      leaf('delivery.rateCard.vehicles.van.baseFee', 2000),
+      leaf('delivery.rateCard.vehicles.van.perKm', 150),
+      leaf('delivery.rateCard.coldChainSurcharge.frozen', 500),
+      leaf('delivery.rateCard.scheduledDiscountBps', 1000),
+      leaf('some.future.leaf', 1),
+    ]);
+    expect(cards.map((card) => card.id)).toEqual(['vehicle-motorbike', 'vehicle-van', 'extras']);
+    expect(cards.flatMap((card) => card.fields).map((spec) => spec.path)).not.toContain(
+      'some.future.leaf',
+    );
+  });
+
+  it('names an area with its postcodes', () => {
+    const spec = fieldOf('areas.zz-central.deliveryEnabled', new Map([['zz-central', ['ZZ1']]]));
+    expect(spec?.unit).toBe('toggle');
+    expect(spec?.helpValues).toEqual({ postcodes: 'ZZ1' });
+  });
+
+  it('has a label and help for every field it knows, and a page for every section', () => {
+    const paths = [
+      'delivery.rateCard.vehicles.car.baseFee',
+      'delivery.rateCard.vehicles.car.perKm',
+      'delivery.rateCard.coldChainSurcharge.ambient',
+      'delivery.rateCard.coldChainSurcharge.chilled',
+      'delivery.rateCard.coldChainSurcharge.frozen',
+      'delivery.rateCard.scheduledDiscountBps',
+      'dispatch.offerTimeoutSeconds',
+      'dispatch.waveSize',
+      'dispatch.maxRounds',
+      'dispatch.searchRadiusMetres',
+      'dispatch.candidateLimit',
+      'dispatch.scheduledLeadMinutes',
+      'dispatch.onDemandTargetMinutes',
+      'delivery.promise.onDemandMinutes',
+      'delivery.serviceLevel.onDemandMinutes',
+      'delivery.serviceLevel.onTimeTargetPercent',
+      'delivery.scheduling.minLeadMinutes',
+      'delivery.scheduling.maxDaysAhead',
+      'delivery.scheduling.minWindowMinutes',
+      'notifications.sms.templates.booked',
+      'notifications.sms.templates.on_the_way',
+      'notifications.sms.templates.delivered',
+      'notifications.sms.templates.failed',
+      'areas.zz-coast.deliveryEnabled',
+    ];
+    for (const path of paths) {
+      const spec = fieldOf(path);
+      expect(spec, path).not.toBeNull();
+      if (spec === null) continue;
+      expect(t(spec.labelKey, { area: 'x' })).not.toContain('settings.');
+      if (spec.helpKey !== undefined) {
+        expect(t(spec.helpKey, { postcodes: 'x' })).not.toContain('settings.');
+      }
+      expect(t(`settings.unit.${spec.unit}`, { currency: 'AUD' })).not.toContain('settings.');
+      expect(t(`settings.unit-error.${spec.unit}`)).not.toContain('settings.');
+    }
+    for (const section of SETTING_PAGES) {
+      expect(t(`settings.hub.link.${section}`)).not.toContain('settings.');
+      expect(t(`settings.hub.about.${section}`)).not.toContain('settings.');
+    }
+  });
+});
+
+describe('operating hours', () => {
+  it('reads null as always open and writes it back as null', () => {
+    const state = hoursFrom(null);
+    expect(state.alwaysOpen).toBe(true);
+    expect(hoursValue(state)).toBeNull();
+  });
+
+  it('keeps closed days and dates, and refuses a day that closes before it opens', () => {
+    const value = {
+      week: {
+        mon: { open: '07:00', close: '21:00' },
+        tue: { open: '07:00', close: '21:00' },
+        wed: { open: '07:00', close: '21:00' },
+        thu: { open: '07:00', close: '21:00' },
+        fri: { open: '07:00', close: '21:00' },
+        sat: { open: '08:00', close: '18:00' },
+        sun: null,
+      },
+      closedDates: [{ date: '2026-12-25', label: 'Christmas Day' }],
+    };
+    expect(hoursValue(hoursFrom(value))).toEqual(value);
+    const state = hoursFrom(value);
+    const broken = {
+      ...state,
+      week: { ...state.week, mon: { closed: false, open: '21:00', close: '07:00' } },
+    };
+    expect(hoursValue(broken)).toBeUndefined();
+    const unnamed = { ...state, closedDates: [{ date: '2026-12-26', label: ' ' }] };
+    expect(hoursValue(unnamed)).toBeUndefined();
+  });
+});
+
+describe('when', () => {
+  it('gives tomorrow at midnight in the Market zone', () => {
+    // 13:30 UTC on 31 Dec is already 1 Jan in Auckland (UTC+13) and still 31 Dec in Brisbane.
+    const now = new Date('2026-12-31T13:30:00Z');
+    expect(tomorrowIn('Pacific/Auckland', now)).toBe('2027-01-02T00:00');
+    expect(tomorrowIn('Australia/Brisbane', now)).toBe('2027-01-01T00:00');
+  });
+});
+
+describe('settings menu', () => {
+  it('shows the package 69 pages with the view key and marks them view only without a manage key', () => {
+    const groups = visibleSettings(['settings.market.view', 'settings.dispatch.manage']);
+    const links = groups.flatMap((group) => group.links);
+    expect(links.map((item) => item.link.id)).toEqual(SETTING_PAGES);
+    expect(links.filter((item) => !item.viewOnly).map((item) => item.link.id)).toEqual([
+      'dispatch-rules',
+      'scheduling',
+      'service-level',
+    ]);
+    expect(visibleSettings([])).toEqual([]);
+  });
+
+  it('names every group and link', () => {
+    for (const group of settingsGroups) {
+      expect(t(group.labelKey)).not.toContain('settings.');
+      for (const link of group.links) expect(t(link.labelKey)).not.toContain('settings.');
+    }
+  });
+});

@@ -10,7 +10,12 @@ import { DeliveryDomainError } from '../domain/errors';
 import type { MarketDeliverySettings } from '../domain/market-settings';
 import type { Parcel } from '../domain/parcel';
 import { priceDelivery, type DeliveryQuote } from '../domain/pricing';
-import { assertWindowAllowed, type DeliveryMode, type DeliveryWindow } from '../domain/schedule';
+import {
+  assertOpen,
+  assertWindowAllowed,
+  type DeliveryMode,
+  type DeliveryWindow,
+} from '../domain/schedule';
 import type { ServiceArea } from '../domain/service-area';
 import type { VehicleType } from '../domain/vehicle';
 import { refusingBrokenRules, type DeliveryFailure } from './failure';
@@ -104,6 +109,13 @@ export class DeliveryPricing {
           'An on-demand delivery has no window',
         );
       }
+      assertOpen(
+        settings.operatingHours,
+        settings.timezone,
+        input.mode,
+        this.clock.now(),
+        input.window,
+      );
 
       // Both stops are located at once: a booking without coordinates waits for one geocoding
       // round trip, not two (the marketplace expects an answer within 2 s; handoff 09b).

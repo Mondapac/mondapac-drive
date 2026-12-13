@@ -86,6 +86,7 @@ import { QuoteDelivery } from './application/use-cases/quote-delivery.use-case';
 import {
   DeliveryBillingView,
   DeliveryDispatchView,
+  DeliveryReportView,
   DeliveryRecipients,
   DeliveryReferences,
 } from './application/use-cases/system-reads.use-case';
@@ -370,6 +371,7 @@ function sellerUseCase<U>(
     deliveryUseCase(DeliveryDispatchView),
     deliveryUseCase(DeliveryBillingView),
     deliveryUseCase(DeliveryReferences),
+    deliveryUseCase(DeliveryReportView),
     {
       provide: DeliveryRecipients,
       inject: [...DELIVERY_DEPENDENCIES, RECIPIENT_PINS],
@@ -394,6 +396,12 @@ function sellerUseCase<U>(
         dispatchSubscriptions(assignment, exhausted),
     ),
   ],
-  exports: [DeliveryDispatchView, DeliveryRecipients, DeliveryReferences, DeliveryBillingView],
+  exports: [
+    DeliveryDispatchView,
+    DeliveryRecipients,
+    DeliveryReferences,
+    DeliveryBillingView,
+    DeliveryReportView,
+  ],
 })
 export class DeliveryModule {}

@@ -399,6 +399,7 @@ Write-Host "  API:               http://localhost:$ApiPort"
 Write-Host "  رمزها و کلیدها:    $SeedFile"
 Write-Host '                     ایمیل و رمز مدیر، کلید TOTP مدیر (در Google/Microsoft Authenticator'
 Write-Host '                     با «وارد کردن کلید» اضافه کنید)، کلید API فروشنده، ایمیل و رمز پیک.'
+Write-Host '  کد ورود مدیر بدون اپ: totp.cmd را دوبار کلیک کنید (یا pnpm dev:totp --market AU)'
 Write-Host '  نقش پیک بدون گوشی: pnpm smoke:courier --market AU   (فقط یک بار بعد از هر seed)'
 Write-Host ''
 Write-Host '  برای خاموش کردن:   run-local.cmd -Stop   (یا پنجره‌ها را ببندید)'

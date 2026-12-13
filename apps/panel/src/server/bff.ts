@@ -63,6 +63,12 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     // Drive settlement (package 67): prepare (create or refresh) a draft statement for a
     // period (billing.statement.prepare).
     'billing/admin/statements',
+    // Drive settings (package 69): propose a change of a settings page. Price changes wait for a
+    // second admin (settings.pricing.propose); dispatch rules (settings.dispatch.manage) and the
+    // operations pages (settings.operations.manage) start at once or at their chosen time.
+    'settings/admin/pricing/changes',
+    'settings/admin/dispatch/changes',
+    'settings/admin/operations/changes',
   ]),
 };
 
@@ -148,6 +154,17 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // Drive settlement (package 67): issue a statement (billing.statement.issue, protected,
     // audited; the body carries the expected version).
     'billing/admin/statements/:id/issue',
+    // Drive settings (package 69): a second admin approves or rejects a rate card or recipient
+    // text change (settings.pricing.approve, never the proposer); the proposer withdraws it
+    // while pending, and a dispatch or operations change is withdrawn before it starts.
+    'settings/admin/pricing/changes/:id/approve',
+    'settings/admin/pricing/changes/:id/reject',
+    'settings/admin/pricing/changes/:id/withdraw',
+    'settings/admin/dispatch/changes/:id/withdraw',
+    'settings/admin/operations/changes/:id/withdraw',
+    // Recipient texts also wait for a second admin (Hassan M3).
+    'settings/admin/operations/changes/:id/approve',
+    'settings/admin/operations/changes/:id/reject',
   ],
   PUT: [
     'identity/admin/roles/:id',

@@ -32,11 +32,13 @@ export {
   DeliveryDispatchView,
   DeliveryRecipients,
   DeliveryReferences,
+  DeliveryReportView,
 } from '../application/use-cases/system-reads.use-case';
 export type {
   DeliveryForBilling,
   DeliveryForDispatch,
   DeliveryForNotification,
+  DeliveryForReport,
   DeliveryReference,
   DispatchStop,
 } from '../application/use-cases/system-reads.use-case';

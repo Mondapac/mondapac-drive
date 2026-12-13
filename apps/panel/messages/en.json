@@ -58,6 +58,7 @@
     },
     "shifts": "Shift plans",
     "dispatch-board": "Dispatch board",
+    "reports": "Reports",
     "sellers": "Sellers",
     "settlement": "Settlement"
   },
@@ -1773,6 +1774,15 @@
         "sales": "Shop net sales",
         "statement": "Agent statements",
         "conversation": "Agent conversations"
+      },
+      "reporting": {
+        "report": "Reports"
+      },
+      "settings": {
+        "market": "Market settings",
+        "pricing": "Rate card",
+        "dispatch": "Dispatch settings",
+        "operations": "Operations settings"
       }
     },
     "delivery": {
@@ -1990,6 +2000,41 @@
       "conversation": {
         "reply": {
           "label": "Message agents and handle their issues"
+        }
+      }
+    },
+    "reporting": {
+      "report": {
+        "view": {
+          "label": "View reports"
+        },
+        "export": {
+          "label": "Download report figures as a CSV file"
+        }
+      }
+    },
+    "settings": {
+      "market": {
+        "view": {
+          "label": "View the settings pages and their history"
+        }
+      },
+      "pricing": {
+        "propose": {
+          "label": "Propose rate card changes"
+        },
+        "approve": {
+          "label": "Approve or reject another admin's rate card or recipient message change"
+        }
+      },
+      "dispatch": {
+        "manage": {
+          "label": "Change dispatch rules, scheduled windows and the delivery promise"
+        }
+      },
+      "operations": {
+        "manage": {
+          "label": "Change service areas, operating hours and recipient messages"
         }
       }
     }
@@ -2673,6 +2718,15 @@
           }
         ]
       },
+      "reports": {
+        "title": "Reports",
+        "about": "How the Market's deliveries went in a period: on-time rate, times, failures and their reasons, service areas, sellers, dispatch and couriers' workload, fees and courier pay. Pick Today, 7 or 30 days or your own dates, and one service area or all.",
+        "good": [
+          "Figures are in the Market's time zone and come from delivery, dispatch and payout events, a few seconds behind the road.",
+          "The CSV file has one line per day and service area, figures only: no recipient, courier or seller is named."
+        ],
+        "related": []
+      },
       "sellers": {
         "title": "Sellers",
         "about": "The marketplace's sellers are the pickup points, built from the pickup contact of each booking. Pick 7, 30 or 90 days to see how many deliveries each had, how many failed and how often a courier waited too long at pickup.",
@@ -2722,23 +2776,273 @@
       "view-only": "View only",
       "no-access-title": "No settings for your role",
       "no-access-body": "Your role cannot open any settings page. Ask an administrator if you need one.",
-      "later": "Pricing, dispatch rules, service areas and courier pay join this page as they move out of the Market's config file.",
+      "later": "Courier pay and drawing service areas on a map join this page later.",
       "group": {
-        "team": "Team and access"
+        "team": "Team and access",
+        "operations": "Operations",
+        "pricing": "Pricing",
+        "dispatch": "Dispatch"
       },
       "link": {
         "admins": "Admins",
-        "roles": "Roles and permissions"
+        "roles": "Roles and permissions",
+        "service-areas": "Service areas",
+        "operating-hours": "Operating hours and holidays",
+        "recipient-texts": "Recipient messages",
+        "rate-card": "Rate card",
+        "dispatch-rules": "Dispatch rules",
+        "scheduling": "Scheduled deliveries",
+        "service-level": "Delivery promise"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
-        "roles": "What each role may see and do"
+        "roles": "What each role may see and do",
+        "service-areas": "Turn delivery areas on or off for new bookings",
+        "operating-hours": "When bookings are taken, and the dates the service is closed",
+        "recipient-texts": "The SMS texts recipients get as a delivery moves",
+        "rate-card": "Base fee and per-km price of each vehicle, cold chain surcharges and the scheduled discount",
+        "dispatch-rules": "How offers go to couriers: radius, wave size, rounds and timeouts",
+        "scheduling": "How far ahead and how narrow a scheduled delivery window may be",
+        "service-level": "The on-demand promise and the on-time target the Dashboard measures"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
-        "roles": "permissions, access, rights"
+        "roles": "permissions, access, rights",
+        "service-areas": "areas, zones, suburbs, postcodes, coverage",
+        "operating-hours": "hours, opening, holidays, closed, public holiday",
+        "recipient-texts": "sms, text, notification, templates, recipient",
+        "rate-card": "prices, fees, pricing, tariff, surcharge, cold chain",
+        "dispatch-rules": "dispatch, offers, radius, rounds, matching",
+        "scheduling": "schedule, window, booking ahead, lead time",
+        "service-level": "promise, on time, sla, service level, target"
       }
-    }
+    },
+    "optional": "optional",
+    "view-only": "You can view this page but not change it.",
+    "two-person": "A change here starts only once a second admin approves it. Once approved, it is undone by a new change that a second admin approves.",
+    "in-force": {
+      "defaults": "Using the Market file's defaults.",
+      "since": "The values below are in force since {when}, set by {who}."
+    },
+    "who": {
+      "you": "you",
+      "other": "another admin",
+      "nobody": "nobody"
+    },
+    "default-is": "Default: {value}.",
+    "default-on": "Default: on.",
+    "default-off": "Default: off.",
+    "back-to-defaults": "Back to the Market file's defaults",
+    "takes-effect": "When the change starts",
+    "effective": {
+      "label": "Starts",
+      "help": "Times are in the Market zone ({zone}).",
+      "now": "Now",
+      "tomorrow": "Tomorrow at midnight",
+      "pick": "At a chosen time",
+      "at": "Start time"
+    },
+    "note": {
+      "label": "Note",
+      "help": "Why this changes, for the history (one line)."
+    },
+    "unsaved": "You have unsaved changes.",
+    "to-defaults": "Fill in the defaults",
+    "discard": "Discard changes",
+    "save": "Save",
+    "send-for-approval": "Send for approval",
+    "saved-now": "Saved. The new values are in force.",
+    "saved-later": "Saved. The new values start at the chosen time.",
+    "saved-pending": "Sent. A second admin must approve it before it starts.",
+    "pending": {
+      "title": "A change waits for approval",
+      "body": "Proposed by {who} on {when}; it starts {starts} once approved.",
+      "what": "Changes: {fields}.",
+      "note": "Note: {note}",
+      "yours": "You proposed it, so another admin must approve or reject it. You can withdraw it."
+    },
+    "scheduled": {
+      "title": "Changes that start later",
+      "row": "From {starts}: {fields}"
+    },
+    "history": {
+      "title": "History",
+      "empty": "No changes yet: the page uses the Market file.",
+      "status": "Status",
+      "what": "Change",
+      "starts": "Starts",
+      "proposed": "Proposed",
+      "decided": "Decided"
+    },
+    "status": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "decision": {
+      "keep": "Keep it",
+      "approve": {
+        "label": "Approve",
+        "title": "Approve this change?",
+        "body": "The new values start at the time shown (now, if that time has passed).",
+        "done": "Approved."
+      },
+      "reject": {
+        "label": "Reject",
+        "title": "Reject this change?",
+        "body": "The change will not start. The proposer can send a new one.",
+        "done": "Rejected."
+      },
+      "withdraw": {
+        "label": "Withdraw",
+        "title": "Withdraw this change?",
+        "body": "The change will not start. The history keeps it.",
+        "done": "Withdrawn."
+      }
+    },
+    "unit": {
+      "money": "{currency}",
+      "bps": "%",
+      "percent": "%",
+      "seconds": "seconds",
+      "minutes": "minutes",
+      "days": "days",
+      "count": "number",
+      "km": "km",
+      "text": "text",
+      "toggle": "on or off"
+    },
+    "unit-error": {
+      "money": "Enter an amount, like 12.50.",
+      "bps": "Enter a percent from 0 to 100, at most two decimals.",
+      "percent": "Enter a percent from 0 to 100.",
+      "seconds": "Enter a whole number of seconds.",
+      "minutes": "Enter a whole number of minutes.",
+      "days": "Enter a whole number of days.",
+      "count": "Enter a whole number.",
+      "km": "Enter a distance in km, like 5 or 2.5.",
+      "text": "Enter the text.",
+      "toggle": "Choose on or off."
+    },
+    "card": {
+      "vehicle": "Vehicle: {vehicle}",
+      "extras": "Cold chain and scheduled discount",
+      "offers": "Offers to couriers",
+      "matching": "Finding couriers",
+      "timing": "Timing",
+      "promise": "Promise to the marketplace",
+      "on-time": "On-time measure",
+      "windows": "Scheduled windows",
+      "sms": "SMS to recipients",
+      "areas": "Areas",
+      "week": "Weekly hours",
+      "closed-dates": "Closed dates"
+    },
+    "field": {
+      "base-fee": "Base fee",
+      "per-km": "Price per km",
+      "cold-ambient": "Ambient surcharge",
+      "cold-chilled": "Chilled surcharge",
+      "cold-frozen": "Frozen surcharge",
+      "scheduled-discount": "Scheduled delivery discount",
+      "offer-timeout": "Time a courier has to answer an offer",
+      "wave-size": "Couriers offered at once",
+      "max-rounds": "Rounds of offers before a dispatcher steps in",
+      "search-radius": "Search radius",
+      "candidate-limit": "Couriers considered per delivery",
+      "scheduled-lead": "Dispatch a scheduled delivery this long before its window",
+      "on-demand-target": "Target time to find a courier",
+      "promise": "On-demand delivery promise",
+      "on-time-minutes": "On-demand delivery counts on time within",
+      "on-time-target": "On-time target",
+      "min-lead": "Earliest start of a window from now",
+      "max-days-ahead": "Furthest a delivery can be booked ahead",
+      "min-window": "Shortest window",
+      "sms-booked": "Booked",
+      "sms-on-the-way": "On the way",
+      "sms-delivered": "Delivered",
+      "sms-failed": "Not delivered",
+      "area-taking-bookings": "{area} takes new bookings",
+      "hours": "Operating hours"
+    },
+    "help": {
+      "base-fee": "Charged once per delivery.",
+      "per-km": "Charged for each km of the route.",
+      "cold-ambient": "Added to an ambient delivery.",
+      "cold-chilled": "Added to a chilled delivery.",
+      "cold-frozen": "Added to a frozen delivery.",
+      "scheduled-discount": "Taken off the price of a scheduled delivery.",
+      "offer-timeout": "The offer goes to the next couriers after this.",
+      "wave-size": "How many couriers see the offer in one round.",
+      "max-rounds": "After the last round the delivery waits on the dispatch board.",
+      "search-radius": "Couriers further than this from the pickup are not offered the delivery.",
+      "candidate-limit": "The nearest couriers, at most this many.",
+      "scheduled-lead": "Offers for a scheduled delivery start this long before its window opens.",
+      "on-demand-target": "The Dashboard flags deliveries still unassigned after this.",
+      "promise": "The time the marketplace shows buyers for an on-demand delivery.",
+      "on-time-minutes": "From booking to drop-off.",
+      "on-time-target": "The share of deliveries on time the Dashboard compares against.",
+      "min-lead": "A window cannot start sooner than this.",
+      "max-days-ahead": "Counted from today.",
+      "min-window": "A window must be at least this long.",
+      "sms-booked": "Sent when the delivery is booked.",
+      "sms-on-the-way": "Sent when the courier leaves the pickup.",
+      "sms-delivered": "Sent at drop-off.",
+      "sms-failed": "Sent when the delivery could not be made.",
+      "area-postcodes": "Postcodes: {postcodes}."
+    },
+    "day": {
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "sat": "Saturday",
+      "sun": "Sunday"
+    },
+    "hours": {
+      "always-open": "Open all day, every day",
+      "always-open-help": "Bookings are taken at any time. Turn it off to set hours.",
+      "closed-day": "Closed on {day}",
+      "opens": "{day} opens",
+      "closes": "{day} closes",
+      "closed-dates-help": "No delivery is booked or scheduled on these dates (in the Market zone).",
+      "date": "Date",
+      "label": "Name",
+      "remove-date": "Remove date",
+      "add-date": "Add a closed date",
+      "error": "Each open day needs an opening time before its closing time, and each closed date a date and a name."
+    },
+    "preview": {
+      "title": "Quote preview",
+      "intro": "What a delivery costs with the values on this page, before you save.",
+      "vehicle": "Vehicle",
+      "distance": "Distance (km)",
+      "temperature": "Temperature",
+      "temp-ambient": "Ambient",
+      "temp-chilled": "Chilled",
+      "temp-frozen": "Frozen",
+      "scheduled": "Scheduled delivery",
+      "pays": "The marketplace pays",
+      "tax-inside": "Includes {tax} tax.",
+      "tax-on-top": "Plus {tax} tax.",
+      "discount": "Scheduled discount: {discount}."
+    },
+    "error": {
+      "settings": {
+        "invalid-value": "Some values do not fit the Market rules. Fix them and save again.",
+        "change-pending": "Another change of this page waits for approval. Approve, reject or withdraw it first.",
+        "same-admin": "You proposed this change, so another admin must approve or reject it.",
+        "effective-in-past": "The start time has passed. Choose now or a later time.",
+        "effective-too-far": "The start time is more than a year ahead.",
+        "change-state": "This change was already decided. The page shows its new state.",
+        "change-not-found": "This change no longer exists.",
+        "conflict": "Someone else changed this page at the same moment. Read it again and retry.",
+        "not-proposer": "Only the admin who proposed this change can withdraw it. You can reject it instead."
+      }
+    },
+    "sms-rules": "Texts go out under the Mondapac sender name, so they hold no link, domain or phone number of their own. Keep the reference and tracking link placeholders in braces as they are."
   },
   "security": {
     "title": "Account security",
@@ -3294,6 +3598,156 @@
       "title": "You don't have access to the dispatch board",
       "body": "Your role doesn't include deliveries and dispatch jobs."
     }
+  },
+  "reports": {
+    "title": "Reports",
+    "intro": "How the Market's deliveries went, against the period before. Built from delivery, dispatch and payout events; nothing names a recipient.",
+    "no-access": {
+      "title": "You don't have access to reports",
+      "body": "Your role doesn't include it. Ask an admin who manages roles."
+    },
+    "error": "The report could not be loaded. Reload the page to try again.",
+    "empty": "No deliveries in this period or the one before.",
+    "range": {
+      "label": "Period",
+      "today": "Today",
+      "7d": "7 days",
+      "30d": "30 days",
+      "custom": "Custom dates"
+    },
+    "scope": {
+      "today": "Today so far",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "custom": "Chosen dates"
+    },
+    "compared": "vs the period before",
+    "period": "{first} to {last}, {area}",
+    "area": {
+      "label": "Service area",
+      "all": "All service areas"
+    },
+    "apply": "Apply",
+    "export": "Export CSV",
+    "custom": {
+      "label": "Custom dates",
+      "from": "From",
+      "to": "To",
+      "show": "Show dates"
+    },
+    "problem": {
+      "title": "Check the dates",
+      "order": "The start date must be on or before the end date.",
+      "too-long": "A report covers at most {days} days. Pick a shorter period."
+    },
+    "kpis": "Key figures",
+    "kpi": {
+      "booked": {
+        "label": "Deliveries booked",
+        "definition": "Deliveries the marketplace booked in the period, cancelled ones included."
+      },
+      "onTimePercent": {
+        "label": "On time",
+        "definition": "Of the deliveries handed over in the period, the share delivered by the promised time: a scheduled delivery by its window's end, an on-demand one within {minutes} minutes of booking."
+      },
+      "toPickupMinutes": {
+        "label": "Booking to pickup",
+        "definition": "Median minutes from dispatch opening (an on-demand delivery: its booking) to the courier picking it up."
+      },
+      "toDropoffMinutes": {
+        "label": "Pickup to drop-off",
+        "definition": "Median minutes from pickup to hand-over, for deliveries handed over in the period."
+      },
+      "failedPercent": {
+        "label": "Failed deliveries",
+        "definition": "Hand-overs that failed, of every hand-over tried in the period."
+      },
+      "coldBreaches": {
+        "label": "Cold-chain breaches",
+        "definition": "Chilled or frozen bookings of the period whose cold box went above its limit."
+      },
+      "feePerDeliveryMinor": {
+        "label": "Fee per delivery",
+        "definition": "The average booked price of the period's deliveries that were not cancelled, tax included as the Market shows prices."
+      },
+      "courierCostPerDeliveryMinor": {
+        "label": "Courier pay per delivery",
+        "definition": "The average courier pay of the deliveries handed over in the period, at the Market's courier rates, tax not included. Employees are counted at the same rates."
+      }
+    },
+    "series": {
+      "title-hour": "Deliveries booked by hour",
+      "title-day": "Deliveries booked by day",
+      "current": "This period",
+      "previous": "The period before"
+    },
+    "on-time": {
+      "title": "On time against the promised time",
+      "scope": "Target {target}%; on-demand promise {minutes} min",
+      "empty": "No delivery was handed over in this period."
+    },
+    "hours": {
+      "title": "Bookings by hour of day",
+      "series": "Bookings"
+    },
+    "reasons": {
+      "title": "Why deliveries failed or were cancelled",
+      "failed": "Failed at the door ({count})",
+      "cancelled": "Cancelled ({count})",
+      "none": "None in this period."
+    },
+    "failure": {
+      "recipient-not-home": "Recipient not home",
+      "wrong-address": "Wrong address",
+      "recipient-refused": "Recipient refused",
+      "no-safe-place": "No safe place to leave it",
+      "damaged": "Damaged",
+      "other": "Other (dispatcher)",
+      "courier-reported": "Reported by the courier"
+    },
+    "cancel": {
+      "merchant-cancelled": "Cancelled by the marketplace",
+      "operator-cancelled": "Cancelled by an operator",
+      "unknown": "Reason not recorded"
+    },
+    "column": {
+      "booked": "Booked",
+      "on-time": "On time",
+      "failed": "Failed",
+      "fees": "Fees"
+    },
+    "areas": {
+      "title": "By service area",
+      "column": "Service area"
+    },
+    "sellers": {
+      "title": "Busiest sellers",
+      "column": "Seller"
+    },
+    "dispatch": {
+      "title": "How dispatch found a courier",
+      "scope": "{offers} offers per delivery",
+      "round-1": "Accepted in round 1",
+      "round-2": "Accepted in round 2",
+      "round-3-plus": "Accepted in round 3 or later",
+      "manual": "Assigned by a dispatcher",
+      "no-courier": "No courier found yet"
+    },
+    "couriers": {
+      "title": "Couriers' workload",
+      "active": "Couriers who delivered",
+      "per-courier": "Deliveries per courier",
+      "busy-minutes": "Busy per delivery",
+      "busy-hours": "Busy hours in total"
+    },
+    "money": {
+      "title": "Money",
+      "fees": "Delivery fees",
+      "courier-pay": "Courier pay",
+      "share": "Courier pay of fees",
+      "note": "Courier pay is what payouts recorded for each delivered delivery, at the Market's rates; tips and adjustments are not included."
+    },
+    "footer": "Times in {zone}. Figures as at {at}."
   },
   "sellers": {
     "title": "Sellers",

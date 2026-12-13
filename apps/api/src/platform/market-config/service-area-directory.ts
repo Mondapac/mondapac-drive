@@ -16,6 +16,11 @@ export interface ServiceAreaDefinition extends ServiceArea {
   readonly exact: ReadonlySet<string>;
 }
 
+/** Areas taken out of service, or back in, at run time (package 69's `MarketOverrides`). */
+export interface AreaOverrides {
+  areaEnabled(marketId: MarketId, code: string): boolean | undefined;
+}
+
 /**
  * Which ServiceArea a postcode falls in (ADR-0005 decision 7). Read-only and built once at
  * boot from `config/service-areas/`; an area does not own a time zone. There is no default:
@@ -23,9 +28,20 @@ export interface ServiceAreaDefinition extends ServiceArea {
  * host all answer `undefined`, so a caller treats the address as outside every area.
  */
 export class ServiceAreaDirectory {
+  #overrides: AreaOverrides | undefined;
+
   constructor(
     private readonly areasByMarket: ReadonlyMap<MarketId, readonly ServiceAreaDefinition[]>,
   ) {}
+
+  /** An area taken out of service, or back in, at run time (package 69). Attached once, at boot. */
+  attachOverrides(overrides: AreaOverrides): void {
+    this.#overrides = overrides;
+  }
+
+  #enabled(marketId: MarketId, area: ServiceAreaDefinition): boolean {
+    return this.#overrides?.areaEnabled(marketId, area.code) ?? area.deliveryEnabled;
+  }
 
   areaFor(marketId: MarketId, postcode: string): ServiceArea | undefined {
     if (typeof postcode !== 'string') return undefined;
@@ -46,7 +62,7 @@ export class ServiceAreaDirectory {
       if (found) {
         return {
           code: area.code,
-          deliveryEnabled: area.deliveryEnabled,
+          deliveryEnabled: this.#enabled(marketId, area),
         };
       }
     }
@@ -55,9 +71,32 @@ export class ServiceAreaDirectory {
 
   /** Every area of a Market, for admin lists and filters. Empty for an unknown Market. */
   areasOf(marketId: MarketId): readonly ServiceArea[] {
+    return (this.areasByMarket.get(marketId) ?? []).map((area) => ({
+      code: area.code,
+      deliveryEnabled: this.#enabled(marketId, area),
+    }));
+  }
+
+  /** Every area of a Market as the file sets it, without changes made at run time. */
+  defaultsOf(marketId: MarketId): readonly ServiceArea[] {
     return (this.areasByMarket.get(marketId) ?? []).map(({ code, deliveryEnabled }) => ({
       code,
       deliveryEnabled,
     }));
+  }
+
+  /** The postcodes an area covers, as entries such as `4000-4179` or `SW1A1AA` (normalised; admin pages). */
+  postcodesOf(marketId: MarketId, code: string): readonly string[] {
+    const area = (this.areasByMarket.get(marketId) ?? []).find((item) => item.code === code);
+    if (area === undefined) return [];
+    const pad = (value: number, length: number) => String(value).padStart(length, '0');
+    return [
+      ...area.intervals.map((interval) =>
+        interval.low === interval.high
+          ? pad(interval.low, interval.length)
+          : `${pad(interval.low, interval.length)}-${pad(interval.high, interval.length)}`,
+      ),
+      ...area.exact,
+    ];
   }
 }

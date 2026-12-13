@@ -11,9 +11,9 @@
 // ZZ's limit of 60 a minute answers 429 part way. Runs locally always, and in CI only when apps/panel/** or
 // packages/ui/** changed (scripts/ci/changes.mjs, handoff 60). Uses the `playwright` package and
 // its Chromium (`pnpm exec playwright install chromium` once).
-import { createHmac } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { totp } from '../dev-totp.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 
@@ -22,23 +22,8 @@ function option(name, fallback) {
   return at === -1 ? fallback : process.argv[at + 1];
 }
 
-/** RFC 6238 code of a base32 secret at a time (30 s steps, 6 digits, SHA-1). */
-export function totp(secret, now = Date.now()) {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  let bits = '';
-  for (const char of secret.replace(/=+$/, '').toUpperCase()) {
-    const value = alphabet.indexOf(char);
-    if (value < 0) throw new Error('The TOTP secret is not base32');
-    bits += value.toString(2).padStart(5, '0');
-  }
-  const key = Buffer.from(bits.match(/.{8}/g).map((byte) => parseInt(byte, 2)));
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(now / 30_000)));
-  const digest = createHmac('sha1', key).update(counter).digest();
-  const offset = digest[digest.length - 1] & 0xf;
-  const code = (digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
-  return String(code).padStart(6, '0');
-}
+// The authenticator code comes from the same helper as `pnpm dev:totp`.
+export { totp };
 
 /** The nav's hrefs, read from apps/panel/src/nav.ts so a new nav page is walked without an edit. */
 export function navHrefs(source) {
@@ -58,6 +43,7 @@ export const EXTRA_PAGES = [
   // Package 67: sellers (a seller's page is reached from the list) and settlement statements.
   '/sellers',
   '/billing',
+  '/reports?range=30d',
 ];
 
 /**

@@ -12,6 +12,15 @@ export interface VehicleRate {
   readonly temperatures: readonly Temperature[];
 }
 
+/** One day's opening, local `HH:MM` times, `open` before `close`; null when closed all day. */
+export type DayHours = { readonly open: string; readonly close: string } | null;
+
+/** The Market's opening hours by weekday (Monday first) and its closed dates (`YYYY-MM-DD`). */
+export interface OperatingHours {
+  readonly week: Readonly<Record<'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun', DayHours>>;
+  readonly closedDates: readonly { readonly date: string; readonly label: string }[];
+}
+
 /**
  * Everything about delivery that differs by Market: the `delivery` and `tax` sections and the
  * conventions of `config/markets/<CODE>.json`, read through the platform's MarketRegistry.
@@ -49,6 +58,11 @@ export interface MarketDeliverySettings {
     readonly estimateRoadFactor: number;
     readonly geocodeCacheSeconds: number;
   };
+  /**
+   * When the Market takes deliveries (config `delivery.operatingHours`, package 69); absent, at
+   * any time.
+   */
+  readonly operatingHours?: OperatingHours;
   /** What the dashboard measures on-time against (config `delivery.serviceLevel`). */
   readonly serviceLevel: {
     readonly onDemandMinutes: number;

@@ -11,18 +11,18 @@ import type { ServiceArea } from '../domain/service-area';
  * the service areas of `config/service-areas/<CODE>.json`.
  */
 export class ConfigMarketSettingsProvider implements MarketSettingsProvider {
-  readonly #settings = new Map<MarketId, MarketDeliverySettings>();
-
   constructor(
     private readonly markets: MarketRegistry,
     private readonly areas: ServiceAreaDirectory,
   ) {}
 
+  /**
+   * Read per use, not cached: the registry answers the configuration in force, with settings an
+   * admin changed at run time (package 69).
+   */
   get(marketId: MarketId): MarketDeliverySettings {
-    const cached = this.#settings.get(marketId);
-    if (cached !== undefined) return cached;
     const market = this.markets.get(marketId);
-    const settings: MarketDeliverySettings = Object.freeze({
+    return Object.freeze({
       marketId,
       currency: market.defaultCurrency,
       timezone: market.timezone,
@@ -38,9 +38,10 @@ export class ConfigMarketSettingsProvider implements MarketSettingsProvider {
       credit: market.delivery.credit,
       cancellationFeeBps: market.billing.cancellationFeeBps,
       sellers: market.delivery.sellers,
+      ...(market.delivery.operatingHours === undefined
+        ? {}
+        : { operatingHours: market.delivery.operatingHours }),
     });
-    this.#settings.set(marketId, settings);
-    return settings;
   }
 
   areaFor(marketId: MarketId, postcode: string): ServiceArea | undefined {

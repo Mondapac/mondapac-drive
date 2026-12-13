@@ -419,8 +419,9 @@ describe('billing settlement (database integration)', () => {
         ]);
       }
 
-      // The late line lands after issue, dated November, and joins the next open statement.
-      await settle();
+      // The late line lands after issue, dated November, and joins the next open statement. Another
+      // suite's dispatcher may hold its event for a moment, so wait for the eighth line.
+      await settleUntil(merchantId, 8);
       expect((await linesOf(admin2, detail.id)).total).toBe(7);
       const december = await prepare(operator2, merchantId, '2026-12-01');
       expect(december.status).toBe(200);

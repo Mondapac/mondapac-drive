@@ -846,6 +846,38 @@
     }
   },
   {
+    "action": "settings.change.decided",
+    "targetType": "settings.change",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "previousChangeId": "optional(id)",
+      "status": "enumOf(pending|approved|rejected|withdrawn)"
+    },
+    "after": {
+      "effectiveFrom": "instant",
+      "proposedBy": "id",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas)",
+      "status": "enumOf(pending|approved|rejected|withdrawn)",
+      "valuesDigest": "listOf(integer, max 8)"
+    }
+  },
+  {
+    "action": "settings.change.proposed",
+    "targetType": "settings.change",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "effectiveFrom": "instant",
+      "resetToDefaults": "boolean",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas)",
+      "status": "enumOf(pending|approved|rejected|withdrawn)",
+      "valueCount": "integer",
+      "valuesDigest": "listOf(integer, max 8)"
+    }
+  },
+  {
     "action": "tracking.link.issued",
     "targetType": "tracking.delivery",
     "targetId": "id",

@@ -20,6 +20,7 @@ import { MailModule } from './platform/mail/mail.module';
 import { MetricsModule } from './platform/metrics/metrics.module';
 import { StorageModule } from './platform/storage/storage.module';
 import { MarketConfigModule } from './platform/market-config/market-config.module';
+import { MarketOverridesModule } from './platform/market-config/market-overrides.module';
 import { MarketContextGuard } from './platform/market-context/market-context.guard';
 import { MarketContextModule } from './platform/market-context/market-context.module';
 import { RateLimitGuard } from './platform/rate-limit/rate-limit.guard';
@@ -67,6 +68,8 @@ export class AppModule {
         MarketConfigModule,
         I18nModule,
         MarketContextModule,
+        // Package 69: settings changed at run time over the Market files.
+        MarketOverridesModule,
         // The start-up check that every controller declares its route population.
         CallContextModule,
         // The gate is built with identity's AuthorisationCheck.
