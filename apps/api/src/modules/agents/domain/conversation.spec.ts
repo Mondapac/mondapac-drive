@@ -40,7 +40,7 @@ describe('issue flags', () => {
   const thread: Thread = {
     id: 'thread-1' as Id<'Thread'>,
     agentId: 'agent-1' as Id<'Agent'>,
-    shopId: null,
+    courierId: null,
     subject: 'Payout',
     startedBy: 'agent',
     startedByAccountId: 'account-1',

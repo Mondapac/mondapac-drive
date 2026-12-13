@@ -251,6 +251,7 @@ export const queryKeys = {
   earnings: ['earnings'] as const,
   profile: ['profile'] as const,
   onboardingRules: ['onboarding-rules'] as const,
+  referral: ['referral'] as const,
   balance: ['balance'] as const,
   shiftPlan: ['shift-plan'] as const,
   messages: ['messages'] as const,

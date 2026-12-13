@@ -1774,7 +1774,6 @@
         "rate": "Agent rates",
         "codes": "Agent join codes",
         "referral": "Agent referrals",
-        "sales": "Shop net sales",
         "statement": "Agent statements",
         "conversation": "Agent conversations"
       },
@@ -1996,17 +1995,12 @@
       },
       "referral": {
         "manage": {
-          "label": "Add, move and end shop referrals"
-        }
-      },
-      "sales": {
-        "import": {
-          "label": "Import shops' net sales"
+          "label": "Link, move and end recruited drivers"
         }
       },
       "statement": {
         "settle": {
-          "label": "Close months, approve statements and record payment"
+          "label": "Close months, and approve and pay statements"
         }
       },
       "conversation": {
@@ -2065,7 +2059,7 @@
   },
   "agents": {
     "title": "Agents",
-    "intro": "Agents refer shops to the marketplace and earn a share of those shops' net sales.",
+    "intro": "Agents recruit drivers for Mondapac Drive and earn a share of what each recruited contractor driver earns per delivery, for a limited time.",
     "you": "You",
     "cancel": "Cancel",
     "keep": "Keep",
@@ -2095,18 +2089,12 @@
       "agent": "Agent",
       "status": "Status",
       "rate": "Rate",
-      "shops": "Referred shops",
       "accrued-month": "Accrued this month",
       "joined": "Joined",
       "from": "Starts",
       "set-by": "Set by",
-      "shop": "Shop",
-      "since": "Since",
-      "until": "Until",
       "period": "Month",
-      "net-sales": "Net sales",
       "commission": "Commission",
-      "sales": "Sales",
       "when": "When",
       "trail": "History",
       "actions": "Actions",
@@ -2115,7 +2103,17 @@
       "expires": "Expires",
       "subject": "Subject",
       "flags": "Issues",
-      "last-message": "Last message"
+      "last-message": "Last message",
+      "drivers": "Drivers",
+      "driver": "Driver",
+      "deliveries": "Deliveries",
+      "driver-earnings": "Driver earnings",
+      "driver-earning": "Driver earning",
+      "delivery": "Delivery",
+      "qualified": "Qualified",
+      "window-ends": "Commission ends",
+      "payout-account": "Payout account",
+      "referral-code": "Referral code"
     },
     "status": {
       "agent": {
@@ -2137,13 +2135,24 @@
         "open": "Open",
         "acknowledged": "Being handled",
         "resolved": "Resolved"
+      },
+      "referral": {
+        "counting": "Counting deliveries",
+        "earning": "Earning",
+        "finished": "Finished",
+        "ended": "Ended"
+      },
+      "payout": {
+        "none": "Not set up",
+        "pending": "Setup unfinished",
+        "ready": "Ready"
       }
     },
     "list": {
       "caption": "Agents",
       "empty": {
         "title": "No agents yet",
-        "body": "Issue a join code to someone who will refer shops; they join with it."
+        "body": "Issue a join code to someone who will recruit drivers; they join with it."
       }
     },
     "detail": {
@@ -2156,9 +2165,9 @@
       "set": {
         "button": "Change rate…",
         "title": "Change the commission rate",
-        "intro": "The new rate applies to sales from the day it starts. Sales before then keep the rate they earned.",
+        "intro": "The new rate applies to deliveries from the day it starts. Earlier deliveries keep the rate they earned.",
         "rate": "Rate (%)",
-        "rate-help": "A percentage of the shops' net sales, up to two decimals, for example 2.5.",
+        "rate-help": "A percentage of what a recruited driver earns per delivery, up to two decimals, for example 2.5.",
         "rate-invalid": "Enter a percentage from 0 to 100 with at most two decimals.",
         "from": "Starts on (optional)",
         "from-help": "Leave empty to start now. A day starts at midnight in the Market's time zone.",
@@ -2178,7 +2187,7 @@
     "suspend": {
       "button": "Suspend…",
       "title": "Suspend {name}?",
-      "body": "They can still sign in and see their figures, but cannot message or raise issues. Commission keeps accruing until their referrals end.",
+      "body": "They can still sign in and see their figures, but cannot message or raise issues. Commission keeps accruing until their recruited drivers' windows end.",
       "done": "{name} is suspended."
     },
     "reinstate": {
@@ -2188,55 +2197,55 @@
       "done": "{name} is active again."
     },
     "referrals": {
-      "title": "Referred shops",
-      "caption": "Shops this agent referred",
-      "ongoing": "Ongoing",
+      "title": "Recruited drivers",
+      "caption": "Drivers this agent recruited",
+      "progress": "{done} / {needed}",
+      "source-code": "Used the agent's code",
+      "source-admin": "Linked by an admin",
       "ended-ended": "Ended {when}",
       "ended-reassigned": "Moved to another agent {when}",
       "empty": {
-        "title": "No shops yet",
-        "body": "Link the shops this agent referred, by their marketplace seller id."
+        "title": "No drivers yet",
+        "body": "Drivers link themselves by typing the agent's referral code in the courier app. You can also link a driver by courier id."
       }
     },
     "referral": {
       "add": {
-        "button": "Add shop…",
-        "title": "Add a referred shop",
-        "shop": "Marketplace seller id",
-        "shop-help": "The shop's seller id from the marketplace.",
-        "shop-invalid": "Enter the seller id: letters, digits, dashes or underscores.",
-        "from": "Since (optional)",
-        "from-help": "Leave empty to start now. The Market sets how far back it may go.",
-        "action": "Add shop",
-        "done": "Shop added."
+        "button": "Link driver…",
+        "title": "Link a driver",
+        "driver": "Courier id",
+        "driver-help": "The driver's courier account id. Links from now; the driver must not have a referral already.",
+        "driver-invalid": "Enter the courier id (a UUID).",
+        "action": "Link driver",
+        "done": "Driver linked."
       },
       "reassign": {
         "button": "Move…",
-        "title": "Move {shop} to another agent",
-        "intro": "This referral ends now and the other agent's starts now. Sales before now stay with this agent.",
+        "title": "Move {driver} to another agent",
+        "intro": "This referral ends now and the other agent's starts now, keeping the delivery count and commission window.",
         "to": "New agent",
         "pick": "Choose an agent",
-        "pick-invalid": "Choose the agent to move the shop to.",
-        "action": "Move shop",
-        "done": "Shop moved."
+        "pick-invalid": "Choose the agent to move the driver to.",
+        "action": "Move driver",
+        "done": "Driver moved."
       },
       "end": {
         "button": "End…",
-        "title": "End the referral of {shop}?",
-        "body": "The agent earns nothing on this shop's sales from now on.",
+        "title": "End the referral of {driver}?",
+        "body": "The agent earns nothing on this driver's deliveries from now on.",
         "done": "Referral ended."
       }
     },
     "statements": {
       "title": "Statements",
-      "intro": "Commission by agent and month. Close a month to make its statements, then approve and record payment.",
+      "intro": "Commission by agent and month. Close a month to make its statements, then approve them: approving pays the agent at once through Stripe.",
       "caption": "Statements, newest first",
       "filter": "Statement status",
       "filter-accrued": "To approve",
-      "filter-approved": "To pay",
+      "filter-approved": "Awaiting payment",
       "filter-paid": "Paid",
       "filter-all": "All",
-      "lines": "{count, plural, one {# sale} other {# sales}}",
+      "lines": "{count, plural, one {# delivery} other {# deliveries}}",
       "reference": "Ref. {ref}",
       "empty": {
         "title": "No statements",
@@ -2245,7 +2254,7 @@
       "close": {
         "button": "Close a month…",
         "title": "Close a month into statements",
-        "intro": "Each agent gets a statement for commission not on a statement yet. Closing a month again only adds sales that arrived since.",
+        "intro": "Each agent gets a statement for commission not on a statement yet. Closing a month again only adds deliveries that arrived since.",
         "period": "Month",
         "period-help": "Year and month, for example 2026-11. The month must have ended.",
         "period-invalid": "Enter a month like 2026-11.",
@@ -2258,28 +2267,23 @@
       "back": "Back to the agent",
       "created": "Made {when}",
       "approved": "Approved {when}",
-      "paid": {
-        "button": "Mark paid…",
-        "title": "Record payment for {period}",
-        "intro": "Drive does not move this money yet: pay the agent, then record the payment here.",
-        "reference": "Payment reference",
-        "reference-help": "The bank or payment provider's reference.",
-        "reference-required": "Enter the payment reference.",
-        "action": "Mark paid",
-        "done": "Statement marked paid."
-      },
+      "paid": "Paid {when} (transfer {ref})",
       "approve": {
         "button": "Approve…",
         "title": "Approve the statement for {period}?",
-        "body": "{amount} becomes due to the agent. Record the payment once it is made.",
+        "body": "{amount} is paid to the agent at once through Stripe.",
         "done": "Statement approved."
+      },
+      "retry": {
+        "button": "Retry payment",
+        "done": "Payment tried again."
       }
     },
     "lines": {
-      "title": "Sales on this statement",
+      "title": "Deliveries on this statement",
       "caption": "Commission lines",
-      "empty": "No sales on this statement.",
-      "order": "Order {id}"
+      "empty": "No deliveries on this statement.",
+      "driver": "Driver {id}"
     },
     "codes": {
       "title": "Join codes",
@@ -2336,7 +2340,6 @@
       "title": "Conversations",
       "caption": "Conversations, latest first",
       "unknown-agent": "An agent",
-      "about-shop": "About shop {shop}",
       "unread": "{count, plural, one {# new} other {# new}}",
       "open-flags": "{count, plural, one {# open issue} other {# open issues}}",
       "no-flags": "None open",
@@ -2349,12 +2352,13 @@
         "title": "Start a conversation",
         "subject": "Subject",
         "subject-required": "Enter a subject.",
-        "shop": "About a shop (optional)",
-        "no-shop": "No particular shop",
         "body": "Message",
         "action": "Send",
-        "done": "Message sent."
-      }
+        "done": "Message sent.",
+        "driver": "About a driver (optional)",
+        "no-driver": "No particular driver"
+      },
+      "about-driver": "About driver {driver}"
     },
     "messages": {
       "title": "Messages",
@@ -2410,15 +2414,26 @@
         "agent-state": "This agent's status changed. Reload the page.",
         "agent-not-found": "This agent was not found.",
         "code-state": "This code is no longer open.",
-        "shop-already-referred": "Another agent already holds this shop. Move it from that agent instead.",
         "referral-ended": "This referral has already ended.",
         "statement-state": "This statement's status changed. Reload the page.",
         "thread-not-found": "This conversation was not found.",
         "flag-not-found": "This issue was not found.",
         "flag-state": "This issue's status changed. Reload the page.",
         "conflict": "Someone changed this at the same time. Reload and try again.",
-        "suspended": "This agent is suspended."
+        "suspended": "This agent is suspended.",
+        "courier-already-referred": "This driver already has a referral. Move it from the other agent instead.",
+        "payouts-disabled": "Payouts are not switched on for Drive.",
+        "courier-not-found": "This courier was not found."
       }
+    },
+    "payout-error": {
+      "agents": {
+        "payout-account-missing": "The agent has not set up a payout account yet.",
+        "payout-account-not-ready": "The agent's payout account is not ready to receive money yet.",
+        "payouts-disabled": "Payouts are not switched on for Drive (no Stripe key)."
+      },
+      "stripe": "Stripe refused the transfer ({code}).",
+      "unknown": "The payment failed."
     }
   },
   "portal": {
@@ -2426,15 +2441,15 @@
     "badge": "Agent account",
     "suspended": "Your agent account is suspended. You can see your figures; contact the team to talk about it.",
     "showcase": {
-      "title": "Grow halal shops, share in their sales",
+      "title": "Recruit drivers, share in what they earn",
       "cards": {
         "one": {
-          "name": "Refer shops",
-          "detail": "Bring sellers to the marketplace"
+          "name": "Recruit drivers",
+          "detail": "Give them your referral code"
         },
         "two": {
           "name": "Earn commission",
-          "detail": "A share of their net sales"
+          "detail": "A share of their delivery earnings"
         },
         "three": {
           "name": "Talk to the team",
@@ -2446,7 +2461,8 @@
       "home": "Home",
       "earnings": "Earnings",
       "statements": "Statements",
-      "messages": "Messages"
+      "messages": "Messages",
+      "drivers": "Drivers"
     },
     "sign-in": {
       "page-title": "Agent sign in",
@@ -2492,18 +2508,30 @@
       "accrued": "Earned this month",
       "accrued-scope": "Commission not on a statement yet",
       "rate": "Your rate",
-      "rate-scope": "Of your shops' net sales",
-      "shops": "Your shops",
-      "shops-scope": "Shops you referred, now",
-      "shops-title": "My shops"
+      "rate-scope": "Of what your drivers earn per delivery",
+      "drivers": "Your drivers",
+      "drivers-scope": "Drivers linked to you, now",
+      "code-title": "Your referral code",
+      "code-label": "Referral code",
+      "code-copy": "Copy code",
+      "code-copied": "Code copied.",
+      "code-copy-failed": "Could not copy. Select the code and copy it.",
+      "code-help": "Drivers type this code in the Mondapac Drive courier app when they sign up. You earn a share of what they earn per delivery once they qualify.",
+      "payout-title": "Payout account",
+      "payout-ready": "Payouts ready",
+      "payout-none": "Set up a payout account to be paid your commission automatically each month.",
+      "payout-pending": "Your payout setup is not finished. Continue to finish it with Stripe.",
+      "payout-setup": "Set up payouts",
+      "payout-continue": "Continue setup",
+      "payout-link-refused": "The setup link was not valid. Try again."
     },
     "earnings": {
       "title": "Earnings",
-      "intro": "Your shops' net sales and your commission, month by month, over the last twelve months."
+      "intro": "What your drivers earned on the deliveries that made you commission, and your commission, month by month over the last twelve months."
     },
     "statements": {
       "title": "Statements",
-      "intro": "Each month's commission. The team approves a statement, then pays it."
+      "intro": "Each month's commission. The team approves a statement, and it is paid to your payout account."
     },
     "statement": {
       "title": "Statement",
@@ -2543,8 +2571,13 @@
         "already-joined": "You have already joined.",
         "agent-state": "Your account's status changed. Reload the page.",
         "conflict": "Something changed at the same time. Reload and try again.",
-        "suspended": "Your agent account is suspended."
+        "suspended": "Your agent account is suspended.",
+        "payouts-disabled": "Payouts are not switched on yet. Try again later."
       }
+    },
+    "drivers": {
+      "title": "Drivers",
+      "intro": "Drivers you recruited: how close they are to qualifying, and how long you earn on them."
     }
   },
   "toast": {

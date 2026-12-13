@@ -17,7 +17,7 @@ import {
   type Thread,
 } from '../../domain/conversation';
 import { AgentsDomainError } from '../../domain/errors';
-import { parseShopId } from '../../domain/referral';
+import { parseCourierId } from '../../domain/referral';
 import { adminOf } from '../callers';
 import type { AgentsDependencies } from '../dependencies';
 import {
@@ -63,6 +63,27 @@ async function agentSpeaker(
 }
 
 /** The thread, if the speaker may see it; another agent's thread does not exist for an agent. */
+/**
+ * Counts one write (a thread, a message, a flag) of the speaker's account and refuses it past
+ * the Market's `agents.messagesPer10Minutes` (Hassan M1 of package 56): admins and agents alike.
+ */
+async function limited<T>(
+  deps: AgentsDependencies,
+  context: CallContext,
+  speaker: Speaker,
+  work: () => Promise<Result<T, AgentsFailure>>,
+): Promise<Result<T, AgentsFailure>> {
+  const { messagesPer10Minutes } = deps.settings.get(context.market.marketId);
+  const counted = await deps.limiter.count(
+    'message',
+    `${context.market.marketId}:${speaker.accountId}`,
+  );
+  if (counted.count > messagesPer10Minutes) {
+    return err({ code: 'request.throttled', retryAfterSeconds: counted.retryAfterSeconds });
+  }
+  return work();
+}
+
 async function threadOf(
   deps: AgentsDependencies,
   context: CallContext,
@@ -137,7 +158,7 @@ function listThreads(
 interface StartThreadInput {
   readonly agentId?: unknown;
   readonly subject: unknown;
-  readonly shopId?: unknown;
+  readonly courierId?: unknown;
   readonly body: unknown;
 }
 
@@ -148,49 +169,56 @@ function startThread(
   input: StartThreadInput,
 ): Promise<Result<ThreadView, AgentsFailure>> {
   const { market } = context;
-  return refusingBrokenRules(() => {
-    const subject = parseText(input.subject, MAX_SUBJECT, 'subject');
-    const body = parseText(input.body, MAX_BODY, 'body');
-    const shopId =
-      input.shopId === undefined || input.shopId === null ? null : parseShopId(input.shopId);
-    const agentId = speaker.agentId ?? idOf<'Agent'>(input.agentId, 'agentId');
-    return deps.unitOfWork.run<ThreadView, AgentsFailure>(market, async () => {
-      const agent = await deps.agents.findById(market, agentId);
-      if (agent === null) return err(notFound('agent'));
-      if (shopId !== null && speaker.side === 'agent') {
-        // An agent writes only about a shop it referred (now or before).
-        const referred = await deps.referrals.list(market, { agentId, shopId, limit: 1 });
-        if (referred.length === 0) {
-          throw new AgentsDomainError('validation.failed', 'shopId is not one of your shops');
+  return limited(deps, context, speaker, () =>
+    refusingBrokenRules(() => {
+      const subject = parseText(input.subject, MAX_SUBJECT, 'subject');
+      const body = parseText(input.body, MAX_BODY, 'body');
+      const courierId =
+        input.courierId === undefined || input.courierId === null
+          ? null
+          : parseCourierId(input.courierId);
+      const agentId = speaker.agentId ?? idOf<'Agent'>(input.agentId, 'agentId');
+      return deps.unitOfWork.run<ThreadView, AgentsFailure>(market, async () => {
+        const agent = await deps.agents.findById(market, agentId);
+        if (agent === null) return err(notFound('agent'));
+        if (courierId !== null && speaker.side === 'agent') {
+          // An agent writes only about a driver it recruited (now or before).
+          const referred = await deps.referrals.list(market, { agentId, courierId, limit: 1 });
+          if (referred.length === 0) {
+            throw new AgentsDomainError(
+              'validation.failed',
+              'courierId is not one of your drivers',
+            );
+          }
         }
-      }
-      const now = deps.clock.now();
-      const thread: Thread = {
-        id: deps.ids.next<'Thread'>(),
-        agentId,
-        shopId,
-        subject,
-        startedBy: speaker.side,
-        startedByAccountId: speaker.accountId,
-        createdAt: now,
-        lastMessageAt: now,
-        unreadByAdmin: 0,
-        unreadByAgent: 0,
-        openFlags: 0,
-      };
-      await deps.conversations.addThread(market, thread);
-      await deps.conversations.addMessage(market, {
-        id: deps.ids.next<'Message'>(),
-        threadId: thread.id,
-        author: speaker.side,
-        authorAccountId: speaker.accountId,
-        body,
-        createdAt: now,
+        const now = deps.clock.now();
+        const thread: Thread = {
+          id: deps.ids.next<'Thread'>(),
+          agentId,
+          courierId,
+          subject,
+          startedBy: speaker.side,
+          startedByAccountId: speaker.accountId,
+          createdAt: now,
+          lastMessageAt: now,
+          unreadByAdmin: 0,
+          unreadByAgent: 0,
+          openFlags: 0,
+        };
+        await deps.conversations.addThread(market, thread);
+        await deps.conversations.addMessage(market, {
+          id: deps.ids.next<'Message'>(),
+          threadId: thread.id,
+          author: speaker.side,
+          authorAccountId: speaker.accountId,
+          body,
+          createdAt: now,
+        });
+        const stored = await deps.conversations.findThread(market, thread.id);
+        return ok(viewFor(speaker)(stored ?? thread));
       });
-      const stored = await deps.conversations.findThread(market, thread.id);
-      return ok(viewFor(speaker)(stored ?? thread));
-    });
-  });
+    }),
+  );
 }
 
 function getThread(
@@ -258,23 +286,25 @@ function postMessage(
   speaker: Speaker,
   input: { readonly threadId: unknown; readonly body: unknown },
 ): Promise<Result<Message, AgentsFailure>> {
-  return refusingBrokenRules(() => {
-    const body = parseText(input.body, MAX_BODY, 'body');
-    return deps.unitOfWork.run<Message, AgentsFailure>(context.market, async () => {
-      const thread = await threadOf(deps, context, speaker, input.threadId);
-      if (thread === null) return err(notFound('thread'));
-      const message: Message = {
-        id: deps.ids.next<'Message'>(),
-        threadId: thread.id,
-        author: speaker.side,
-        authorAccountId: speaker.accountId,
-        body,
-        createdAt: deps.clock.now(),
-      };
-      await deps.conversations.addMessage(context.market, message);
-      return ok(message);
-    });
-  });
+  return limited(deps, context, speaker, () =>
+    refusingBrokenRules(() => {
+      const body = parseText(input.body, MAX_BODY, 'body');
+      return deps.unitOfWork.run<Message, AgentsFailure>(context.market, async () => {
+        const thread = await threadOf(deps, context, speaker, input.threadId);
+        if (thread === null) return err(notFound('thread'));
+        const message: Message = {
+          id: deps.ids.next<'Message'>(),
+          threadId: thread.id,
+          author: speaker.side,
+          authorAccountId: speaker.accountId,
+          body,
+          createdAt: deps.clock.now(),
+        };
+        await deps.conversations.addMessage(context.market, message);
+        return ok(message);
+      });
+    }),
+  );
 }
 
 function raise(
@@ -283,23 +313,25 @@ function raise(
   speaker: Speaker,
   input: { readonly threadId: unknown; readonly title: unknown },
 ): Promise<Result<Flag, AgentsFailure>> {
-  return refusingBrokenRules(() => {
-    const title = parseText(input.title, MAX_SUBJECT, 'title');
-    return deps.unitOfWork.run<Flag, AgentsFailure>(context.market, async () => {
-      const thread = await threadOf(deps, context, speaker, input.threadId);
-      if (thread === null) return err(notFound('thread'));
-      const flag = raiseFlag({
-        id: deps.ids.next<'Flag'>(),
-        thread,
-        title,
-        by: speaker.side,
-        byAccountId: speaker.accountId,
-        now: deps.clock.now(),
+  return limited(deps, context, speaker, () =>
+    refusingBrokenRules(() => {
+      const title = parseText(input.title, MAX_SUBJECT, 'title');
+      return deps.unitOfWork.run<Flag, AgentsFailure>(context.market, async () => {
+        const thread = await threadOf(deps, context, speaker, input.threadId);
+        if (thread === null) return err(notFound('thread'));
+        const flag = raiseFlag({
+          id: deps.ids.next<'Flag'>(),
+          thread,
+          title,
+          by: speaker.side,
+          byAccountId: speaker.accountId,
+          now: deps.clock.now(),
+        });
+        await deps.conversations.addFlag(context.market, flag);
+        return ok(flag);
       });
-      await deps.conversations.addFlag(context.market, flag);
-      return ok(flag);
-    });
-  });
+    }),
+  );
 }
 
 interface ListFlagsInput {
@@ -605,7 +637,7 @@ export class MyThreads extends UseCase<ListThreadsInput, Page<ThreadView>, Agent
   }
 }
 
-/** The agent opens a thread with the admins: general, or about one of its shops. */
+/** The agent opens a thread with the admins: general, or about one of its drivers. */
 export class MyStartThread extends UseCase<StartThreadInput, ThreadView, AgentsFailure> {
   static override readonly access: AccessDeclaration = {
     name: 'agents.my-start-thread',

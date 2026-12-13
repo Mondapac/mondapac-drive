@@ -32,13 +32,15 @@ const TITLES: Readonly<Record<OnboardingStep['kind'], TranslationKey>> = {
 interface Props {
   /** The courier may work: the app goes on to the home screen. */
   readonly onReady: () => void;
+  /** A referral code from the invitation link (`/onboarding?ref=`), already checked for shape. */
+  readonly referralCode?: string;
 }
 
 /**
  * From invitation to ready: profile, vehicle, documents, then waiting for an operator. The step
  * comes from the server's profile every time, so the app resumes where the courier left off.
  */
-export function OnboardingScreen({ onReady }: Props) {
+export function OnboardingScreen({ onReady, referralCode }: Props) {
   const { api, clock } = useServices();
   const { signOut } = useSession();
   const settings = useSettings();
@@ -139,7 +141,9 @@ export function OnboardingScreen({ onReady }: Props) {
       }
     >
       {index >= 0 && <StepBar step={index + 1} total={STEPS.length} />}
-      {step.kind === 'profile' && <ProfileStep rules={rules.data!} />}
+      {step.kind === 'profile' && (
+        <ProfileStep rules={rules.data!} initialReferralCode={referralCode} />
+      )}
       {step.kind === 'vehicle' && profile.data && (
         <VehicleStep rules={rules.data!} profile={profile.data} />
       )}

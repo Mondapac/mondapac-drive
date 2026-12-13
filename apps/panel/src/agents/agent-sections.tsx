@@ -5,7 +5,7 @@ import { ActionButton } from '../ops/action-button.tsx';
 import { formatMoney } from '../ops/money.ts';
 import { rowName } from '../ops/row-name.ts';
 import { shortInstant } from '../shared/format.ts';
-import { MarkPaidButton, ReassignReferralButton } from './agent-forms.tsx';
+import { ReassignReferralButton } from './agent-forms.tsx';
 import { StatusBadge } from './badges.tsx';
 import { formatDay, formatMonth } from './days.ts';
 import { percentText } from './rate.ts';
@@ -94,15 +94,35 @@ export async function RateHistory({
   );
 }
 
-/** Shops an agent referred, active first; reassign and end for referral managers. */
-export async function ReferralsTable({
+/** Why a payment attempt failed, in words; null when there is no error. */
+export function PayoutError({ code }: { readonly code: string | null }) {
+  const t = useTranslations('agents');
+  if (code === null) return null;
+  const key = `payout-error.${code}`;
+  const text = t.has(key)
+    ? t(key)
+    : code.startsWith('stripe.')
+      ? t('payout-error.stripe', { code: code.slice('stripe.'.length) })
+      : t('payout-error.unknown');
+  return (
+    <div className="break-words text-xs text-critical" role="status">
+      {text}
+    </div>
+  );
+}
+
+/**
+ * Drivers an agent recruited, active first: progress toward qualifying, status, when they
+ * qualified and when the commission window ends; reassign and end for referral managers.
+ */
+export async function DriversTable({
   referrals,
   otherAgents,
   canManage,
   csrfToken,
 }: {
   readonly referrals: readonly Referral[];
-  /** Agents a shop may move to (active, not this one); empty in the portal. */
+  /** Agents a driver may move to (active, not this one); empty in the portal. */
   readonly otherAgents: readonly { readonly agentId: string; readonly name: string }[];
   readonly canManage: boolean;
   readonly csrfToken: string;
@@ -113,13 +133,14 @@ export async function ReferralsTable({
   if (referrals.length === 0) {
     return (
       <EmptyState
-        icon="store"
+        icon="users"
         title={t('agents.referrals.empty.title')}
         body={t('agents.referrals.empty.body')}
         size="compact"
       />
     );
   }
+  const dash = '-';
   return (
     <div className="relative overflow-x-auto rounded-lg border border-line bg-surface">
       <table className={CARD_TABLE.table}>
@@ -127,13 +148,19 @@ export async function ReferralsTable({
         <thead className={CARD_TABLE.head}>
           <tr>
             <th scope="col" className={TH}>
-              {t('agents.label.shop')}
+              {t('agents.label.driver')}
             </th>
             <th scope="col" className={TH}>
-              {t('agents.label.since')}
+              {t('agents.label.deliveries')}
             </th>
             <th scope="col" className={TH}>
-              {t('agents.label.until')}
+              {t('agents.label.status')}
+            </th>
+            <th scope="col" className={TH}>
+              {t('agents.label.qualified')}
+            </th>
+            <th scope="col" className={TH}>
+              {t('agents.label.window-ends')}
             </th>
             {canManage ? (
               <th scope="col" className={TH}>
@@ -144,21 +171,43 @@ export async function ReferralsTable({
         </thead>
         <tbody className={CARD_TABLE.body}>
           {referrals.map((referral) => {
-            const shop = referral.shopId;
+            const driver = referral.courierId;
             return (
               <tr key={referral.referralId} className={CARD_TABLE.row}>
                 <td className={CARD_TABLE.cell}>
-                  <span className="break-all font-medium">{shop}</span>
+                  <span className="break-all font-medium">{driver}</span>
+                  <div className="text-xs text-fg-muted">
+                    {t(`agents.referrals.source-${referral.source}`)}
+                  </div>
                 </td>
-                <td className={CARD_TABLE.labelled} data-label={t('agents.label.since')}>
-                  {dayOrInstant(referral.startsAt, locale, timeZone)}
+                <td
+                  className={`${CARD_TABLE.labelled} tabular-nums`}
+                  data-label={t('agents.label.deliveries')}
+                >
+                  {t('agents.referrals.progress', {
+                    done: referral.deliveries,
+                    needed: referral.qualifyingDeliveries,
+                  })}
                 </td>
-                <td className={CARD_TABLE.labelled} data-label={t('agents.label.until')}>
-                  {referral.endedAt === null
-                    ? t('agents.referrals.ongoing')
-                    : t(`agents.referrals.ended-${referral.endReason ?? 'ended'}`, {
+                <td className={CARD_TABLE.labelled} data-label={t('agents.label.status')}>
+                  <StatusBadge kind="referral" status={referral.status} />
+                  {referral.endedAt === null ? null : (
+                    <div className="text-xs text-fg-muted">
+                      {t(`agents.referrals.ended-${referral.endReason ?? 'ended'}`, {
                         when: dayOrInstant(referral.endedAt, locale, timeZone),
                       })}
+                    </div>
+                  )}
+                </td>
+                <td className={CARD_TABLE.labelled} data-label={t('agents.label.qualified')}>
+                  {referral.qualifiedAt === null
+                    ? dash
+                    : dayOrInstant(referral.qualifiedAt, locale, timeZone)}
+                </td>
+                <td className={CARD_TABLE.labelled} data-label={t('agents.label.window-ends')}>
+                  {referral.commissionEndsAt === null
+                    ? dash
+                    : dayOrInstant(referral.commissionEndsAt, locale, timeZone)}
                 </td>
                 {canManage ? (
                   <td className={CARD_TABLE.labelled} data-label={t('agents.label.actions')}>
@@ -166,18 +215,18 @@ export async function ReferralsTable({
                       <div className="flex flex-wrap gap-2">
                         <ReassignReferralButton
                           referralId={referral.referralId}
-                          shopLabel={shop}
+                          driverLabel={driver}
                           agents={otherAgents}
                           csrfToken={csrfToken}
                         />
                         <ActionButton
                           label={t('agents.referral.end.button')}
-                          name={rowName(t, t('agents.referral.end.button'), shop)}
+                          name={rowName(t, t('agents.referral.end.button'), driver)}
                           path={`agents/admin/referrals/${referral.referralId}/end`}
                           csrfToken={csrfToken}
                           done={t('agents.referral.end.done')}
                           confirm={{
-                            title: t('agents.referral.end.title', { shop }),
+                            title: t('agents.referral.end.title', { driver }),
                             body: t('agents.referral.end.body'),
                             action: t('agents.referral.end.button'),
                             keep: t('agents.keep'),
@@ -199,7 +248,7 @@ export async function ReferralsTable({
 
 /**
  * Statements, newest first: the month, its total and lines, status; for settlers approve
- * (accrued) and mark paid (approved). `href` gives a statement's own page.
+ * (accrued, which pays at once) and retry payment (approved, when the transfer failed). `href` gives a statement's own page.
  */
 export async function StatementsTable({
   statements,
@@ -304,6 +353,7 @@ export async function StatementsTable({
                       {t('agents.statements.reference', { ref: statement.paymentReference })}
                     </div>
                   )}
+                  <PayoutError code={statement.payoutError} />
                 </td>
                 {canSettle ? (
                   <td className={CARD_TABLE.labelled} data-label={t('agents.label.actions')}>
@@ -324,7 +374,7 @@ export async function StatementsTable({
   );
 }
 
-/** Approve an accrued statement, or record an approved one as paid. */
+/** Approve an accrued statement (it is paid at once), or try an approved one's payment again. */
 export function StatementActions({
   statement,
   period,
@@ -358,17 +408,20 @@ export function StatementActions({
   }
   if (statement.status === 'approved') {
     return (
-      <MarkPaidButton
-        statementId={statement.statementId}
-        periodLabel={period}
+      <ActionButton
+        label={t('agents.statement.retry.button')}
+        name={rowName(t, t('agents.statement.retry.button'), period)}
+        path={`agents/admin/statements/${statement.statementId}/pay`}
         csrfToken={csrfToken}
+        done={t('agents.statement.retry.done')}
+        errorScope="agents"
       />
     );
   }
   return null;
 }
 
-/** A statement's commission lines: shop and order, net sales, rate, commission. */
+/** A statement's commission lines: delivery and driver, driver earning, rate, commission. */
 export async function LinesTable({ lines }: { readonly lines: readonly CommissionLine[] }) {
   const t = await getTranslations('agents');
   const locale = await getLocale();
@@ -381,13 +434,13 @@ export async function LinesTable({ lines }: { readonly lines: readonly Commissio
         <thead className={CARD_TABLE.head}>
           <tr>
             <th scope="col" className={TH}>
-              {t('label.shop')}
+              {t('label.delivery')}
             </th>
             <th scope="col" className={TH}>
               {t('label.when')}
             </th>
             <th scope="col" className={TH}>
-              {t('label.net-sales')}
+              {t('label.driver-earning')}
             </th>
             <th scope="col" className={TH}>
               {t('label.rate')}
@@ -401,21 +454,19 @@ export async function LinesTable({ lines }: { readonly lines: readonly Commissio
           {lines.map((line) => (
             <tr key={line.lineId} className={CARD_TABLE.row}>
               <td className={CARD_TABLE.cell}>
-                <span className="break-all font-medium">{line.shopId}</span>
-                {line.orderId === null ? null : (
-                  <div className="break-all text-xs text-fg-muted">
-                    {t('lines.order', { id: line.orderId })}
-                  </div>
-                )}
+                <span className="break-all font-medium">{line.deliveryId}</span>
+                <div className="break-all text-xs text-fg-muted">
+                  {t('lines.driver', { id: line.courierId })}
+                </div>
               </td>
               <td className={CARD_TABLE.labelled} data-label={t('label.when')}>
                 {shortInstant(line.occurredAt, locale, timeZone)}
               </td>
               <td
                 className={`${CARD_TABLE.labelled} tabular-nums`}
-                data-label={t('label.net-sales')}
+                data-label={t('label.driver-earning')}
               >
-                {formatMoney(line.netSales, locale)}
+                {formatMoney(line.driverEarning, locale)}
               </td>
               <td className={`${CARD_TABLE.labelled} tabular-nums`} data-label={t('label.rate')}>
                 {t('rate.value', { rate: percentText(line.rateBps) })}

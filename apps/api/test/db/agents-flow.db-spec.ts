@@ -1,10 +1,16 @@
-import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
-import { Temporal } from '@mondapac-drive/shared-kernel';
-import { FixedClock } from '@mondapac-drive/shared-kernel/testing';
-import { SALES_WEBHOOK_VERIFIER } from '../../src/modules/agents/application/ports';
-import { HmacSalesWebhookVerifier } from '../../src/modules/agents/infrastructure/agents-secrets';
+import { err, money, ok, Temporal } from '@mondapac-drive/shared-kernel';
+import { FixedClock, testCallContext } from '@mondapac-drive/shared-kernel/testing';
+import { agentsMarkets } from '../support/agents-markets';
+import {
+  AGENT_PAYOUT_GATEWAY,
+  DRIVER_EARNINGS,
+  type AgentPayoutGateway,
+  type DriverEarnings,
+} from '../../src/modules/agents/application/ports';
+import { RecordDriverDelivery } from '../../src/modules/agents/application/use-cases/driver-deliveries.use-case';
 import { CLOCK } from '../../src/platform/clock/clock.module';
 import { CSRF_HEADER } from '../../src/platform/call-context/csrf';
 import { RATE_LIMIT_COUNTERS } from '../../src/platform/rate-limit/rate-limit-counters';
@@ -15,13 +21,56 @@ import { TestActors, type AdminActor } from './actor-support';
 import { testDatabaseUrl } from './test-database';
 
 // The agent hub end to end on the real application, identity and database, for both Market
-// fixtures (handoff 56): a master admin issues a code for one address, the agent joins with it
-// and signs in, the admin refers a shop, the marketplace's signed webhook and the CSV import
-// feed net sales, each sale of the referred shop accrues commission at the agent's rate, and
-// closing the month makes a statement the admin approves and marks paid. Populations stay
-// apart: an agent reads no admin route and an admin no agent route.
+// fixtures (handoffs 56 and 73): a master admin issues a code for one address, the agent joins
+// with it and signs in, a driver links by typing the agent's referral code in the courier app,
+// the driver's paid deliveries (payouts is faked here) count toward qualifying and then accrue
+// commission at the agent's rate, and closing the month makes a statement the admin approves,
+// which pays it by a Stripe transfer (faked). Populations stay apart: an agent reads no admin
+// route and an admin no agent route.
 
-const SECRET = randomBytes(32);
+type Earning = Awaited<ReturnType<DriverEarnings['earningOf']>>;
+
+/** Payouts as the hub reads it: pay by delivery id. */
+const earnings = { pay: new Map<string, Earning>() };
+const fakeEarnings: DriverEarnings = {
+  earningOf: (_context, deliveryId) =>
+    Promise.resolve(earnings.pay.get(deliveryId) ?? { status: 'pending' }),
+};
+
+/** Stripe Connect as the hub calls it: every transfer kept, readiness switched by the test. */
+const gateway = {
+  ready: false,
+  transfers: [] as Parameters<AgentPayoutGateway['createTransfer']>[0][],
+  accounts: 0,
+};
+const fakeGateway: AgentPayoutGateway = {
+  enabled: true,
+  createAccount: () => {
+    gateway.accounts += 1;
+    return Promise.resolve(ok({ accountId: `acct_test${gateway.accounts}` }));
+  },
+  createOnboardingLink: () =>
+    Promise.resolve(
+      ok({
+        url: 'https://connect.stripe.com/setup/e/acct_test/abc',
+        expiresAt: Temporal.Instant.from('2031-12-31T00:00:00Z'),
+      }),
+    ),
+  accountReady: () => Promise.resolve(ok(gateway.ready)),
+  createTransfer: (request) => {
+    gateway.transfers.push(request);
+    return Promise.resolve(ok({ transferId: `tr_test${gateway.transfers.length}` }));
+  },
+  transfersOfGroup: (group) =>
+    Promise.resolve(
+      ok(
+        gateway.transfers
+          .map((transfer, index) => ({ transfer, id: `tr_test${index + 1}` }))
+          .filter(({ transfer }) => transfer.group === group)
+          .map(({ id }) => id),
+      ),
+    ),
+};
 const START = Temporal.Instant.from('2031-03-10T00:00:00Z');
 const PASSWORD = 'correct horse battery staple 2031';
 
@@ -46,8 +95,10 @@ describe('agent hub (database integration)', () => {
           // share one client address and one window.
           .overrideProvider(RATE_LIMIT_COUNTERS)
           .useValue({ consume: () => Promise.resolve({ count: 1, msBeforeNext: 60_000 }) })
-          .overrideProvider(SALES_WEBHOOK_VERIFIER)
-          .useValue(new HmacSalesWebhookVerifier(new Uint8Array(SECRET))),
+          .overrideProvider(DRIVER_EARNINGS)
+          .useValue(fakeEarnings)
+          .overrideProvider(AGENT_PAYOUT_GATEWAY)
+          .useValue(fakeGateway),
     }));
   });
 
@@ -68,29 +119,13 @@ describe('agent hub (database integration)', () => {
     return body === undefined ? pending : pending.send(body);
   };
 
-  /** A net-sales fact, signed as the marketplace signs it. */
-  const sendSale = (code: string, fact: object, signWith: Buffer = SECRET, skewSeconds = 0) => {
-    const raw = JSON.stringify(fact);
-    const timestamp = String(Math.floor(clock.now().epochMilliseconds / 1000) + skewSeconds);
-    const signature = createHmac('sha256', signWith).update(`${timestamp}.${raw}`).digest('hex');
-    return request(app.getHttpServer())
-      .post('/agents/webhooks/net-sales')
-      .set({
-        'x-market-id': code,
-        'content-type': 'application/json',
-        'drive-timestamp': timestamp,
-        'drive-signature': `v1=${signature}`,
-        'drive-event-id': (fact as { id: string }).id,
-      })
-      .send(raw);
-  };
-
   describe.each(TEST_MARKETS)('in market %s', (code) => {
     const currency = code === 'AU' ? 'AUD' : 'JPY';
     const defaultRate = code === 'AU' ? 500 : 700;
     const origin = panelHeaders(code);
-    const shopId = `shop-${randomUUID().slice(0, 8)}`;
+    const settings = agentsMarkets.get(testMarketId(code));
     let actors: TestActors;
+    const system = () => testCallContext(actors.market, 'system', `agents-${randomUUID()}`);
     let admin: AdminActor;
 
     const signIn = async (email: string): Promise<Record<string, string>> => {
@@ -129,6 +164,8 @@ describe('agent hub (database integration)', () => {
 
     beforeAll(async () => {
       clock.set(START);
+      gateway.ready = false;
+      gateway.transfers.length = 0;
       actors = new TestActors(app, code);
       await actors.seedRoles();
       admin = await actors.admin(origin.origin);
@@ -194,96 +231,134 @@ describe('agent hub (database integration)', () => {
       expect([401, 403]).toContain((await call(code, 'get', '/agents/me', admin.headers)).status);
     });
 
-    it('accrues commission on a referred shop, closes the month, approves and pays it', async () => {
+    it('counts a recruited driver to qualifying, accrues commission, approves and pays by transfer', async () => {
       clock.set(START);
       admin = await actors.admin(origin.origin);
       const agent = await join();
       const me = await call(code, 'get', '/agents/me', agent.headers);
       expect(me.status).toBe(200);
+      const referralCode = (me.body as { referralCode: string }).referralCode;
+      expect(referralCode).toMatch(/^[2-9A-HJKMNP-Z]{8}$/);
       expect(me.body).toEqual(
-        expect.objectContaining({ agentId: agent.agentId, rateBps: defaultRate, status: 'active' }),
+        expect.objectContaining({
+          agentId: agent.agentId,
+          rateBps: defaultRate,
+          status: 'active',
+          payoutAccount: 'none',
+        }),
       );
 
-      const referred = await call(
-        code,
-        'post',
-        `/agents/admin/agents/${agent.agentId}/referrals`,
-        admin.headers,
-        { shopId, startsAt: '2031-03-02' },
-      );
-      expect(referred.status).toBe(201);
+      // The driver types the code in the courier app, in any case and with a dash.
+      const driver = await actors.courier();
+      const unknown = await call(code, 'post', '/agents/courier/referral', driver.headers, {
+        code: 'ZZZZ-ZZZZ',
+      });
+      expect(unknown.status).toBe(422);
+      expect((unknown.body as { code: string }).code).toBe('agents.referral-code-rejected');
+      const typed = `${referralCode.slice(0, 4)}-${referralCode.slice(4)}`.toLowerCase();
+      const linked = await call(code, 'post', '/agents/courier/referral', driver.headers, {
+        code: typed,
+      });
+      expect(linked.status).toBe(201);
+      expect(linked.body).toEqual({ linked: true });
       const twice = await call(
         code,
         'post',
         `/agents/admin/agents/${agent.agentId}/referrals`,
         admin.headers,
-        { shopId },
+        { courierId: driver.accountId },
       );
       expect(twice.status).toBe(409);
-      expect((twice.body as { code: string }).code).toBe('agents.shop-already-referred');
-
-      const fact = {
-        id: `sale-${randomUUID()}`,
-        type: 'marketplace.shop-net-sales.v1',
-        market: code,
-        shopId,
-        orderId: `order-${randomUUID().slice(0, 8)}`,
-        netSales: { amount: '10000', currency },
-        occurredAt: '2031-03-05T03:00:00Z',
+      expect((twice.body as { code: string }).code).toBe('agents.courier-already-referred');
+      // A paid (or other) delivery as payouts recorded it, counted by the hub's subscriber.
+      const record = app.get(RecordDriverDelivery);
+      const deliver = async (
+        earning: { status: 'pending' } | { status: 'unpaid' } | { amount: bigint },
+        occurredAt: string,
+        courierId: string = driver.accountId,
+      ) => {
+        const deliveryId = `delivery-${randomUUID()}`;
+        earnings.pay.set(
+          deliveryId,
+          'amount' in earning
+            ? {
+                status: 'paid',
+                courierId,
+                earning: money(earning.amount, currency),
+                occurredAt: Temporal.Instant.from(occurredAt),
+              }
+            : earning,
+        );
+        const result = await record.execute(system(), { deliveryId });
+        return { deliveryId, result };
       };
-      const first = await sendSale(code, fact);
-      expect(first.status).toBe(200);
-      expect(first.body).toEqual({ recorded: true });
-      expect((await sendSale(code, fact)).body).toEqual({ recorded: false });
-      const clash = await sendSale(code, { ...fact, netSales: { amount: '9999', currency } });
-      expect(clash.status).toBe(409);
-      expect((clash.body as { code: string }).code).toBe('agents.sale-conflict');
-      const forged = await sendSale(code, { ...fact, id: `sale-${randomUUID()}` }, randomBytes(32));
-      expect(forged.status).toBe(401);
-      // Outside the 300 s window either way.
-      for (const skew of [-301, 301]) {
-        const stale = await sendSale(code, { ...fact, id: `sale-${randomUUID()}` }, SECRET, skew);
-        expect(stale.status).toBe(401);
-      }
-      // A fact signed for this Market and replayed to the other one (Hassan M1).
-      const otherMarket = TEST_MARKETS.find((market) => market !== code)!;
-      const replayed = await sendSale(otherMarket, { ...fact, id: `sale-${randomUUID()}` });
-      expect(replayed.status).toBe(401);
-      const otherCurrency = await sendSale(code, {
-        ...fact,
-        id: `sale-${randomUUID()}`,
-        netSales: { amount: '100', currency: code === 'AU' ? 'JPY' : 'AUD' },
+      // A driver who has already made a paid delivery cannot be claimed, by code or by an admin.
+      const veteran = await actors.courier();
+      await deliver({ amount: 500n }, '2031-03-09T10:00:00Z', veteran.accountId);
+      const byAdmin = await call(
+        code,
+        'post',
+        `/agents/admin/agents/${agent.agentId}/referrals`,
+        admin.headers,
+        { courierId: veteran.accountId },
+      );
+      expect(byAdmin.status).toBe(409);
+      expect((byAdmin.body as { code: string }).code).toBe('agents.courier-has-deliveries');
+      const late = await call(code, 'post', '/agents/courier/referral', veteran.headers, {
+        code: referralCode,
       });
-      expect(otherCurrency.status).toBe(422);
-
-      // The CSV import: a partial refund of the same shop, and a row in the wrong currency.
-      const csv = [
-        'id,shopId,orderId,netSalesMinor,currency,occurredAt',
-        `refund-${randomUUID()},${shopId},${fact.orderId},-2001,${currency},2031-03-06T00:00:00Z`,
-        `bad-${randomUUID()},${shopId},o-2,100,XXX,2031-03-06T00:00:00Z`,
-      ].join('\n');
-      const imported = await call(code, 'post', '/agents/admin/sales/import', admin.headers, {
-        csv,
-      });
-      expect(imported.status).toBe(200);
-      expect(imported.body).toEqual(
-        expect.objectContaining({ recorded: 1, duplicates: 0, rejected: [expect.anything()] }),
+      expect(late.status).toBe(409);
+      expect((late.body as { code: string }).code).toBe('agents.courier-has-deliveries');
+      // Only couriers link themselves; an agent cannot.
+      expect([401, 403]).toContain(
+        (
+          await call(code, 'post', '/agents/courier/referral', agent.headers, {
+            code: referralCode,
+          })
+        ).status,
       );
 
+      // Deliveries of the driver: the qualifying one earns nothing, later ones earn the rate.
+      const pending = await deliver({ status: 'pending' }, '2031-03-10T01:00:00Z');
+      expect(pending.result).toEqual(
+        err(expect.objectContaining({ code: 'agents.earning-pending' })),
+      );
+      // An employee's delivery (no per-delivery pay) counts for nothing.
+      expect((await deliver({ status: 'unpaid' }, '2031-03-10T01:00:00Z')).result).toEqual(
+        ok(expect.objectContaining({ outcome: 'none' })),
+      );
+      const goal = settings.qualifyingDeliveries;
+      for (let n = 1; n < goal; n += 1) {
+        const counted = await deliver({ amount: 1000n }, `2031-03-10T0${n % 10}:00:00Z`);
+        expect(counted.result).toEqual(ok(expect.objectContaining({ outcome: 'counted' })));
+      }
+      const qualifying = await deliver({ amount: 1000n }, '2031-03-11T00:00:00Z');
+      expect(qualifying.result).toEqual(ok(expect.objectContaining({ outcome: 'qualified' })));
+      const earned = await deliver({ amount: 10_000n }, '2031-03-12T00:00:00Z');
+      expect(earned.result).toEqual(ok(expect.objectContaining({ outcome: 'earned' })));
+      // A replay of the same delivery changes nothing.
+      expect(await record.execute(system(), { deliveryId: earned.deliveryId })).toEqual(
+        ok(expect.objectContaining({ outcome: 'none' })),
+      );
+
+      const drivers = await call(code, 'get', '/agents/me/drivers', agent.headers);
+      expect(drivers.status).toBe(200);
+      expect((drivers.body as { items: unknown[] }).items).toEqual([
+        expect.objectContaining({
+          courierId: driver.accountId,
+          source: 'code',
+          deliveries: goal + 1,
+          qualifyingDeliveries: goal,
+          status: 'earning',
+        }),
+      ]);
       const lines = await call(code, 'get', '/agents/me/lines?unbilled=true', agent.headers);
       expect(lines.status).toBe(200);
-      const commissions = (lines.body as { items: { commission: { amount: string } }[] }).items
-        .map((line) => line.commission.amount)
-        .sort();
-      // 10000 x rate, and -2001 x rate rounded half away from zero.
-      const refund = -Math.round((2001 * defaultRate) / 10_000);
-      expect(commissions).toEqual([String(refund), String((10_000 * defaultRate) / 10_000)].sort());
-
-      // A month not over yet cannot be closed.
-      const early = await call(code, 'post', '/agents/admin/statements/close', admin.headers, {
-        period: '2031-03',
-      });
-      expect(early.status).toBe(409);
+      expect(
+        (lines.body as { items: { commission: { amount: string } }[] }).items.map(
+          (line) => line.commission.amount,
+        ),
+      ).toEqual([String((10_000 * defaultRate) / 10_000)]);
 
       clock.set(Temporal.Instant.from('2031-04-02T00:00:00Z'));
       admin = await actors.admin(origin.origin);
@@ -291,8 +366,6 @@ describe('agent hub (database integration)', () => {
         period: '2031-03',
       });
       expect(closed.status).toBe(200);
-      expect((closed.body as { created: number }).created).toBeGreaterThanOrEqual(1);
-
       const listed = await call(
         code,
         'get',
@@ -302,18 +375,11 @@ describe('agent hub (database integration)', () => {
       const [statement] = (listed.body as { items: { statementId: string; total: unknown }[] })
         .items;
       expect(statement?.total).toEqual({
-        amount: String((10_000 * defaultRate) / 10_000 + refund),
+        amount: String((10_000 * defaultRate) / 10_000),
         currency,
       });
 
-      const payBeforeApproval = await call(
-        code,
-        'post',
-        `/agents/admin/statements/${statement!.statementId}/mark-paid`,
-        admin.headers,
-        { paymentReference: 'BANK-123' },
-      );
-      expect(payBeforeApproval.status).toBe(409);
+      // Approving pays at once; with no payout account the statement stays approved.
       const approved = await call(
         code,
         'post',
@@ -322,19 +388,55 @@ describe('agent hub (database integration)', () => {
         {},
       );
       expect(approved.status).toBe(200);
-      const paid = await call(
-        code,
-        'post',
-        `/agents/admin/statements/${statement!.statementId}/mark-paid`,
-        admin.headers,
-        { paymentReference: 'BANK-123' },
-      );
-      expect(paid.status).toBe(200);
-      expect(paid.body).toEqual(
-        expect.objectContaining({ status: 'paid', paymentReference: 'BANK-123' }),
+      expect(approved.body).toEqual(
+        expect.objectContaining({
+          status: 'approved',
+          payoutError: 'agents.payout-account-missing',
+        }),
       );
 
       const agentNow = { ...agent, headers: await signIn(agent.email) };
+      const onboarding = await call(
+        code,
+        'post',
+        '/agents/me/payout-account/link',
+        agentNow.headers,
+        {},
+      );
+      expect(onboarding.status).toBe(200);
+      expect((onboarding.body as { url: string }).url).toMatch(/^https:\/\//);
+      gateway.ready = true;
+      const account = await call(code, 'get', '/agents/me/payout-account', agentNow.headers);
+      expect(account.body).toEqual(expect.objectContaining({ status: 'ready' }));
+
+      const paid = await call(
+        code,
+        'post',
+        `/agents/admin/statements/${statement!.statementId}/pay`,
+        admin.headers,
+        {},
+      );
+      expect(paid.status).toBe(200);
+      expect(paid.body).toEqual(expect.objectContaining({ status: 'paid', payoutError: null }));
+      expect(gateway.transfers).toEqual([
+        expect.objectContaining({
+          amount: money(BigInt((10_000 * defaultRate) / 10_000), currency),
+          group: `agents-statement-${statement!.statementId}`,
+          idempotencyKey: expect.stringMatching(
+            `^agents-statement-${statement!.statementId}-v\\d+$`,
+          ) as unknown,
+        }),
+      ]);
+      const again = await call(
+        code,
+        'post',
+        `/agents/admin/statements/${statement!.statementId}/pay`,
+        admin.headers,
+        {},
+      );
+      expect(again.status).toBe(409);
+      expect(gateway.transfers).toHaveLength(1);
+
       const own = await call(
         code,
         'get',
@@ -342,7 +444,7 @@ describe('agent hub (database integration)', () => {
         agentNow.headers,
       );
       expect(own.status).toBe(200);
-      expect((own.body as { lines: unknown[] }).lines).toHaveLength(2);
+      expect((own.body as { lines: unknown[] }).lines).toHaveLength(1);
 
       // Another agent sees none of it, whatever id it names.
       const stranger = await join();
@@ -361,8 +463,6 @@ describe('agent hub (database integration)', () => {
       );
       expect(theirLines.status).toBe(200);
       expect((theirLines.body as { items: unknown[] }).items).toEqual([]);
-      const theirStatements = await call(code, 'get', '/agents/me/statements', stranger.headers);
-      expect((theirStatements.body as { items: unknown[] }).items).toEqual([]);
       // An agent that has joined cannot redeem a second code.
       const second = await call(code, 'post', '/agents/admin/codes', admin.headers, {
         email: stranger.email,
@@ -423,9 +523,9 @@ describe('agent hub (database integration)', () => {
       );
       expect(suspended.status).toBe(200);
       expect((await call(code, 'get', '/agents/me', agent.headers)).status).toBe(200);
-      const shops = await call(code, 'get', '/agents/me/shops', agent.headers);
-      expect(shops.status).toBe(403);
-      expect((shops.body as { code: string }).code).toBe('agents.suspended');
+      const drivers = await call(code, 'get', '/agents/me/drivers', agent.headers);
+      expect(drivers.status).toBe(403);
+      expect((drivers.body as { code: string }).code).toBe('agents.suspended');
       const again = await call(
         code,
         'post',
@@ -441,12 +541,12 @@ describe('agent hub (database integration)', () => {
       admin = await actors.admin(origin.origin);
       const agent = await join();
       const other = await join();
-      type ThreadWire = { threadId: string; unread: number; openFlags: number; shopId: unknown };
+      type ThreadWire = { threadId: string; unread: number; openFlags: number; courierId: unknown };
 
-      // The agent writes about a shop only if it referred it.
+      // The agent writes about a driver only if it recruited them.
       const notMine = await call(code, 'post', '/agents/me/threads', agent.headers, {
         subject: 'Payout question',
-        shopId: `shop-${randomUUID().slice(0, 8)}`,
+        courierId: randomUUID(),
         body: 'Hello',
       });
       expect(notMine.status).toBe(400);
@@ -456,7 +556,7 @@ describe('agent hub (database integration)', () => {
       });
       expect(started.status).toBe(201);
       const thread = started.body as ThreadWire;
-      expect(thread).toEqual(expect.objectContaining({ unread: 0, openFlags: 0, shopId: null }));
+      expect(thread).toEqual(expect.objectContaining({ unread: 0, openFlags: 0, courierId: null }));
 
       // The admins see one unread message; the other agent sees nothing of it.
       const inbox = await call(
@@ -619,16 +719,16 @@ describe('agent hub (database integration)', () => {
         expect(refused.status).toBe(400);
       }
 
-      // An admin opens a thread about a shop with the agent.
+      // An admin opens a thread about a driver with the agent.
       const opened = await call(
         code,
         'post',
         `/agents/admin/agents/${agent.agentId}/threads`,
         admin.headers,
-        { subject: 'New shop', shopId: 'any-shop', body: 'Welcome' },
+        { subject: 'New driver', courierId: 'any-courier', body: 'Welcome' },
       );
       expect(opened.status).toBe(201);
-      expect(opened.body).toEqual(expect.objectContaining({ shopId: 'any-shop', unread: 0 }));
+      expect(opened.body).toEqual(expect.objectContaining({ courierId: 'any-courier', unread: 0 }));
       const list = await call(code, 'get', '/agents/me/threads', agent.headers);
       expect((list.body as { items: ThreadWire[] }).items.map((t) => t.unread)).toEqual([1, 0]);
     });

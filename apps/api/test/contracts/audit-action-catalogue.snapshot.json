@@ -81,19 +81,8 @@
     "before": null,
     "after": {
       "agentId": "id",
+      "source": "enumOf(code|admin)",
       "startsAt": "instant"
-    }
-  },
-  {
-    "action": "agents.sales.imported",
-    "targetType": "agents.import",
-    "targetId": "id",
-    "actors": ["authenticated"],
-    "before": null,
-    "after": {
-      "duplicates": "integer",
-      "recorded": "integer",
-      "rejected": "integer"
     }
   },
   {

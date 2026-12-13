@@ -205,15 +205,15 @@ model DeliveryActivity {
 /// (the generated `deliveries.seller_name`). Package 67.
 model DeliverySellerProfile {
   /// For the audit trail's target; the key of the row is the seller key.
-  id             String   @db.Uuid
-  marketId       String   @map("market_id") @db.VarChar(8)
-  tenantId       String   @map("tenant_id")
-  sellerKey      String   @map("seller_key") @db.VarChar(120)
-  hours          String?  @db.VarChar(200)
-  handoverNotes  String?  @map("handover_notes") @db.VarChar(1000)
-  updatedBy      String   @map("updated_by") @db.VarChar(64)
-  updatedAt      DateTime @map("updated_at") @db.Timestamptz(6)
-  version        Int
+  id            String   @db.Uuid
+  marketId      String   @map("market_id") @db.VarChar(8)
+  tenantId      String   @map("tenant_id")
+  sellerKey     String   @map("seller_key") @db.VarChar(120)
+  hours         String?  @db.VarChar(200)
+  handoverNotes String?  @map("handover_notes") @db.VarChar(1000)
+  updatedBy     String   @map("updated_by") @db.VarChar(64)
+  updatedAt     DateTime @map("updated_at") @db.Timestamptz(6)
+  version       Int
 
   @@id([marketId, tenantId, sellerKey])
   @@unique([marketId, id])

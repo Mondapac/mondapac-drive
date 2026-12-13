@@ -83,11 +83,21 @@ async function becomeAgent(
     if ((await deps.agents.findByAccount(market, accountId)) !== null) {
       return err({ code: 'agents.already-joined' });
     }
+    // A fresh referral code; a clash (about 1 in 10^11 per pair) draws again.
+    let referralCode = deps.secrets.newReferralCode();
+    for (let tries = 0; (await deps.agents.findByReferralCode(market, referralCode)) !== null;) {
+      tries += 1;
+      if (tries >= 5) throw new Error('join: no free referral code after 5 draws');
+      referralCode = deps.secrets.newReferralCode();
+    }
     const agent: Agent = {
       id: deps.ids.next<'Agent'>(),
       accountId,
       status: 'active',
       codeId: code.id,
+      referralCode,
+      payoutAccountId: null,
+      payoutReady: false,
       joinedAt: now,
       statusChangedAt: now,
       version: 1,

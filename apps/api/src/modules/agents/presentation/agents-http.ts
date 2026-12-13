@@ -11,18 +11,18 @@ import type { AgentDetail, AgentOverview } from '../application/use-cases/agents
 import type { ThreadDetail, ThreadView } from '../application/use-cases/conversation.use-case';
 import type { StatementWithLines } from '../application/use-cases/statements.use-case';
 import type * as Wire from '../contracts/http';
+import { payoutAccountStatus } from '../domain/agent';
 import { statusOf, type VerificationCode } from '../domain/codes';
 import type { CommissionLine } from '../domain/commission';
 import type { Flag, Message } from '../domain/conversation';
 import type { RateChange } from '../domain/rates';
-import type { Referral } from '../domain/referral';
+import type { ReferralView } from '../domain/referral';
 import type { Statement } from '../domain/statement';
 
 /** The status of each refusal; any other code is a broken domain rule (422). */
 const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'validation.failed': 400,
   'password.rejected': 400,
-  'webhook.signature-invalid': 401,
   'access.unauthenticated': 401,
   'access.denied': 403,
   'agents.suspended': 403,
@@ -39,15 +39,17 @@ const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'agents.referral-ended': 409,
   'agents.statement-state': 409,
   'agents.flag-state': 409,
-  'agents.shop-already-referred': 409,
+  'agents.courier-already-referred': 409,
+  'agents.courier-has-deliveries': 409,
   'agents.already-joined': 409,
   'agents.join-email-taken': 409,
-  'agents.sale-conflict': 409,
   'agents.period-open': 409,
   'agents.code-rejected': 422,
-  'agents.sale-currency': 422,
+  'agents.referral-code-rejected': 422,
+  'request.throttled': 429,
+  'agents.payout-provider': 502,
+  'agents.payouts-disabled': 503,
   'agents.too-many-lines': 422,
-  'agents.webhook-disabled': 503,
   'access.unavailable': 503,
 });
 
@@ -106,7 +108,7 @@ export const agentsQuery = z.strictObject({ status: z.string().max(20).optional(
 export const codesQuery = agentsQuery;
 export const referralsQuery = z.strictObject({
   agentId: z.string().max(64).optional(),
-  shopId: z.string().max(64).optional(),
+  courierId: z.string().max(64).optional(),
   active: flag,
   cursor,
   limit,
@@ -118,7 +120,7 @@ export const statementsQuery = z.strictObject({
   cursor,
   limit,
 });
-export const myShopsQuery = z.strictObject({ active: flag });
+export const myDriversQuery = z.strictObject({ active: flag });
 export const earningsQuery = z.strictObject({ from: z.string().max(7), to: z.string().max(7) });
 export const myLinesQuery = z.strictObject({
   statementId: z.string().max(64).optional(),
@@ -149,16 +151,14 @@ export const issueCodeBody = z.strictObject({
   expiresInHours: z.number().optional(),
   rateBps: z.number().optional(),
 });
-export const createReferralBody = z.strictObject({
-  shopId: text(64),
-  startsAt: text(40).optional(),
-});
+export const createReferralBody = z.strictObject({ courierId: text(64) });
+export const linkReferralBody = z.strictObject({ code: text(32) });
 export const reassignBody = z.strictObject({ agentId: text(64), reason: text(500).optional() });
 export const endReferralBody = statusBody;
-export const importBody = z.strictObject({ csv: z.string() });
 export const closePeriodBody = z.strictObject({ period: text(7) });
 export const approveBody = z.strictObject({});
-export const markPaidBody = z.strictObject({ paymentReference: text(100) });
+export const payBody = approveBody;
+export const emptyBody = approveBody;
 export const threadsQuery = z.strictObject({
   agentId: z.string().max(64).optional(),
   flag: z.literal('open').optional(),
@@ -180,7 +180,7 @@ export const myFlagsQuery = z.strictObject({
 });
 export const startThreadBody = z.strictObject({
   subject: z.string().max(1000),
-  shopId: text(64).optional(),
+  courierId: text(64).optional(),
   body: z.string().max(20_000),
 });
 export const messageBody = z.strictObject({ body: z.string().max(20_000) });
@@ -215,7 +215,9 @@ export const summaryBody = (overview: AgentOverview): Wire.AgentSummary => ({
   email: overview.email,
   status: overview.agent.status,
   rateBps: overview.rateBps,
-  referredShops: overview.referredShops,
+  referredDrivers: overview.referredDrivers,
+  referralCode: overview.agent.referralCode,
+  payoutAccount: payoutAccountStatus(overview.agent),
   accruedThisMonth: moneyBody(overview.accruedThisMonth),
   joinedAt: instant(overview.agent.joinedAt),
 });
@@ -238,9 +240,11 @@ export const myAgentBody = (overview: AgentOverview): Wire.MyAgent => ({
           rateBps: overview.nextRate.rateBps,
           effectiveFrom: instant(overview.nextRate.effectiveFrom),
         },
-  referredShops: overview.referredShops,
+  referredDrivers: overview.referredDrivers,
   accruedThisMonth: moneyBody(overview.accruedThisMonth),
   joinedAt: instant(overview.agent.joinedAt),
+  referralCode: overview.agent.referralCode,
+  payoutAccount: payoutAccountStatus(overview.agent),
 });
 
 /** A code for admins: never its hash, the contact's hash or the reservation. */
@@ -257,21 +261,26 @@ export const codeBody = (code: VerificationCode, now: Temporal.Instant): Wire.Co
   agentId: code.agentId,
 });
 
-export const referralBody = (referral: Referral): Wire.Referral => ({
+export const referralBody = (referral: ReferralView): Wire.Referral => ({
   referralId: referral.id,
   agentId: referral.agentId,
-  shopId: referral.shopId,
+  courierId: referral.courierId,
+  source: referral.source,
   startsAt: instant(referral.startsAt),
+  deliveries: referral.deliveries,
+  qualifyingDeliveries: referral.qualifyingDeliveries,
+  qualifiedAt: instantOrNull(referral.qualifiedAt),
+  commissionEndsAt: instantOrNull(referral.commissionEndsAt),
+  status: referral.status,
   endedAt: instantOrNull(referral.endedAt),
   endReason: referral.endReason,
 });
 
 export const lineBody = (line: CommissionLine): Wire.CommissionLine => ({
   lineId: line.id,
-  saleId: line.saleId,
-  shopId: line.shopId,
-  orderId: line.orderId,
-  netSales: moneyBody(line.netSales),
+  deliveryId: line.deliveryId,
+  courierId: line.courierId,
+  driverEarning: moneyBody(line.driverEarning),
   rateBps: line.rateBps,
   commission: moneyBody(line.commission),
   occurredAt: instant(line.occurredAt),
@@ -290,6 +299,7 @@ export const statementBody = (statement: Statement): Wire.StatementSummary => ({
   approvedBy: statement.approvedByAccountId,
   paidAt: instantOrNull(statement.paidAt),
   paymentReference: statement.paymentReference,
+  payoutError: statement.payoutError,
 });
 
 export const statementDetailBody = (found: StatementWithLines): Wire.StatementDetail => ({
@@ -300,7 +310,7 @@ export const statementDetailBody = (found: StatementWithLines): Wire.StatementDe
 export const threadBody = (view: ThreadView): Wire.ConversationThread => ({
   threadId: view.thread.id,
   agentId: view.thread.agentId,
-  shopId: view.thread.shopId,
+  courierId: view.thread.courierId,
   subject: view.thread.subject,
   lastMessageAt: instant(view.thread.lastMessageAt),
   openFlags: view.thread.openFlags,

@@ -1,20 +1,20 @@
-import {
-  err,
-  ok,
-  Temporal,
-  type CallContext,
-  type Id,
-  type Result,
-} from '@mondapac-drive/shared-kernel';
+import type { Temporal } from '@mondapac-drive/shared-kernel';
+import { err, ok, type CallContext, type Id, type Result } from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
-import { AGENT_VIEW, REFERRAL_MANAGE } from '../../contracts/permissions';
-import type { Agent } from '../../domain/agent';
+import { AGENT_VIEW, COURIER_REFER, REFERRAL_MANAGE } from '../../contracts/permissions';
+import { canonicalReferralCode, type Agent } from '../../domain/agent';
 import { referralEndedAudit, referralStartedAudit } from '../../domain/audit-actions';
 import { AgentsDomainError } from '../../domain/errors';
 import { referralEnded, referralStarted } from '../../domain/events';
-import { parseDayOrInstant } from '../../domain/periods';
-import { endReferral, parseShopId, type Referral } from '../../domain/referral';
-import { adminOf } from '../callers';
+import {
+  endReferral,
+  parseCourierId,
+  viewOf,
+  type Referral,
+  type ReferralSource,
+  type ReferralView,
+} from '../../domain/referral';
+import { adminOf, courierAccountOf } from '../callers';
 import type { AgentsDependencies } from '../dependencies';
 import {
   ACCESS_DENIED,
@@ -27,50 +27,66 @@ import {
   type Page,
 } from '../failure';
 
-/** The one active referral of a shop exists already: reassign it instead. */
-const SHOP_TAKEN: AgentsFailure = Object.freeze({
-  code: 'agents.shop-already-referred',
-  message: 'Another agent holds this shop: reassign the referral instead',
+/** The driver has, or had, a referral: an admin reassigns it instead. */
+const COURIER_TAKEN: AgentsFailure = Object.freeze({
+  code: 'agents.courier-already-referred',
+  message: 'This driver is already linked to an agent',
+});
+
+/** Carried over by a reassignment: the count, the qualification and the window. */
+interface Progress {
+  readonly deliveries: number;
+  readonly qualifyingDeliveries: number;
+  readonly qualifiedAt: Temporal.Instant | null;
+  readonly commissionEndsAt: Temporal.Instant | null;
+}
+
+/** A new driver's progress: nothing counted, the Market's goal of now. */
+const fresh = (deps: AgentsDependencies, context: CallContext): Progress => ({
+  deliveries: 0,
+  qualifyingDeliveries: deps.settings.get(context.market.marketId).qualifyingDeliveries,
+  qualifiedAt: null,
+  commissionEndsAt: null,
 });
 
 /**
- * Starts a referral of `shopId` to `agent` at `startsAt`, in the caller's open unit: the agent
- * active, no active referral of the shop, and no earlier referral of the shop ending after
- * `startsAt` (referrals of a shop never overlap, so every sale has at most one agent).
+ * Starts a referral of `courierId` to `agent` now, in the caller's open unit: the agent active,
+ * and the driver never referred before unless `progress` carries a reassigned referral over.
  */
 async function startReferral(
   deps: AgentsDependencies,
   context: CallContext,
-  agent: Agent,
-  shopId: string,
-  startsAt: Temporal.Instant,
-  admin: string,
-  id: Id<'Referral'> = deps.ids.next<'Referral'>(),
+  input: {
+    readonly agent: Agent;
+    readonly courierId: string;
+    readonly source: ReferralSource;
+    readonly startsAt: Temporal.Instant;
+    readonly byAccountId: string;
+    readonly progress: Progress;
+    readonly reassigned: boolean;
+    readonly id?: Id<'Referral'>;
+  },
 ): Promise<Result<Referral, AgentsFailure>> {
   const { market } = context;
+  const { agent } = input;
   if (agent.status !== 'active') {
     return err({ code: 'agents.agent-state', message: 'The agent is suspended' });
   }
-  const earlier = await deps.referrals.ofShop(market, shopId);
-  if (earlier.some((referral) => referral.endedAt === null)) return err(SHOP_TAKEN);
-  if (
-    earlier.some(
-      (referral) =>
-        referral.endedAt !== null && Temporal.Instant.compare(referral.endedAt, startsAt) > 0,
-    )
-  ) {
-    throw new AgentsDomainError(
-      'validation.failed',
-      "startsAt must not be before the shop's previous referral ended",
-    );
-  }
+  const earlier = await deps.referrals.ofCourier(market, input.courierId);
+  if (earlier.some((referral) => referral.endedAt === null)) return err(COURIER_TAKEN);
+  if (!input.reassigned && earlier.length > 0) return err(COURIER_TAKEN);
   const now = deps.clock.now();
   const referral: Referral = {
-    id,
+    id: input.id ?? deps.ids.next<'Referral'>(),
     agentId: agent.id,
-    shopId,
-    startsAt,
-    createdByAccountId: admin,
+    courierId: input.courierId,
+    source: input.source,
+    startsAt: input.startsAt,
+    deliveries: input.progress.deliveries,
+    qualifyingDeliveries: input.progress.qualifyingDeliveries,
+    qualifiedAt: input.progress.qualifiedAt,
+    commissionEndsAt: input.progress.commissionEndsAt,
+    createdByAccountId: input.byAccountId,
     createdAt: now,
     endedAt: null,
     endReason: null,
@@ -88,7 +104,9 @@ async function startReferral(
   ]);
   await deps.audit.record(
     context,
-    referralStartedAudit.entry(referral.id, { after: { agentId: agent.id, startsAt } }),
+    referralStartedAudit.entry(referral.id, {
+      after: { agentId: agent.id, startsAt: referral.startsAt, source: referral.source },
+    }),
   );
   return ok(referral);
 }
@@ -130,17 +148,22 @@ async function finishReferral(
 
 export interface CreateReferralInput {
   readonly agentId: string;
-  readonly shopId: unknown;
-  readonly startsAt?: unknown;
+  readonly courierId: unknown;
 }
 
+/** A driver who made a paid delivery already: no agent recruited them. */
+const HAS_DELIVERIES: AgentsFailure = Object.freeze({
+  code: 'agents.courier-has-deliveries',
+  message: 'A driver links to an agent before the first delivery',
+});
+
 /**
- * An admin attributes a shop to an agent from `startsAt` (absent: now; a day: its start in the
- * Market's zone; at most Market `agents.referralBackdateDays` back, so recent sales can count).
- * One active referral per shop (`agents.shop-already-referred`, and a unique index behind it).
- * Rule `permissions [agents.referral.manage]` (protected). Audited.
+ * An admin links a driver to an agent from now (a driver who forgot the code), on the same
+ * terms as the code: only before the driver's first paid delivery
+ * (`agents.courier-has-deliveries`), and at most once (`agents.courier-already-referred`;
+ * reassign instead). Deliveries count from now. Rule `permissions [agents.referral.manage]` (protected). Audited.
  */
-export class CreateReferral extends UseCase<CreateReferralInput, Referral, AgentsFailure> {
+export class CreateReferral extends UseCase<CreateReferralInput, ReferralView, AgentsFailure> {
   static override readonly access: AccessDeclaration = {
     name: 'agents.create-referral',
     rule: { kind: 'permissions', allOf: [REFERRAL_MANAGE.key] },
@@ -156,44 +179,135 @@ export class CreateReferral extends UseCase<CreateReferralInput, Referral, Agent
   protected handle(
     context: CallContext,
     input: CreateReferralInput,
-  ): Promise<Result<Referral, AgentsFailure>> {
+  ): Promise<Result<ReferralView, AgentsFailure>> {
     const admin = adminOf(context);
     if (admin === null) return Promise.resolve(err(ACCESS_DENIED));
     const { market } = context;
     const deps = this.deps;
-    const settings = deps.settings.get(market.marketId);
     return refusingBrokenRules(() => {
       const agentId = idOf<'Agent'>(input.agentId, 'agentId');
-      const shopId = parseShopId(input.shopId);
-      const now = deps.clock.now();
-      const startsAt =
-        input.startsAt === undefined || input.startsAt === null
-          ? now
-          : parseDayOrInstant(input.startsAt, settings.timeZone, 'startsAt');
-      const earliest = now
-        .toZonedDateTimeISO(settings.timeZone)
-        .startOfDay()
-        .subtract({ days: settings.referralBackdateDays })
-        .toInstant();
-      if (Temporal.Instant.compare(startsAt, earliest) < 0) {
-        throw new AgentsDomainError(
-          'validation.failed',
-          `startsAt must be at most ${settings.referralBackdateDays} days ago`,
-        );
-      }
-      if (Temporal.Instant.compare(startsAt, now.add({ hours: 24 * 366 })) > 0) {
-        throw new AgentsDomainError('validation.failed', 'startsAt is too far ahead');
-      }
-      return deps.unitOfWork.run<Referral, AgentsFailure>(
+      const courierId = parseCourierId(input.courierId);
+      return deps.unitOfWork.run<ReferralView, AgentsFailure>(
         market,
         async () => {
           const agent = await deps.agents.findById(market, agentId);
           if (agent === null) return err(notFound('agent'));
-          return startReferral(deps, context, agent, shopId, startsAt, admin);
+          if (await deps.referrals.hasDelivered(market, courierId)) return err(HAS_DELIVERIES);
+          const started = await startReferral(deps, context, {
+            agent,
+            courierId,
+            source: 'admin',
+            startsAt: deps.clock.now(),
+            byAccountId: admin,
+            progress: fresh(deps, context),
+            reassigned: false,
+          });
+          return started.ok ? ok(viewOf(started.value, deps.clock.now())) : started;
         },
         { isolation: 'serializable' },
       );
     });
+  }
+}
+
+/** A refused referral code: unknown, or its agent suspended. One answer for all. */
+const CODE_REJECTED: AgentsFailure = Object.freeze({
+  code: 'agents.referral-code-rejected',
+  message: 'This referral code is not valid',
+});
+
+/** Whether the signed-in courier is linked to an agent. Rule `permissions [agents.courier.refer]`. */
+export class GetCourierReferral extends UseCase<
+  Record<string, never>,
+  { readonly linked: boolean },
+  AgentsFailure
+> {
+  static override readonly access: AccessDeclaration = {
+    name: 'agents.get-courier-referral',
+    rule: { kind: 'permissions', allOf: [COURIER_REFER.key] },
+  };
+
+  constructor(
+    gate: UseCaseGate,
+    private readonly deps: AgentsDependencies,
+  ) {
+    super(gate);
+  }
+
+  protected handle(
+    context: CallContext,
+  ): Promise<Result<{ readonly linked: boolean }, AgentsFailure>> {
+    const courier = courierAccountOf(context);
+    if (courier === null) return Promise.resolve(err(ACCESS_DENIED));
+    const { market } = context;
+    return this.deps.unitOfWork.run(
+      market,
+      async () => ok({ linked: (await this.deps.referrals.ofCourier(market, courier)).length > 0 }),
+      { readOnly: true },
+    );
+  }
+}
+
+/**
+ * The signed-in courier links itself to the agent whose referral code it typed while signing
+ * up in the courier app. Only a driver payouts has paid for no delivery yet may link
+ * (`agents.courier-has-deliveries`), and only once (`agents.courier-already-referred`). Codes
+ * are counted per courier (Market `agents.referralAttemptsPerHour`, then 429). Rule
+ * `permissions [agents.courier.refer]`. Audited, the courier as actor.
+ */
+export class LinkCourierReferral extends UseCase<
+  { readonly code: unknown },
+  { readonly linked: boolean },
+  AgentsFailure
+> {
+  static override readonly access: AccessDeclaration = {
+    name: 'agents.link-courier-referral',
+    rule: { kind: 'permissions', allOf: [COURIER_REFER.key] },
+  };
+
+  constructor(
+    gate: UseCaseGate,
+    private readonly deps: AgentsDependencies,
+  ) {
+    super(gate);
+  }
+
+  protected async handle(
+    context: CallContext,
+    input: { readonly code: unknown },
+  ): Promise<Result<{ readonly linked: boolean }, AgentsFailure>> {
+    const courier = courierAccountOf(context);
+    if (courier === null) return err(ACCESS_DENIED);
+    const { market } = context;
+    const deps = this.deps;
+    const settings = deps.settings.get(market.marketId);
+    const counted = await deps.limiter.count('referral-link', `${market.marketId}:${courier}`);
+    if (counted.count > settings.referralAttemptsPerHour) {
+      return err({ code: 'request.throttled', retryAfterSeconds: counted.retryAfterSeconds });
+    }
+    const code = canonicalReferralCode(input.code);
+    if (code === null) return err(CODE_REJECTED);
+    return refusingBrokenRules(() =>
+      deps.unitOfWork.run<{ readonly linked: boolean }, AgentsFailure>(
+        market,
+        async () => {
+          const agent = await deps.agents.findByReferralCode(market, code);
+          if (agent === null || agent.status !== 'active') return err(CODE_REJECTED);
+          if (await deps.referrals.hasDelivered(market, courier)) return err(HAS_DELIVERIES);
+          const started = await startReferral(deps, context, {
+            agent,
+            courierId: courier,
+            source: 'code',
+            startsAt: deps.clock.now(),
+            byAccountId: courier,
+            progress: fresh(deps, context),
+            reassigned: false,
+          });
+          return started.ok ? ok({ linked: true }) : started;
+        },
+        { isolation: 'serializable' },
+      ),
+    );
   }
 }
 
@@ -203,11 +317,12 @@ export interface ReassignReferralInput {
 }
 
 /**
- * An admin moves a shop to another agent: the active referral ends now and a new one starts
- * now for `agentId`, in one unit. Sales that occurred before stay with the first agent.
+ * An admin moves a driver to another agent: the active referral ends now and a new one starts
+ * now for `agentId`, in one unit, keeping the count, the qualification and the window.
+ * Deliveries made before stay with the first agent.
  * Rule `permissions [agents.referral.manage]` (protected). Audited.
  */
-export class ReassignReferral extends UseCase<ReassignReferralInput, Referral, AgentsFailure> {
+export class ReassignReferral extends UseCase<ReassignReferralInput, ReferralView, AgentsFailure> {
   static override readonly access: AccessDeclaration = {
     name: 'agents.reassign-referral',
     rule: { kind: 'permissions', allOf: [REFERRAL_MANAGE.key] },
@@ -223,7 +338,7 @@ export class ReassignReferral extends UseCase<ReassignReferralInput, Referral, A
   protected handle(
     context: CallContext,
     input: ReassignReferralInput,
-  ): Promise<Result<Referral, AgentsFailure>> {
+  ): Promise<Result<ReferralView, AgentsFailure>> {
     const admin = adminOf(context);
     if (admin === null) return Promise.resolve(err(ACCESS_DENIED));
     const { market } = context;
@@ -231,7 +346,7 @@ export class ReassignReferral extends UseCase<ReassignReferralInput, Referral, A
     return refusingBrokenRules(() => {
       const referralId = idOf<'Referral'>(input.referralId, 'referralId');
       const agentId = idOf<'Agent'>(input.agentId, 'agentId');
-      return deps.unitOfWork.run<Referral, AgentsFailure>(
+      return deps.unitOfWork.run<ReferralView, AgentsFailure>(
         market,
         async () => {
           const referral = await deps.referrals.findById(market, referralId);
@@ -240,25 +355,31 @@ export class ReassignReferral extends UseCase<ReassignReferralInput, Referral, A
             return err({ code: 'agents.referral-ended', message: 'The referral has ended' });
           }
           if (referral.agentId === agentId) {
-            throw new AgentsDomainError('validation.failed', 'The shop is already this agent’s');
+            throw new AgentsDomainError('validation.failed', 'The driver is already this agent’s');
           }
           const agent = await deps.agents.findById(market, agentId);
           if (agent === null) return err(notFound('agent'));
           const nextId = deps.ids.next<'Referral'>();
           const ended = await finishReferral(deps, context, referral, 'reassigned', admin, nextId);
-          const started = await startReferral(
-            deps,
-            context,
+          const started = await startReferral(deps, context, {
             agent,
-            referral.shopId,
-            ended.endedAt!,
-            admin,
-            nextId,
-          );
+            courierId: referral.courierId,
+            source: 'admin',
+            startsAt: ended.endedAt!,
+            byAccountId: admin,
+            progress: {
+              deliveries: referral.deliveries,
+              qualifyingDeliveries: referral.qualifyingDeliveries,
+              qualifiedAt: referral.qualifiedAt,
+              commissionEndsAt: referral.commissionEndsAt,
+            },
+            reassigned: true,
+            id: nextId,
+          });
           if (!started.ok) {
             throw new AgentsDomainError(started.error.code, started.error.message ?? 'Refused');
           }
-          return ok(started.value);
+          return ok(viewOf(started.value, deps.clock.now()));
         },
         { isolation: 'serializable' },
       );
@@ -267,7 +388,11 @@ export class ReassignReferral extends UseCase<ReassignReferralInput, Referral, A
 }
 
 /** An admin ends a referral now. Rule `permissions [agents.referral.manage]`. Audited. */
-export class EndReferral extends UseCase<{ readonly referralId: string }, Referral, AgentsFailure> {
+export class EndReferral extends UseCase<
+  { readonly referralId: string },
+  ReferralView,
+  AgentsFailure
+> {
   static override readonly access: AccessDeclaration = {
     name: 'agents.end-referral',
     rule: { kind: 'permissions', allOf: [REFERRAL_MANAGE.key] },
@@ -283,17 +408,18 @@ export class EndReferral extends UseCase<{ readonly referralId: string }, Referr
   protected handle(
     context: CallContext,
     input: { readonly referralId: string },
-  ): Promise<Result<Referral, AgentsFailure>> {
+  ): Promise<Result<ReferralView, AgentsFailure>> {
     const admin = adminOf(context);
     if (admin === null) return Promise.resolve(err(ACCESS_DENIED));
     const { market } = context;
     const deps = this.deps;
     return refusingBrokenRules(() => {
       const referralId = idOf<'Referral'>(input.referralId, 'referralId');
-      return deps.unitOfWork.run<Referral, AgentsFailure>(market, async () => {
+      return deps.unitOfWork.run<ReferralView, AgentsFailure>(market, async () => {
         const referral = await deps.referrals.findById(market, referralId);
         if (referral === null) return err(notFound('referral'));
-        return ok(await finishReferral(deps, context, referral, 'ended', admin, null));
+        const ended = await finishReferral(deps, context, referral, 'ended', admin, null);
+        return ok(viewOf(ended, deps.clock.now()));
       });
     });
   }
@@ -301,14 +427,14 @@ export class EndReferral extends UseCase<{ readonly referralId: string }, Referr
 
 export interface ListReferralsInput {
   readonly agentId?: unknown;
-  readonly shopId?: unknown;
+  readonly courierId?: unknown;
   readonly active?: unknown;
   readonly cursor?: unknown;
   readonly limit?: unknown;
 }
 
-/** Referrals, newest first, by agent, shop or state. Rule `permissions [agents.agent.view]`. */
-export class ListReferrals extends UseCase<ListReferralsInput, Page<Referral>, AgentsFailure> {
+/** Referrals, newest first, by agent, driver or state. Rule `permissions [agents.agent.view]`. */
+export class ListReferrals extends UseCase<ListReferralsInput, Page<ReferralView>, AgentsFailure> {
   static override readonly access: AccessDeclaration = {
     name: 'agents.list-referrals',
     rule: { kind: 'permissions', allOf: [AGENT_VIEW.key] },
@@ -324,14 +450,14 @@ export class ListReferrals extends UseCase<ListReferralsInput, Page<Referral>, A
   protected handle(
     context: CallContext,
     input: ListReferralsInput,
-  ): Promise<Result<Page<Referral>, AgentsFailure>> {
+  ): Promise<Result<Page<ReferralView>, AgentsFailure>> {
     if (adminOf(context) === null) return Promise.resolve(err(ACCESS_DENIED));
     const { market } = context;
     return refusingBrokenRules(() => {
       const page = pageOf(input);
       const agentId =
         input.agentId === undefined ? undefined : idOf<'Agent'>(input.agentId, 'agentId');
-      const shopId = input.shopId === undefined ? undefined : parseShopId(input.shopId);
+      const courierId = input.courierId === undefined ? undefined : parseCourierId(input.courierId);
       if (input.active !== undefined && typeof input.active !== 'boolean') {
         throw new AgentsDomainError('validation.failed', 'active must be true or false');
       }
@@ -340,12 +466,13 @@ export class ListReferrals extends UseCase<ListReferralsInput, Page<Referral>, A
         async () => {
           const rows = await this.deps.referrals.list(market, {
             ...(agentId === undefined ? {} : { agentId }),
-            ...(shopId === undefined ? {} : { shopId }),
+            ...(courierId === undefined ? {} : { courierId }),
             ...(input.active === undefined ? {} : { active: input.active as boolean }),
             ...(page.after === undefined ? {} : { after: page.after }),
             limit: page.limit + 1,
           });
-          return ok(pageFrom(rows, page.limit, (row) => row));
+          const now = this.deps.clock.now();
+          return ok(pageFrom(rows, page.limit, (row) => viewOf(row, now)));
         },
         { readOnly: true },
       );

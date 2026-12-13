@@ -3,7 +3,7 @@ import { relay } from './bff.ts';
 import type { PanelConfig } from './config.ts';
 
 // The agent hub's relay entries (package 57): exact paths, UUID ids, same-origin POSTs only, and
-// nothing of the hub that the panel does not use (CSV import, the marketplace webhook).
+// nothing of the hub that the panel does not use (sales import, mark paid, the marketplace webhook).
 
 const config: PanelConfig = {
   apiBaseUrl: 'http://api.test',
@@ -36,6 +36,7 @@ const POSTS = [
   'identity/agent/sign-out',
   'agents/join',
   'agents/me/redeem',
+  'agents/me/payout-account/link',
   'agents/me/threads',
   'agents/admin/codes',
   'agents/admin/statements/close',
@@ -48,7 +49,7 @@ const POSTS = [
   `agents/admin/referrals/${ID}/reassign`,
   `agents/admin/referrals/${ID}/end`,
   `agents/admin/statements/${ID}/approve`,
-  `agents/admin/statements/${ID}/mark-paid`,
+  `agents/admin/statements/${ID}/pay`,
   `agents/admin/threads/${ID}/messages`,
   `agents/admin/threads/${ID}/flags`,
   `agents/admin/flags/${ID}/acknowledge`,
@@ -77,6 +78,9 @@ describe('relay: agent hub', () => {
     // Not used by the panel: the CSV import, the marketplace's webhook, a flag resolved by an
     // agent, reads through the relay (pages read on the server) and near misses of the ids.
     ['POST', 'agents/admin/sales/import'],
+    ['POST', `agents/admin/statements/${ID}/mark-paid`],
+    ['POST', 'agents/me/payout-account/link/extra'],
+    ['POST', 'agents/me/payout-account'],
     ['POST', 'agents/webhooks/net-sales'],
     ['POST', `agents/me/flags/${ID}/resolve`],
     ['GET', 'agents/admin/agents'],

@@ -4,7 +4,7 @@ import { periodBounds, periodOf } from '../domain/periods';
 import { nextRateAfter, rateAt, sortedHistory, type RateChange } from '../domain/rates';
 import type { AgentsDependencies } from './dependencies';
 
-/** An agent as the hub's screens show it: its rate now, shops, and this month's accrual. */
+/** An agent as the hub's screens show it: its rate now, drivers, and this month's accrual. */
 export interface AgentOverview {
   readonly agent: Agent;
   readonly displayName: string | null;
@@ -12,7 +12,7 @@ export interface AgentOverview {
   readonly rateBps: number;
   readonly nextRate: RateChange | null;
   readonly history: readonly RateChange[];
-  readonly referredShops: number;
+  readonly referredDrivers: number;
   readonly accruedThisMonth: Money;
 }
 
@@ -47,7 +47,7 @@ export async function overviewsOf(
       rateBps: rateAt(history, now)?.rateBps ?? 0,
       nextRate: nextRateAfter(history, now),
       history,
-      referredShops: counts.get(agent.id) ?? 0,
+      referredDrivers: counts.get(agent.id) ?? 0,
       accruedThisMonth: money(accrued.get(agent.id) ?? 0n, settings.currency),
     };
   });

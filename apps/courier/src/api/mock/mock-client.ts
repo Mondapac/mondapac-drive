@@ -18,6 +18,7 @@ import {
   type Temperature,
   onboardingRules as onboardingRulesSchema,
   plateInput,
+  REFERRAL_CODE_PATTERN,
   type CourierProfile,
   type CourierMessage,
   type CourierShiftPlan,
@@ -41,6 +42,8 @@ interface MockOptions {
    * show before the first delivery: the demo build does this.
    */
   readonly sampleHistory?: boolean;
+  /** Start already linked to a recruiting agent (the referral field is then not asked). */
+  readonly alreadyReferred?: boolean;
   /** Start with a released two-delivery route, so the home and route screens have one to show. */
   readonly sampleRoute?: boolean;
 }
@@ -117,6 +120,8 @@ export function createMockCourierApi(options: MockOptions) {
   let lastSubmissionAt: number | null = null;
   let nextId = 0;
   const uploads: { type: string; uri: string; mimeType: string }[] = [];
+  /** The referral code the courier linked, if any (a mock courier has none to begin with). */
+  let referralCode: string | null = options.alreadyReferred ? 'MOCKREF2' : null;
 
   function requireProfile(): CourierProfile {
     requireSession();
@@ -500,6 +505,21 @@ export function createMockCourierApi(options: MockOptions) {
         expiresAt: new Date(clock.now() + 5 * 60 * 1000).toISOString(),
       });
     },
+    referral() {
+      requireSession();
+      return Promise.resolve({ linked: referralCode !== null });
+    },
+    linkReferral(code) {
+      requireSession();
+      if (referralCode !== null)
+        return Promise.reject(new ApiError(409, 'agents.courier-already-referred'));
+      // The mock accepts any code of the right shape; the API also knows the agent.
+      if (!REFERRAL_CODE_PATTERN.test(code)) {
+        return Promise.reject(new ApiError(422, 'agents.referral-code-rejected'));
+      }
+      referralCode = code;
+      return Promise.resolve({ linked: true });
+    },
     balance(limit): Promise<EarningsBalance> {
       requireSession();
       if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
@@ -570,6 +590,7 @@ export function createMockCourierApi(options: MockOptions) {
     pin: fixture.deliveryPin,
     wrongPassword: fixture.wrongPassword,
     uploads: () => uploads,
+    referralCode: () => referralCode,
     /** The mock's operator rejects a submitted document, as fleet's operator route does. */
     rejectDocument: (documentId: string, reason: string) => {
       if (!profile) return;

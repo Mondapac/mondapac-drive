@@ -8,15 +8,14 @@ import type {
   LineQuery,
   ReferralQuery,
   ReferralRepository,
-  SaleStored,
   StatementQuery,
 } from '../application/ports';
 import type { Agent, AgentStatus } from '../domain/agent';
 import type { CodeStatus, ContactKind, StoredCodeStatus, VerificationCode } from '../domain/codes';
-import type { CommissionLine, NetSale, SaleSource } from '../domain/commission';
+import type { CommissionLine, DriverDelivery } from '../domain/commission';
 import type { Period } from '../domain/periods';
 import type { RateChange } from '../domain/rates';
-import type { Referral, ReferralEndReason } from '../domain/referral';
+import type { Referral, ReferralEndReason, ReferralSource } from '../domain/referral';
 import type { Statement, StatementStatus } from '../domain/statement';
 
 // The agent hub's tables through the open unit's guarded client: every `where` and every row
@@ -45,6 +44,9 @@ interface AgentRow {
   accountId: string;
   status: string;
   codeId: string;
+  referralCode: string;
+  payoutAccountId: string | null;
+  payoutReady: boolean;
   joinedAt: Date;
   statusChangedAt: Date;
   version: number;
@@ -56,6 +58,9 @@ const readAgent = (row: AgentRow): Agent =>
     accountId: row.accountId,
     status: row.status as AgentStatus,
     codeId: row.codeId as Id<'VerificationCode'>,
+    referralCode: row.referralCode,
+    payoutAccountId: row.payoutAccountId,
+    payoutReady: row.payoutReady,
     joinedAt: toInstant(row.joinedAt),
     statusChangedAt: toInstant(row.statusChangedAt),
     version: row.version,
@@ -66,6 +71,9 @@ const AGENT = {
   accountId: true,
   status: true,
   codeId: true,
+  referralCode: true,
+  payoutAccountId: true,
+  payoutReady: true,
   joinedAt: true,
   statusChangedAt: true,
   version: true,
@@ -101,6 +109,9 @@ export class PrismaAgentRepository implements AgentRepository {
         accountId: agent.accountId,
         status: agent.status,
         codeId: agent.codeId,
+        referralCode: agent.referralCode,
+        payoutAccountId: agent.payoutAccountId,
+        payoutReady: agent.payoutReady,
         joinedAt: toDate(agent.joinedAt),
         statusChangedAt: toDate(agent.statusChangedAt),
         version: agent.version,
@@ -124,11 +135,21 @@ export class PrismaAgentRepository implements AgentRepository {
     return row === null ? null : readAgent(row);
   }
 
+  async findByReferralCode(market: MarketContext, referralCode: string): Promise<Agent | null> {
+    const row = await this.prisma.tx(market).agentsAgent.findFirst({
+      where: { ...scope(market), referralCode },
+      select: AGENT,
+    });
+    return row === null ? null : readAgent(row);
+  }
+
   async save(market: MarketContext, agent: Agent, readVersion: number): Promise<void> {
     const updated = await this.prisma.tx(market).agentsAgent.updateMany({
       where: { ...scope(market), id: agent.id, version: readVersion },
       data: {
         status: agent.status,
+        payoutAccountId: agent.payoutAccountId,
+        payoutReady: agent.payoutReady,
         statusChangedAt: toDate(agent.statusChangedAt),
         version: agent.version,
       },
@@ -350,8 +371,13 @@ export class PrismaCodeRepository implements CodeRepository {
 interface ReferralRow {
   id: string;
   agentId: string;
-  shopId: string;
+  courierId: string;
+  source: string;
   startsAt: Date;
+  deliveries: number;
+  qualifyingDeliveries: number;
+  qualifiedAt: Date | null;
+  commissionEndsAt: Date | null;
   createdByAccountId: string;
   createdAt: Date;
   endedAt: Date | null;
@@ -364,8 +390,13 @@ const readReferral = (row: ReferralRow): Referral =>
   Object.freeze({
     id: row.id as Id<'Referral'>,
     agentId: row.agentId as Id<'Agent'>,
-    shopId: row.shopId,
+    courierId: row.courierId,
+    source: row.source as ReferralSource,
     startsAt: toInstant(row.startsAt),
+    deliveries: row.deliveries,
+    qualifyingDeliveries: row.qualifyingDeliveries,
+    qualifiedAt: maybeInstant(row.qualifiedAt),
+    commissionEndsAt: maybeInstant(row.commissionEndsAt),
     createdByAccountId: row.createdByAccountId,
     createdAt: toInstant(row.createdAt),
     endedAt: maybeInstant(row.endedAt),
@@ -377,8 +408,13 @@ const readReferral = (row: ReferralRow): Referral =>
 const REFERRAL = {
   id: true,
   agentId: true,
-  shopId: true,
+  courierId: true,
+  source: true,
   startsAt: true,
+  deliveries: true,
+  qualifyingDeliveries: true,
+  qualifiedAt: true,
+  commissionEndsAt: true,
   createdByAccountId: true,
   createdAt: true,
   endedAt: true,
@@ -396,8 +432,13 @@ export class PrismaReferralRepository implements ReferralRepository {
         ...scope(market),
         id: referral.id,
         agentId: referral.agentId,
-        shopId: referral.shopId,
+        courierId: referral.courierId,
+        source: referral.source,
         startsAt: toDate(referral.startsAt),
+        deliveries: referral.deliveries,
+        qualifyingDeliveries: referral.qualifyingDeliveries,
+        qualifiedAt: maybeDate(referral.qualifiedAt),
+        commissionEndsAt: maybeDate(referral.commissionEndsAt),
         createdByAccountId: referral.createdByAccountId,
         createdAt: toDate(referral.createdAt),
         endedAt: maybeDate(referral.endedAt),
@@ -420,6 +461,9 @@ export class PrismaReferralRepository implements ReferralRepository {
     const updated = await this.prisma.tx(market).agentsReferral.updateMany({
       where: { ...scope(market), id: referral.id, version: readVersion },
       data: {
+        deliveries: referral.deliveries,
+        qualifiedAt: maybeDate(referral.qualifiedAt),
+        commissionEndsAt: maybeDate(referral.commissionEndsAt),
         endedAt: maybeDate(referral.endedAt),
         endReason: referral.endReason,
         endedByAccountId: referral.endedByAccountId,
@@ -429,9 +473,9 @@ export class PrismaReferralRepository implements ReferralRepository {
     if (updated.count !== 1) throw new StaleAggregateError('referral', referral.id);
   }
 
-  async ofShop(market: MarketContext, shopId: string): Promise<Referral[]> {
+  async ofCourier(market: MarketContext, courierId: string): Promise<Referral[]> {
     const rows = await this.prisma.tx(market).agentsReferral.findMany({
-      where: { ...scope(market), shopId },
+      where: { ...scope(market), courierId },
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
       select: REFERRAL,
     });
@@ -443,7 +487,7 @@ export class PrismaReferralRepository implements ReferralRepository {
       where: {
         ...scope(market),
         ...(query.agentId === undefined ? {} : { agentId: query.agentId }),
-        ...(query.shopId === undefined ? {} : { shopId: query.shopId }),
+        ...(query.courierId === undefined ? {} : { courierId: query.courierId }),
         ...(query.active === undefined
           ? {}
           : query.active
@@ -456,6 +500,25 @@ export class PrismaReferralRepository implements ReferralRepository {
       select: REFERRAL,
     });
     return rows.map(readReferral);
+  }
+
+  async markDelivered(
+    market: MarketContext,
+    courierId: string,
+    at: Temporal.Instant,
+  ): Promise<void> {
+    await this.prisma.tx(market).agentsCourierActivity.createMany({
+      data: [{ ...scope(market), courierId, firstDeliveredAt: toDate(at) }],
+      skipDuplicates: true,
+    });
+  }
+
+  async hasDelivered(market: MarketContext, courierId: string): Promise<boolean> {
+    const row = await this.prisma.tx(market).agentsCourierActivity.findFirst({
+      where: { ...scope(market), courierId },
+      select: { courierId: true },
+    });
+    return row !== null;
   }
 
   async activeCounts(
@@ -473,16 +536,15 @@ export class PrismaReferralRepository implements ReferralRepository {
   }
 }
 
-// ------------------------------------------------------------------------- sales and lines
+// -------------------------------------------------------------------- deliveries and lines
 
 interface LineRow {
   id: string;
-  saleId: string;
+  deliveryId: string;
   agentId: string;
   referralId: string;
-  shopId: string;
-  orderId: string | null;
-  netAmount: bigint;
+  courierId: string;
+  earningAmount: bigint;
   rateBps: number;
   commissionAmount: bigint;
   currency: string;
@@ -494,12 +556,11 @@ interface LineRow {
 const readLine = (row: LineRow): CommissionLine =>
   Object.freeze({
     id: row.id as Id<'CommissionLine'>,
-    saleId: row.saleId,
+    deliveryId: row.deliveryId,
     agentId: row.agentId as Id<'Agent'>,
     referralId: row.referralId as Id<'Referral'>,
-    shopId: row.shopId,
-    orderId: row.orderId,
-    netSales: money(row.netAmount, row.currency),
+    courierId: row.courierId,
+    driverEarning: money(row.earningAmount, row.currency),
     rateBps: row.rateBps,
     commission: money(row.commissionAmount, row.currency),
     occurredAt: toInstant(row.occurredAt),
@@ -509,12 +570,11 @@ const readLine = (row: LineRow): CommissionLine =>
 
 const LINE = {
   id: true,
-  saleId: true,
+  deliveryId: true,
   agentId: true,
   referralId: true,
-  shopId: true,
-  orderId: true,
-  netAmount: true,
+  courierId: true,
+  earningAmount: true,
   rateBps: true,
   commissionAmount: true,
   currency: true,
@@ -538,6 +598,7 @@ interface StatementRow {
   paidAt: Date | null;
   paidByAccountId: string | null;
   paymentReference: string | null;
+  payoutError: string | null;
   version: number;
 }
 
@@ -556,6 +617,7 @@ const readStatement = (row: StatementRow): Statement =>
     paidAt: maybeInstant(row.paidAt),
     paidByAccountId: row.paidByAccountId,
     paymentReference: row.paymentReference,
+    payoutError: row.payoutError,
     version: row.version,
   });
 
@@ -574,48 +636,34 @@ const STATEMENT = {
   paidAt: true,
   paidByAccountId: true,
   paymentReference: true,
+  payoutError: true,
   version: true,
 } as const;
 
 export class PrismaCommissionRepository implements CommissionRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async addSale(
+  async addDelivery(
     market: MarketContext,
-    sale: NetSale,
-    meta: {
-      readonly source: SaleSource;
-      readonly contentHash: Uint8Array;
-      readonly receivedAt: Temporal.Instant;
-    },
-  ): Promise<SaleStored> {
-    const client = this.prisma.tx(market);
-    const created = await client.agentsSale.createMany({
+    delivery: DriverDelivery,
+    meta: { readonly referralId: Id<'Referral'>; readonly recordedAt: Temporal.Instant },
+  ): Promise<boolean> {
+    const created = await this.prisma.tx(market).agentsDelivery.createMany({
       data: [
         {
           ...scope(market),
-          id: sale.id,
-          shopId: sale.shopId,
-          orderId: sale.orderId,
-          period: sale.period,
-          netAmount: sale.netSales.amount,
-          currency: sale.netSales.currency,
-          occurredAt: toDate(sale.occurredAt),
-          receivedAt: toDate(meta.receivedAt),
-          source: meta.source,
-          contentHash: Buffer.from(meta.contentHash),
+          deliveryId: delivery.deliveryId,
+          courierId: delivery.courierId,
+          referralId: meta.referralId,
+          earningAmount: delivery.earning.amount,
+          currency: delivery.earning.currency,
+          occurredAt: toDate(delivery.occurredAt),
+          recordedAt: toDate(meta.recordedAt),
         },
       ],
       skipDuplicates: true,
     });
-    if (created.count === 1) return 'added';
-    const stored = await client.agentsSale.findFirst({
-      where: { ...scope(market), id: sale.id },
-      select: { contentHash: true },
-    });
-    return stored !== null && Buffer.from(stored.contentHash).equals(Buffer.from(meta.contentHash))
-      ? 'same'
-      : 'clash';
+    return created.count === 1;
   }
 
   async addLine(market: MarketContext, line: CommissionLine): Promise<void> {
@@ -623,12 +671,11 @@ export class PrismaCommissionRepository implements CommissionRepository {
       data: {
         ...scope(market),
         id: line.id,
-        saleId: line.saleId,
+        deliveryId: line.deliveryId,
         agentId: line.agentId,
         referralId: line.referralId,
-        shopId: line.shopId,
-        orderId: line.orderId,
-        netAmount: line.netSales.amount,
+        courierId: line.courierId,
+        earningAmount: line.driverEarning.amount,
         rateBps: line.rateBps,
         commissionAmount: line.commission.amount,
         currency: line.commission.currency,
@@ -732,6 +779,7 @@ export class PrismaCommissionRepository implements CommissionRepository {
         paidAt: maybeDate(statement.paidAt),
         paidByAccountId: statement.paidByAccountId,
         paymentReference: statement.paymentReference,
+        payoutError: statement.payoutError,
         version: statement.version,
       },
     });
@@ -759,6 +807,7 @@ export class PrismaCommissionRepository implements CommissionRepository {
         paidAt: maybeDate(statement.paidAt),
         paidByAccountId: statement.paidByAccountId,
         paymentReference: statement.paymentReference,
+        payoutError: statement.payoutError,
         version: statement.version,
       },
     });

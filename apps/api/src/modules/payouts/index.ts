@@ -7,3 +7,7 @@ export { EarningsQuote } from './application/use-cases/quote-offer-earning.use-c
 export type { OfferToQuote } from './application/use-cases/quote-offer-earning.use-case';
 // For reporting (package 71): what a delivered delivery cost in courier pay.
 export { DeliveryCourierCost } from './application/use-cases/delivery-courier-cost.use-case';
+// For the agent hub (driver recruiting): a contractor's pay for a delivery, and whether a
+// courier has been paid for any delivery yet.
+export { DriverEarnings } from './application/use-cases/driver-earnings.use-case';
+export type { DeliveryPay } from './application/use-cases/driver-earnings.use-case';

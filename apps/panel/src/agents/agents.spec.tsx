@@ -27,7 +27,7 @@ import {
   checkThread,
   IssueCodeButton,
 } from './agent-forms.tsx';
-import { ReferralsTable, StatementsTable } from './agent-sections.tsx';
+import { DriversTable, LinesTable, StatementsTable } from './agent-sections.tsx';
 import { AgentsTable } from './agents-table.tsx';
 import { MessageList } from './conversation.tsx';
 import { FlagsList } from './flags-list.tsx';
@@ -40,6 +40,7 @@ const AGENT = '0190a000-0000-7000-8000-00000000a001';
 const ACCOUNT = '0190a000-0000-7000-8000-00000000b001';
 const STATEMENT = '0190a000-0000-7000-8000-00000000c001';
 const REFERRAL = '0190a000-0000-7000-8000-00000000d001';
+const COURIER = '0190a000-0000-7000-8000-00000000f001';
 const FLAG = '0190a000-0000-7000-8000-00000000e001';
 
 // Both Markets: AU (AUD, 2 decimals) and the synthetic ZZ (a 0-decimal currency).
@@ -55,7 +56,9 @@ const agent = (over: Partial<AgentSummary> = {}): AgentSummary => ({
   email: 'samira@example.com',
   status: 'active',
   rateBps: 250,
-  referredShops: 3,
+  referredDrivers: 3,
+  referralCode: 'ABCD2345',
+  payoutAccount: 'ready',
   accruedThisMonth: { amount: '123456', currency: 'AUD' },
   joinedAt: '2026-11-01T00:00:00Z',
   ...over,
@@ -73,6 +76,7 @@ const statement = (over: Partial<StatementSummary> = {}): StatementSummary => ({
   approvedBy: null,
   paidAt: null,
   paymentReference: null,
+  payoutError: null,
   ...over,
 });
 
@@ -116,15 +120,15 @@ describe('agent hub form checks', () => {
     });
   });
 
-  it('takes a seller id and an optional first day for a referral', () => {
-    const m = { shop: 'bad shop', day: 'bad day' };
-    expect(checkReferral({ shopId: ' seller_42 ', startsAt: '' }, m)).toEqual({
+  it('takes a courier id (a UUID) to link a driver', () => {
+    const m = { driver: 'bad driver' };
+    expect(checkReferral({ courierId: ` ${COURIER.toUpperCase()} ` }, m)).toEqual({
       ok: true,
-      body: { shopId: 'seller_42' },
+      body: { courierId: COURIER },
     });
-    expect(checkReferral({ shopId: '../x', startsAt: 'soon' }, m)).toEqual({
+    expect(checkReferral({ courierId: '../x' }, m)).toEqual({
       ok: false,
-      errors: { shopId: 'bad shop', startsAt: 'bad day' },
+      errors: { courierId: 'bad driver' },
     });
   });
 
@@ -155,11 +159,11 @@ describe('agent hub form checks', () => {
 
   it('needs a subject and a message for a thread, and a month to close', () => {
     const m = { subject: 'no subject', body: 'no body' };
-    expect(checkThread({ subject: ' Fees ', body: ' Hi ', shopId: '' }, m)).toEqual({
+    expect(checkThread({ subject: ' Fees ', body: ' Hi ', courierId: '' }, m)).toEqual({
       ok: true,
       body: { subject: 'Fees', body: 'Hi' },
     });
-    expect(checkThread({ subject: '', body: '', shopId: 's1' }, m)).toEqual({
+    expect(checkThread({ subject: '', body: '', courierId: COURIER }, m)).toEqual({
       ok: false,
       errors: { subject: 'no subject', body: 'no body' },
     });
@@ -175,36 +179,40 @@ describe('agent hub form checks', () => {
 });
 
 describe('agents list', () => {
-  it.each(MARKETS)('shows rate, shops and accruals in the $name currency', async (market) => {
-    show(
-      await AgentsTable({
-        agents: [
-          agent({ accruedThisMonth: { amount: market.amount, currency: market.currency } }),
-          agent({
-            agentId: 'not-a-uuid',
-            displayName: null,
-            email: null,
-            status: 'suspended',
-          }),
-        ],
-      }),
-    );
-    const [first, second] = screen.getAllByRole('row').slice(1) as [HTMLElement, HTMLElement];
-    expect(within(first).getByRole('link', { name: 'Samira Haddad' }).getAttribute('href')).toBe(
-      `/agents/${AGENT}`,
-    );
-    expect(within(first).getByText('2.5 %')).toBeTruthy();
-    const shown = formatMoney({ amount: market.amount, currency: market.currency }, 'en-AU');
-    expect(first.textContent?.replace(/\s/gu, ' ')).toContain(shown.replace(/\s/gu, ' '));
-    // Exact minor units: 1234.56 for a 2-decimal currency, 123456 for a 0-decimal one.
-    expect(
-      within(first).getByText(market.currency === 'AUD' ? /1,234\.56/ : /123,456/),
-    ).toBeTruthy();
-    // No name from identity: a short account id; a bad id never becomes a link.
-    expect(within(second).queryByRole('link')).toBeNull();
-    expect(within(second).getByText(shortId(ACCOUNT))).toBeTruthy();
-    expect(within(second).getByText('Suspended')).toBeTruthy();
-  });
+  it.each(MARKETS)(
+    'shows rate, drivers, payout account and accruals in the $name currency',
+    async (market) => {
+      show(
+        await AgentsTable({
+          agents: [
+            agent({ accruedThisMonth: { amount: market.amount, currency: market.currency } }),
+            agent({
+              agentId: 'not-a-uuid',
+              displayName: null,
+              email: null,
+              status: 'suspended',
+            }),
+          ],
+        }),
+      );
+      const [first, second] = screen.getAllByRole('row').slice(1) as [HTMLElement, HTMLElement];
+      expect(within(first).getByRole('link', { name: 'Samira Haddad' }).getAttribute('href')).toBe(
+        `/agents/${AGENT}`,
+      );
+      expect(within(first).getByText('2.5 %')).toBeTruthy();
+      expect(within(first).getByText('Ready')).toBeTruthy();
+      const shown = formatMoney({ amount: market.amount, currency: market.currency }, 'en-AU');
+      expect(first.textContent?.replace(/\s/gu, ' ')).toContain(shown.replace(/\s/gu, ' '));
+      // Exact minor units: 1234.56 for a 2-decimal currency, 123456 for a 0-decimal one.
+      expect(
+        within(first).getByText(market.currency === 'AUD' ? /1,234\.56/ : /123,456/),
+      ).toBeTruthy();
+      // No name from identity: a short account id; a bad id never becomes a link.
+      expect(within(second).queryByRole('link')).toBeNull();
+      expect(within(second).getByText(shortId(ACCOUNT))).toBeTruthy();
+      expect(within(second).getByText('Suspended')).toBeTruthy();
+    },
+  );
 
   it('says how to start when there are no agents', async () => {
     show(await AgentsTable({ agents: [] }));
@@ -231,12 +239,12 @@ describe('statements', () => {
     expect(within(first).getByRole('link', { name: 'November 2026' }).getAttribute('href')).toBe(
       `/agents/statements/${STATEMENT}`,
     );
-    expect(within(first).getByText('12 sales')).toBeTruthy();
+    expect(within(first).getByText('12 deliveries')).toBeTruthy();
     expect(within(second).getByText('Ref. BANK-7')).toBeTruthy();
     expect(within(second).queryByRole('button')).toBeNull();
     fireEvent.click(within(first).getByRole('button', { name: 'Approve: November 2026' }));
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText(/\$42\.50 becomes due/)).toBeTruthy();
+    expect(within(dialog).getByText(/\$42\.50 is paid to the agent at once/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Approve…' }));
     await waitFor(() =>
       expect(call).toHaveBeenCalledWith(
@@ -248,57 +256,97 @@ describe('statements', () => {
     );
   });
 
-  it('records payment of an approved statement with its reference', async () => {
+  it('retries the payment of an approved statement and says why it failed', async () => {
     call.mockResolvedValue({ ok: true, status: 200, body: {} });
     show(
       await StatementsTable({
-        statements: [statement({ status: 'approved' })],
+        statements: [
+          statement({ status: 'approved', payoutError: 'agents.payout-account-not-ready' }),
+          statement({
+            statementId: 'y',
+            status: 'approved',
+            payoutError: 'stripe.insufficient_funds',
+          }),
+        ],
         href: (id) => `/agent/statements/${id}`,
         canSettle: true,
         csrfToken: 'csrf-2',
       }),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Mark paid: November 2026' }));
-    const dialog = screen.getByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Mark paid' }));
-    expect(within(dialog).getByText('Enter the payment reference.')).toBeTruthy();
-    expect(call).not.toHaveBeenCalled();
-    fireEvent.change(within(dialog).getByLabelText('Payment reference'), {
-      target: { value: ' BANK-9 ' },
-    });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Mark paid' }));
+    expect(
+      screen.getByText("The agent's payout account is not ready to receive money yet."),
+    ).toBeTruthy();
+    expect(screen.getByText('Stripe refused the transfer (insufficient_funds).')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Mark paid/ })).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Retry payment: November 2026' })[0]!);
     await waitFor(() =>
       expect(call).toHaveBeenCalledWith(
         'POST',
-        `agents/admin/statements/${STATEMENT}/mark-paid`,
-        { paymentReference: 'BANK-9' },
+        `agents/admin/statements/${STATEMENT}/pay`,
+        {},
         'csrf-2',
       ),
     );
   });
+
+  it.each(MARKETS)(
+    'lists delivery, driver, earning, rate and commission in $name',
+    async (market) => {
+      const money = { amount: market.amount, currency: market.currency };
+      show(
+        await LinesTable({
+          lines: [
+            {
+              lineId: 'l1',
+              deliveryId: 'del-1',
+              courierId: COURIER,
+              driverEarning: money,
+              rateBps: 250,
+              commission: money,
+              occurredAt: '2026-11-10T01:00:00Z',
+              statementId: STATEMENT,
+            },
+          ],
+        }),
+      );
+      expect(screen.getByText('del-1')).toBeTruthy();
+      expect(screen.getByText(`Driver ${COURIER}`)).toBeTruthy();
+      expect(screen.getByText('2.5 %')).toBeTruthy();
+      const shown = formatMoney(money, 'en-AU').replace(/\s/gu, ' ');
+      const text = (document.body.textContent ?? '').replace(/\s/gu, ' ');
+      expect(text.split(shown).length - 1).toBe(2);
+    },
+  );
 });
 
 describe('referrals', () => {
   const referral = (over: Partial<Referral> = {}): Referral => ({
     referralId: REFERRAL,
     agentId: AGENT,
-    shopId: 'seller-77',
+    courierId: 'courier-77',
+    source: 'code',
     startsAt: '2026-11-03T00:00:00Z',
+    deliveries: 4,
+    qualifyingDeliveries: 10,
+    qualifiedAt: null,
+    commissionEndsAt: null,
+    status: 'counting',
     endedAt: null,
     endReason: null,
     ...over,
   });
 
-  it('moves a shop to another active agent', async () => {
+  it('moves a driver to another active agent', async () => {
     call.mockResolvedValue({ ok: true, status: 201, body: {} });
     const other = '0190a000-0000-7000-8000-00000000a002';
     show(
-      await ReferralsTable({
+      await DriversTable({
         referrals: [
           referral(),
           referral({
             referralId: 'r2',
-            shopId: 'seller-1',
+            courierId: 'courier-1',
+            status: 'ended',
             endedAt: '2026-11-20T00:00:00Z',
             endReason: 'reassigned',
           }),
@@ -311,12 +359,12 @@ describe('referrals', () => {
     const [, ended] = screen.getAllByRole('row').slice(1) as [HTMLElement, HTMLElement];
     expect(within(ended).getByText(/Moved to another agent/)).toBeTruthy();
     expect(within(ended).queryByRole('button')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Move: seller-77' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move: courier-77' }));
     const dialog = screen.getByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Move shop' }));
-    expect(within(dialog).getByText('Choose the agent to move the shop to.')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Move driver' }));
+    expect(within(dialog).getByText('Choose the agent to move the driver to.')).toBeTruthy();
     fireEvent.change(within(dialog).getByLabelText('New agent'), { target: { value: other } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Move shop' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Move driver' }));
     await waitFor(() =>
       expect(call).toHaveBeenCalledWith(
         'POST',
@@ -327,17 +375,18 @@ describe('referrals', () => {
     );
   });
 
-  it('shows an agent their shops without any command', async () => {
+  it('shows an agent their drivers with progress and window, without any command', async () => {
     show(
-      await ReferralsTable({
+      await DriversTable({
         referrals: [referral()],
         otherAgents: [],
         canManage: false,
         csrfToken: 'c',
       }),
     );
-    expect(screen.getByText('seller-77')).toBeTruthy();
-    expect(screen.getByText('Ongoing')).toBeTruthy();
+    expect(screen.getByText('courier-77')).toBeTruthy();
+    expect(screen.getByText('4 / 10')).toBeTruthy();
+    expect(screen.getByText('Counting deliveries')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

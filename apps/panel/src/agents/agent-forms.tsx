@@ -8,14 +8,13 @@ import { formatInstant } from '../shared/format.ts';
 import { MESSAGE_MAX } from './conversation.tsx';
 import { DialogForm, type Checked } from './dialog-form.tsx';
 import { bpsFromPercent, isCalendarDay } from './rate.ts';
-import type { IssuedCode } from './types.ts';
+import { UUID, type IssuedCode } from './types.ts';
 import { useMarketTimeZone } from '../shared/market-zone.ts';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 /** E.164: a plus and 8 to 15 digits. */
 export const PHONE = /^\+[1-9]\d{7,14}$/u;
 /** A marketplace seller id: opaque, but printable and short. */
-const SHOP_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/u;
 const PERIOD = /^(\d{4})-(0[1-9]|1[0-2])$/u;
 
 /** Hours a new code stays open; the API caps it again (Market `agents.codeMaxTtlHours`). */
@@ -89,19 +88,14 @@ export function SetRateButton({
   );
 }
 
-export function checkReferral(
-  values: Values,
-  messages: { readonly shop: string; readonly day: string },
-): Checked {
-  const shopId = (values.shopId ?? '').trim();
-  const day = (values.startsAt ?? '').trim();
-  const errors: Record<string, string> = {};
-  if (!SHOP_ID.test(shopId)) errors.shopId = messages.shop;
-  if (day !== '' && !isCalendarDay(day)) errors.startsAt = messages.day;
-  return result(errors, { shopId, ...(day === '' ? {} : { startsAt: day }) });
+export function checkReferral(values: Values, messages: { readonly driver: string }): Checked {
+  const courierId = (values.courierId ?? '').trim().toLowerCase();
+  return UUID.test(courierId)
+    ? { ok: true, body: { courierId } }
+    : { ok: false, errors: { courierId: messages.driver } };
 }
 
-/** Link a shop the agent referred (protected agents.referral.manage). One agent per shop. */
+/** Link a driver to the agent from now (protected agents.referral.manage). One agent per driver. */
 export function AddReferralButton({
   agentId,
   csrfToken,
@@ -122,36 +116,28 @@ export function AddReferralButton({
       fields={[
         {
           kind: 'text',
-          name: 'shopId',
-          label: t('referral.add.shop'),
-          help: t('referral.add.shop-help'),
-          maxLength: 64,
-        },
-        {
-          kind: 'date',
-          name: 'startsAt',
-          label: t('referral.add.from'),
-          help: t('referral.add.from-help'),
+          name: 'courierId',
+          label: t('referral.add.driver'),
+          help: t('referral.add.driver-help'),
+          maxLength: 36,
         },
       ]}
       path={`agents/admin/agents/${agentId}/referrals`}
-      check={(values) =>
-        checkReferral(values, { shop: t('referral.add.shop-invalid'), day: t('day-invalid') })
-      }
+      check={(values) => checkReferral(values, { driver: t('referral.add.driver-invalid') })}
       csrfToken={csrfToken}
     />
   );
 }
 
-/** Move a shop to another agent from now (agents.referral.manage, audited by the API). */
+/** Move a driver to another agent from now (agents.referral.manage, audited by the API). */
 export function ReassignReferralButton({
   referralId,
-  shopLabel,
+  driverLabel,
   agents,
   csrfToken,
 }: {
   readonly referralId: string;
-  readonly shopLabel: string;
+  readonly driverLabel: string;
   /** The other active agents, id and name. */
   readonly agents: readonly { readonly agentId: string; readonly name: string }[];
   readonly csrfToken: string;
@@ -163,8 +149,8 @@ export function ReassignReferralButton({
     <DialogForm
       copy={{
         button: t('referral.reassign.button'),
-        name: rowName(row, t('referral.reassign.button'), shopLabel),
-        title: t('referral.reassign.title', { shop: shopLabel }),
+        name: rowName(row, t('referral.reassign.button'), driverLabel),
+        title: t('referral.reassign.title', { driver: driverLabel }),
         intro: t('referral.reassign.intro'),
         action: t('referral.reassign.action'),
         cancel: t('cancel'),
@@ -407,26 +393,26 @@ export function checkThread(
 ): Checked {
   const subject = (values.subject ?? '').trim();
   const body = (values.body ?? '').trim();
-  const shopId = (values.shopId ?? '').trim();
+  const courierId = (values.courierId ?? '').trim();
   const errors: Record<string, string> = {};
   if (subject === '') errors.subject = messages.subject;
   if (body === '') errors.body = messages.body;
-  return result(errors, { subject, body, ...(shopId === '' ? {} : { shopId }) });
+  return result(errors, { subject, body, ...(courierId === '' ? {} : { courierId }) });
 }
 
 /**
  * Start a conversation: an admin with one agent (`agents/admin/agents/:id/threads`), or an agent
- * with the admins (`agents/me/threads`), optionally about one of the agent's shops.
+ * with the admins (`agents/me/threads`), optionally about one of the agent's drivers.
  */
 export function StartThreadButton({
   path,
-  shops,
+  drivers,
   csrfToken,
   variant = 'secondary',
 }: {
   readonly path: string;
-  /** The agent's shops to pick from; none hides the field. */
-  readonly shops: readonly string[];
+  /** The agent's drivers (courier ids) to pick from; none hides the field. */
+  readonly drivers: readonly string[];
   readonly csrfToken: string;
   readonly variant?: 'primary' | 'secondary';
 }) {
@@ -442,16 +428,16 @@ export function StartThreadButton({
       }}
       fields={[
         { kind: 'text', name: 'subject', label: t('threads.start.subject'), maxLength: 140 },
-        ...(shops.length === 0
+        ...(drivers.length === 0
           ? []
           : [
               {
                 kind: 'select' as const,
-                name: 'shopId',
-                label: t('threads.start.shop'),
+                name: 'courierId',
+                label: t('threads.start.driver'),
                 options: [
-                  { value: '', label: t('threads.start.no-shop') },
-                  ...shops.map((shop) => ({ value: shop, label: shop })),
+                  { value: '', label: t('threads.start.no-driver') },
+                  ...drivers.map((driver) => ({ value: driver, label: driver })),
                 ],
               },
             ]),
@@ -513,50 +499,6 @@ export function ClosePeriodButton({
       ]}
       path="agents/admin/statements/close"
       check={(values) => checkPeriod(values, t('statements.close.period-invalid'))}
-      csrfToken={csrfToken}
-    />
-  );
-}
-
-/** Record that an approved statement was paid, with the payment's reference (protected). */
-export function MarkPaidButton({
-  statementId,
-  periodLabel,
-  csrfToken,
-}: {
-  readonly statementId: string;
-  readonly periodLabel: string;
-  readonly csrfToken: string;
-}) {
-  const t = useTranslations('agents');
-  const row = useTranslations();
-  return (
-    <DialogForm
-      copy={{
-        button: t('statement.paid.button'),
-        name: rowName(row, t('statement.paid.button'), periodLabel),
-        title: t('statement.paid.title', { period: periodLabel }),
-        intro: t('statement.paid.intro'),
-        action: t('statement.paid.action'),
-        cancel: t('cancel'),
-        done: t('statement.paid.done'),
-      }}
-      fields={[
-        {
-          kind: 'text',
-          name: 'paymentReference',
-          label: t('statement.paid.reference'),
-          help: t('statement.paid.reference-help'),
-          maxLength: 120,
-        },
-      ]}
-      path={`agents/admin/statements/${statementId}/mark-paid`}
-      check={(values) => {
-        const paymentReference = (values.paymentReference ?? '').trim();
-        return paymentReference === ''
-          ? { ok: false, errors: { paymentReference: t('statement.paid.reference-required') } }
-          : { ok: true, body: { paymentReference } };
-      }}
       csrfToken={csrfToken}
     />
   );

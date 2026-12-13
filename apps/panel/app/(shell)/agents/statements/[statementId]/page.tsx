@@ -1,7 +1,11 @@
 import { BackLink, Card, LoadError } from '@mondapac-drive/ui';
 import { notFound, redirect } from 'next/navigation';
 import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
-import { LinesTable, StatementActions } from '../../../../../src/agents/agent-sections.tsx';
+import {
+  LinesTable,
+  PayoutError,
+  StatementActions,
+} from '../../../../../src/agents/agent-sections.tsx';
 import { StatusBadge } from '../../../../../src/agents/badges.tsx';
 import { formatMonth } from '../../../../../src/agents/days.ts';
 import { HubPage } from '../../../../../src/agents/hub-page.tsx';
@@ -64,6 +68,7 @@ export default async function AgentStatementPage({
                     <dt className="text-sm text-fg-muted">{t('agents.label.status')}</dt>
                     <dd>
                       <StatusBadge kind="statement" status={statement.status} />
+                      <PayoutError code={statement.payoutError} />
                     </dd>
                   </div>
                   <div>

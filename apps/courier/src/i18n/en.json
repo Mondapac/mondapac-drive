@@ -217,7 +217,9 @@
       "yes": "Yes",
       "no": "No",
       "submit": "Continue",
-      "incomplete": "Answer each question first."
+      "incomplete": "Answer each question first.",
+      "referralCode": "Referral code (optional)",
+      "referralCodeHint": "Did someone invite you to drive for us? Enter the code they gave you."
     },
     "vehicle": {
       "title": "Your vehicle",
@@ -310,7 +312,8 @@
       "documentExpired": "This document has expired. Upload a current one.",
       "documentSize": "The file is larger than 10 MB.",
       "documentMediaType": "Upload a PDF, JPEG or PNG.",
-      "storage": "Documents cannot be saved right now. Try again in a minute."
+      "storage": "Documents cannot be saved right now. Try again in a minute.",
+      "referralCodeRejected": "This code is not valid"
     }
   },
   "push": {

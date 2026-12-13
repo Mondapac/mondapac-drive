@@ -409,7 +409,13 @@
     "maxRateBps": 3000,
     "codeTtlHours": 72,
     "codeMaxTtlHours": 336,
-    "referralBackdateDays": 31
+    "qualifyingDeliveries": 10,
+    "commissionMonths": 6,
+    "messagesPer10Minutes": 30,
+    "referralAttemptsPerHour": 10,
+    "payoutAccountCountry": "AU",
+    "payoutReturnUrl": "https://dispatch.au.drive.mondapac.com/agent",
+    "payoutRefreshUrl": "https://dispatch.au.drive.mondapac.com/agent"
   },
   "billing": {
     "taxLabel": "GST",

@@ -3,12 +3,13 @@ import type {
   Id,
   MarketContext,
   MarketId,
+  Money,
   Result,
   Temporal,
 } from '@mondapac-drive/shared-kernel';
 import type { Agent, AgentStatus } from '../domain/agent';
 import type { CodeStatus, ContactKind, VerificationCode } from '../domain/codes';
-import type { CommissionLine, NetSale, SaleSource } from '../domain/commission';
+import type { CommissionLine, DriverDelivery } from '../domain/commission';
 import type { Flag, FlagStatus, Message, Side, Thread } from '../domain/conversation';
 import type { RateChange } from '../domain/rates';
 import type { Referral } from '../domain/referral';
@@ -23,6 +24,7 @@ export interface AgentRepository {
   add(market: MarketContext, agent: Agent): Promise<void>;
   findById(market: MarketContext, id: Id<'Agent'>): Promise<Agent | null>;
   findByAccount(market: MarketContext, accountId: string): Promise<Agent | null>;
+  findByReferralCode(market: MarketContext, referralCode: string): Promise<Agent | null>;
   save(market: MarketContext, agent: Agent, readVersion: number): Promise<void>;
   /** Newest first (ids are UUIDv7), after the id `after`, at most `limit`. */
   list(
@@ -56,7 +58,7 @@ export interface CodeRepository {
 
 export interface ReferralQuery {
   readonly agentId?: string;
-  readonly shopId?: string;
+  readonly courierId?: string;
   /** true: only active (not ended); false: only ended; absent: both. */
   readonly active?: boolean;
   readonly after?: string;
@@ -67,16 +69,20 @@ export interface ReferralRepository {
   add(market: MarketContext, referral: Referral): Promise<void>;
   findById(market: MarketContext, id: Id<'Referral'>): Promise<Referral | null>;
   save(market: MarketContext, referral: Referral, readVersion: number): Promise<void>;
-  /** Every referral of a shop, oldest first. */
-  ofShop(market: MarketContext, shopId: string): Promise<Referral[]>;
+  /** Every referral of a driver, oldest first. */
+  ofCourier(market: MarketContext, courierId: string): Promise<Referral[]>;
   /** Newest first. */
   list(market: MarketContext, query: ReferralQuery): Promise<Referral[]>;
+  /**
+   * Notes that the courier made a paid delivery (the first one's instant is kept): such a
+   * driver can no longer be linked to an agent.
+   */
+  markDelivered(market: MarketContext, courierId: string, at: Temporal.Instant): Promise<void>;
+  /** Whether the courier has made a paid delivery. */
+  hasDelivered(market: MarketContext, courierId: string): Promise<boolean>;
   /** How many active referrals each agent named holds. */
   activeCounts(market: MarketContext, agentIds: readonly string[]): Promise<Map<string, number>>;
 }
-
-/** How a new sale fact compared with what was stored under its id. */
-export type SaleStored = 'added' | 'same' | 'clash';
 
 export interface LineQuery {
   readonly agentId?: string;
@@ -98,16 +104,15 @@ export interface StatementQuery {
 }
 
 export interface CommissionRepository {
-  /** Stores a fact once per id: `same` when the stored fact has the same content hash. */
-  addSale(
+  /**
+   * Stores a paid delivery of a referred driver once per delivery id: false when it was stored
+   * already (a replayed event), and nothing else happens then.
+   */
+  addDelivery(
     market: MarketContext,
-    sale: NetSale,
-    meta: {
-      readonly source: SaleSource;
-      readonly contentHash: Uint8Array;
-      readonly receivedAt: Temporal.Instant;
-    },
-  ): Promise<SaleStored>;
+    delivery: DriverDelivery,
+    meta: { readonly referralId: Id<'Referral'>; readonly recordedAt: Temporal.Instant },
+  ): Promise<boolean>;
   addLine(market: MarketContext, line: CommissionLine): Promise<void>;
   /** Newest first by occurrence, then id. */
   lines(market: MarketContext, query: LineQuery): Promise<CommissionLine[]>;
@@ -144,21 +149,73 @@ export interface CodeSecrets {
   codeHash(marketId: MarketId, canonicalCode: string): Uint8Array;
   /** HMAC-SHA256 of a canonical email or phone, bound to the Market and the kind. */
   contactHash(marketId: MarketId, kind: ContactKind, canonical: string): Uint8Array;
-  /** HMAC-SHA256 of a sale fact's fingerprint (content, not a secret: a fixed key is fine). */
-  contentHash(fingerprint: string): Uint8Array;
+  /** A new random referral code (see `REFERRAL_CODE_ALPHABET`). */
+  newReferralCode(): string;
 }
 
-/** The marketplace's signature on a net-sales webhook. */
-export interface SalesWebhookVerifier {
+/**
+ * What the hub needs of payouts: the pay of a delivered delivery, read when delivery reports it
+ * delivered, and whether a driver has been recorded for any delivery yet.
+ */
+export interface DriverEarnings {
   /**
-   * `disabled` when no shared secret is configured (the webhook is off; use the CSV import).
-   * `ok` only for a valid signature on these exact bytes within the time window.
+   * `pending` until payouts has recorded the delivery (the caller retries); `unpaid` for an
+   * employee (no per-delivery pay, so nothing counts); else the contractor and what they earned
+   * before tax.
    */
-  verify(
-    rawBody: Buffer,
-    headers: { readonly timestamp?: string; readonly signature?: string },
-    now: Temporal.Instant,
-  ): 'ok' | 'invalid' | 'disabled';
+  earningOf(
+    context: CallContext,
+    deliveryId: string,
+  ): Promise<
+    | { readonly status: 'pending' }
+    | { readonly status: 'unpaid' }
+    | {
+        readonly status: 'paid';
+        readonly courierId: string;
+        readonly earning: Money;
+        readonly occurredAt: Temporal.Instant;
+      }
+  >;
+}
+
+/** Why Stripe refused a call. Transient refusals (network, rate limit, 5xx) may be retried. */
+export interface PayoutRefusal {
+  readonly code: string;
+  readonly transient: boolean;
+}
+
+/**
+ * Stripe Connect for agents (Express accounts): opening an account, its onboarding link, its
+ * state, and transfers from the platform balance. Calls run outside any unit of work. Every
+ * create carries an idempotency key.
+ */
+export interface AgentPayoutGateway {
+  /** False when Drive has no Stripe key: every call refuses with `agents.payouts-disabled`. */
+  readonly enabled: boolean;
+  createAccount(request: {
+    readonly country: string;
+    readonly idempotencyKey: string;
+    readonly metadata: Readonly<Record<string, string>>;
+  }): Promise<Result<{ readonly accountId: string }, PayoutRefusal>>;
+  createOnboardingLink(request: {
+    readonly accountId: string;
+    readonly returnUrl: string;
+    readonly refreshUrl: string;
+  }): Promise<
+    Result<{ readonly url: string; readonly expiresAt: Temporal.Instant }, PayoutRefusal>
+  >;
+  /** Whether the account can receive transfers now. */
+  accountReady(accountId: string): Promise<Result<boolean, PayoutRefusal>>;
+  createTransfer(request: {
+    readonly amount: Money;
+    readonly destination: string;
+    /** Also the transfer group, so a later attempt can find it. */
+    readonly group: string;
+    readonly idempotencyKey: string;
+    readonly metadata: Readonly<Record<string, string>>;
+  }): Promise<Result<{ readonly transferId: string }, PayoutRefusal>>;
+  /** The ids of the transfers of one group (none, or the one an earlier attempt made). */
+  transfersOfGroup(group: string): Promise<Result<readonly string[], PayoutRefusal>>;
 }
 
 /** What the hub needs of identity: opening an agent's account, and agents' names. */
@@ -248,7 +305,16 @@ export interface AgentsSettings {
   readonly maxRateBps: number;
   readonly codeTtlHours: number;
   readonly codeMaxTtlHours: number;
-  readonly referralBackdateDays: number;
+  readonly qualifyingDeliveries: number;
+  readonly commissionMonths: number;
+  /** Messages one account may post in 10 minutes (Hassan M1 of package 56). */
+  readonly messagesPer10Minutes: number;
+  /** Referral codes one courier may try in an hour. */
+  readonly referralAttemptsPerHour: number;
+  /** Stripe Connect account country, and where Stripe's onboarding sends the agent back. */
+  readonly payoutAccountCountry: string;
+  readonly payoutReturnUrl: string;
+  readonly payoutRefreshUrl: string;
 }
 
 export interface AgentsSettingsProvider {
@@ -260,7 +326,24 @@ export const CODE_REPOSITORY = Symbol('CODE_REPOSITORY');
 export const REFERRAL_REPOSITORY = Symbol('REFERRAL_REPOSITORY');
 export const COMMISSION_REPOSITORY = Symbol('COMMISSION_REPOSITORY');
 export const CODE_SECRETS = Symbol('CODE_SECRETS');
-export const SALES_WEBHOOK_VERIFIER = Symbol('SALES_WEBHOOK_VERIFIER');
+/** What a per-subject counter is for. */
+export type LimitedAction = 'message' | 'referral-link';
+
+/**
+ * Per-subject counters shared by every API instance (fixed windows: `message` 10 minutes,
+ * `referral-link` an hour). Answers the window's count so far, this attempt included. A counter
+ * that cannot be read throws; the caller fails closed.
+ */
+export interface SubjectLimiter {
+  count(
+    action: LimitedAction,
+    subject: string,
+  ): Promise<{ readonly count: number; readonly retryAfterSeconds: number }>;
+}
+
+export const SUBJECT_LIMITER = Symbol('SUBJECT_LIMITER');
+export const DRIVER_EARNINGS = Symbol('DRIVER_EARNINGS');
+export const AGENT_PAYOUT_GATEWAY = Symbol('AGENT_PAYOUT_GATEWAY');
 export const AGENT_ACCOUNTS = Symbol('AGENT_ACCOUNTS');
 export const AGENTS_SETTINGS = Symbol('AGENTS_SETTINGS');
 export const CONVERSATION_REPOSITORY = Symbol('CONVERSATION_REPOSITORY');

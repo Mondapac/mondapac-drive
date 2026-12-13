@@ -2,7 +2,7 @@ import { ApiError } from '../../api/client';
 import { t, type TranslationKey } from '../../i18n';
 import { errorMessage } from '../../ui/errors';
 
-/** Fleet's and payouts' refusals during onboarding, in the courier's words. */
+/** Fleet's, agents' and payouts' refusals during onboarding, in the courier's words. */
 const MESSAGES: Readonly<Record<string, TranslationKey>> = {
   'fleet.service-area.unknown': 'onboarding.errors.serviceArea',
   'fleet.vehicle.type-not-offered': 'onboarding.errors.typeNotOffered',
@@ -16,6 +16,7 @@ const MESSAGES: Readonly<Record<string, TranslationKey>> = {
   'request.body-too-large': 'onboarding.errors.documentSize',
   'fleet.document.media-type': 'onboarding.errors.documentMediaType',
   'fleet.storage-unavailable': 'onboarding.errors.storage',
+  'agents.referral-code-rejected': 'onboarding.errors.referralCodeRejected',
   'payouts.provider-unavailable': 'onboarding.waiting.payoutsUnavailable',
   'payouts.not-a-contractor': 'onboarding.waiting.payoutsUnavailable',
 };
