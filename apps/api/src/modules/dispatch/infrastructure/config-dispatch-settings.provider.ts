@@ -8,18 +8,10 @@ import type { DispatchSettings } from '../domain/dispatch-settings';
  * validated at start-up by the platform's Market configuration.
  */
 export class ConfigDispatchSettingsProvider implements DispatchSettingsProvider {
-  readonly #settings = new Map<MarketId, DispatchSettings>();
-
   constructor(private readonly markets: MarketRegistry) {}
 
+  /** Read per use: the rules in force, with an admin's changes made at run time (package 69). */
   get(marketId: MarketId): DispatchSettings {
-    const cached = this.#settings.get(marketId);
-    if (cached !== undefined) return cached;
-    const settings: DispatchSettings = Object.freeze({
-      marketId,
-      ...this.markets.get(marketId).dispatch,
-    });
-    this.#settings.set(marketId, settings);
-    return settings;
+    return Object.freeze({ marketId, ...this.markets.get(marketId).dispatch });
   }
 }

@@ -29,8 +29,24 @@ function textNaming(placeholders: readonly string[], max: number) {
     );
 }
 
-/** One template: plain text, at most three SMS segments, naming only known placeholders. */
-const smsTemplate = textNaming(SMS_PLACEHOLDERS, 400);
+/** A web address or a domain name (`pay.example`, `www.x`, `http:`), outside the placeholders. */
+const ADDRESS = /(?:[a-z][a-z0-9+.-]*:\/\/|\bwww\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b)/iu;
+/** A phone number: seven or more digits, spaces, dots or dashes between them allowed. */
+const PHONE = /\+?\d(?:[\s.-]?\d){6,}/u;
+
+/**
+ * One template: plain text, at most three SMS segments, naming only known placeholders. It goes
+ * out under Drive's sender name, so it carries no link, domain or phone number of its own (the
+ * only link is `{trackingUrl}`) and no invisible format character (a right-to-left override
+ * or a zero-width space can disguise one): a phishing text cannot be set up from the panel.
+ */
+const smsTemplate = textNaming(SMS_PLACEHOLDERS, 400)
+  .refine((value) => !/\p{Cf}/u.test(value), 'must not hold invisible format characters')
+  .refine(
+    (value) => !ADDRESS.test(value.replace(PLACEHOLDER, ' ')),
+    'must not hold a web address; {trackingUrl} is the only link',
+  )
+  .refine((value) => !PHONE.test(value.replace(PLACEHOLDER, ' ')), 'must not hold a phone number');
 
 /** The PIN sentence added to the booked message: it names `{pin}` exactly once. */
 const pinText = textNaming(['pin'], 80).refine(

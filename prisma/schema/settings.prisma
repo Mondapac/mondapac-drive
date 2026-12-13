@@ -1,0 +1,29 @@
+// Market settings changed at run time (package 69): every change of a settings page, who
+// proposed it, who approved, rejected or withdrew it, and from when it applies. The JSON files
+// in config/ stay the defaults; the approved changes apply over them in every process. Rows are
+// never deleted: a later change replaces an earlier one, so this table is the settings history.
+
+/// One change of one section (a settings page) of a Market.
+model SettingsChange {
+  id            String    @id @db.Uuid
+  marketId      String    @map("market_id") @db.VarChar(8)
+  tenantId      String    @map("tenant_id")
+  /// rate-card | dispatch-rules | service-level | scheduling | operating-hours | recipient-texts | service-areas
+  section       String    @db.VarChar(32)
+  /// Leaf path to value; null puts the section back to the file's defaults.
+  values        Json?     @db.JsonB
+  effectiveFrom DateTime  @map("effective_from") @db.Timestamptz(6)
+  /// pending | approved | rejected | withdrawn
+  status        String    @db.VarChar(16)
+  note          String?   @db.VarChar(200)
+  proposedBy    String    @map("proposed_by") @db.Uuid
+  proposedAt    DateTime  @map("proposed_at") @db.Timestamptz(6)
+  decidedBy     String?   @map("decided_by") @db.Uuid
+  decidedAt     DateTime? @map("decided_at") @db.Timestamptz(6)
+  decisionNote  String?   @map("decision_note") @db.VarChar(200)
+  version       Int
+
+  @@index([marketId, section, status])
+  @@map("changes")
+  @@schema("settings")
+}

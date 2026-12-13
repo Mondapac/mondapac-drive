@@ -60,6 +60,12 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     // (fleet.shift-plan.manage; publish is audited).
     'fleet/admin/shift-plans/copy',
     'fleet/admin/shift-plans/publish',
+    // Drive settings (package 69): propose a change of a settings page. Price changes wait for a
+    // second admin (settings.pricing.propose); dispatch rules (settings.dispatch.manage) and the
+    // operations pages (settings.operations.manage) start at once or at their chosen time.
+    'settings/admin/pricing/changes',
+    'settings/admin/dispatch/changes',
+    'settings/admin/operations/changes',
   ]),
 };
 
@@ -142,6 +148,17 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'delivery/admin/deliveries/:id/credit-requests',
     'tracking/admin/deliveries/:id/link',
     'notifications/admin/deliveries/:id/recipient-sms/resend',
+    // Drive settings (package 69): a second admin approves or rejects a rate card or recipient
+    // text change (settings.pricing.approve, never the proposer); the proposer withdraws it
+    // while pending, and a dispatch or operations change is withdrawn before it starts.
+    'settings/admin/pricing/changes/:id/approve',
+    'settings/admin/pricing/changes/:id/reject',
+    'settings/admin/pricing/changes/:id/withdraw',
+    'settings/admin/dispatch/changes/:id/withdraw',
+    'settings/admin/operations/changes/:id/withdraw',
+    // Recipient texts also wait for a second admin (Hassan M3).
+    'settings/admin/operations/changes/:id/approve',
+    'settings/admin/operations/changes/:id/reject',
   ],
   PUT: [
     'identity/admin/roles/:id',

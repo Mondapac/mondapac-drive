@@ -54,6 +54,11 @@ const ADMIN_KEYS = [
   'payouts.adjustment.record',
   'reporting.report.view',
   'reporting.report.export',
+  'settings.market.view',
+  'settings.pricing.propose',
+  'settings.pricing.approve',
+  'settings.dispatch.manage',
+  'settings.operations.manage',
   'tracking.map.view',
   'tracking.link.issue',
 ] as const;

@@ -530,6 +530,45 @@ const vehicleRateSchema = z.strictObject({
   temperatures: z.array(z.enum(TEMPERATURES)).min(1),
 });
 
+/** A local wall-clock time, `HH:MM` (24 hours). */
+const clockTime = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u, 'must be HH:MM');
+
+/** One day's opening: `open` before `close`, the same local day; null when closed all day. */
+const dayHours = z
+  .strictObject({ open: clockTime, close: clockTime })
+  .refine((day) => day.open < day.close, { message: 'open must be before close', path: ['close'] })
+  .nullable();
+
+/** The days of the week of {@link operatingHoursSchema}, Monday first (ISO 8601). */
+export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+
+/**
+ * When the Market takes deliveries (package 69), in its own zone: one opening per weekday and
+ * whole local dates it is closed (public holidays). Absent, it is open around the clock.
+ */
+const operatingHoursSchema = z.strictObject({
+  week: z.strictObject({
+    mon: dayHours,
+    tue: dayHours,
+    wed: dayHours,
+    thu: dayHours,
+    fri: dayHours,
+    sat: dayHours,
+    sun: dayHours,
+  }),
+  closedDates: z
+    .array(
+      z.strictObject({
+        date: z.iso.date(),
+        label: z.string().trim().min(1).max(60),
+      }),
+    )
+    .max(100)
+    .refine((dates) => new Set(dates.map((d) => d.date)).size === dates.length, {
+      message: 'each date is listed once',
+    }),
+});
+
 /**
  * The `delivery` section, owned by the delivery module (Drive's addition to the marketplace's
  * Market file): the rate card, the cold-chain limits and the scheduling rules. Service areas are
@@ -610,6 +649,8 @@ const deliverySchema = z.strictObject({
       .max(24 * 60),
     onTimeTargetPercent: z.number().min(50).max(100),
   }),
+  /** When deliveries are taken (package 69); absent means always open. */
+  operatingHours: operatingHoursSchema.optional(),
 });
 
 /**
@@ -775,6 +816,26 @@ const marketSchema = z
 
 /** Market configuration as code (ADR-0003 decision 5). */
 export type MarketConfig = Readonly<z.infer<typeof marketSchema>>;
+
+/**
+ * Validates a Market configuration that was changed at run time (package 69: a setting over the
+ * file's default) by the same rules as the file. Answers the issues as `path: message`, never
+ * the values.
+ */
+export function checkMarketConfig(
+  raw: unknown,
+):
+  | { readonly ok: true; readonly config: MarketConfig }
+  | { readonly ok: false; readonly issues: readonly string[] } {
+  const parsed = marketSchema.safeParse(raw);
+  if (parsed.success) return { ok: true, config: deepFreeze(parsed.data) };
+  return {
+    ok: false,
+    issues: parsed.error.issues
+      .slice(0, 20)
+      .map((issue) => `${issue.path.join('.') || 'market'}: ${issue.message}`),
+  };
+}
 
 export class InvalidMarketConfigError extends Error {
   constructor(message: string) {

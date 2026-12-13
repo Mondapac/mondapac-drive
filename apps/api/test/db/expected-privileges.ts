@@ -48,6 +48,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     tracking: ['USAGE'],
     fleet: ['USAGE'],
     reporting: ['USAGE'],
+    settings: ['USAGE'],
   },
   tables: {
     'platform.audit_log': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
@@ -452,6 +453,18 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     'reporting.courier_costs': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     'reporting.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    // Package 69: a setting change is inserted once; only its decision moves.
+    'settings.changes': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: [
+        'decided_at',
+        'decided_by',
+        'decision_note',
+        'effective_from',
+        'status',
+        'version',
+      ],
+    },
     // Prisma's own bookkeeping, owned by the migration role; nothing for the application.
     'public._prisma_migrations': { table: [], columnUpdate: [] },
   },

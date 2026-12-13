@@ -108,6 +108,8 @@ const LEAD_KEYS = [
   'notifications.recipient-sms.resend',
   'reporting.report.export',
   'reporting.report.view',
+  'settings.dispatch.manage',
+  'settings.market.view',
   'tracking.link.issue',
   'tracking.map.view',
 ];
