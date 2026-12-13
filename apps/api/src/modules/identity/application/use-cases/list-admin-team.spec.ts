@@ -113,6 +113,7 @@ const LEAD_KEYS = [
   'identity.platform-role.view',
   'notifications.recipient-sms.resend',
   'reporting.report.export',
+  'reporting.money.view',
   'reporting.report.view',
   'settings.dispatch.manage',
   'settings.market.view',

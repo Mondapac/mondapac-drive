@@ -97,8 +97,13 @@ function kpiCards(report: Report, t: T, locale: string): KpiCardProps[] {
     card('toDropoffMinutes', 'map-pin', 'slate', minutes),
     card('failedPercent', 'alert-triangle', 'blue', pct),
     card('coldBreaches', 'alert-circle', 'aqua', count),
-    card('feePerDeliveryMinor', 'wallet', 'violet', money),
-    card('courierCostPerDeliveryMinor', 'users', 'slate', money),
+    // Money figures only for a holder of reporting.money.view (the API answers null otherwise).
+    ...(report.money
+      ? [
+          card('feePerDeliveryMinor', 'wallet', 'violet', money),
+          card('courierCostPerDeliveryMinor', 'users', 'slate', money),
+        ]
+      : []),
   ];
 }
 
@@ -119,7 +124,7 @@ function hourLabel(hour: number, locale: string): string {
 function groupColumns(
   t: T,
   locale: string,
-  money: (value: number) => string,
+  money: ((value: number) => string) | null,
   first: string,
 ): ActivityColumn<GroupFigures>[] {
   const pct = (value: number | null) => (value === null ? '—' : `${value}%`);
@@ -149,14 +154,18 @@ function groupColumns(
       align: 'end',
       cell: (row) => pct(row.failedPercent),
     },
-    {
-      id: 'fees',
-      header: t('reports.column.fees'),
-      kind: 'labelled',
-      size: 'figure',
-      align: 'end',
-      cell: (row) => money(row.feesMinor),
-    },
+    ...(money === null
+      ? []
+      : [
+          {
+            id: 'fees',
+            header: t('reports.column.fees'),
+            kind: 'labelled',
+            size: 'figure',
+            align: 'end',
+            cell: (row) => (row.feesMinor === null ? '—' : money(row.feesMinor)),
+          } satisfies ActivityColumn<GroupFigures>,
+        ]),
   ];
 }
 
@@ -470,7 +479,12 @@ export default async function ReportsPage({
                   ) : (
                     <ActivityTable
                       caption={t(`reports.${group}.title`)}
-                      columns={groupColumns(t, locale, money, t(`reports.${group}.column`))}
+                      columns={groupColumns(
+                        t,
+                        locale,
+                        data.money ? money : null,
+                        t(`reports.${group}.column`),
+                      )}
                       rows={data[group]}
                       rowKey={(row) => row.name}
                     />
@@ -479,7 +493,9 @@ export default async function ReportsPage({
               ))}
             </div>
 
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <div
+              className={`grid grid-cols-1 gap-4 ${data.money ? 'xl:grid-cols-3' : 'xl:grid-cols-2'}`}
+            >
               <DashboardCard
                 id="reports-dispatch"
                 title={t('reports.dispatch.title')}
@@ -528,31 +544,33 @@ export default async function ReportsPage({
                   ))}
                 </dl>
               </DashboardCard>
-              <DashboardCard
-                id="reports-money"
-                title={t('reports.money.title')}
-                scope={t(`reports.scope.${data.range}`)}
-              >
-                <dl className="grid grid-cols-1 gap-3">
-                  {[
-                    { id: 'fees', value: money(data.current.feesMinor) },
-                    { id: 'courier-pay', value: money(data.current.courierCostMinor) },
-                    {
-                      id: 'share',
-                      value:
-                        data.current.courierCostPercent === null
-                          ? '—'
-                          : `${data.current.courierCostPercent}%`,
-                    },
-                  ].map((stat) => (
-                    <div key={stat.id} className="flex flex-col gap-1 rounded-md bg-muted p-3">
-                      <dt className="text-xs text-fg-muted">{t(`reports.money.${stat.id}`)}</dt>
-                      <dd className="text-xl font-semibold text-fg">{stat.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <p className="mt-3 text-xs text-fg-muted">{t('reports.money.note')}</p>
-              </DashboardCard>
+              {data.money && (
+                <DashboardCard
+                  id="reports-money"
+                  title={t('reports.money.title')}
+                  scope={t(`reports.scope.${data.range}`)}
+                >
+                  <dl className="grid grid-cols-1 gap-3">
+                    {[
+                      { id: 'fees', value: money(data.current.feesMinor ?? 0) },
+                      { id: 'courier-pay', value: money(data.current.courierCostMinor ?? 0) },
+                      {
+                        id: 'share',
+                        value:
+                          data.current.courierCostPercent === null
+                            ? '—'
+                            : `${data.current.courierCostPercent}%`,
+                      },
+                    ].map((stat) => (
+                      <div key={stat.id} className="flex flex-col gap-1 rounded-md bg-muted p-3">
+                        <dt className="text-xs text-fg-muted">{t(`reports.money.${stat.id}`)}</dt>
+                        <dd className="text-xl font-semibold text-fg">{stat.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="mt-3 text-xs text-fg-muted">{t('reports.money.note')}</p>
+                </DashboardCard>
+              )}
             </div>
 
             <p className="text-xs text-fg-muted">

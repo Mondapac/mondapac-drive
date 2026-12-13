@@ -8,7 +8,7 @@ import {
 } from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
 import type { UnitOfWork } from '../../../../platform/unit-of-work/unit-of-work';
-import { REPORT_EXPORT, REPORT_VIEW } from '../../contracts/permissions';
+import { REPORT_EXPORT, REPORT_MONEY_VIEW, REPORT_VIEW } from '../../contracts/permissions';
 import {
   bookingsByHour,
   byGroup,
@@ -68,6 +68,8 @@ export interface Report {
   readonly dispatch: DispatchFigures;
   readonly couriers: CourierFigures;
   readonly generatedAt: Temporal.Instant;
+  /** Whether the caller may see the money figures; when false they are presented as null. */
+  readonly money: boolean;
 }
 
 export interface ReportExport {
@@ -75,6 +77,8 @@ export interface ReportExport {
   readonly currency: string;
   readonly period: ReportPeriod;
   readonly lines: readonly DailyAreaLine[];
+  /** Whether the caller may see the money figures; when false they are presented as null. */
+  readonly money: boolean;
 }
 
 export interface ViewReportDependencies {
@@ -132,12 +136,68 @@ async function readRows(
   return rows;
 }
 
+async function buildReport(
+  context: CallContext,
+  query: ReportQuery,
+  deps: ViewReportDependencies,
+  money: boolean,
+): Promise<Result<Report, ReportingFailure>> {
+  const prepared = prepare(context, query, deps);
+  if (!prepared.ok) return err(prepared.failure);
+  const rows = await readRows(context, deps, prepared);
+  if (!rows.ok) return rows;
+  const { settings, period, area, now } = prepared;
+  const level = settings.serviceLevel;
+  const zone = settings.timezone;
+  return ok({
+    range: query.range,
+    serviceAreaCode: area ?? null,
+    serviceAreaCodes: settings.serviceAreaCodes,
+    timezone: zone,
+    currency: settings.currency,
+    serviceLevel: level,
+    period,
+    current: reportFigures(rows.value, period.from, period.to, level),
+    previous: reportFigures(rows.value, period.previousFrom, period.previousTo, level),
+    series: reportSeries(rows.value, period, zone, level),
+    byHour: bookingsByHour(rows.value, period, zone),
+    reasons: reasonCounts(rows.value, period),
+    areas: byGroup(rows.value, period, level, (fact) => fact.serviceAreaCode),
+    sellers: byGroup(rows.value, period, level, (fact) => fact.sellerName, TOP_SELLERS),
+    dispatch: dispatchFigures(rows.value, period),
+    couriers: courierFigures(rows.value, period),
+    generatedAt: now,
+    money,
+  });
+}
+
+async function buildExport(
+  context: CallContext,
+  query: ReportQuery,
+  deps: ViewReportDependencies,
+  money: boolean,
+): Promise<Result<ReportExport, ReportingFailure>> {
+  const prepared = prepare(context, query, deps);
+  if (!prepared.ok) return err(prepared.failure);
+  const rows = await readRows(context, deps, prepared);
+  if (!rows.ok) return rows;
+  const { settings, period } = prepared;
+  return ok({
+    timezone: settings.timezone,
+    currency: settings.currency,
+    period,
+    lines: dailyAreaLines(rows.value, period, settings.timezone, settings.serviceLevel),
+    money,
+  });
+}
+
 /**
  * The Market's report for a range (package 71): deliveries, on-time rate, times, failures and
  * cancellations with their reasons, cold-chain breaches, fees and courier pay against the period
  * before; by hour or day, by hour of day, by service area and seller; how dispatch found
  * couriers, and couriers' workload. Rule `permissions [reporting.report.view]`, admins only.
- * Figures only: no recipient, and couriers only as counts.
+ * Figures only: no recipient, and couriers only as counts. `money` is false: the presentation
+ * answers the money figures as null.
  */
 export class ViewReport extends UseCase<ReportQuery, Report, ReportingFailure> {
   static override readonly access: AccessDeclaration = {
@@ -152,43 +212,37 @@ export class ViewReport extends UseCase<ReportQuery, Report, ReportingFailure> {
     super(gate);
   }
 
-  protected async handle(
-    context: CallContext,
-    query: ReportQuery,
-  ): Promise<Result<Report, ReportingFailure>> {
-    const prepared = prepare(context, query, this.deps);
-    if (!prepared.ok) return err(prepared.failure);
-    const rows = await readRows(context, this.deps, prepared);
-    if (!rows.ok) return rows;
-    const { settings, period, area, now } = prepared;
-    const level = settings.serviceLevel;
-    const zone = settings.timezone;
-    return ok({
-      range: query.range,
-      serviceAreaCode: area ?? null,
-      serviceAreaCodes: settings.serviceAreaCodes,
-      timezone: zone,
-      currency: settings.currency,
-      serviceLevel: level,
-      period,
-      current: reportFigures(rows.value, period.from, period.to, level),
-      previous: reportFigures(rows.value, period.previousFrom, period.previousTo, level),
-      series: reportSeries(rows.value, period, zone, level),
-      byHour: bookingsByHour(rows.value, period, zone),
-      reasons: reasonCounts(rows.value, period),
-      areas: byGroup(rows.value, period, level, (fact) => fact.serviceAreaCode),
-      sellers: byGroup(rows.value, period, level, (fact) => fact.sellerName, TOP_SELLERS),
-      dispatch: dispatchFigures(rows.value, period),
-      couriers: courierFigures(rows.value, period),
-      generatedAt: now,
-    });
+  protected handle(context: CallContext, query: ReportQuery) {
+    return buildReport(context, query, this.deps, false);
+  }
+}
+
+/**
+ * {@link ViewReport} with the money figures. Rule
+ * `permissions [reporting.report.view, reporting.money.view]`, admins only.
+ */
+export class ViewReportWithMoney extends UseCase<ReportQuery, Report, ReportingFailure> {
+  static override readonly access: AccessDeclaration = {
+    name: 'reporting.view-report-with-money',
+    rule: { kind: 'permissions', allOf: [REPORT_VIEW.key, REPORT_MONEY_VIEW.key] },
+  };
+
+  constructor(
+    gate: UseCaseGate,
+    private readonly deps: ViewReportDependencies,
+  ) {
+    super(gate);
+  }
+
+  protected handle(context: CallContext, query: ReportQuery) {
+    return buildReport(context, query, this.deps, true);
   }
 }
 
 /**
  * The report's figures by local day and service area, for the panel's CSV file (package 71).
  * Figures only: no recipient, courier or seller is named. Rule
- * `permissions [reporting.report.export]`, admins only.
+ * `permissions [reporting.report.export]`, admins only; `money` is false.
  */
 export class ExportReport extends UseCase<ReportQuery, ReportExport, ReportingFailure> {
   static override readonly access: AccessDeclaration = {
@@ -203,20 +257,29 @@ export class ExportReport extends UseCase<ReportQuery, ReportExport, ReportingFa
     super(gate);
   }
 
-  protected async handle(
-    context: CallContext,
-    query: ReportQuery,
-  ): Promise<Result<ReportExport, ReportingFailure>> {
-    const prepared = prepare(context, query, this.deps);
-    if (!prepared.ok) return err(prepared.failure);
-    const rows = await readRows(context, this.deps, prepared);
-    if (!rows.ok) return rows;
-    const { settings, period } = prepared;
-    return ok({
-      timezone: settings.timezone,
-      currency: settings.currency,
-      period,
-      lines: dailyAreaLines(rows.value, period, settings.timezone, settings.serviceLevel),
-    });
+  protected handle(context: CallContext, query: ReportQuery) {
+    return buildExport(context, query, this.deps, false);
+  }
+}
+
+/**
+ * {@link ExportReport} with the money columns. Rule
+ * `permissions [reporting.report.export, reporting.money.view]`, admins only.
+ */
+export class ExportReportWithMoney extends UseCase<ReportQuery, ReportExport, ReportingFailure> {
+  static override readonly access: AccessDeclaration = {
+    name: 'reporting.export-report-with-money',
+    rule: { kind: 'permissions', allOf: [REPORT_EXPORT.key, REPORT_MONEY_VIEW.key] },
+  };
+
+  constructor(
+    gate: UseCaseGate,
+    private readonly deps: ViewReportDependencies,
+  ) {
+    super(gate);
+  }
+
+  protected handle(context: CallContext, query: ReportQuery) {
+    return buildExport(context, query, this.deps, true);
   }
 }

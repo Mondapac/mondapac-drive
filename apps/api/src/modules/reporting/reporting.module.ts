@@ -21,7 +21,12 @@ import {
   RecordDeliveryFacts,
   RecordDispatchFacts,
 } from './application/use-cases/record-facts.use-case';
-import { ExportReport, ViewReport } from './application/use-cases/view-report.use-case';
+import {
+  ExportReport,
+  ExportReportWithMoney,
+  ViewReport,
+  ViewReportWithMoney,
+} from './application/use-cases/view-report.use-case';
 import { REPORTING_PERMISSIONS } from './contracts/permissions';
 import { reportingProviders } from './infrastructure/reporting-providers';
 import { AdminReportController } from './presentation/admin-report.controller';
@@ -51,7 +56,7 @@ import { reportSubscriptions } from './presentation/subscribers/report.subscript
         unitOfWork: UnitOfWork,
       ) => new type(gate, { store, deliveries, costs, unitOfWork }),
     })),
-    ...[ViewReport, ExportReport].map((type) => ({
+    ...[ViewReport, ViewReportWithMoney, ExportReport, ExportReportWithMoney].map((type) => ({
       provide: type,
       inject: [USE_CASE_GATE, REPORT_FACT_STORE, REPORT_SETTINGS, UNIT_OF_WORK, CLOCK],
       useFactory: (

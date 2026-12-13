@@ -11,7 +11,9 @@ import {
 } from '../../../platform/call-context/route-population.decorator';
 import {
   ExportReport,
+  ExportReportWithMoney,
   ViewReport,
+  ViewReportWithMoney,
   type Report,
   type ReportExport,
   type ReportQuery,
@@ -29,6 +31,7 @@ const reportQuery = z
       .string()
       .regex(/^[A-Za-z0-9_-]{1,64}$/)
       .optional(),
+    money: z.literal('include').optional(),
   })
   .refine(
     (query) => query.range !== 'custom' || (query.from !== undefined && query.to !== undefined),
@@ -57,6 +60,27 @@ const plainDate = (text: string | undefined, path: string): Temporal.PlainDate |
     throw invalid(path);
   }
 };
+
+/** Whether the query asks for the money figures (`money=include`), which need their own key. */
+export function wantsMoney(query: unknown): boolean {
+  return (query as { readonly money?: unknown } | null)?.money === 'include';
+}
+
+/** The money figures of a caller without the money key: null, so nothing is shown or exported. */
+const MONEY_HIDDEN = {
+  feesMinor: null,
+  feePerDeliveryMinor: null,
+  courierCostMinor: null,
+  courierCostPerDeliveryMinor: null,
+  courierCostPercent: null,
+} as const;
+
+function figures<F extends object>(value: F, money: boolean) {
+  return money ? value : { ...value, ...MONEY_HIDDEN };
+}
+
+const group = <G extends { readonly feesMinor: number }>(value: G, money: boolean) =>
+  money ? value : { ...value, feesMinor: null };
 
 /** The query, or a 400 naming its first bad field. */
 export function parseReportQuery(query: unknown): ReportQuery {
@@ -96,13 +120,14 @@ export function presentReport(report: Report) {
     currency: report.currency,
     serviceLevel: report.serviceLevel,
     period: presentPeriod(report.period),
-    current: report.current,
-    previous: report.previous,
+    money: report.money,
+    current: figures(report.current, report.money),
+    previous: figures(report.previous, report.money),
     series: report.series.map((bucket) => ({ ...bucket, start: iso(bucket.start) })),
     byHour: report.byHour,
     reasons: report.reasons,
-    areas: report.areas,
-    sellers: report.sellers,
+    areas: report.areas.map((row) => group(row, report.money)),
+    sellers: report.sellers.map((row) => group(row, report.money)),
     dispatch: report.dispatch,
     couriers: report.couriers,
     generatedAt: iso(report.generatedAt),
@@ -115,10 +140,11 @@ export function presentExport(answer: ReportExport) {
     timezone: answer.timezone,
     currency: answer.currency,
     period: presentPeriod(answer.period),
+    money: answer.money,
     lines: answer.lines.map((line) => ({
       day: line.day.toString(),
       serviceAreaCode: line.serviceAreaCode,
-      ...line.figures,
+      ...figures(line.figures, answer.money),
     })),
   };
 }
@@ -146,7 +172,9 @@ function answer<T, R>(
 export class AdminReportController {
   constructor(
     private readonly viewReport: ViewReport,
+    private readonly viewReportWithMoney: ViewReportWithMoney,
     private readonly exportReport: ExportReport,
+    private readonly exportReportWithMoney: ExportReportWithMoney,
   ) {}
 
   @Get('report')
@@ -164,12 +192,19 @@ export class AdminReportController {
   @ApiQuery({ name: 'from', required: false, description: 'YYYY-MM-DD (custom)' })
   @ApiQuery({ name: 'to', required: false, description: 'YYYY-MM-DD (custom)' })
   @ApiQuery({ name: 'area', required: false, description: 'A service area code' })
+  @ApiQuery({
+    name: 'money',
+    required: false,
+    enum: ['include'],
+    description: 'Also the money figures (needs reporting.money.view); null otherwise',
+  })
   async report(
     @Call() context: CallContext,
     @Query() query: unknown,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.viewReport.execute(context, parseReportQuery(query));
+    const useCase = wantsMoney(query) ? this.viewReportWithMoney : this.viewReport;
+    const result = await useCase.execute(context, parseReportQuery(query));
     return answer(result, res, presentReport);
   }
 
@@ -186,12 +221,14 @@ export class AdminReportController {
   @ApiQuery({ name: 'from', required: false })
   @ApiQuery({ name: 'to', required: false })
   @ApiQuery({ name: 'area', required: false })
+  @ApiQuery({ name: 'money', required: false, enum: ['include'] })
   async daily(
     @Call() context: CallContext,
     @Query() query: unknown,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.exportReport.execute(context, parseReportQuery(query));
+    const useCase = wantsMoney(query) ? this.exportReportWithMoney : this.exportReport;
+    const result = await useCase.execute(context, parseReportQuery(query));
     return answer(result, res, presentExport);
   }
 }

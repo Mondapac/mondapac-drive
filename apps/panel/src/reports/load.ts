@@ -4,6 +4,10 @@ import { filterQuery, type DailyLines, type Report, type ReportFilter } from './
 
 export const REPORT_VIEW = 'reporting.report.view';
 export const REPORT_EXPORT = 'reporting.report.export';
+export const REPORT_MONEY = 'reporting.money.view';
+
+/** `&money=include` for a holder of the money key: the API refuses it to anyone else. */
+const moneyPart = (keys: ReadonlySet<string>) => (keys.has(REPORT_MONEY) ? '&money=include' : '');
 
 export type Loaded<T> =
   | { readonly kind: 'ok'; readonly value: T }
@@ -21,7 +25,11 @@ async function load<T>(keys: ReadonlySet<string>, key: string, path: string): Pr
 
 /** The report of a filter (`reporting.report.view`). */
 export function loadReport(keys: ReadonlySet<string>, filter: ReportFilter) {
-  return load<Report>(keys, REPORT_VIEW, `reporting/admin/report${filterQuery(filter)}`);
+  return load<Report>(
+    keys,
+    REPORT_VIEW,
+    `reporting/admin/report${filterQuery(filter)}${moneyPart(keys)}`,
+  );
 }
 
 /** The report's figures by day and area, for the CSV file (`reporting.report.export`). */
@@ -29,6 +37,6 @@ export function loadDailyLines(keys: ReadonlySet<string>, filter: ReportFilter) 
   return load<DailyLines>(
     keys,
     REPORT_EXPORT,
-    `reporting/admin/report/daily${filterQuery(filter)}`,
+    `reporting/admin/report/daily${filterQuery(filter)}${moneyPart(keys)}`,
   );
 }
