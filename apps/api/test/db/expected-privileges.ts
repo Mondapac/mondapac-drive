@@ -47,6 +47,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     platform: ['USAGE'],
     tracking: ['USAGE'],
     fleet: ['USAGE'],
+    settings: ['USAGE'],
   },
   tables: {
     'platform.audit_log': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
@@ -413,6 +414,18 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
         'resolved_at',
         'status',
         'updated_at',
+        'version',
+      ],
+    },
+    // Package 69: a setting change is inserted once; only its decision moves.
+    'settings.changes': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: [
+        'decided_at',
+        'decided_by',
+        'decision_note',
+        'effective_from',
+        'status',
         'version',
       ],
     },

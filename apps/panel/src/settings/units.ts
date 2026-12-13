@@ -1,0 +1,60 @@
+// What a settings field shows and how its text becomes the API's value. Money is integer minor
+// units of the Market's currency, converted as text (never through a float); distances are
+// metres shown as km; basis points are shown as percent.
+
+export type Unit =
+  'money' | 'bps' | 'percent' | 'seconds' | 'minutes' | 'days' | 'count' | 'km' | 'text' | 'toggle';
+
+/** Digits after the decimal point of a currency (2 for AUD, 0 for JPY). */
+export function exponentOf(currency: string): number {
+  return new Intl.NumberFormat('und', { style: 'currency', currency }).resolvedOptions()
+    .maximumFractionDigits as number;
+}
+
+/** A whole number of minor (or other) units as decimal text with `places` places: 1050, 2 → "10.50". */
+export function scaledText(value: number, places: number): string {
+  if (places === 0) return String(value);
+  const negative = value < 0;
+  const digits = String(Math.abs(value)).padStart(places + 1, '0');
+  const text = `${digits.slice(0, -places)}.${digits.slice(-places)}`;
+  return negative ? `-${text}` : text;
+}
+
+/** Decimal text with at most `places` places as a whole number of units: "10.5", 2 → 1050. */
+export function scaledValue(text: string, places: number): number | null {
+  const match = /^(\d{1,9})(?:\.(\d*))?$/u.exec(text.trim());
+  if (match === null) return null;
+  const fraction = match[2] ?? '';
+  if (fraction.length > places) return null;
+  return Number(`${match[1] as string}${fraction.padEnd(places, '0')}`);
+}
+
+/** The decimal places a unit's text takes. */
+function placesOf(unit: Unit, currency: string): number {
+  if (unit === 'money') return exponentOf(currency);
+  if (unit === 'bps') return 2;
+  if (unit === 'km') return 3;
+  if (unit === 'percent') return 2;
+  return 0;
+}
+
+/** The text a field shows for an API value. */
+export function displayOf(unit: Unit, value: unknown, currency: string): string | boolean {
+  if (unit === 'toggle') return value === true;
+  if (unit === 'text') return typeof value === 'string' ? value : '';
+  if (typeof value !== 'number') return '';
+  if (unit === 'percent') return String(value);
+  return scaledText(value, placesOf(unit, currency));
+}
+
+/** The API value of a field's text, or null when the text is not a value of the unit. */
+export function valueOf(unit: Unit, shown: string | boolean, currency: string): unknown {
+  if (unit === 'toggle') return shown === true;
+  if (typeof shown !== 'string') return null;
+  if (unit === 'text') return shown;
+  if (unit === 'percent') {
+    const parsed = scaledValue(shown, 2);
+    return parsed === null ? null : parsed / 100;
+  }
+  return scaledValue(shown, placesOf(unit, currency));
+}

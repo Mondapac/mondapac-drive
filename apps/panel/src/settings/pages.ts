@@ -1,0 +1,167 @@
+import type { SettingLeaf, SettingSection } from './types.ts';
+import type { Unit } from './units.ts';
+
+// How each settings page lays out its leaves: cards of fields, each with its unit and the
+// message keys of its label and help. Keys never hold a "." (next-intl), so a leaf's path maps
+// to a field id. Vehicles, areas and texts come from the leaves the API lists for the Market.
+
+export interface FieldSpec {
+  readonly path: string;
+  readonly unit: Unit;
+  readonly labelKey: string;
+  readonly labelValues?: Readonly<Record<string, string>>;
+  readonly helpKey?: string;
+  readonly helpValues?: Readonly<Record<string, string>>;
+}
+
+export interface CardSpec {
+  readonly id: string;
+  readonly titleKey: string;
+  readonly titleValues?: Readonly<Record<string, string>>;
+  readonly fields: readonly FieldSpec[];
+}
+
+/** The settings pages in menu order: their link ids are the section names. */
+export const SETTING_PAGES: readonly SettingSection[] = [
+  'service-areas',
+  'operating-hours',
+  'recipient-texts',
+  'rate-card',
+  'dispatch-rules',
+  'scheduling',
+  'service-level',
+];
+
+export function isSettingPage(value: string): value is SettingSection {
+  return (SETTING_PAGES as readonly string[]).includes(value);
+}
+
+const field = (path: string, unit: Unit, id: string): FieldSpec => ({
+  path,
+  unit,
+  labelKey: `settings.field.${id}`,
+  helpKey: `settings.help.${id}`,
+});
+
+const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
+  [
+    field('delivery.rateCard.coldChainSurcharge.ambient', 'money', 'cold-ambient'),
+    field('delivery.rateCard.coldChainSurcharge.chilled', 'money', 'cold-chilled'),
+    field('delivery.rateCard.coldChainSurcharge.frozen', 'money', 'cold-frozen'),
+    field('delivery.rateCard.scheduledDiscountBps', 'bps', 'scheduled-discount'),
+    field('dispatch.offerTimeoutSeconds', 'seconds', 'offer-timeout'),
+    field('dispatch.waveSize', 'count', 'wave-size'),
+    field('dispatch.maxRounds', 'count', 'max-rounds'),
+    field('dispatch.searchRadiusMetres', 'km', 'search-radius'),
+    field('dispatch.candidateLimit', 'count', 'candidate-limit'),
+    field('dispatch.scheduledLeadMinutes', 'minutes', 'scheduled-lead'),
+    field('dispatch.onDemandTargetMinutes', 'minutes', 'on-demand-target'),
+    field('delivery.promise.onDemandMinutes', 'minutes', 'promise'),
+    field('delivery.serviceLevel.onDemandMinutes', 'minutes', 'on-time-minutes'),
+    field('delivery.serviceLevel.onTimeTargetPercent', 'percent', 'on-time-target'),
+    field('delivery.scheduling.minLeadMinutes', 'minutes', 'min-lead'),
+    field('delivery.scheduling.maxDaysAhead', 'days', 'max-days-ahead'),
+    field('delivery.scheduling.minWindowMinutes', 'minutes', 'min-window'),
+    field('notifications.sms.templates.booked', 'text', 'sms-booked'),
+    field('notifications.sms.templates.on_the_way', 'text', 'sms-on-the-way'),
+    field('notifications.sms.templates.delivered', 'text', 'sms-delivered'),
+    field('notifications.sms.templates.failed', 'text', 'sms-failed'),
+  ].map((spec) => [spec.path, spec]),
+);
+
+const VEHICLE = /^delivery\.rateCard\.vehicles\.([a-z]+)\.(baseFee|perKm)$/u;
+const AREA = /^areas\.([a-z0-9-]+)\.deliveryEnabled$/u;
+
+/** The field of a leaf, or null for a leaf this panel does not know (left out, never guessed). */
+export function fieldOf(
+  path: string,
+  postcodes: ReadonlyMap<string, readonly string[]> = new Map(),
+): FieldSpec | null {
+  const fixed = FIXED[path];
+  if (fixed !== undefined) return fixed;
+  const vehicle = VEHICLE.exec(path);
+  if (vehicle !== null) {
+    const id = vehicle[2] === 'baseFee' ? 'base-fee' : 'per-km';
+    return {
+      path,
+      unit: 'money',
+      labelKey: `settings.field.${id}`,
+      helpKey: `settings.help.${id}`,
+    };
+  }
+  const area = AREA.exec(path);
+  if (area !== null) {
+    return {
+      path,
+      unit: 'toggle',
+      labelKey: 'settings.field.area-taking-bookings',
+      labelValues: { area: area[1] as string },
+      helpKey: 'settings.help.area-postcodes',
+      helpValues: { postcodes: (postcodes.get(area[1] as string) ?? []).join(', ') },
+    };
+  }
+  return null;
+}
+
+/** The cards of a page, from the leaves the API lists; a card without fields is left out. */
+export function cardsOf(
+  section: SettingSection,
+  leaves: readonly SettingLeaf[],
+  postcodes: ReadonlyMap<string, readonly string[]> = new Map(),
+): readonly CardSpec[] {
+  const fields = leaves.flatMap((leaf) => {
+    const spec = fieldOf(leaf.path, postcodes);
+    return spec === null ? [] : [spec];
+  });
+  const card = (id: string, picked: readonly FieldSpec[], titleValues?: Record<string, string>) =>
+    picked.length === 0
+      ? []
+      : [
+          {
+            id,
+            titleKey: `settings.card.${id.startsWith('vehicle-') ? 'vehicle' : id}`,
+            ...(titleValues === undefined ? {} : { titleValues }),
+            fields: picked,
+          },
+        ];
+  const having = (prefix: string) => fields.filter((spec) => spec.path.startsWith(prefix));
+  const named = (...paths: string[]) => fields.filter((spec) => paths.includes(spec.path));
+  switch (section) {
+    case 'rate-card': {
+      const vehicles = [...new Set(fields.flatMap((spec) => VEHICLE.exec(spec.path)?.[1] ?? []))];
+      return [
+        ...vehicles.flatMap((vehicle) =>
+          card(`vehicle-${vehicle}`, having(`delivery.rateCard.vehicles.${vehicle}.`), {
+            vehicle,
+          }),
+        ),
+        ...card('extras', [
+          ...having('delivery.rateCard.coldChainSurcharge.'),
+          ...named('delivery.rateCard.scheduledDiscountBps'),
+        ]),
+      ];
+    }
+    case 'dispatch-rules':
+      return [
+        ...card(
+          'offers',
+          named('dispatch.offerTimeoutSeconds', 'dispatch.waveSize', 'dispatch.maxRounds'),
+        ),
+        ...card('matching', named('dispatch.searchRadiusMetres', 'dispatch.candidateLimit')),
+        ...card('timing', named('dispatch.scheduledLeadMinutes', 'dispatch.onDemandTargetMinutes')),
+      ];
+    case 'service-level':
+      return [
+        ...card('promise', named('delivery.promise.onDemandMinutes')),
+        ...card('on-time', having('delivery.serviceLevel.')),
+      ];
+    case 'scheduling':
+      return card('windows', fields);
+    case 'recipient-texts':
+      return card('sms', fields);
+    case 'service-areas':
+      return card('areas', fields);
+    case 'operating-hours':
+      return [];
+  }
+}

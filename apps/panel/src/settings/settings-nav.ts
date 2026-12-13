@@ -54,6 +54,93 @@ export const settingsGroups: readonly SettingsGroup[] = [
       },
     ],
   },
+  // Package 69: the Market's settings, as versioned changes over the Market file.
+  {
+    id: 'operations',
+    labelKey: 'settings.hub.group.operations',
+    icon: 'map-pin',
+    links: [
+      {
+        id: 'service-areas',
+        labelKey: 'settings.hub.link.service-areas',
+        keywordsKey: 'settings.hub.words.service-areas',
+        descriptionKey: 'settings.hub.about.service-areas',
+        href: '/settings/service-areas',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
+      {
+        id: 'operating-hours',
+        labelKey: 'settings.hub.link.operating-hours',
+        keywordsKey: 'settings.hub.words.operating-hours',
+        descriptionKey: 'settings.hub.about.operating-hours',
+        href: '/settings/operating-hours',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
+      {
+        id: 'recipient-texts',
+        labelKey: 'settings.hub.link.recipient-texts',
+        keywordsKey: 'settings.hub.words.recipient-texts',
+        descriptionKey: 'settings.hub.about.recipient-texts',
+        href: '/settings/recipient-texts',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
+    ],
+  },
+  // Package 69: the Market's settings, as versioned changes over the Market file.
+  {
+    id: 'pricing',
+    labelKey: 'settings.hub.group.pricing',
+    icon: 'wallet',
+    links: [
+      {
+        id: 'rate-card',
+        labelKey: 'settings.hub.link.rate-card',
+        keywordsKey: 'settings.hub.words.rate-card',
+        descriptionKey: 'settings.hub.about.rate-card',
+        href: '/settings/rate-card',
+        view: ['settings.market.view'],
+        manage: ['settings.pricing.propose'],
+      },
+    ],
+  },
+  // Package 69: the Market's settings, as versioned changes over the Market file.
+  {
+    id: 'dispatch',
+    labelKey: 'settings.hub.group.dispatch',
+    icon: 'clock',
+    links: [
+      {
+        id: 'dispatch-rules',
+        labelKey: 'settings.hub.link.dispatch-rules',
+        keywordsKey: 'settings.hub.words.dispatch-rules',
+        descriptionKey: 'settings.hub.about.dispatch-rules',
+        href: '/settings/dispatch-rules',
+        view: ['settings.market.view'],
+        manage: ['settings.dispatch.manage'],
+      },
+      {
+        id: 'scheduling',
+        labelKey: 'settings.hub.link.scheduling',
+        keywordsKey: 'settings.hub.words.scheduling',
+        descriptionKey: 'settings.hub.about.scheduling',
+        href: '/settings/scheduling',
+        view: ['settings.market.view'],
+        manage: ['settings.dispatch.manage'],
+      },
+      {
+        id: 'service-level',
+        labelKey: 'settings.hub.link.service-level',
+        keywordsKey: 'settings.hub.words.service-level',
+        descriptionKey: 'settings.hub.about.service-level',
+        href: '/settings/service-level',
+        view: ['settings.market.view'],
+        manage: ['settings.dispatch.manage'],
+      },
+    ],
+  },
 ];
 
 /** Every key that opens a settings page: the sidebar's Settings item shows with any one. */

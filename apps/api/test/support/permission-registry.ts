@@ -4,6 +4,7 @@ import {
   type EffectiveKeyResolver,
 } from '../../src/modules/identity/application/access/effective-keys';
 import { AGENTS_PERMISSIONS } from '../../src/modules/agents/contracts/permissions';
+import { SETTINGS_PERMISSIONS } from '../../src/modules/settings/contracts/permissions';
 import { DELIVERY_PERMISSIONS } from '../../src/modules/delivery/contracts/permissions';
 import { DISPATCH_PERMISSIONS } from '../../src/modules/dispatch/contracts/permissions';
 import { FLEET_PERMISSIONS } from '../../src/modules/fleet/contracts/permissions';
@@ -29,6 +30,7 @@ export function realPermissionRegistry(): PermissionRegistry {
   registry.register('fleet', FLEET_PERMISSIONS);
   registry.register('payouts', PAYOUTS_PERMISSIONS);
   registry.register('agents', AGENTS_PERMISSIONS);
+  registry.register('settings', SETTINGS_PERMISSIONS);
   registry.seal();
   return registry;
 }

@@ -1,0 +1,354 @@
+'use client';
+
+import { Banner, Button, Card, CheckboxRow, Select, TextField } from '@mondapac-drive/ui';
+import { useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
+import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { callApi } from '../api/client.ts';
+import { messageFor } from '../ops/errors.ts';
+import { useNotice } from '../ops/notice.tsx';
+import { HoursEditor, hoursFrom, hoursValue, type HoursState } from './hours-editor.tsx';
+import { cardsOf, type FieldSpec } from './pages.ts';
+import { QuotePreview } from './quote-preview.tsx';
+import type { SectionPage, SettingChange } from './types.ts';
+import { displayOf, valueOf } from './units.ts';
+
+type Shown = Readonly<Record<string, string | boolean>>;
+type When = 'now' | 'tomorrow' | 'pick';
+
+const HOURS_PATH = 'delivery.operatingHours';
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/**
+ * One settings page's form: its fields as the values in force, each with the file's default
+ * beside it; when the change starts (now, tomorrow at midnight or a chosen time, in the
+ * Market's zone); an optional note. Saving sends only the fields that differ from the
+ * defaults (none: back to the defaults). A price change goes to a second admin. The API checks
+ * every value by the Market's rules and answers the issues, shown above the form.
+ */
+export function SettingsForm({
+  page,
+  canEdit,
+  csrfToken,
+  tomorrowLocal,
+}: {
+  readonly page: SectionPage;
+  readonly canEdit: boolean;
+  readonly csrfToken: string;
+  /** Tomorrow at 00:00 in the Market's zone, as `YYYY-MM-DDTHH:MM`. */
+  readonly tomorrowLocal: string;
+}) {
+  const t = useTranslations();
+  const router = useRouter();
+  const notify = useNotice();
+  const formId = useId();
+  const { currency } = page.context;
+  const postcodes = useMemo(
+    () => new Map(page.context.areas.map((area) => [area.code, area.postcodes])),
+    [page.context.areas],
+  );
+  const cards = useMemo(
+    () => cardsOf(page.section, page.leaves, postcodes),
+    [page.section, page.leaves, postcodes],
+  );
+  const specs = useMemo(() => cards.flatMap((card) => card.fields), [cards]);
+  const leafOf = (path: string) => page.leaves.find((leaf) => leaf.path === path);
+  const hoursLeaf = leafOf(HOURS_PATH);
+
+  const initial = useMemo<Shown>(
+    () =>
+      Object.fromEntries(
+        specs.map((spec) => [
+          spec.path,
+          displayOf(
+            spec.unit,
+            page.leaves.find((leaf) => leaf.path === spec.path)?.value,
+            currency,
+          ),
+        ]),
+      ),
+    [specs, page.leaves, currency],
+  );
+  const [shown, setShown] = useState<Shown>(initial);
+  const [hours, setHours] = useState<HoursState>(() => hoursFrom(hoursLeaf?.value));
+  const [when, setWhen] = useState<When>('now');
+  const [picked, setPicked] = useState(tomorrowLocal);
+  const [note, setNote] = useState('');
+  const [wrong, setWrong] = useState<Readonly<Record<string, string>>>({});
+  const [problem, setProblem] = useState<string | null>(null);
+  const [issues, setIssues] = useState<readonly string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false);
+
+  const hoursDirty = hoursLeaf !== undefined && !same(hoursValue(hours), hoursLeaf.value);
+  const dirty = specs.some((spec) => shown[spec.path] !== initial[spec.path]) || hoursDirty;
+  const locked = !canEdit || page.pending !== null;
+
+  function reset(): void {
+    setShown(initial);
+    setHours(hoursFrom(hoursLeaf?.value));
+    setWrong({});
+    setProblem(null);
+    setIssues([]);
+  }
+
+  function toDefaults(): void {
+    setShown(
+      Object.fromEntries(
+        specs.map((spec) => [
+          spec.path,
+          displayOf(spec.unit, leafOf(spec.path)?.defaultValue, currency),
+        ]),
+      ),
+    );
+    setHours(hoursFrom(hoursLeaf?.defaultValue));
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (inFlight.current || locked) return;
+    const bad: Record<string, string> = {};
+    const values: Record<string, unknown> = {};
+    for (const spec of specs) {
+      const value = valueOf(spec.unit, shown[spec.path] ?? '', currency);
+      if (value === null) {
+        bad[spec.path] = t(`settings.unit-error.${spec.unit}`);
+        continue;
+      }
+      if (!same(value, leafOf(spec.path)?.defaultValue)) values[spec.path] = value;
+    }
+    if (hoursLeaf !== undefined) {
+      const value = hoursValue(hours);
+      if (value === undefined) bad[HOURS_PATH] = t('settings.hours.error');
+      else if (!same(value, hoursLeaf.defaultValue)) values[HOURS_PATH] = value;
+    }
+    setWrong(bad);
+    if (Object.keys(bad).length > 0) return;
+    inFlight.current = true;
+    setSaving(true);
+    setProblem(null);
+    setIssues([]);
+    const effectiveFrom = when === 'now' ? null : when === 'tomorrow' ? tomorrowLocal : picked;
+    const result = await callApi<SettingChange>(
+      'POST',
+      `settings/admin/${page.category}/changes`,
+      {
+        section: page.section,
+        values: Object.keys(values).length === 0 ? null : values,
+        effectiveFrom,
+        note: note.trim() === '' ? null : note.trim(),
+      },
+      csrfToken,
+    );
+    inFlight.current = false;
+    setSaving(false);
+    if (!result.ok) {
+      setProblem(messageFor(t, result.failure.code, 'settings'));
+      const listed = (result.failure.details as { issues?: unknown } | undefined)?.issues;
+      setIssues(Array.isArray(listed) ? listed.filter((item) => typeof item === 'string') : []);
+      return;
+    }
+    notify({
+      tone: 'success',
+      text: t(
+        result.body.status === 'pending'
+          ? 'settings.saved-pending'
+          : when === 'now'
+            ? 'settings.saved-now'
+            : 'settings.saved-later',
+      ),
+    });
+    setNote('');
+    router.refresh();
+  }
+
+  const fieldOf = (spec: FieldSpec) => {
+    const leaf = leafOf(spec.path);
+    const label = t(spec.labelKey, spec.labelValues);
+    const defaultText = displayOf(spec.unit, leaf?.defaultValue, currency);
+    const help = [
+      spec.helpKey !== undefined && t.has(spec.helpKey) ? t(spec.helpKey, spec.helpValues) : null,
+      spec.unit === 'toggle'
+        ? t(defaultText === true ? 'settings.default-on' : 'settings.default-off')
+        : t('settings.default-is', { value: String(defaultText) || '-' }),
+    ]
+      .filter((part) => part !== null)
+      .join(' ');
+    if (spec.unit === 'toggle') {
+      return (
+        <CheckboxRow
+          key={spec.path}
+          label={label}
+          help={help}
+          checked={shown[spec.path] === true}
+          disabled={locked}
+          onChange={(event) => setShown({ ...shown, [spec.path]: event.target.checked })}
+        />
+      );
+    }
+    if (spec.unit === 'text') {
+      const id = `${formId}-${spec.path}`;
+      return (
+        <div key={spec.path} className="flex flex-col gap-1.5">
+          <label htmlFor={id} className="text-sm font-medium text-fg">
+            {label}
+          </label>
+          <textarea
+            id={id}
+            rows={3}
+            maxLength={400}
+            value={String(shown[spec.path] ?? '')}
+            disabled={locked}
+            aria-describedby={`${id}-help`}
+            onChange={(event) => setShown({ ...shown, [spec.path]: event.target.value })}
+            className="w-full rounded-md border border-line-input bg-surface px-3 py-2 text-fg"
+          />
+          <p id={`${id}-help`} className="text-sm text-fg-muted">
+            {help}
+          </p>
+        </div>
+      );
+    }
+    return (
+      <TextField
+        key={spec.path}
+        label={`${label} (${t(`settings.unit.${spec.unit}`, { currency })})`}
+        help={help}
+        inputMode={
+          spec.unit === 'money' ||
+          spec.unit === 'km' ||
+          spec.unit === 'bps' ||
+          spec.unit === 'percent'
+            ? 'decimal'
+            : 'numeric'
+        }
+        value={String(shown[spec.path] ?? '')}
+        disabled={locked}
+        error={wrong[spec.path]}
+        onChange={(event) => setShown({ ...shown, [spec.path]: event.target.value })}
+      />
+    );
+  };
+
+  const rate = (path: string): number => {
+    const spec = specs.find((item) => item.path === path);
+    if (spec === undefined) return 0;
+    const value = valueOf(spec.unit, shown[path] ?? '', currency);
+    return typeof value === 'number' ? value : 0;
+  };
+
+  return (
+    <form id={formId} method="post" noValidate onSubmit={(event) => void submit(event)}>
+      {problem === null ? null : (
+        <div className="mb-4">
+          <Banner tone="critical" title={problem}>
+            {issues.length === 0 ? null : (
+              <ul className="list-disc ps-5">
+                {issues.map((issue) => (
+                  <li key={issue}>
+                    <code dir="ltr">{issue}</code>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Banner>
+        </div>
+      )}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex flex-col gap-4">
+          {cards.map((card) => (
+            <Card key={card.id} title={t(card.titleKey, card.titleValues)}>
+              <div className="flex flex-col gap-4">{card.fields.map(fieldOf)}</div>
+            </Card>
+          ))}
+          {hoursLeaf === undefined ? null : (
+            <HoursEditor
+              value={hours}
+              onChange={setHours}
+              disabled={locked}
+              error={wrong[HOURS_PATH]}
+            />
+          )}
+          {canEdit ? (
+            <Card title={t('settings.takes-effect')}>
+              <div className="flex flex-col gap-4">
+                <Select
+                  label={t('settings.effective.label')}
+                  help={t('settings.effective.help', { zone: page.context.timeZone })}
+                  value={when}
+                  disabled={locked}
+                  onChange={(event) => setWhen(event.target.value as When)}
+                  options={[
+                    { value: 'now', label: t('settings.effective.now') },
+                    { value: 'tomorrow', label: t('settings.effective.tomorrow') },
+                    { value: 'pick', label: t('settings.effective.pick') },
+                  ]}
+                />
+                {when === 'pick' ? (
+                  <TextField
+                    type="datetime-local"
+                    label={t('settings.effective.at')}
+                    value={picked}
+                    disabled={locked}
+                    onChange={(event) => setPicked(event.target.value)}
+                  />
+                ) : null}
+                <TextField
+                  label={t('settings.note.label')}
+                  help={t('settings.note.help')}
+                  optionalLabel={t('settings.optional')}
+                  maxLength={200}
+                  value={note}
+                  disabled={locked}
+                  onChange={(event) => setNote(event.target.value)}
+                />
+              </div>
+            </Card>
+          ) : null}
+        </div>
+        {page.section === 'rate-card' ? (
+          <div>
+            <QuotePreview
+              currency={currency}
+              taxRateBps={page.context.taxRateBps}
+              pricesIncludeTax={page.context.pricesIncludeTax}
+              vehicles={cards
+                .filter((card) => card.id.startsWith('vehicle-'))
+                .map((card) => {
+                  const vehicle = card.id.slice('vehicle-'.length);
+                  return {
+                    vehicle,
+                    baseFee: rate(`delivery.rateCard.vehicles.${vehicle}.baseFee`),
+                    perKm: rate(`delivery.rateCard.vehicles.${vehicle}.perKm`),
+                  };
+                })}
+              coldChain={{
+                ambient: rate('delivery.rateCard.coldChainSurcharge.ambient'),
+                chilled: rate('delivery.rateCard.coldChainSurcharge.chilled'),
+                frozen: rate('delivery.rateCard.coldChainSurcharge.frozen'),
+              }}
+              scheduledDiscountBps={rate('delivery.rateCard.scheduledDiscountBps')}
+            />
+          </div>
+        ) : null}
+      </div>
+      {canEdit && page.pending === null ? (
+        <div className="sticky bottom-0 mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-line bg-surface py-3">
+          <span className="me-auto text-sm text-fg-muted" aria-live="polite">
+            {dirty ? t('settings.unsaved') : ''}
+          </span>
+          <Button type="button" variant="secondary" onClick={toDefaults} disabled={saving}>
+            {t('settings.to-defaults')}
+          </Button>
+          <Button type="button" variant="secondary" onClick={reset} disabled={saving || !dirty}>
+            {t('settings.discard')}
+          </Button>
+          <Button type="submit" loading={saving}>
+            {t(page.needsApproval ? 'settings.send-for-approval' : 'settings.save')}
+          </Button>
+        </div>
+      ) : null}
+    </form>
+  );
+}
