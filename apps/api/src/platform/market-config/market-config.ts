@@ -794,6 +794,22 @@ const fleetSchema = z
      * reads as "business id verified". One of `documents`, of the courier, not of a vehicle.
      */
     businessIdDocumentType: z.string().optional(),
+    /**
+     * Documents no run-time change may drop or weaken (settings section `courier-rules`): the
+     * Market's vetting floor, such as the licence and police check. Each is one of `documents`.
+     */
+    mandatoryDocuments: z.array(z.string()).max(50).optional(),
+    /**
+     * The vehicle types couriers may register (settings section `courier-rules`); absent: every
+     * type of the rate card. A vehicle already registered stays usable.
+     */
+    vehicleTypes: z
+      .array(z.enum(VEHICLE_TYPES))
+      .min(1)
+      .refine((types) => new Set(types).size === types.length, {
+        message: 'each vehicle type is listed once',
+      })
+      .optional(),
     /** What the courier app shows: the support line couriers call, and the unit of distances. */
     courierApp: z.strictObject({
       /** E.164, as the app dials it. */
@@ -809,6 +825,13 @@ const fleetSchema = z
         .optional(),
     }),
   })
+  .refine(
+    (fleet) =>
+      (fleet.mandatoryDocuments ?? []).every((type) =>
+        fleet.documents.some((document) => document.type === type),
+      ),
+    { message: 'mandatoryDocuments must name documents of the list', path: ['mandatoryDocuments'] },
+  )
   .refine(
     (fleet) =>
       fleet.businessIdDocumentType === undefined ||
@@ -866,6 +889,16 @@ const marketSchema = z
     message: 'supportedLocales must include defaultLocale',
     path: ['supportedLocales'],
   })
+  .refine(
+    (market) =>
+      (market.fleet.vehicleTypes ?? []).every((type) =>
+        Object.hasOwn(market.delivery.rateCard.vehicles, type),
+      ),
+    {
+      message: 'fleet.vehicleTypes may list only vehicle types of the rate card',
+      path: ['fleet', 'vehicleTypes'],
+    },
+  )
   .superRefine(checkOriginsAgainstLinkTargets);
 
 /** Market configuration as code (ADR-0003 decision 5). */

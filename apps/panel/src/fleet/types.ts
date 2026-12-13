@@ -114,3 +114,25 @@ export interface ExpiringDocument {
   readonly type: string;
   readonly expiresAt: string;
 }
+
+/** One row of `fleet/admin/vehicles`: a vehicle with its courier (the Vehicles page). */
+export interface VehicleListItem {
+  readonly vehicleId: string;
+  readonly courierId: string;
+  readonly accountId: string;
+  readonly courierStatus: CourierStatus;
+  readonly serviceArea: string;
+  readonly type: string;
+  readonly plate: string | null;
+  readonly maxWeightGrams: number;
+  readonly maxVolumeLitres: number;
+  readonly coldBox: string;
+  readonly active: boolean;
+  /** The earliest expiry of the vehicle's verified documents, or null. */
+  readonly documentsExpireAt: string | null;
+}
+
+export interface VehicleListPage {
+  readonly items: readonly VehicleListItem[];
+  readonly next: string | null;
+}

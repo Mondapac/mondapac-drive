@@ -136,6 +136,15 @@ export const adminNav: NavConfig = {
       group: 'couriers',
       anyOf: ['fleet.courier.view'],
     },
+    // The Market's vehicles with their couriers (owner's mockup, panel follow-ups).
+    {
+      id: 'vehicles',
+      icon: 'truck',
+      labelKey: 'nav.vehicles',
+      href: '/couriers/vehicles',
+      group: 'couriers',
+      anyOf: ['fleet.courier.view'],
+    },
     {
       id: 'payouts',
       icon: 'wallet',

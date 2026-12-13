@@ -1,6 +1,7 @@
 import { Button, Icon, LinkButton, LoadError, Select, Tabs, TextField } from '@mondapac-drive/ui';
 import { getTranslations } from 'next-intl/server';
 import { DeliveriesTable } from './deliveries-table.tsx';
+import { SavedFiltersMenu } from './saved-filters-menu.tsx';
 import {
   activeSearch,
   exportHref,
@@ -35,7 +36,10 @@ export async function DeliveryListView({
   couriers,
   merchants,
   zone,
+  saved,
 }: {
+  /** Where saved filters are kept (this browser, per Market and account). */
+  readonly saved?: { readonly market: string; readonly accountId: string };
   readonly filter: ListFilter;
   readonly page: Exclude<ListPage, { readonly kind: 'signed-out' }>;
   readonly counts: DeliveryCounts | null;
@@ -73,6 +77,7 @@ export async function DeliveryListView({
       <form method="get" action="/deliveries" role="search" className="mb-3 flex flex-col gap-3">
         <Kept name="show" value={filter.show === 'all' ? null : filter.show} />
         <Kept name="merchant" value={merchantId} />
+        <Kept name="order" value={filter.oldest === true ? 'oldest' : null} />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="sm:flex-1">
             <TextField
@@ -214,12 +219,27 @@ export async function DeliveryListView({
           </li>
         </ul>
       ) : null}
+      {saved === undefined ? null : (
+        <SavedFiltersMenu
+          market={saved.market}
+          accountId={saved.accountId}
+          current={listHref({ ...filter, before: null })}
+        />
+      )}
       {filter.show === 'attention' ? (
         <p className="mb-4 text-sm text-fg-muted">{t('deliveries.filter.attention-help')}</p>
       ) : null}
       {page.kind === 'ok' ? (
         <>
-          <DeliveriesTable items={page.items} couriers={couriers} zone={zone} />
+          <DeliveriesTable
+            items={page.items}
+            couriers={couriers}
+            zone={zone}
+            sort={{
+              oldest: filter.oldest === true,
+              href: listHref({ ...filter, oldest: filter.oldest !== true, before: null }),
+            }}
+          />
           <p className="mt-4 flex gap-4">
             {filter.before === null ? null : (
               <a className={LINK} href={listHref({ ...filter, before: null })}>

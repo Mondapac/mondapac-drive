@@ -40,6 +40,11 @@ export interface MarketFleetRules {
   /** The vehicle types the Market offers; a type it does not offer is not listed. */
   readonly vehicleClasses: Partial<Readonly<Record<VehicleType, VehicleClass>>>;
   /**
+   * The types a courier may register a new vehicle of (settings `courier-rules`); absent: every
+   * type of {@link vehicleClasses}. A vehicle already registered stays usable.
+   */
+  readonly acceptedVehicleTypes?: readonly VehicleType[];
+  /**
    * The document type that proves a contractor's business registration (the ABN in AU), for
    * payouts. Absent: the Market has none, and no courier counts as verified for it.
    */

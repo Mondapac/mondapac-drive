@@ -17,6 +17,7 @@ export const SETTING_SECTIONS = [
   'service-areas',
   'planner',
   'courier-pay',
+  'courier-rules',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -35,12 +36,18 @@ export function categoryOf(section: SettingSection): SettingCategory {
 
 /**
  * A change that waits for a second admin: the rate card (what merchants pay), the courier pay
- * rules (what couriers earn; owner decision 2026-12-13) and the texts sent
+ * rules (what couriers earn; owner decision 2026-12-13), the courier rules (vehicle types and
+ * required documents: a change can relax courier vetting) and the texts sent
  * to recipients under Drive's sender name (a phishing text must not go out on one admin's word).
  * Every other change applies as proposed.
  */
 export function needsApproval(section: SettingSection): boolean {
-  return section === 'rate-card' || section === 'courier-pay' || section === 'recipient-texts';
+  return (
+    section === 'rate-card' ||
+    section === 'courier-pay' ||
+    section === 'courier-rules' ||
+    section === 'recipient-texts'
+  );
 }
 
 export const CHANGE_STATUSES = ['pending', 'approved', 'rejected', 'withdrawn'] as const;

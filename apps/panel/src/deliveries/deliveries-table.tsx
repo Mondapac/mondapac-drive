@@ -15,7 +15,10 @@ export async function DeliveriesTable({
   items,
   couriers,
   zone,
+  sort,
 }: {
+  /** The booked-order sort of the first column: the order in view and the link that flips it. */
+  readonly sort?: { readonly oldest: boolean; readonly href: string };
   readonly items: readonly DeliveryRow[];
   readonly couriers: ReadonlyMap<string, string>;
   readonly zone: string;
@@ -37,8 +40,28 @@ export async function DeliveriesTable({
         <caption className="sr-only">{t('deliveries.table-caption')}</caption>
         <thead className={CARD_TABLE.head}>
           <tr>
-            <th scope="col" className="px-4 py-3 font-medium">
-              {t('deliveries.label.delivery')}
+            <th
+              scope="col"
+              className="px-4 py-3 font-medium"
+              {...(sort === undefined
+                ? {}
+                : { 'aria-sort': sort.oldest ? ('ascending' as const) : ('descending' as const) })}
+            >
+              {sort === undefined ? (
+                t('deliveries.label.delivery')
+              ) : (
+                <a
+                  className="inline-flex min-h-12 items-center gap-1 text-link underline"
+                  href={sort.href}
+                  title={t(sort.oldest ? 'deliveries.sort.to-newest' : 'deliveries.sort.to-oldest')}
+                >
+                  {t('deliveries.label.delivery')}
+                  <span aria-hidden="true">{sort.oldest ? '↑' : '↓'}</span>
+                  <span className="sr-only">
+                    {t(sort.oldest ? 'deliveries.sort.oldest' : 'deliveries.sort.newest')}
+                  </span>
+                </a>
+              )}
             </th>
             <th scope="col" className="px-4 py-3 font-medium">
               {t('deliveries.label.status')}

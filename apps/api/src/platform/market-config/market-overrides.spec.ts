@@ -247,6 +247,52 @@ describe('MarketOverrides (package 69)', () => {
       expect(registry.get(market).dispatch.mode).toBe('manual');
     });
 
+    it('narrows the vehicle types and edits the required documents, by the file rules', () => {
+      const { registry, areas, overrides } = setup();
+      const defaults = registry.defaults(market);
+      const areaList = areas.defaultsOf(market);
+      const types = Object.keys(defaults.delivery.rateCard.vehicles);
+      const preview = (values: Record<string, unknown>) =>
+        overrides.preview(market, defaults, 'courier-rules', values, areaList);
+      expect(preview({ 'fleet.vehicleTypes': ['boat'] })).not.toEqual([]);
+      expect(preview({ 'fleet.vehicleTypes': [] })).not.toEqual([]);
+      const missing = ['bicycle', 'motorbike', 'car', 'van'].find((type) => !types.includes(type));
+      if (missing !== undefined) {
+        expect(preview({ 'fleet.vehicleTypes': [missing] })).not.toEqual([]);
+      }
+      const twice = [...defaults.fleet.documents, defaults.fleet.documents[0]];
+      expect(preview({ 'fleet.documents': twice })).not.toEqual([]);
+      const fewer = defaults.fleet.documents.filter(
+        (document) => document.type !== defaults.fleet.businessIdDocumentType,
+      );
+      expect(preview({ 'fleet.documents': fewer })).not.toEqual([]);
+      // The vetting floor (security review M1/M2): a mandatory document stays, with its expiry
+      // and scope.
+      const mandatory = defaults.fleet.mandatoryDocuments ?? [];
+      expect(mandatory.length).toBeGreaterThan(0);
+      const first = mandatory[0]!;
+      const changed = (patch: Record<string, unknown> | null) =>
+        preview({
+          'fleet.documents': defaults.fleet.documents.flatMap((d) =>
+            d.type !== first ? [d] : patch === null ? [] : [{ ...d, ...patch }],
+          ),
+        });
+      expect(changed(null)).toEqual([expect.stringContaining(first)]);
+      expect(changed({ expires: false })).toEqual([expect.stringContaining(first)]);
+      expect(changed({ employmentTypes: ['employee'] })).toEqual([expect.stringContaining(first)]);
+      expect(changed({ coldChainOnly: true })).toEqual([expect.stringContaining(first)]);
+      const optional = defaults.fleet.documents.find(
+        (d) => !mandatory.includes(d.type) && d.type !== defaults.fleet.businessIdDocumentType,
+      )!;
+      const kept = defaults.fleet.documents.filter((d) => d.type !== optional.type);
+      expect(preview({ 'fleet.vehicleTypes': [types[0]], 'fleet.documents': kept })).toEqual([]);
+      overrides.set(market, [
+        entry('courier-rules', { 'fleet.vehicleTypes': [types[0]], 'fleet.documents': kept }),
+      ]);
+      expect(registry.get(market).fleet.vehicleTypes).toEqual([types[0]]);
+      expect(registry.get(market).fleet.documents).toEqual(kept);
+    });
+
     it('edits the planner windows by the file rules', () => {
       const { registry, areas, overrides } = setup();
       const defaults = registry.defaults(market);

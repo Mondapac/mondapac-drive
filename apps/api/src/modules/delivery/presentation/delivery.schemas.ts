@@ -172,6 +172,8 @@ export const deliveryListQuery = z.strictObject({
   bookedTo: day.optional(),
   scheduledOn: day.optional(),
   before: queryText(36).regex(UUID).optional(),
+  /** `newest` (the default) or `oldest` first, by booking time. */
+  order: z.enum(['newest', 'oldest']).optional(),
   limit: queryText(3)
     .regex(/^[1-9][0-9]{0,2}$/)
     .transform(Number)
@@ -184,6 +186,7 @@ export const deliveryCountQuery = deliveryListQuery.omit({
   status: true,
   attention: true,
   before: true,
+  order: true,
   limit: true,
 });
 

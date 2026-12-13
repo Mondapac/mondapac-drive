@@ -27,6 +27,7 @@ import {
 } from '../application/use-cases/operator-documents.use-case';
 import {
   DeactivateCourierVehicle,
+  ListVehicles,
   SetVehicleCapacity,
 } from '../application/use-cases/operator-vehicles.use-case';
 import { adminCourierBody, adminCourierSummaryBody } from './courier-presenter';
@@ -37,6 +38,7 @@ import {
   courierListQuery,
   forceOfflineBody,
   expiringDocumentsQuery,
+  vehicleListQuery,
   refuseDocumentBody,
   suspendBody,
   taxRegistrationBody,
@@ -81,6 +83,7 @@ export class AdminFleetController {
     private readonly listExpiringDocuments: ListExpiringDocuments,
     private readonly deactivateVehicle: DeactivateCourierVehicle,
     private readonly setVehicleCapacity: SetVehicleCapacity,
+    private readonly listVehicles: ListVehicles,
   ) {}
 
   @Get('couriers')
@@ -115,6 +118,56 @@ export class AdminFleetController {
     );
     res.setHeader('Cache-Control', 'no-store');
     return { items: page.items.map(adminCourierSummaryBody), next: page.next };
+  }
+
+  @Get('vehicles')
+  @ReadsSession()
+  @ApiOperation({
+    summary: 'The vehicles of the Market with their couriers, oldest first',
+    description:
+      'Filter by `type`, `active` (true or false) and `coldChain` (true: an insulated or ' +
+      'refrigerated box); paged with `after` (the `next` of the previous page) and `limit` ' +
+      `(1 to 100, default ${DEFAULT_COURIER_PAGE}). Each row carries the earliest expiry of the ` +
+      "vehicle's verified documents. Not cached.",
+  })
+  @ApiQuery({ name: 'type', required: false })
+  @ApiQuery({ name: 'active', required: false, enum: ['true', 'false'] })
+  @ApiQuery({ name: 'coldChain', required: false, enum: ['true', 'false'] })
+  @ApiQuery({ name: 'after', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  async vehicles(
+    @Call() context: CallContext,
+    @Query() query: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { type, active, coldChain, after, limit } = parsed(() => vehicleListQuery.parse(query));
+    const page = await answer(() =>
+      this.listVehicles.execute(context, {
+        ...(type === undefined ? {} : { type }),
+        ...(active === undefined ? {} : { active }),
+        ...(coldChain === undefined ? {} : { coldChain }),
+        ...(after === undefined ? {} : { after: after as Id<'Vehicle'> }),
+        limit: limit ?? DEFAULT_COURIER_PAGE,
+      }),
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    return {
+      items: page.items.map((item) => ({
+        vehicleId: item.id,
+        courierId: item.courierId,
+        accountId: item.accountId,
+        courierStatus: item.courierStatus,
+        serviceArea: item.serviceAreaCode,
+        type: item.type,
+        plate: item.plate ?? null,
+        maxWeightGrams: item.maxWeightGrams,
+        maxVolumeLitres: item.maxVolumeLitres,
+        coldBox: item.coldBox,
+        active: item.active,
+        documentsExpireAt: item.documentsExpireAt?.toString() ?? null,
+      })),
+      next: page.next,
+    };
   }
 
   @Get('documents/expiring')

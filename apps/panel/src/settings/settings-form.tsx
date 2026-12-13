@@ -16,6 +16,14 @@ import {
 } from './boundary-editor.tsx';
 import { HoursEditor, hoursFrom, hoursValue, type HoursState } from './hours-editor.tsx';
 import { WindowsEditor, windowsFrom, windowsValue, type WindowRow } from './windows-editor.tsx';
+import {
+  CourierRulesEditor,
+  DOCUMENTS_PATH,
+  VEHICLE_TYPES_PATH,
+  courierRulesFrom,
+  courierRulesValue,
+  type CourierRules,
+} from './courier-rules-editor.tsx';
 import { cardsOf, type FieldSpec } from './pages.ts';
 import { QuotePreview } from './quote-preview.tsx';
 import type { SectionPage, SettingChange } from './types.ts';
@@ -73,6 +81,20 @@ export function SettingsForm({
   const hoursLeaf = leafOf(HOURS_PATH);
   const windowsLeaf = leafOf(WINDOWS_PATH);
   const boundaryLeaves = page.leaves.filter((leaf) => BOUNDARY.test(leaf.path));
+  const typesLeaf = leafOf(VEHICLE_TYPES_PATH);
+  const documentsLeaf = leafOf(DOCUMENTS_PATH);
+  const rulesLeaves = typesLeaf !== undefined && documentsLeaf !== undefined;
+  const rulesOf = (pick: 'value' | 'defaultValue'): CourierRules =>
+    courierRulesFrom(
+      { vehicleTypes: typesLeaf?.[pick], documents: documentsLeaf?.[pick] },
+      { vehicleTypes: typesLeaf?.defaultValue, documents: documentsLeaf?.defaultValue },
+    );
+  const offeredTypes = [
+    ...new Set([
+      ...courierRulesFrom({ vehicleTypes: typesLeaf?.defaultValue }, null).vehicleTypes,
+      ...courierRulesFrom({ vehicleTypes: typesLeaf?.value }, null).vehicleTypes,
+    ]),
+  ];
   const boundariesOf = (pick: 'value' | 'defaultValue'): Boundaries =>
     Object.fromEntries(
       boundaryLeaves.map((leaf) => [
@@ -101,6 +123,7 @@ export function SettingsForm({
     windowsFrom(windowsLeaf?.value),
   );
   const [boundaries, setBoundaries] = useState<Boundaries>(() => boundariesOf('value'));
+  const [rules, setRules] = useState<CourierRules>(() => rulesOf('value'));
   const [when, setWhen] = useState<When>('now');
   const [picked, setPicked] = useState(tomorrowLocal);
   const [note, setNote] = useState('');
@@ -113,11 +136,14 @@ export function SettingsForm({
   const hoursDirty = hoursLeaf !== undefined && !same(hoursValue(hours), hoursLeaf.value);
   const windowsDirty = windowsLeaf !== undefined && !same(windows, windowsFrom(windowsLeaf.value));
   const boundariesDirty = !same(boundaries, boundariesOf('value'));
+  const rulesDirty =
+    rulesLeaves && !same(courierRulesValue(rules), courierRulesValue(rulesOf('value')));
   const dirty =
     specs.some((spec) => shown[spec.path] !== initial[spec.path]) ||
     hoursDirty ||
     windowsDirty ||
-    boundariesDirty;
+    boundariesDirty ||
+    rulesDirty;
   const locked = !canEdit || page.pending !== null;
 
   function reset(): void {
@@ -125,6 +151,7 @@ export function SettingsForm({
     setHours(hoursFrom(hoursLeaf?.value));
     setWindows(windowsFrom(windowsLeaf?.value));
     setBoundaries(boundariesOf('value'));
+    setRules(rulesOf('value'));
     setWrong({});
     setProblem(null);
     setIssues([]);
@@ -142,6 +169,7 @@ export function SettingsForm({
     setHours(hoursFrom(hoursLeaf?.defaultValue));
     setWindows(windowsFrom(windowsLeaf?.defaultValue));
     setBoundaries(boundariesOf('defaultValue'));
+    setRules(rulesOf('defaultValue'));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -172,6 +200,18 @@ export function SettingsForm({
       const value = boundaryValue(boundaries[code] ?? []);
       if (value === undefined) bad[BOUNDARIES] = t('settings.boundary.error', { area: code });
       else if (!same(value, leaf.defaultValue)) values[leaf.path] = value;
+    }
+    if (typesLeaf !== undefined && documentsLeaf !== undefined) {
+      const value = courierRulesValue(rules);
+      if (value === undefined) bad[VEHICLE_TYPES_PATH] = t('settings.courier-rules.error');
+      else {
+        if (!same(value.vehicleTypes, typesLeaf.defaultValue)) {
+          values[VEHICLE_TYPES_PATH] = value.vehicleTypes;
+        }
+        if (!same(value.documents, courierRulesValue(rulesOf('defaultValue'))?.documents)) {
+          values[DOCUMENTS_PATH] = value.documents;
+        }
+      }
     }
     setWrong(bad);
     if (Object.keys(bad).length > 0) return;
@@ -351,6 +391,15 @@ export function SettingsForm({
               error={wrong[WINDOWS_PATH]}
             />
           )}
+          {rulesLeaves ? (
+            <CourierRulesEditor
+              value={rules}
+              offered={offeredTypes}
+              onChange={setRules}
+              disabled={locked}
+              error={wrong[VEHICLE_TYPES_PATH]}
+            />
+          ) : null}
           {boundaryLeaves.length === 0 ? null : (
             <BoundaryEditor
               areas={boundaryLeaves.map((leaf) => BOUNDARY.exec(leaf.path)?.[1] as string)}

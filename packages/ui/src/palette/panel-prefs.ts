@@ -37,6 +37,8 @@ export type PrefsKind =
   | 'customer-consent-history-columns'
   // Customers phase 2b, part C (Shopping and Reviews).
   | 'customer-section-columns'
+  // Drive: the saved filters of the delivery list (`href|name` entries).
+  | 'deliveries-saved-filters'
   // The column choice of any other super list, named after the list (`variants.list-columns`).
   | `${string}-columns`;
 

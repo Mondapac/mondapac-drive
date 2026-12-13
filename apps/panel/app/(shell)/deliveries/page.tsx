@@ -1,4 +1,5 @@
 import { LoadError } from '@mondapac-drive/ui';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { parseListFilter } from '../../../src/deliveries/filters.ts';
@@ -10,12 +11,19 @@ import { deliveryZone } from '../../../src/deliveries/zone.ts';
 import { NoAccess } from '../../../src/ops/no-access.tsx';
 import { PERMISSION } from '../../../src/ops/types.ts';
 import { AdminShell } from '../../../src/server/admin-shell.tsx';
+import { panelHostFor } from '../../../src/server/bff.ts';
+import { panelConfig } from '../../../src/server/config.ts';
 import { serverGet } from '../../../src/server/server-fetch.ts';
 import { requireSession } from '../../../src/server/session.ts';
 
 export async function generateMetadata() {
   const t = await getTranslations();
   return { title: t('deliveries.title') };
+}
+
+/** The Market this panel host serves (the saved filters are kept per Market). */
+async function panelMarket(): Promise<string> {
+  return panelHostFor(panelConfig(), (await headers()).get('host'))?.marketId ?? '';
 }
 
 export default async function DeliveriesPage({
@@ -58,6 +66,7 @@ export default async function DeliveriesPage({
         couriers={names.couriers}
         merchants={names.merchants}
         zone={await deliveryZone()}
+        saved={{ market: await panelMarket(), accountId: session.accountId }}
       />
     </AdminShell>
   );

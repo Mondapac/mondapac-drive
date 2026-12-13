@@ -20,6 +20,7 @@ export const SETTING_SECTIONS = [
   'service-areas',
   'planner',
   'courier-pay',
+  'courier-rules',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -136,6 +137,11 @@ export function leavesOf(
         integer('payouts.earnings.waiting.perMinute'),
         integer('payouts.earnings.waiting.maxPaidMinutes'),
       ];
+    case 'courier-rules':
+      return [
+        { path: 'fleet.vehicleTypes', kind: 'list' },
+        { path: 'fleet.documents', kind: 'list' },
+      ];
     case 'service-level':
       return [
         integer('delivery.promise.onDemandMinutes'),
@@ -176,6 +182,10 @@ export function readLeaf(
     const area = areas.find((item) => item.code === steps[1]);
     if (area === undefined) return undefined;
     return steps[2] === 'boundary' ? (area.boundary ?? null) : area.deliveryEnabled;
+  }
+  // Absent in the file means every vehicle type of the rate card.
+  if (path === 'fleet.vehicleTypes') {
+    return config.fleet.vehicleTypes ?? Object.keys(config.delivery.rateCard.vehicles);
   }
   let node: unknown = config;
   for (const step of steps) {
@@ -287,7 +297,40 @@ export function checkLeaves(
     if (kind === undefined) issues.push(`${path}: not a setting of ${section}`);
     else if (!kindHolds(kind, value)) issues.push(`${path}: must be ${kind}`);
   }
+  if (section === 'courier-rules' && Array.isArray(values['fleet.documents'])) {
+    issues.push(...mandatoryDocumentIssues(values['fleet.documents'], config));
+  }
   return issues.slice(0, 20);
+}
+
+/**
+ * The vetting floor of the courier rules (security review of the follow-ups, M1/M2): a document
+ * the Market file names in `fleet.mandatoryDocuments` stays required, keeps its expiry, applies
+ * to no fewer couriers than in the file (vehicle types, employment types, cold chain) and keeps
+ * its per-vehicle scope. Two admins can make the rules stricter, never weaker than this.
+ */
+function mandatoryDocumentIssues(documents: readonly unknown[], config: MarketConfig): string[] {
+  const issues: string[] = [];
+  // Absent scope applies to everyone; a narrower list (or none where the file has none) weakens.
+  const covers = (wide: readonly string[] | undefined, narrow: readonly string[] | undefined) =>
+    wide === undefined || (narrow !== undefined && narrow.every((item) => wide.includes(item)));
+  for (const type of config.fleet.mandatoryDocuments ?? []) {
+    const file = config.fleet.documents.find((document) => document.type === type);
+    if (file === undefined) continue;
+    const row = documents.find(
+      (item): item is Record<string, unknown> =>
+        typeof item === 'object' && item !== null && (item as { type?: unknown }).type === type,
+    );
+    const weaker =
+      row === undefined ||
+      row['perVehicle'] !== file.perVehicle ||
+      (file.expires && row['expires'] !== true) ||
+      (!file.coldChainOnly && row['coldChainOnly'] === true) ||
+      !covers(row['vehicleTypes'] as string[] | undefined, file.vehicleTypes) ||
+      !covers(row['employmentTypes'] as string[] | undefined, file.employmentTypes);
+    if (weaker) issues.push(`fleet.documents: ${type} is a mandatory document of the Market`);
+  }
+  return issues;
 }
 
 interface Applied {
