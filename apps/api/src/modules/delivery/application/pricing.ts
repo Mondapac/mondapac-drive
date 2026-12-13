@@ -127,6 +127,10 @@ export class DeliveryPricing {
       if ('code' in dropoff) return err(dropoff);
       const pickupPoint = pickup.point;
       const dropoffPoint = dropoff.point;
+      // A boundary drawn on the map narrows the area its postcodes make (owner decision
+      // 2026-12-13): a located stop outside it is refused like an unserved postcode.
+      this.insideBoundary(market, serviceArea, pickupPoint, input.pickup.postcode, 'pickup');
+      this.insideBoundary(market, serviceArea, dropoffPoint, input.dropoff.postcode, 'dropoff');
       const distance = await this.distances.distance(
         market,
         pickupPoint,
@@ -179,6 +183,20 @@ export class DeliveryPricing {
       };
     }
     return located;
+  }
+
+  private insideBoundary(
+    market: MarketContext,
+    area: ServiceArea,
+    point: GeoPoint,
+    postcode: string,
+    stop: 'pickup' | 'dropoff',
+  ): void {
+    if (this.markets.areaCovers(market.marketId, area.code, point)) return;
+    throw new DeliveryDomainError(
+      'service-area.not-served',
+      `We do not deliver ${stop === 'pickup' ? 'from' : 'to'} this address in postcode ${postcode} yet`,
+    );
   }
 
   private servedArea(

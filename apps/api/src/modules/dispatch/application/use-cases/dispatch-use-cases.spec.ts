@@ -80,7 +80,12 @@ describe.each([
   const courierCall = (n: number) => signedIn('courier', courierId(n));
   const dispatcher = signedIn('admin', '0190c000-0000-7000-8000-0000000000ad');
 
+  /** The Market's mode for the next setUp's advancer; tests switch it to manual. */
+  let mode: 'automatic' | 'manual' = 'automatic';
+  const modeSettings = { get: (id: MarketId) => ({ ...dispatchSettings.get(id), mode }) };
+
   function setUp() {
+    mode = 'automatic';
     const gate = openGate();
     const clock = new FixedClock(start);
     const jobs = new InMemoryDispatchJobs();
@@ -94,7 +99,7 @@ describe.each([
     const ids = new SequenceIdGenerator(clock);
     const advancer = new JobAdvancer(
       jobs,
-      dispatchSettings,
+      modeSettings,
       couriers,
       couriers,
       facts,
@@ -122,7 +127,13 @@ describe.each([
         clock,
         advancer,
       }),
-      sweep: new AdvanceDispatchJobs(gate, { jobs, unitOfWork, clock, advancer }),
+      sweep: new AdvanceDispatchJobs(gate, {
+        jobs,
+        unitOfWork,
+        clock,
+        advancer,
+        settings: modeSettings,
+      }),
       follow: new FollowDeliveryStatus(gate, {
         jobs,
         facts,
@@ -251,6 +262,49 @@ describe.each([
       expect(await offeredTo(t)).toEqual(
         [1, 2, 3, 4].slice(settings.waveSize, settings.waveSize * 2).map(courierId),
       );
+    });
+
+    it('sends no offer in manual mode: the job waits unassigned until switched back', async () => {
+      const t = setUp();
+      onShift(t.couriers, 4);
+      mode = 'manual';
+
+      await book(t);
+      const held = await jobOf(t);
+      expect(held.status).toBe('OFFERING');
+      expect(pendingOffers(held)).toEqual([]);
+      expect(held.round).toBe(0);
+      expect(held.nextActionAt).toBeUndefined();
+      expect(t.outbox.take()).toEqual([]);
+
+      t.clock.advance(Temporal.Duration.from({ hours: 1 }));
+      expect(await sweep(t)).toEqual({ advanced: 0 });
+      expect(await offeredTo(t)).toEqual([]);
+      expect(t.outbox.take()).toEqual([]);
+
+      mode = 'automatic';
+      expect(await sweep(t)).toEqual({ advanced: 1 });
+      expect(await offeredTo(t)).toEqual([1, 2, 3, 4].slice(0, settings.waveSize).map(courierId));
+    });
+
+    it('holds the next wave once manual mode starts while offers are out', async () => {
+      const t = setUp();
+      onShift(t.couriers, 4);
+      await book(t);
+      t.outbox.take();
+      mode = 'manual';
+
+      t.clock.advance(Temporal.Duration.from(timeout));
+      expect(await sweep(t)).toEqual({ advanced: 1 });
+      expect(t.outbox.take()).toEqual(
+        Array.from({ length: settings.waveSize }, () => 'dispatch.offer-expired.v1'),
+      );
+      expect(await offeredTo(t)).toEqual([]);
+      const parked = await jobOf(t);
+      expect(parked.status).toBe('OFFERING');
+      expect(parked.nextActionAt).toBeUndefined();
+      t.clock.advance(Temporal.Duration.from(timeout));
+      expect(await sweep(t)).toEqual({ advanced: 0 });
     });
 
     it('opens a scheduled delivery at its lead time', async () => {

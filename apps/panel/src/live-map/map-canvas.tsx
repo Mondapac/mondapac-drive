@@ -24,6 +24,31 @@ export interface MapCanvasProps {
   readonly fit?: readonly GeoPoint[];
   /** The canvas height (Tailwind classes); the live map's by default. */
   readonly sizeClassName?: string;
+  /**
+   * What each courier dot shows (dispatch board): idle, busy or holding an offer, each its own
+   * colour. Without it every courier is the accent colour.
+   */
+  readonly courierTone?: (courierId: string) => CourierTone;
+  /** Lines to draw (the planner's routes), each with its stops in order; `selected` is thicker. */
+  readonly routes?: readonly MapRoute[];
+  /** Areas to draw (service area boundaries); `editing` shows its corners. */
+  readonly areas?: readonly MapArea[];
+  /** A click on the map, not on a delivery: drawing a boundary. */
+  readonly onMapClick?: (at: GeoPoint) => void;
+}
+
+export type CourierTone = 'idle' | 'busy' | 'offered';
+
+export interface MapRoute {
+  readonly id: string;
+  readonly points: readonly GeoPoint[];
+  readonly selected: boolean;
+}
+
+export interface MapArea {
+  readonly id: string;
+  readonly points: readonly GeoPoint[];
+  readonly editing: boolean;
 }
 
 /** Registered once per page: MapLibre keeps protocols globally. */
@@ -32,7 +57,8 @@ let pmtilesAdded = false;
 // The GeoJSON shapes the map's sources take, written out so no @types/geojson is needed.
 type Geometry =
   | { readonly type: 'Point'; readonly coordinates: [number, number] }
-  | { readonly type: 'LineString'; readonly coordinates: [number, number][] };
+  | { readonly type: 'LineString'; readonly coordinates: [number, number][] }
+  | { readonly type: 'Polygon'; readonly coordinates: [number, number][][] };
 interface Feature {
   readonly type: 'Feature';
   readonly geometry: Geometry;
@@ -116,9 +142,47 @@ export function MapCanvas(props: MapCanvasProps) {
         const critical = token('--color-critical-fg');
         const info = token('--color-fg-muted');
         const surface = token('--color-surface');
-        for (const id of ['trail', 'stops', 'deliveries', 'couriers']) {
+        const success = token('--color-success-fg');
+        const attention = token('--color-attention-fg');
+        for (const id of ['areas', 'routes', 'trail', 'stops', 'deliveries', 'couriers']) {
           instance.addSource(id, { type: 'geojson', data: collection([]) });
         }
+        instance.addLayer({
+          id: 'areas-fill',
+          type: 'fill',
+          source: 'areas',
+          filter: ['==', ['geometry-type'], 'Polygon'],
+          paint: { 'fill-color': accent, 'fill-opacity': 0.12 },
+        });
+        instance.addLayer({
+          id: 'areas-line',
+          type: 'line',
+          source: 'areas',
+          filter: ['!=', ['geometry-type'], 'Point'],
+          paint: { 'line-color': accent, 'line-width': 2 },
+        });
+        instance.addLayer({
+          id: 'areas-corners',
+          type: 'circle',
+          source: 'areas',
+          filter: ['==', ['geometry-type'], 'Point'],
+          paint: {
+            'circle-radius': 5,
+            'circle-color': surface,
+            'circle-stroke-color': accent,
+            'circle-stroke-width': 2,
+          },
+        });
+        instance.addLayer({
+          id: 'routes',
+          type: 'line',
+          source: 'routes',
+          paint: {
+            'line-color': ['case', ['get', 'selected'], accent, info],
+            'line-width': ['case', ['get', 'selected'], 4, 2],
+            'line-opacity': ['case', ['get', 'selected'], 0.9, 0.6],
+          },
+        });
         instance.addLayer({
           id: 'trail',
           type: 'line',
@@ -153,10 +217,26 @@ export function MapCanvas(props: MapCanvasProps) {
           source: 'couriers',
           paint: {
             'circle-radius': 6,
-            'circle-color': accent,
+            'circle-color': [
+              'match',
+              ['get', 'tone'],
+              'idle',
+              success,
+              'busy',
+              attention,
+              'offered',
+              info,
+              accent,
+            ],
             'circle-stroke-color': surface,
             'circle-stroke-width': 2,
           },
+        });
+        instance.on('click', (event) => {
+          if (latest.current.onMapClick === undefined) return;
+          const onPin = instance.queryRenderedFeatures(event.point, { layers: ['deliveries'] });
+          if (onPin.length > 0) return;
+          latest.current.onMapClick({ lat: event.lngLat.lat, lng: event.lngLat.lng });
         });
         instance.on('click', 'deliveries', (event) => {
           const id: unknown = event.features?.[0]?.properties['id'];
@@ -186,14 +266,67 @@ export function MapCanvas(props: MapCanvasProps) {
     };
   }, [locale]);
 
-  const { couriers, deliveries, selectedId, trail } = props;
+  const { couriers, deliveries, selectedId, trail, courierTone, routes, areas, onMapClick } = props;
 
   useEffect(() => {
     if (!ready) return;
-    void map.current
-      ?.getSource<GeoJSONSource>('couriers')
-      ?.setData(collection(couriers.map((courier) => point(courier, { id: courier.courierId }))));
-  }, [ready, couriers]);
+    void map.current?.getSource<GeoJSONSource>('couriers')?.setData(
+      collection(
+        couriers.map((courier) =>
+          point(courier, {
+            id: courier.courierId,
+            ...(courierTone === undefined ? {} : { tone: courierTone(courier.courierId) }),
+          }),
+        ),
+      ),
+    );
+  }, [ready, couriers, courierTone]);
+
+  useEffect(() => {
+    if (!ready) return;
+    void map.current?.getSource<GeoJSONSource>('routes')?.setData(
+      collection(
+        (routes ?? [])
+          .filter((route) => route.points.length >= 2)
+          .map((route) => ({
+            type: 'Feature' as const,
+            geometry: {
+              type: 'LineString' as const,
+              coordinates: route.points.map((at): [number, number] => [at.lng, at.lat]),
+            },
+            properties: { id: route.id, selected: route.selected },
+          })),
+      ),
+    );
+  }, [ready, routes]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const features: Feature[] = [];
+    for (const area of areas ?? []) {
+      const ring = area.points.map((at): [number, number] => [at.lng, at.lat]);
+      if (ring.length >= 3) {
+        features.push({
+          type: 'Feature',
+          geometry: { type: 'Polygon', coordinates: [[...ring, ring[0]!]] },
+          properties: { id: area.id },
+        });
+      } else if (ring.length === 2) {
+        features.push({
+          type: 'Feature',
+          geometry: { type: 'LineString', coordinates: ring },
+          properties: { id: area.id },
+        });
+      }
+      if (area.editing) for (const at of area.points) features.push(point(at, { id: area.id }));
+    }
+    void map.current?.getSource<GeoJSONSource>('areas')?.setData(collection(features));
+  }, [ready, areas]);
+
+  useEffect(() => {
+    if (!ready || map.current === null) return;
+    map.current.getCanvas().style.cursor = onMapClick === undefined ? '' : 'crosshair';
+  }, [ready, onMapClick]);
 
   useEffect(() => {
     if (!ready) return;

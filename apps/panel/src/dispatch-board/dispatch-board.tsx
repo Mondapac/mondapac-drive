@@ -8,6 +8,7 @@ import {
   Dialog,
   Select,
   Tabs,
+  TextField,
   createChime,
   type BadgeTone,
   type Chime,
@@ -17,7 +18,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { callApi } from '../api/client.ts';
 import type { BaseMap } from '../live-map/base-style.ts';
-import { MapCanvas } from '../live-map/map-canvas.tsx';
+import { MapCanvas, type CourierTone } from '../live-map/map-canvas.tsx';
 import { MapStream } from '../live-map/map-stream.ts';
 import type { MapDelivery, NearbyCourier } from '../live-map/model.ts';
 import { ActionButton } from '../ops/action-button.tsx';
@@ -30,6 +31,7 @@ import {
   bestSuggestion,
   canAssign,
   canRedispatch,
+  courierStates,
   exceptionOf,
   liveOffers,
   minutesLeft,
@@ -67,6 +69,11 @@ export interface DispatchBoardProps {
   readonly merchantNames: Readonly<Record<string, string>>;
   readonly activeCouriers: readonly { readonly accountId: string; readonly name: string }[];
   readonly can: { readonly assign: boolean; readonly cancel: boolean };
+  /**
+   * Fleet courier ids by identity account id, for a note to the assigned courier (sent as a
+   * fleet message). Empty without `fleet.courier.message`: no note form then.
+   */
+  readonly fleetIds?: Readonly<Record<string, string>>;
   readonly csrfToken: string;
 }
 
@@ -112,6 +119,7 @@ export function DispatchBoard({
   merchantNames,
   activeCouriers,
   can,
+  fleetIds = {},
   csrfToken,
 }: DispatchBoardProps) {
   const t = useTranslations('dispatch-board');
@@ -138,6 +146,7 @@ export function DispatchBoard({
   const [bulkCourier, setBulkCourier] = useState('');
   const [couriers, setCouriers] = useState<readonly NearbyCourier[]>([]);
   const [unread, setUnread] = useState(0);
+  const [note, setNote] = useState('');
   const [sound, setSound] = useState(false);
   const chime = useRef<Chime | null>(null);
   const known = useRef<ReadonlySet<string> | null>(null);
@@ -180,6 +189,32 @@ export function DispatchBoard({
   const visible = useMemo(() => queueRows(rows, queue, now), [rows, queue, now]);
   const selected = rows.find((row) => row.id === selectedId) ?? null;
   const nameOf = (id: string) => courierNames[id] ?? shortId(id);
+  const states = useMemo(() => courierStates(rows, now), [rows, now]);
+  const courierTone = useCallback(
+    (courierId: string): CourierTone => states.get(courierId) ?? 'idle',
+    [states],
+  );
+
+  async function sendNote(row: BoardRow): Promise<void> {
+    const fleetId = row.courierId === null ? undefined : fleetIds[row.courierId];
+    const text = note.trim();
+    if (fleetId === undefined || text === '' || busy) return;
+    setBusy(true);
+    setProblem(null);
+    const result = await callApi(
+      'POST',
+      `fleet/admin/couriers/${fleetId}/messages`,
+      { text: t('note.text', { number: shortId(row.id), note: text }) },
+      csrfToken,
+    );
+    setBusy(false);
+    if (!result.ok) {
+      setProblem(messageFor(root, result.failure.code, 'couriers'));
+      return;
+    }
+    setNote('');
+    notify({ tone: 'success', text: t('note.sent', { name: nameOf(row.courierId!) }) });
+  }
   const tickable = queue === 'unassigned' || queue === 'exceptions';
 
   const loadSuggestions = useCallback(async (deliveryId: string) => {
@@ -395,6 +430,11 @@ export function DispatchBoard({
       <p className="sr-only" aria-live="polite">
         {unread > 0 ? t('alerts.new', { count: unread }) : ''}
       </p>
+      {settings.mode === 'manual' ? (
+        <Banner tone="info" title={t('manual.title')}>
+          {t('manual.body')}
+        </Banner>
+      ) : null}
       {truncated ? <Banner tone="attention">{t('truncated')}</Banner> : null}
       <Tabs
         label={t('queues')}
@@ -532,6 +572,7 @@ export function DispatchBoard({
               zoom={map.zoom}
               label={t('map.label')}
               couriers={couriers}
+              courierTone={courierTone}
               deliveries={
                 selected === null
                   ? mapDeliveries
@@ -553,6 +594,28 @@ export function DispatchBoard({
               }
             />
           )}
+          {map !== null && map.baseMap !== null ? (
+            <ul
+              className="mt-2 flex flex-wrap gap-4 text-sm text-fg-muted"
+              aria-label={t('legend.label')}
+            >
+              {(['idle', 'busy', 'offered'] as const).map((tone) => (
+                <li key={tone} className="flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block size-3 rounded-full ${
+                      tone === 'idle'
+                        ? 'bg-success-fg'
+                        : tone === 'busy'
+                          ? 'bg-attention-fg'
+                          : 'bg-fg-muted'
+                    }`}
+                  />
+                  {t(`legend.${tone}`)}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </Card>
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-2 xl:col-span-1">
           {problem === null ? null : <Banner tone="critical">{problem}</Banner>}
@@ -694,6 +757,34 @@ export function DispatchBoard({
               </ol>
             )}
           </section>
+        ) : null}
+        {row.courierId !== null && fleetIds[row.courierId] !== undefined ? (
+          <form
+            method="post"
+            className="flex flex-col gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void sendNote(row);
+            }}
+          >
+            <TextField
+              label={t('note.label')}
+              help={t('note.help', { name: nameOf(row.courierId) })}
+              maxLength={400}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+            <span>
+              <Button
+                type="submit"
+                variant="secondary"
+                loading={busy}
+                disabled={note.trim() === ''}
+              >
+                {t('note.send')}
+              </Button>
+            </span>
+          </form>
         ) : null}
         <div className="flex flex-wrap gap-2">
           {can.assign && canRedispatch(row) ? (

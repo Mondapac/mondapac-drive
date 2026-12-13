@@ -102,6 +102,7 @@ describe.each([
             offerTimeoutSeconds: settings.offerTimeoutSeconds,
             maxRounds: settings.maxRounds,
             onDemandTargetMinutes: settings.onDemandTargetMinutes,
+            mode: 'automatic',
           },
           jobs: [job(1)],
           truncated: false,

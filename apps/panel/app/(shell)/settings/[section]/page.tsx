@@ -1,8 +1,14 @@
 import { Badge, Banner, Card, LoadError, type BadgeTone } from '@mondapac-drive/ui';
+import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import { RolesNoAccess } from '../../../../src/roles/roles-page-gate.tsx';
+import { panelHostFor } from '../../../../src/server/bff.ts';
+import { panelConfig } from '../../../../src/server/config.ts';
+import { mapConfig } from '../../../../src/server/map-config.ts';
+import { baseMapFor } from '../../../../src/server/map-data.ts';
 import { SettingsShell } from '../../../../src/server/settings-shell.tsx';
+import type { BoundaryMap } from '../../../../src/settings/boundary-editor.tsx';
 import { serverGet } from '../../../../src/server/server-fetch.ts';
 import { requireSession } from '../../../../src/server/session.ts';
 import { ChangeAction } from '../../../../src/settings/change-actions.tsx';
@@ -77,6 +83,17 @@ export default async function SettingsSectionPage({
   const who = (accountId: string | null) =>
     t(`settings.who.${whoKey(accountId, session.accountId)}`);
   const canEdit = keys.includes(MANAGE_KEY[page.category]);
+  // Service area boundaries are drawn on the panel's own base map (package 61).
+  let boundaryMap: BoundaryMap | null = null;
+  if (page.section === 'service-areas') {
+    const host = panelHostFor(panelConfig(), (await headers()).get('host'));
+    const setup = mapConfig();
+    const center = host === undefined ? undefined : setup.centers[host.marketId];
+    const baseMap = baseMapFor(setup, host?.marketId);
+    if (center !== undefined && baseMap !== null) {
+      boundaryMap = { baseMap, center, zoom: setup.zoom };
+    }
+  }
   const base = `settings/admin/${page.category}/changes`;
   const postcodes = new Map(page.context.areas.map((area) => [area.code, area.postcodes]));
   const labelOf = (path: string) => {
@@ -195,6 +212,7 @@ export default async function SettingsSectionPage({
         canEdit={canEdit}
         csrfToken={session.csrfToken}
         tomorrowLocal={tomorrowIn(zone, new Date())}
+        map={boundaryMap}
       />
 
       <div className="mt-6">

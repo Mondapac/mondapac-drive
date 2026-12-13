@@ -2814,12 +2814,13 @@
       "view-only": "View only",
       "no-access-title": "No settings for your role",
       "no-access-body": "Your role cannot open any settings page. Ask an administrator if you need one.",
-      "later": "Courier pay and drawing service areas on a map join this page later.",
+      "later": "Delivery surcharges (peak, weather, public holiday) join this page later.",
       "group": {
         "team": "Team and access",
         "operations": "Operations",
         "pricing": "Pricing",
-        "dispatch": "Dispatch"
+        "dispatch": "Dispatch",
+        "couriers": "Couriers"
       },
       "link": {
         "admins": "Admins",
@@ -2830,7 +2831,9 @@
         "rate-card": "Rate card",
         "dispatch-rules": "Dispatch rules",
         "scheduling": "Scheduled deliveries",
-        "service-level": "Delivery promise"
+        "service-level": "Delivery promise",
+        "planner": "Scheduled windows and cut-off",
+        "courier-pay": "Courier pay rules"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -2841,7 +2844,9 @@
         "rate-card": "Base fee and per-km price of each vehicle, cold chain surcharges and the scheduled discount",
         "dispatch-rules": "How offers go to couriers: radius, wave size, rounds and timeouts",
         "scheduling": "How far ahead and how narrow a scheduled delivery window may be",
-        "service-level": "The on-demand promise and the on-time target the Dashboard measures"
+        "service-level": "The on-demand promise and the on-time target the Dashboard measures",
+        "planner": "Delivery windows, the cut-off before each, and how routes are sized",
+        "courier-pay": "What couriers earn per delivery, per km, for cold chain and waiting"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -2852,7 +2857,9 @@
         "rate-card": "prices, fees, pricing, tariff, surcharge, cold chain",
         "dispatch-rules": "dispatch, offers, radius, rounds, matching",
         "scheduling": "schedule, window, booking ahead, lead time",
-        "service-level": "promise, on time, sla, service level, target"
+        "service-level": "promise, on time, sla, service level, target",
+        "planner": "planner windows cut-off routes stops speed",
+        "courier-pay": "courier pay earnings per delivery per km waiting bonus"
       }
     },
     "optional": "optional",
@@ -2949,7 +2956,10 @@
       "count": "number",
       "km": "km",
       "text": "text",
-      "toggle": "on or off"
+      "toggle": "on or off",
+      "kmh": "km/h",
+      "factor": "times",
+      "choice": "choice"
     },
     "unit-error": {
       "money": "Enter an amount, like 12.50.",
@@ -2961,7 +2971,10 @@
       "count": "Enter a whole number.",
       "km": "Enter a distance in km, like 5 or 2.5.",
       "text": "Enter the text.",
-      "toggle": "Choose on or off."
+      "toggle": "Choose on or off.",
+      "kmh": "Enter a speed in km/h, like 28 or 27.5.",
+      "factor": "Enter a number like 1.3.",
+      "choice": "Choose one."
     },
     "card": {
       "vehicle": "Vehicle: {vehicle}",
@@ -2975,7 +2988,13 @@
       "sms": "SMS to recipients",
       "areas": "Areas",
       "week": "Weekly hours",
-      "closed-dates": "Closed dates"
+      "closed-dates": "Closed dates",
+      "mode": "Dispatch mode",
+      "cut-off": "Cut-off",
+      "routes": "Route sizes and time estimates",
+      "pay-vehicle": "Pay with a {vehicle}",
+      "cold-bonus": "Cold chain bonus",
+      "waiting": "Waiting time"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3002,7 +3021,21 @@
       "sms-delivered": "Delivered",
       "sms-failed": "Not delivered",
       "area-taking-bookings": "{area} takes new bookings",
-      "hours": "Operating hours"
+      "hours": "Operating hours",
+      "dispatch-mode": "Dispatch mode",
+      "cut-off": "Cut-off before a window starts",
+      "max-stops": "Most deliveries on one route",
+      "service-minutes": "Minutes at each stop",
+      "average-speed": "Average speed",
+      "road-factor": "Road distance factor",
+      "bonus-ambient": "Ambient bonus",
+      "bonus-chilled": "Chilled bonus",
+      "bonus-frozen": "Frozen bonus",
+      "waiting-free": "Free waiting time",
+      "waiting-per-minute": "Pay per minute of waiting",
+      "waiting-max": "Most waiting minutes paid",
+      "pay-per-delivery": "Pay per delivery",
+      "pay-per-km": "Pay per km"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3028,7 +3061,21 @@
       "sms-on-the-way": "Sent when the courier leaves the pickup.",
       "sms-delivered": "Sent at drop-off.",
       "sms-failed": "Sent when the delivery could not be made.",
-      "area-postcodes": "Postcodes: {postcodes}."
+      "area-postcodes": "Postcodes: {postcodes}.",
+      "dispatch-mode": "Manual sends no offers: every new delivery waits on the dispatch board until a dispatcher assigns it. A switch takes effect within a minute.",
+      "cut-off": "Routes of a window are released, or dissolved when they have no courier, this long before it starts.",
+      "max-stops": "The planner puts at most this many deliveries on one route.",
+      "service-minutes": "Time the planner allows at each pickup and drop-off.",
+      "average-speed": "Speed the planner uses to estimate route times.",
+      "road-factor": "Straight-line distance times this is the road distance the planner assumes.",
+      "bonus-ambient": "Added to a courier's pay for an ambient delivery.",
+      "bonus-chilled": "Added to a courier's pay for a chilled delivery.",
+      "bonus-frozen": "Added to a courier's pay for a frozen delivery.",
+      "waiting-free": "Waiting at a stop up to this long is not paid.",
+      "waiting-per-minute": "Paid for each minute of waiting after the free time.",
+      "waiting-max": "Waiting beyond this many paid minutes is not paid.",
+      "pay-per-delivery": "Paid once for each delivery done with this vehicle.",
+      "pay-per-km": "Paid for each km of the delivery's route."
     },
     "day": {
       "mon": "Monday",
@@ -3080,7 +3127,37 @@
         "not-proposer": "Only the admin who proposed this change can withdraw it. You can reject it instead."
       }
     },
-    "sms-rules": "Texts go out under the Mondapac sender name, so they hold no link, domain or phone number of their own. Keep the reference and tracking link placeholders in braces as they are."
+    "sms-rules": "Texts go out under the Mondapac sender name, so they hold no link, domain or phone number of their own. Keep the reference and tracking link placeholders in braces as they are.",
+    "choice": {
+      "dispatch-mode": {
+        "automatic": "Automatic: offers go to nearby couriers",
+        "manual": "Manual: a dispatcher assigns every delivery"
+      }
+    },
+    "windows": {
+      "title": "Delivery windows",
+      "help": "The day's delivery windows in the Market's time zone, in order and not overlapping. A scheduled delivery belongs to the window its own window starts in.",
+      "start": "Window {position} starts",
+      "end": "Window {position} ends",
+      "remove": "Remove",
+      "remove-name": "Remove window {position}",
+      "add": "Add a window",
+      "error": "Each window needs a start before its end, in order, without overlaps (1 to 12 windows)."
+    },
+    "boundary": {
+      "title": "Boundaries on the map",
+      "help": "Draw a boundary to narrow an area: an address must then be in one of the area's postcodes and inside the boundary. Without a boundary the postcodes decide alone.",
+      "no-map": "The base map is not set up for this panel, so boundaries cannot be drawn here.",
+      "label": "Map of the service area boundaries",
+      "drawing-status": "Drawing {area}: {count, plural, one {# corner} other {# corners}}.",
+      "none": "No boundary: postcodes only",
+      "corners": "Boundary with {count, plural, one {# corner} other {# corners}}",
+      "draw": "Draw",
+      "done": "Done drawing",
+      "undo": "Undo last corner",
+      "clear": "Remove boundary",
+      "error": "The boundary of {area} needs at least 3 corners, or none."
+    }
   },
   "security": {
     "title": "Account security",
@@ -3635,6 +3712,23 @@
     "no-access": {
       "title": "You don't have access to the dispatch board",
       "body": "Your role doesn't include deliveries and dispatch jobs."
+    },
+    "manual": {
+      "title": "Manual dispatch is on",
+      "body": "No offers go out to couriers. Every new delivery waits in Unassigned until a dispatcher assigns it. Change it in Settings, Dispatch rules."
+    },
+    "legend": {
+      "label": "Map key",
+      "idle": "Idle",
+      "busy": "Busy with a delivery",
+      "offered": "Holding an offer"
+    },
+    "note": {
+      "label": "Note to courier",
+      "help": "Goes to {name} in the courier app's messages, with this delivery's number.",
+      "send": "Send note",
+      "sent": "Note sent to {name}.",
+      "text": "#{number}: {note}"
     }
   },
   "reports": {
@@ -4186,6 +4280,14 @@
       "validation": {
         "failed": "That request was not valid. Check the choice and try again."
       }
+    },
+    "map": {
+      "show": "Show {window} on the map",
+      "highlight": "Highlight a route",
+      "all": "All routes",
+      "route": "Route {position} ({stops, plural, one {# stop} other {# stops}})",
+      "label": "Map of the routes and unplanned deliveries of {window}",
+      "help": "Lines join each route's stops in visiting order. Dots are drop-offs not yet on a route. Lines are straight, not the roads a courier drives."
     }
   }
 }

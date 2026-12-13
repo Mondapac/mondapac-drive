@@ -218,6 +218,7 @@
     "candidateLimit": 10,
     "offerPointDecimals": 2,
     "onDemandTargetMinutes": 45,
+    "mode": "automatic",
     "planner": {
       "windows": [
         {

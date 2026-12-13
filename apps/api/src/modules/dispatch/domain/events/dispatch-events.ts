@@ -62,6 +62,16 @@ export const JOB_EXHAUSTED = defineEvent({
   payload: { deliveryId: eventField.id(), rounds: eventField.integer() },
 });
 
+/**
+ * A planned route was released to its courier (handoff 65, by a dispatcher or at cut-off): every
+ * delivery on it is now assigned to them. Ids and a count only; notifications pushes the courier.
+ */
+export const ROUTE_RELEASED = defineEvent({
+  type: 'dispatch.route-released.v1',
+  aggregateType: 'dispatch-route',
+  payload: { routeId: eventField.id(), courierId: eventField.id(), stops: eventField.integer() },
+});
+
 export const DISPATCH_EVENTS = [
   OFFER_SENT,
   OFFER_ACCEPTED,
@@ -70,4 +80,5 @@ export const DISPATCH_EVENTS = [
   OFFER_WITHDRAWN,
   COURIER_ASSIGNED,
   JOB_EXHAUSTED,
+  ROUTE_RELEASED,
 ] as const;

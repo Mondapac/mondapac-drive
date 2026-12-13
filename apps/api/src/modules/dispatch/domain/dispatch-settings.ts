@@ -22,4 +22,9 @@ export interface DispatchSettings {
   readonly offerPointDecimals: number;
   /** When an on-demand delivery is due, counted from its booking (the dispatch board). */
   readonly onDemandTargetMinutes: number;
+  /**
+   * `automatic` offers deliveries in waves; `manual` sends no offers: every delivery waits,
+   * unassigned, for a dispatcher (owner decision 2026-12-13).
+   */
+  readonly mode: 'automatic' | 'manual';
 }

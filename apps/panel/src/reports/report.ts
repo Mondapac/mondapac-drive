@@ -96,6 +96,8 @@ export interface Figures {
 }
 
 export interface GroupFigures {
+  /** Area code or seller key (an API older than this panel sends none). */
+  readonly key?: string;
   readonly name: string;
   readonly booked: number;
   readonly delivered: number;

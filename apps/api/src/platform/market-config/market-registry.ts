@@ -1,4 +1,4 @@
-import type { MarketId } from '@mondapac-drive/shared-kernel';
+import type { MarketId, Temporal } from '@mondapac-drive/shared-kernel';
 import type { MarketConfig } from './market-config';
 import type { MarketOverrides } from './market-overrides';
 
@@ -50,6 +50,15 @@ export class MarketRegistry {
   get(marketId: MarketId): MarketConfig {
     const market = this.defaults(marketId);
     return this.#overrides === undefined ? market : this.#overrides.apply(marketId, market);
+  }
+
+  /**
+   * The configuration that was in force at an instant: what a delivery made then is paid by,
+   * even when its event is handled after a later change. Same residency guard as {@link get}.
+   */
+  getAt(marketId: MarketId, at: Temporal.Instant): MarketConfig {
+    const market = this.defaults(marketId);
+    return this.#overrides === undefined ? market : this.#overrides.apply(marketId, market, at);
   }
 
   /**

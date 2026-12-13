@@ -12,6 +12,8 @@ export interface FieldSpec {
   readonly labelValues?: Readonly<Record<string, string>>;
   readonly helpKey?: string;
   readonly helpValues?: Readonly<Record<string, string>>;
+  /** The values a `choice` field offers; their labels are `settings.choice.<id>.<value>`. */
+  readonly choices?: readonly string[];
 }
 
 export interface CardSpec {
@@ -30,6 +32,8 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'dispatch-rules',
   'scheduling',
   'service-level',
+  'planner',
+  'courier-pay',
 ];
 
 export function isSettingPage(value: string): value is SettingSection {
@@ -49,6 +53,10 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('delivery.rateCard.coldChainSurcharge.chilled', 'money', 'cold-chilled'),
     field('delivery.rateCard.coldChainSurcharge.frozen', 'money', 'cold-frozen'),
     field('delivery.rateCard.scheduledDiscountBps', 'bps', 'scheduled-discount'),
+    {
+      ...field('dispatch.mode', 'choice', 'dispatch-mode'),
+      choices: ['automatic', 'manual'],
+    },
     field('dispatch.offerTimeoutSeconds', 'seconds', 'offer-timeout'),
     field('dispatch.waveSize', 'count', 'wave-size'),
     field('dispatch.maxRounds', 'count', 'max-rounds'),
@@ -66,10 +74,22 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('notifications.sms.templates.on_the_way', 'text', 'sms-on-the-way'),
     field('notifications.sms.templates.delivered', 'text', 'sms-delivered'),
     field('notifications.sms.templates.failed', 'text', 'sms-failed'),
+    field('dispatch.planner.cutOffMinutes', 'minutes', 'cut-off'),
+    field('dispatch.planner.maxStopsPerRoute', 'count', 'max-stops'),
+    field('dispatch.planner.serviceMinutesPerStop', 'minutes', 'service-minutes'),
+    field('dispatch.planner.averageSpeedKmh', 'kmh', 'average-speed'),
+    field('dispatch.planner.roadFactor', 'factor', 'road-factor'),
+    field('payouts.earnings.coldChainBonus.ambient', 'money', 'bonus-ambient'),
+    field('payouts.earnings.coldChainBonus.chilled', 'money', 'bonus-chilled'),
+    field('payouts.earnings.coldChainBonus.frozen', 'money', 'bonus-frozen'),
+    field('payouts.earnings.waiting.freeMinutes', 'minutes', 'waiting-free'),
+    field('payouts.earnings.waiting.perMinute', 'money', 'waiting-per-minute'),
+    field('payouts.earnings.waiting.maxPaidMinutes', 'minutes', 'waiting-max'),
   ].map((spec) => [spec.path, spec]),
 );
 
 const VEHICLE = /^delivery\.rateCard\.vehicles\.([a-z]+)\.(baseFee|perKm)$/u;
+const PAY = /^payouts\.earnings\.vehicles\.([a-z]+)\.(perDelivery|perKm)$/u;
 const AREA = /^areas\.([a-z0-9-]+)\.deliveryEnabled$/u;
 
 /** The field of a leaf, or null for a leaf this panel does not know (left out, never guessed). */
@@ -82,6 +102,16 @@ export function fieldOf(
   const vehicle = VEHICLE.exec(path);
   if (vehicle !== null) {
     const id = vehicle[2] === 'baseFee' ? 'base-fee' : 'per-km';
+    return {
+      path,
+      unit: 'money',
+      labelKey: `settings.field.${id}`,
+      helpKey: `settings.help.${id}`,
+    };
+  }
+  const pay = PAY.exec(path);
+  if (pay !== null) {
+    const id = pay[2] === 'perDelivery' ? 'pay-per-delivery' : 'pay-per-km';
     return {
       path,
       unit: 'money',
@@ -119,7 +149,9 @@ export function cardsOf(
       : [
           {
             id,
-            titleKey: `settings.card.${id.startsWith('vehicle-') ? 'vehicle' : id}`,
+            titleKey: `settings.card.${
+              id.startsWith('vehicle-') ? 'vehicle' : id.startsWith('pay-') ? 'pay-vehicle' : id
+            }`,
             ...(titleValues === undefined ? {} : { titleValues }),
             fields: picked,
           },
@@ -143,6 +175,7 @@ export function cardsOf(
     }
     case 'dispatch-rules':
       return [
+        ...card('mode', named('dispatch.mode')),
         ...card(
           'offers',
           named('dispatch.offerTimeoutSeconds', 'dispatch.waveSize', 'dispatch.maxRounds'),
@@ -163,5 +196,28 @@ export function cardsOf(
       return card('areas', fields);
     case 'operating-hours':
       return [];
+    case 'planner':
+      return [
+        ...card('cut-off', named('dispatch.planner.cutOffMinutes')),
+        ...card(
+          'routes',
+          named(
+            'dispatch.planner.maxStopsPerRoute',
+            'dispatch.planner.serviceMinutesPerStop',
+            'dispatch.planner.averageSpeedKmh',
+            'dispatch.planner.roadFactor',
+          ),
+        ),
+      ];
+    case 'courier-pay': {
+      const vehicles = [...new Set(fields.flatMap((spec) => PAY.exec(spec.path)?.[1] ?? []))];
+      return [
+        ...vehicles.flatMap((vehicle) =>
+          card(`pay-${vehicle}`, having(`payouts.earnings.vehicles.${vehicle}.`), { vehicle }),
+        ),
+        ...card('cold-bonus', having('payouts.earnings.coldChainBonus.')),
+        ...card('waiting', having('payouts.earnings.waiting.')),
+      ];
+    }
   }
 }

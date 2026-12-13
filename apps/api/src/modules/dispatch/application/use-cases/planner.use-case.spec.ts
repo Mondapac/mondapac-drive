@@ -272,6 +272,10 @@ describe.each([
     expect(t.outbox.types().filter((type) => type === 'dispatch.courier-assigned.v1')).toHaveLength(
       2,
     );
+    // One push-worthy event for the courier: the route, with ids and a count only.
+    expect(t.outbox.types().filter((type) => type === 'dispatch.route-released.v1')).toHaveLength(
+      1,
+    );
     expect(t.audit.actions()).toEqual([
       'dispatch.route.courier-assigned',
       'dispatch.route.released',

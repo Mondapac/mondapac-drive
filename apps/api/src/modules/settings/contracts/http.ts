@@ -8,7 +8,9 @@ export type SettingSection =
   | 'scheduling'
   | 'operating-hours'
   | 'recipient-texts'
-  | 'service-areas';
+  | 'service-areas'
+  | 'planner'
+  | 'courier-pay';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
 
@@ -29,7 +31,8 @@ export interface SettingChange {
 
 export interface SettingLeaf {
   readonly path: string;
-  readonly kind: 'integer' | 'number' | 'text' | 'boolean' | 'json';
+  /** `list` is a whole array (planner windows); `polygon` an area boundary as `[lng, lat]` corners or null. */
+  readonly kind: 'integer' | 'number' | 'text' | 'boolean' | 'json' | 'list' | 'polygon';
   readonly value: unknown;
   readonly defaultValue: unknown;
 }

@@ -91,6 +91,36 @@ describe.each(TEST_MARKETS)('DeliveryPricing stop location (%s)', (code) => {
     expect(!result.ok && result.error.code).toBe(code);
   });
 
+  it('refuses a stop outside the boundary drawn for its area, and takes one inside', async () => {
+    const outside = {
+      get: markets.get.bind(markets),
+      areaFor: markets.areaFor.bind(markets),
+      areaCovers: () => false,
+    };
+    const refused = await new DeliveryPricing({
+      markets: outside,
+      distances: new RecordingDistances(),
+      geocoder: new FakeGeocoder(GEOCODED),
+      clock,
+    }).price(market, input({ postcode, point: GIVEN }));
+    expect(!refused.ok && refused.error.code).toBe('service-area.not-served');
+
+    const asked: string[] = [];
+    const inside = {
+      get: markets.get.bind(markets),
+      areaFor: markets.areaFor.bind(markets),
+      areaCovers: (_m: unknown, area: string) => (asked.push(area), true),
+    };
+    const taken = await new DeliveryPricing({
+      markets: inside,
+      distances: new RecordingDistances(),
+      geocoder: new FakeGeocoder(GEOCODED),
+      clock,
+    }).price(market, input({ postcode, point: GIVEN }));
+    expect(taken.ok).toBe(true);
+    expect(asked).toHaveLength(2);
+  });
+
   it('refuses a stop with neither point nor address', async () => {
     const result = await pricing(new FakeGeocoder(GEOCODED)).price(market, input({ postcode }));
     expect(!result.ok && result.error.code).toBe('address.point-required');

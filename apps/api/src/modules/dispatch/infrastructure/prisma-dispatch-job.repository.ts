@@ -312,6 +312,21 @@ export class PrismaDispatchJobRepository implements DispatchJobRepository {
     return rows.map((row) => row.id as Id<'DispatchJob'>);
   }
 
+  async findParked(market: MarketContext, limit: number) {
+    const rows = await this.prisma.tx(market).dispatchJob.findMany({
+      where: {
+        marketId: market.marketId,
+        tenantId: market.tenantId,
+        status: 'OFFERING',
+        nextActionAt: null,
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: limit,
+      select: { id: true },
+    });
+    return rows.map((row) => row.id as Id<'DispatchJob'>);
+  }
+
   async insert(market: MarketContext, job: DispatchJob): Promise<boolean> {
     const created = await this.prisma.tx(market).dispatchJob.createMany({
       data: [

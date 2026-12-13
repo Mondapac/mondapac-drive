@@ -3,7 +3,19 @@
 // metres shown as km; basis points are shown as percent.
 
 export type Unit =
-  'money' | 'bps' | 'percent' | 'seconds' | 'minutes' | 'days' | 'count' | 'km' | 'text' | 'toggle';
+  | 'money'
+  | 'bps'
+  | 'percent'
+  | 'seconds'
+  | 'minutes'
+  | 'days'
+  | 'count'
+  | 'km'
+  | 'kmh'
+  | 'factor'
+  | 'text'
+  | 'toggle'
+  | 'choice';
 
 /** Digits after the decimal point of a currency (2 for AUD, 0 for JPY). */
 export function exponentOf(currency: string): number {
@@ -35,15 +47,16 @@ function placesOf(unit: Unit, currency: string): number {
   if (unit === 'bps') return 2;
   if (unit === 'km') return 3;
   if (unit === 'percent') return 2;
+  if (unit === 'kmh' || unit === 'factor') return 2;
   return 0;
 }
 
 /** The text a field shows for an API value. */
 export function displayOf(unit: Unit, value: unknown, currency: string): string | boolean {
   if (unit === 'toggle') return value === true;
-  if (unit === 'text') return typeof value === 'string' ? value : '';
+  if (unit === 'text' || unit === 'choice') return typeof value === 'string' ? value : '';
   if (typeof value !== 'number') return '';
-  if (unit === 'percent') return String(value);
+  if (unit === 'percent' || unit === 'kmh' || unit === 'factor') return String(value);
   return scaledText(value, placesOf(unit, currency));
 }
 
@@ -51,8 +64,8 @@ export function displayOf(unit: Unit, value: unknown, currency: string): string 
 export function valueOf(unit: Unit, shown: string | boolean, currency: string): unknown {
   if (unit === 'toggle') return shown === true;
   if (typeof shown !== 'string') return null;
-  if (unit === 'text') return shown;
-  if (unit === 'percent') {
+  if (unit === 'text' || unit === 'choice') return shown;
+  if (unit === 'percent' || unit === 'kmh' || unit === 'factor') {
     const parsed = scaledValue(shown, 2);
     return parsed === null ? null : parsed / 100;
   }

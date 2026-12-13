@@ -1,4 +1,5 @@
 import type { MarketId } from '@mondapac-drive/shared-kernel';
+import { insideBoundary, type LngLat } from './market-overrides';
 import { normalisePostcode, type PostcodeInterval } from './postcode-entry';
 
 export { normalisePostcode, type PostcodeInterval };
@@ -7,6 +8,11 @@ export { normalisePostcode, type PostcodeInterval };
 export interface ServiceArea {
   readonly code: string;
   readonly deliveryEnabled: boolean;
+  /**
+   * The boundary drawn on the map (package 69 follow-up, owner decision 2026-12-13): when set, an
+   * address must lie inside it as well as in one of the area's postcodes. Null when none.
+   */
+  readonly boundary?: readonly LngLat[] | null;
 }
 
 export interface ServiceAreaDefinition extends ServiceArea {
@@ -19,6 +25,7 @@ export interface ServiceAreaDefinition extends ServiceArea {
 /** Areas taken out of service, or back in, at run time (package 69's `MarketOverrides`). */
 export interface AreaOverrides {
   areaEnabled(marketId: MarketId, code: string): boolean | undefined;
+  areaBoundary(marketId: MarketId, code: string): readonly LngLat[] | null;
 }
 
 /**
@@ -74,7 +81,22 @@ export class ServiceAreaDirectory {
     return (this.areasByMarket.get(marketId) ?? []).map((area) => ({
       code: area.code,
       deliveryEnabled: this.#enabled(marketId, area),
+      boundary: this.boundaryOf(marketId, area.code),
     }));
+  }
+
+  /** The boundary drawn for an area and in force now, or null when none is drawn. */
+  boundaryOf(marketId: MarketId, code: string): readonly LngLat[] | null {
+    return this.#overrides?.areaBoundary(marketId, code) ?? null;
+  }
+
+  /**
+   * Whether a point is served by an area's boundary: always when no boundary is drawn (the
+   * postcodes decide alone), else only inside it.
+   */
+  covers(marketId: MarketId, code: string, point: { lat: number; lng: number }): boolean {
+    const boundary = this.boundaryOf(marketId, code);
+    return boundary === null || insideBoundary([point.lng, point.lat], boundary);
   }
 
   /** Every area of a Market as the file sets it, without changes made at run time. */

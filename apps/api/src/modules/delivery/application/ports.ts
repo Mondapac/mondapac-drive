@@ -195,6 +195,11 @@ export interface MarketSettingsProvider {
   get(marketId: MarketId): MarketDeliverySettings;
   /** The service area a postcode is in, or undefined outside every area. */
   areaFor(marketId: MarketId, postcode: string): ServiceArea | undefined;
+  /**
+   * Whether a located point lies inside the boundary drawn for the area; true when the area has
+   * no boundary (its postcodes decide alone).
+   */
+  areaCovers(marketId: MarketId, code: string, point: GeoPoint): boolean;
 }
 export const MARKET_SETTINGS = Symbol('MarketSettingsProvider');
 

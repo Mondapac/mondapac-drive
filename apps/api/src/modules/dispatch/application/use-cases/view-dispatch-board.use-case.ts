@@ -16,6 +16,8 @@ export interface DispatchBoard {
     readonly offerTimeoutSeconds: number;
     readonly maxRounds: number;
     readonly onDemandTargetMinutes: number;
+    /** Manual: no offers go out, the dispatcher assigns every delivery. */
+    readonly mode: 'automatic' | 'manual';
   };
   readonly jobs: readonly BoardJob[];
   readonly truncated: boolean;
@@ -59,9 +61,11 @@ export class ViewDispatchBoard extends UseCase<
       { readOnly: true },
     );
     if (!read.ok) return read;
-    const { offerTimeoutSeconds, maxRounds, onDemandTargetMinutes } = settings.get(market.marketId);
+    const { offerTimeoutSeconds, maxRounds, onDemandTargetMinutes, mode } = settings.get(
+      market.marketId,
+    );
     return ok({
-      settings: { offerTimeoutSeconds, maxRounds, onDemandTargetMinutes },
+      settings: { offerTimeoutSeconds, maxRounds, onDemandTargetMinutes, mode },
       jobs: read.value.slice(0, MAX_BOARD_JOBS),
       truncated: read.value.length > MAX_BOARD_JOBS,
     });

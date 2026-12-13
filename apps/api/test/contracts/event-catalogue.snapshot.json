@@ -135,6 +135,15 @@
     }
   },
   {
+    "type": "dispatch.route-released.v1",
+    "aggregateType": "dispatch-route",
+    "fields": {
+      "routeId": "id",
+      "courierId": "id",
+      "stops": "integer"
+    }
+  },
+  {
     "type": "dispatch.offer-accepted.v1",
     "aggregateType": "dispatch-offer",
     "fields": {

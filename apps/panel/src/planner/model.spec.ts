@@ -19,6 +19,7 @@ import {
   type PlannerWindow,
   type Route,
   type RouteStop,
+  routeLine,
 } from './model.ts';
 
 // Each Market's own zone: the real AU file and the synthetic ZZ one.
@@ -210,5 +211,28 @@ describe('route display rules', () => {
     expect(moveTargets(w, { serviceArea: 'area-1' }, a.id, true).map((r) => r.id)).toEqual([b.id]);
     expect(moveTargets(w, { serviceArea: 'area-1' }, null, true)).toHaveLength(2);
     expect(moveTargets(w, { serviceArea: 'area-1' }, null, false)).toHaveLength(0);
+  });
+});
+
+describe('route on the map', () => {
+  it('joins the stops in visiting order and leaves out a drop-off no longer shown', () => {
+    const A = { lat: -27.4, lng: 153.0 };
+    const B = { lat: -27.5, lng: 153.1 };
+    const C = { lat: -27.6, lng: 153.2 };
+    const r = route(
+      1,
+      [stop(1, { pickup: A, dropoff: B }), stop(2, { pickup: A, dropoff: null })],
+      {
+        visits: [
+          { deliveryId: id(1), kind: 'pickup', at: '2026-12-13T23:00:00.000Z' },
+          { deliveryId: id(2), kind: 'pickup', at: '2026-12-13T23:01:00.000Z' },
+          { deliveryId: id(2), kind: 'dropoff', at: '2026-12-13T23:10:00.000Z' },
+          { deliveryId: id(1), kind: 'dropoff', at: '2026-12-13T23:20:00.000Z' },
+          { deliveryId: id(9), kind: 'dropoff', at: '2026-12-13T23:30:00.000Z' },
+        ],
+      },
+    );
+    expect(routeLine(r)).toEqual([A, A, B]);
+    expect(routeLine(route(2, [stop(3, { dropoff: C })]))).toEqual([]);
   });
 });

@@ -338,6 +338,9 @@ export function reasonCounts(rows: readonly ReportRow[], period: ReportPeriod): 
 
 /** One service area or seller of the period. */
 export interface GroupFigures {
+  /** What the rows were grouped by: the area code, or the seller key (package 67). */
+  readonly key: string;
+  /** What the panel shows: the key, or the seller's name as most often booked. */
   readonly name: string;
   readonly booked: number;
   readonly delivered: number;
@@ -347,24 +350,31 @@ export interface GroupFigures {
   readonly feesMinor: number;
 }
 
-/** The period's figures of each value of `key`, most bookings first (ties by name). */
+/**
+ * The period's figures of each value of `key`, most bookings first (ties by name). With `label`,
+ * the group shows the label most of its rows carry (ties: the first seen), so a seller booked as
+ * "Halal Butcher" and " halal butcher" is one row (Hassan 71 M1: one seller, one key).
+ */
 export function byGroup(
   rows: readonly ReportRow[],
   period: ReportPeriod,
   level: ServiceLevel,
   key: (fact: DeliveryFact) => string,
   limit?: number,
+  label?: (fact: DeliveryFact) => string,
 ): GroupFigures[] {
   const groups = new Map<string, ReportRow[]>();
   for (const r of rows) {
-    const name = key(r.fact);
-    groups.set(name, [...(groups.get(name) ?? []), r]);
+    const value = key(r.fact);
+    if (value === '') continue;
+    groups.set(value, [...(groups.get(value) ?? []), r]);
   }
   const list = [...groups.entries()]
-    .map(([name, members]) => {
+    .map(([value, members]) => {
       const figures = reportFigures(members, period.from, period.to, level);
       return {
-        name,
+        key: value,
+        name: label === undefined ? value : mostCommon(members.map((m) => label(m.fact))),
         booked: figures.booked,
         delivered: figures.delivered,
         onTimePercent: figures.onTimePercent,
@@ -376,6 +386,23 @@ export function byGroup(
     .filter((group) => group.booked + group.delivered > 0)
     .sort((a, b) => b.booked - a.booked || a.name.localeCompare(b.name));
   return limit === undefined ? list : list.slice(0, limit);
+}
+
+/** The seller key of a pickup contact name, as the delivery module keys sellers: trimmed, lower case. */
+export function sellerKeyOf(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+function mostCommon(values: readonly string[]): string {
+  const counts = new Map<string, number>();
+  let best = values[0] ?? '';
+  for (const raw of values) {
+    const value = raw.trim();
+    const count = (counts.get(value) ?? 0) + 1;
+    counts.set(value, count);
+    if (count > (counts.get(best) ?? 0)) best = value;
+  }
+  return best;
 }
 
 export const DISPATCH_OUTCOMES = [

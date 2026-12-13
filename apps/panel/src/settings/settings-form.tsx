@@ -7,7 +7,15 @@ import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { callApi } from '../api/client.ts';
 import { messageFor } from '../ops/errors.ts';
 import { useNotice } from '../ops/notice.tsx';
+import {
+  BoundaryEditor,
+  boundaryValue,
+  cornersFrom,
+  type BoundaryMap,
+  type Corner,
+} from './boundary-editor.tsx';
 import { HoursEditor, hoursFrom, hoursValue, type HoursState } from './hours-editor.tsx';
+import { WindowsEditor, windowsFrom, windowsValue, type WindowRow } from './windows-editor.tsx';
 import { cardsOf, type FieldSpec } from './pages.ts';
 import { QuotePreview } from './quote-preview.tsx';
 import type { SectionPage, SettingChange } from './types.ts';
@@ -17,6 +25,11 @@ type Shown = Readonly<Record<string, string | boolean>>;
 type When = 'now' | 'tomorrow' | 'pick';
 
 const HOURS_PATH = 'delivery.operatingHours';
+const WINDOWS_PATH = 'dispatch.planner.windows';
+const BOUNDARY = /^areas\.([a-z0-9-]+)\.boundary$/u;
+const BOUNDARIES = 'boundaries';
+
+type Boundaries = Readonly<Record<string, readonly Corner[]>>;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
@@ -32,7 +45,10 @@ export function SettingsForm({
   canEdit,
   csrfToken,
   tomorrowLocal,
+  map = null,
 }: {
+  /** The base map for drawing service area boundaries; null when the panel has none. */
+  readonly map?: BoundaryMap | null;
   readonly page: SectionPage;
   readonly canEdit: boolean;
   readonly csrfToken: string;
@@ -55,6 +71,15 @@ export function SettingsForm({
   const specs = useMemo(() => cards.flatMap((card) => card.fields), [cards]);
   const leafOf = (path: string) => page.leaves.find((leaf) => leaf.path === path);
   const hoursLeaf = leafOf(HOURS_PATH);
+  const windowsLeaf = leafOf(WINDOWS_PATH);
+  const boundaryLeaves = page.leaves.filter((leaf) => BOUNDARY.test(leaf.path));
+  const boundariesOf = (pick: 'value' | 'defaultValue'): Boundaries =>
+    Object.fromEntries(
+      boundaryLeaves.map((leaf) => [
+        BOUNDARY.exec(leaf.path)?.[1] as string,
+        cornersFrom(leaf[pick]),
+      ]),
+    );
 
   const initial = useMemo<Shown>(
     () =>
@@ -72,6 +97,10 @@ export function SettingsForm({
   );
   const [shown, setShown] = useState<Shown>(initial);
   const [hours, setHours] = useState<HoursState>(() => hoursFrom(hoursLeaf?.value));
+  const [windows, setWindows] = useState<readonly WindowRow[]>(() =>
+    windowsFrom(windowsLeaf?.value),
+  );
+  const [boundaries, setBoundaries] = useState<Boundaries>(() => boundariesOf('value'));
   const [when, setWhen] = useState<When>('now');
   const [picked, setPicked] = useState(tomorrowLocal);
   const [note, setNote] = useState('');
@@ -82,12 +111,20 @@ export function SettingsForm({
   const inFlight = useRef(false);
 
   const hoursDirty = hoursLeaf !== undefined && !same(hoursValue(hours), hoursLeaf.value);
-  const dirty = specs.some((spec) => shown[spec.path] !== initial[spec.path]) || hoursDirty;
+  const windowsDirty = windowsLeaf !== undefined && !same(windows, windowsFrom(windowsLeaf.value));
+  const boundariesDirty = !same(boundaries, boundariesOf('value'));
+  const dirty =
+    specs.some((spec) => shown[spec.path] !== initial[spec.path]) ||
+    hoursDirty ||
+    windowsDirty ||
+    boundariesDirty;
   const locked = !canEdit || page.pending !== null;
 
   function reset(): void {
     setShown(initial);
     setHours(hoursFrom(hoursLeaf?.value));
+    setWindows(windowsFrom(windowsLeaf?.value));
+    setBoundaries(boundariesOf('value'));
     setWrong({});
     setProblem(null);
     setIssues([]);
@@ -103,6 +140,8 @@ export function SettingsForm({
       ),
     );
     setHours(hoursFrom(hoursLeaf?.defaultValue));
+    setWindows(windowsFrom(windowsLeaf?.defaultValue));
+    setBoundaries(boundariesOf('defaultValue'));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -122,6 +161,17 @@ export function SettingsForm({
       const value = hoursValue(hours);
       if (value === undefined) bad[HOURS_PATH] = t('settings.hours.error');
       else if (!same(value, hoursLeaf.defaultValue)) values[HOURS_PATH] = value;
+    }
+    if (windowsLeaf !== undefined) {
+      const value = windowsValue(windows);
+      if (value === undefined) bad[WINDOWS_PATH] = t('settings.windows.error');
+      else if (!same(value, windowsLeaf.defaultValue)) values[WINDOWS_PATH] = value;
+    }
+    for (const leaf of boundaryLeaves) {
+      const code = BOUNDARY.exec(leaf.path)?.[1] as string;
+      const value = boundaryValue(boundaries[code] ?? []);
+      if (value === undefined) bad[BOUNDARIES] = t('settings.boundary.error', { area: code });
+      else if (!same(value, leaf.defaultValue)) values[leaf.path] = value;
     }
     setWrong(bad);
     if (Object.keys(bad).length > 0) return;
@@ -171,7 +221,13 @@ export function SettingsForm({
       spec.helpKey !== undefined && t.has(spec.helpKey) ? t(spec.helpKey, spec.helpValues) : null,
       spec.unit === 'toggle'
         ? t(defaultText === true ? 'settings.default-on' : 'settings.default-off')
-        : t('settings.default-is', { value: String(defaultText) || '-' }),
+        : spec.unit === 'choice' && defaultText !== ''
+          ? t('settings.default-is', {
+              value: t(
+                `settings.choice.${spec.labelKey.slice('settings.field.'.length)}.${String(defaultText)}`,
+              ),
+            })
+          : t('settings.default-is', { value: String(defaultText) || '-' }),
     ]
       .filter((part) => part !== null)
       .join(' ');
@@ -184,6 +240,23 @@ export function SettingsForm({
           checked={shown[spec.path] === true}
           disabled={locked}
           onChange={(event) => setShown({ ...shown, [spec.path]: event.target.checked })}
+        />
+      );
+    }
+    if (spec.unit === 'choice') {
+      const choiceId = spec.labelKey.slice('settings.field.'.length);
+      return (
+        <Select
+          key={spec.path}
+          label={label}
+          help={help}
+          value={String(shown[spec.path] ?? '')}
+          disabled={locked}
+          onChange={(event) => setShown({ ...shown, [spec.path]: event.target.value })}
+          options={(spec.choices ?? []).map((value) => ({
+            value,
+            label: t(`settings.choice.${choiceId}.${value}`),
+          }))}
         />
       );
     }
@@ -268,6 +341,24 @@ export function SettingsForm({
               onChange={setHours}
               disabled={locked}
               error={wrong[HOURS_PATH]}
+            />
+          )}
+          {windowsLeaf === undefined ? null : (
+            <WindowsEditor
+              value={windows}
+              onChange={setWindows}
+              disabled={locked}
+              error={wrong[WINDOWS_PATH]}
+            />
+          )}
+          {boundaryLeaves.length === 0 ? null : (
+            <BoundaryEditor
+              areas={boundaryLeaves.map((leaf) => BOUNDARY.exec(leaf.path)?.[1] as string)}
+              value={boundaries}
+              onChange={setBoundaries}
+              disabled={locked}
+              error={wrong[BOUNDARIES]}
+              map={map}
             />
           )}
           {canEdit ? (

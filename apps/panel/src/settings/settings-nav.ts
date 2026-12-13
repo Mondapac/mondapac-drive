@@ -139,6 +139,32 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.dispatch.manage'],
       },
+      {
+        id: 'planner',
+        labelKey: 'settings.hub.link.planner',
+        keywordsKey: 'settings.hub.words.planner',
+        descriptionKey: 'settings.hub.about.planner',
+        href: '/settings/planner',
+        view: ['settings.market.view'],
+        manage: ['settings.dispatch.manage'],
+      },
+    ],
+  },
+  // What couriers earn: two admins, like the rate card (owner decision 2026-12-13).
+  {
+    id: 'couriers',
+    labelKey: 'settings.hub.group.couriers',
+    icon: 'users',
+    links: [
+      {
+        id: 'courier-pay',
+        labelKey: 'settings.hub.link.courier-pay',
+        keywordsKey: 'settings.hub.words.courier-pay',
+        descriptionKey: 'settings.hub.about.courier-pay',
+        href: '/settings/courier-pay',
+        view: ['settings.market.view'],
+        manage: ['settings.pricing.propose'],
+      },
     ],
   },
 ];
