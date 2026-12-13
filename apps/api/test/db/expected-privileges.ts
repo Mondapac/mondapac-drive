@@ -448,13 +448,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     'reporting.dispatch_facts': {
       table: ['INSERT', 'SELECT'],
-      columnUpdate: [
-        'accepted_round',
-        'assign_method',
-        'exhausted',
-        'offers_sent',
-        'rounds',
-      ],
+      columnUpdate: ['accepted_round', 'assign_method', 'exhausted', 'offers_sent', 'rounds'],
     },
     'reporting.courier_costs': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     'reporting.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
