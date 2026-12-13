@@ -131,6 +131,27 @@ function tap(node) {
   adb('shell', 'input', 'tap', String(node.cx), String(node.cy));
 }
 
+/** Whether the on-screen keyboard is up (a BACK then closes it rather than leaving the app). */
+function keyboardShown() {
+  return /mInputShown=true/.test(adb('shell', 'dumpsys', 'input_method'));
+}
+
+/**
+ * Types into a field: taps it, waits for the keyboard to take focus (typing straight after the
+ * tap lost or misplaced characters on the emulator), types, then closes the keyboard so that it
+ * covers nothing the next step taps. The field's own node is read again each time, since an open
+ * keyboard moves the layout.
+ */
+async function fill(target, value) {
+  tap((await waitFor(target)).node);
+  for (let i = 0; i < 10 && !keyboardShown(); i += 1) await sleep(300);
+  await sleep(300);
+  type(value);
+  await sleep(500);
+  if (keyboardShown()) adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
+  await sleep(500);
+}
+
 function type(value) {
   adb('shell', 'input', 'text', value.replace(/ /g, '%s'));
 }
@@ -187,14 +208,12 @@ async function main() {
   };
 
   console.log('1. Sign in');
-  const email = await waitFor(ID.email, { timeoutMs: 60_000, what: 'the sign-in screen' });
-  tap(email.node);
-  type('courier@demo.test');
-  tap((await waitFor(ID.password)).node);
-  type('demo-password');
-  adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); // closes the keyboard
+  await waitFor(ID.email, { timeoutMs: 60_000, what: 'the sign-in screen' });
+  await fill(ID.email, 'courier@demo.test');
+  await fill(ID.password, 'demo-password');
   screenshot('sign-in');
-  tap((await waitFor(ID.submit)).node);
+  // Enabled only once both fields hold valid input: proof the typing landed.
+  tap((await waitFor(ID.submit, { what: 'an enabled sign-in button' })).node);
 
   // Notification and location prompts are cleared by waitFor on the way home. From package 55
   // on, home may go online by itself once location is allowed.
