@@ -35,4 +35,4 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
-            mkdir -p out && adb install -r "$(ls apk/*.apk | head -n 1)" && python3 .github/diag/walk.py com.mondapac.drive.courier.demo out; adb logcat -d | grep -E "ReactNativeJS|FATAL|AndroidRuntime: (E|F)" | tail -80 || true
+            node scripts/ci/courier-ui-walk.mjs --apk "$(ls apk/*.apk | head -n 1)" --package com.mondapac.drive.courier.demo --out ui-walk; adb logcat -d | grep -E "ReactNativeJS|FATAL|AndroidRuntime: (E|F)" | tail -80 || true
