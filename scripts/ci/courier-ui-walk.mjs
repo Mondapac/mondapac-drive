@@ -157,15 +157,7 @@ async function fill(target, value) {
  * PanResponder slider, which then never sees most of the travel.
  */
 async function drag(fromX, y, toX) {
-  adb('shell', 'input', 'motionevent', 'DOWN', String(fromX), String(y));
-  const steps = 12;
-  for (let i = 1; i <= steps; i += 1) {
-    await sleep(40);
-    const x = Math.round(fromX + ((toX - fromX) * i) / steps);
-    adb('shell', 'input', 'motionevent', 'MOVE', String(x), String(y));
-  }
-  await sleep(80);
-  adb('shell', 'input', 'motionevent', 'UP', String(toX), String(y));
+  adb('shell', 'input', 'swipe', String(fromX), String(y), String(toX), String(y), '1500');
 }
 
 function type(value) {
@@ -260,13 +252,17 @@ async function main() {
   console.log('4. Accept an offer');
   const offer = await waitFor(ID.accept, { timeoutMs: 60_000, what: 'a delivery offer' });
   screenshot('offer');
+  await sleep(1500);
   // SlideToConfirm: drag the knob from where it sits to the right end of the track.
   const { nodes: onOffer } = dump();
   const knob = find(onOffer, ID.acceptKnob);
   const track = offer.node;
+  const off = find(onOffer, ID.goOffline);
+  console.log(`  before: knob ${JSON.stringify(knob && [knob.x1, knob.y1, knob.x2, knob.y2])} track ${JSON.stringify(find(onOffer, ID.accept) && [find(onOffer, ID.accept).x1, find(onOffer, ID.accept).y1, find(onOffer, ID.accept).x2, find(onOffer, ID.accept).y2])} offline-btn ${JSON.stringify(off && [off.x1, off.y1, off.x2, off.y2])}`);
   const fromX = knob ? knob.cx : track.x1 + 24;
   const y = knob ? knob.cy : track.cy;
   await drag(fromX, y, track.x2 - 8);
+  console.log(`  right after: ${dump().nodes.map((n) => n.id || n.desc || n.text).filter(Boolean).join(' | ').slice(0, 400)}`);
   await sleep(1500);
   screenshot('after-slide');
   console.log(`  knob ${knob ? 'found' : 'not found'}; track ${track.x1}-${track.x2} at ${y}`);
