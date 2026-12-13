@@ -28,7 +28,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'operator',
-    seedVersion: 11,
+    seedVersion: 12,
     nameKey: 'identity.role.operator',
     permissionKeys: [
       'identity.admin-account.view',
@@ -63,6 +63,8 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       'reporting.money.view',
       // Package 69: read the settings pages (values in force, defaults, history).
       'settings.market.view',
+      // Package 65: see the scheduled-delivery planner and its routes.
+      'dispatch.route.view',
     ],
   },
   {
@@ -72,7 +74,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'dispatcher',
-    seedVersion: 9,
+    seedVersion: 10,
     nameKey: 'identity.role.dispatcher',
     permissionKeys: [
       'identity.courier-account.view',
@@ -104,6 +106,9 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       // Package 69: read the settings pages and change the dispatch rules (audited).
       'settings.market.view',
       'settings.dispatch.manage',
+      // Package 65: plan scheduled deliveries into routes, name their couriers, release them.
+      'dispatch.route.view',
+      'dispatch.route.plan',
     ],
   },
 ];

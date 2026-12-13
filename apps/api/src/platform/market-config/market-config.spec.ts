@@ -57,6 +57,17 @@ const DISPATCH = {
   candidateLimit: 20,
   offerPointDecimals: 3,
   onDemandTargetMinutes: 60,
+  planner: {
+    windows: [
+      { start: '09:00', end: '12:00' },
+      { start: '12:00', end: '15:00' },
+    ],
+    cutOffMinutes: 120,
+    maxStopsPerRoute: 12,
+    serviceMinutesPerStop: 4,
+    averageSpeedKmh: 28,
+    roadFactor: 1.3,
+  },
 };
 
 const TRACKING = {

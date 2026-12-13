@@ -6,6 +6,7 @@ import type { Temperature, VehicleType } from '../domain/courier';
 import type {
   AssignmentMethod,
   DispatchJob,
+  JobPlan,
   JobStatus,
   Offer,
   OfferStatus,
@@ -52,6 +53,11 @@ const SELECT_JOB = {
   dropoffLng: true,
   tripDistanceMetres: true,
   deliveryVersion: true,
+  windowStart: true,
+  windowEnd: true,
+  planDropoffLat: true,
+  planDropoffLng: true,
+  routeId: true,
   createdAt: true,
   version: true,
 } as const;
@@ -94,8 +100,30 @@ interface JobRow {
   readonly dropoffLng: number | null;
   readonly tripDistanceMetres: number | null;
   readonly deliveryVersion: number;
+  readonly windowStart: Date | null;
+  readonly windowEnd: Date | null;
+  readonly planDropoffLat: number | null;
+  readonly planDropoffLng: number | null;
+  readonly routeId: string | null;
   readonly createdAt: Date;
   readonly version: number;
+}
+
+/** The planner's facts, when the row holds them (set together while the job waits). */
+function readPlan(row: JobRow): JobPlan | undefined {
+  const { windowStart, windowEnd, planDropoffLat, planDropoffLng } = row;
+  if (
+    windowStart === null ||
+    windowEnd === null ||
+    planDropoffLat === null ||
+    planDropoffLng === null
+  ) {
+    return undefined;
+  }
+  return {
+    window: { start: toInstant(windowStart), end: toInstant(windowEnd) },
+    dropoff: geoPoint(planDropoffLat, planDropoffLng),
+  };
 }
 
 /**
@@ -147,6 +175,7 @@ function readOffer(row: OfferRow): Offer {
 
 function readJob(row: JobRow, offers: readonly OfferRow[], market: MarketContext): DispatchJob {
   const stops = readStops(row);
+  const plan = readPlan(row);
   return {
     id: row.id as Id<'DispatchJob'>,
     marketId: market.marketId,
@@ -160,6 +189,8 @@ function readJob(row: JobRow, offers: readonly OfferRow[], market: MarketContext
       temperature: row.temperature as Temperature,
     },
     ...(stops === undefined ? {} : { stops }),
+    ...(plan === undefined ? {} : { plan }),
+    ...(row.routeId === null ? {} : { routeId: row.routeId as Id<'DispatchRoute'> }),
     status: row.status as JobStatus,
     opensAt: toInstant(row.opensAt),
     round: row.round,
@@ -205,6 +236,11 @@ function changingColumns(job: DispatchJob) {
     dropoffLng: job.stops?.dropoff.lng ?? null,
     tripDistanceMetres: job.stops?.tripDistanceMetres ?? null,
     deliveryVersion: job.deliveryVersion,
+    windowStart: job.plan === undefined ? null : toDate(job.plan.window.start),
+    windowEnd: job.plan === undefined ? null : toDate(job.plan.window.end),
+    planDropoffLat: job.plan?.dropoff.lat ?? null,
+    planDropoffLng: job.plan?.dropoff.lng ?? null,
+    routeId: job.routeId ?? null,
     version: job.version,
   };
 }

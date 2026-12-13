@@ -1736,7 +1736,8 @@
         "credit": "Credit notes"
       },
       "dispatch": {
-        "job": "Dispatch jobs"
+        "job": "Dispatch jobs",
+        "route": "Delivery routes"
       },
       "fleet": {
         "courier": "Fleet couriers",
@@ -1819,6 +1820,14 @@
         },
         "assign": {
           "label": "Assign a courier to a job"
+        }
+      },
+      "route": {
+        "view": {
+          "label": "View the delivery planner and its routes"
+        },
+        "plan": {
+          "label": "Plan, release and delete delivery routes"
         }
       }
     },

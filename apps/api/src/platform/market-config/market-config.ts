@@ -665,6 +665,36 @@ const deliverySchema = z.strictObject({
 });
 
 /**
+ * The scheduled-delivery planner (handoff 65): the day's delivery windows in the Market's zone (a
+ * scheduled delivery belongs to the window its own window starts in), the cut-off before each
+ * window after which its routes can no longer be changed, and what one route may hold and how its
+ * times are estimated (straight line times a road factor, at an average speed, plus a few minutes
+ * at each stop).
+ */
+const plannerSchema = z.strictObject({
+  windows: z
+    .array(
+      z
+        .strictObject({ start: clockTime, end: clockTime })
+        .refine((window) => window.start < window.end, {
+          message: 'start must be before end',
+          path: ['end'],
+        }),
+    )
+    .min(1)
+    .max(12)
+    .refine(
+      (windows) => windows.every((window, i) => i === 0 || windows[i - 1]!.end <= window.start),
+      { message: 'windows are in order and do not overlap' },
+    ),
+  cutOffMinutes: z.number().int().nonnegative().max(1440),
+  maxStopsPerRoute: z.number().int().min(1).max(50),
+  serviceMinutesPerStop: z.number().int().nonnegative().max(60),
+  averageSpeedKmh: z.number().min(5).max(120),
+  roadFactor: z.number().min(1).max(3),
+});
+
+/**
  * The `dispatch` section, owned by the dispatch module: how offers go out to couriers (accept
  * timeout, couriers per wave, rounds before a dispatcher takes over), when a scheduled delivery
  * opens for dispatch, and how far and how many nearby couriers are considered.
@@ -686,6 +716,7 @@ const dispatchSchema = z.strictObject({
    * sorts and flags late deliveries by it. A scheduled delivery is due at its window's end.
    */
   onDemandTargetMinutes: z.number().int().min(10).max(480),
+  planner: plannerSchema,
 });
 
 /** Whole seconds, bounded so a typo cannot disable a check. */

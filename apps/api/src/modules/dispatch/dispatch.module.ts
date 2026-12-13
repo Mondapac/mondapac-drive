@@ -59,6 +59,53 @@ import { reportDispatchMetricsJob } from './presentation/jobs/report-dispatch-me
 import { ReadDispatchHealth } from './application/use-cases/read-dispatch-health.use-case';
 import { MetricsRegistry } from '../../platform/metrics/metrics-registry';
 import { deliverySubscriptions } from './presentation/subscribers/delivery.subscriptions';
+import { routeSubscriptions } from './presentation/subscribers/route.subscriptions';
+import { settleCutOffRoutesJob } from './presentation/jobs/settle-cut-off-routes.job';
+import { CourierRouteController, PlannerController } from './presentation/planner.controller';
+import {
+  PLANNER_READS,
+  PLANNER_SETTINGS,
+  ROUTE_REPOSITORY,
+  type PlannerReads,
+  type PlannerSettingsProvider,
+  type RouteRepository,
+} from './application/planner-ports';
+import type { PlannerDependencies } from './application/route-planning';
+import {
+  AssignRouteCourier,
+  AutoPlanWindow,
+  CreateRoute,
+  DeleteRoute,
+  MoveStop,
+  ReleaseRoute,
+  ViewPlannerDay,
+} from './application/use-cases/planner.use-cases';
+import {
+  FollowRouteStop,
+  SettleCutOffRoutes,
+  ViewMyRoute,
+} from './application/use-cases/route-lifecycle.use-cases';
+
+/** The planner's dependencies, built once (handoff 65). */
+const PLANNER_DEPENDENCIES = Symbol('PlannerDependencies');
+
+/** Each planner use case over the shared dependencies. */
+const plannerUseCases = [
+  ViewPlannerDay,
+  AutoPlanWindow,
+  CreateRoute,
+  MoveStop,
+  AssignRouteCourier,
+  ReleaseRoute,
+  DeleteRoute,
+  FollowRouteStop,
+  SettleCutOffRoutes,
+  ViewMyRoute,
+].map((useCase) => ({
+  provide: useCase,
+  inject: [USE_CASE_GATE, PLANNER_DEPENDENCIES],
+  useFactory: (gate: UseCaseGate, deps: PlannerDependencies) => new useCase(gate, deps),
+}));
 
 /**
  * Dispatch: finds a courier for each delivery. A job opens from the delivery's booking event;
@@ -71,9 +118,54 @@ import { deliverySubscriptions } from './presentation/subscribers/delivery.subsc
  */
 @Module({
   imports: [DeliveryModule, FleetModule, TrackingModule, IdentityModule, PayoutsModule],
-  controllers: [CourierOffersController, DispatcherController, DispatchBoardController],
+  controllers: [
+    CourierOffersController,
+    DispatcherController,
+    DispatchBoardController,
+    PlannerController,
+    CourierRouteController,
+  ],
   providers: [
     JobAdvancer,
+    {
+      provide: PLANNER_DEPENDENCIES,
+      inject: [
+        ROUTE_REPOSITORY,
+        DISPATCH_JOB_REPOSITORY,
+        PLANNER_READS,
+        PLANNER_SETTINGS,
+        COURIER_ACCOUNTS,
+        OUTBOX_WRITER,
+        AUDIT_WRITER,
+        UNIT_OF_WORK,
+        ID_GENERATOR,
+        CLOCK,
+      ],
+      useFactory: (
+        routes: RouteRepository,
+        jobs: DispatchJobRepository,
+        reads: PlannerReads,
+        settings: PlannerSettingsProvider,
+        couriers: CourierAccounts,
+        outbox: OutboxWriter,
+        audit: AuditWriter,
+        unitOfWork: UnitOfWork,
+        ids: IdGenerator,
+        clock: Clock,
+      ): PlannerDependencies => ({
+        routes,
+        jobs,
+        reads,
+        settings,
+        couriers,
+        outbox,
+        audit,
+        unitOfWork,
+        ids,
+        clock,
+      }),
+    },
+    ...plannerUseCases,
     ...dispatchProviders,
     registerPermissions('dispatch', DISPATCH_PERMISSIONS),
     registerAuditActions('dispatch', DISPATCH_AUDIT_ACTIONS),
@@ -258,10 +350,16 @@ import { deliverySubscriptions } from './presentation/subscribers/delivery.subsc
     },
     registerJobsFrom(
       'dispatch',
-      [AdvanceDispatchJobs, ReadDispatchHealth, MetricsRegistry],
-      (advance: AdvanceDispatchJobs, health: ReadDispatchHealth, metrics: MetricsRegistry) => [
+      [AdvanceDispatchJobs, ReadDispatchHealth, MetricsRegistry, SettleCutOffRoutes],
+      (
+        advance: AdvanceDispatchJobs,
+        health: ReadDispatchHealth,
+        metrics: MetricsRegistry,
+        settle: SettleCutOffRoutes,
+      ) => [
         advanceDispatchJobsJob(advance),
         reportDispatchMetricsJob(health, metrics),
+        settleCutOffRoutesJob(settle),
       ],
     ),
     registerSubscriptionsFrom(
@@ -269,6 +367,7 @@ import { deliverySubscriptions } from './presentation/subscribers/delivery.subsc
       [OpenDispatchJob, FollowDeliveryStatus, CancelDispatchJob],
       deliverySubscriptions,
     ),
+    registerSubscriptionsFrom('dispatch', [FollowRouteStop], routeSubscriptions),
   ],
 })
 export class DispatchModule {}

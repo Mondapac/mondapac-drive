@@ -22,6 +22,8 @@ const ADMIN_KEYS = [
   'delivery.credit.request',
   'dispatch.job.view',
   'dispatch.job.assign',
+  'dispatch.route.view',
+  'dispatch.route.plan',
   'fleet.courier.view',
   'fleet.courier.decide',
   'fleet.courier.message',

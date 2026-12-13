@@ -18,6 +18,12 @@ import type {
   OfferToPrice,
 } from '../../src/modules/dispatch/application/ports';
 import type { DispatchJob } from '../../src/modules/dispatch/domain/dispatch-job';
+import type {
+  PlannerReads,
+  RouteRepository,
+} from '../../src/modules/dispatch/application/planner-ports';
+import type { DispatchRoute } from '../../src/modules/dispatch/domain/route';
+import type { PlanParcel } from '../../src/modules/dispatch/domain/route-planning';
 import type { AuditWriter } from '../../src/platform/audit/audit-writer';
 import type { EventDelivery } from '../../src/platform/events/event-delivery';
 import type { OutboxWriter } from '../../src/platform/events/outbox-writer';
@@ -213,5 +219,124 @@ export class FakeOfferEarnings implements OfferEarnings {
     const { actor } = context;
     this.asked.push({ courier: actor.kind === 'authenticated' ? actor.accountId : null, offer });
     return Promise.resolve(this.amount);
+  }
+}
+
+/** In-memory routes and the planner's read over {@link InMemoryDispatchJobs} (handoff 65). */
+export class InMemoryRoutes implements RouteRepository, PlannerReads {
+  readonly routes = new Map<string, DispatchRoute>();
+
+  constructor(private readonly jobs: InMemoryDispatchJobs) {}
+
+  private of(market: MarketContext): DispatchRoute[] {
+    return [...this.routes.values()].filter((route) => route.marketId === market.marketId);
+  }
+
+  findById(market: MarketContext, id: Id<'DispatchRoute'>) {
+    return Promise.resolve(this.of(market).find((route) => route.id === id));
+  }
+
+  findByDelivery(market: MarketContext, deliveryId: Id<'Delivery'>) {
+    return Promise.resolve(
+      this.of(market).find((route) => route.stops.some((s) => s.deliveryId === deliveryId)),
+    );
+  }
+
+  findOnDate(market: MarketContext, date: Temporal.PlainDate, area: string | undefined) {
+    return Promise.resolve(
+      this.of(market).filter(
+        (route) =>
+          route.date.equals(date) && (area === undefined || route.serviceAreaCode === area),
+      ),
+    );
+  }
+
+  findActiveFor(market: MarketContext, courierId: Id<'Courier'>) {
+    return Promise.resolve(
+      this.of(market)
+        .filter(
+          (route) =>
+            route.courierId === courierId &&
+            (route.status === 'RELEASED' || route.status === 'IN_PROGRESS'),
+        )
+        .sort((a, b) => a.window.start.epochMilliseconds - b.window.start.epochMilliseconds),
+    );
+  }
+
+  findPlannedPastCutOff(market: MarketContext, now: Temporal.Instant, limit: number) {
+    return Promise.resolve(
+      this.of(market)
+        .filter(
+          (route) =>
+            route.status === 'PLANNED' &&
+            route.window.cutOffAt.epochMilliseconds <= now.epochMilliseconds,
+        )
+        .slice(0, limit)
+        .map((route) => route.id),
+    );
+  }
+
+  insert(_market: MarketContext, route: DispatchRoute) {
+    this.assertOneRoutePerDelivery(route);
+    this.routes.set(route.id, route);
+    return Promise.resolve();
+  }
+
+  update(_market: MarketContext, route: DispatchRoute) {
+    const stored = this.routes.get(route.id);
+    if (stored?.version !== route.version - 1) {
+      return Promise.reject(new StaleAggregateError('dispatch-route', route.id));
+    }
+    this.assertOneRoutePerDelivery(route);
+    this.routes.set(route.id, route);
+    return Promise.resolve();
+  }
+
+  delete(_market: MarketContext, route: DispatchRoute) {
+    const stored = this.routes.get(route.id);
+    if (stored?.version !== route.version || stored.status !== 'PLANNED') {
+      return Promise.reject(new StaleAggregateError('dispatch-route', route.id));
+    }
+    this.routes.delete(route.id);
+    return Promise.resolve();
+  }
+
+  unplanned(
+    market: MarketContext,
+    range: { readonly from: Temporal.Instant; readonly to: Temporal.Instant },
+    area: string | undefined,
+    limit: number,
+  ) {
+    const parcels: PlanParcel[] = [];
+    for (const job of this.jobs.jobs.values()) {
+      const plan = job.plan;
+      if (job.marketId !== market.marketId || job.status !== 'WAITING') continue;
+      if (plan === undefined || job.routeId !== undefined) continue;
+      if (area !== undefined && job.requirements.serviceAreaCode !== area) continue;
+      const start = plan.window.start.epochMilliseconds;
+      if (start < range.from.epochMilliseconds || start >= range.to.epochMilliseconds) continue;
+      parcels.push({
+        deliveryId: job.deliveryId,
+        serviceAreaCode: job.requirements.serviceAreaCode,
+        pickup: job.requirements.pickup,
+        dropoff: plan.dropoff,
+        minimumVehicle: job.requirements.minimumVehicle,
+        weightGrams: job.requirements.weightGrams,
+        volumeLitres: job.requirements.volumeLitres,
+        temperature: job.requirements.temperature,
+        window: plan.window,
+      });
+    }
+    return Promise.resolve(parcels.slice(0, limit));
+  }
+
+  /** The database's unique (market, delivery) on route stops. */
+  private assertOneRoutePerDelivery(route: DispatchRoute): void {
+    for (const other of this.routes.values()) {
+      if (other.id === route.id || other.marketId !== route.marketId) continue;
+      if (other.stops.some((s) => route.stops.some((t) => t.deliveryId === s.deliveryId))) {
+        throw new Error('route_stops_market_id_delivery_id_key');
+      }
+    }
   }
 }
