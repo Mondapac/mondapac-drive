@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { FONTS, RANGES, buildNames, parseMapArea, pmtilesAsset } from './fetch-base-map.mjs';
+import { FONTS, RANGES, buildNames, parseMapArea } from './fetch-base-map.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 
@@ -30,13 +30,6 @@ test('refuses a malformed area', () => {
   ]) {
     assert.throws(() => parseMapArea(bad, 'ZZ'));
   }
-});
-
-test('names the pmtiles release file for each machine', () => {
-  assert.equal(pmtilesAsset('1.2.3', 'linux', 'x64'), 'go-pmtiles_1.2.3_Linux_x86_64.tar.gz');
-  assert.equal(pmtilesAsset('1.2.3', 'win32', 'x64'), 'go-pmtiles_1.2.3_Windows_x86_64.zip');
-  assert.equal(pmtilesAsset('1.2.3', 'darwin', 'arm64'), 'go-pmtiles_1.2.3_Darwin_arm64.zip');
-  assert.equal(pmtilesAsset('1.2.3', 'aix', 'x64'), null);
 });
 
 test('tries the daily builds newest first', () => {

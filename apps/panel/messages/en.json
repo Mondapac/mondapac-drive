@@ -1302,7 +1302,7 @@
     "title": "Live map",
     "intro": "Couriers' live positions, the deliveries on their way and the exceptions to act on. Positions refresh every few seconds.",
     "map-label": "Map of couriers and deliveries",
-    "no-base-map": "The base map is not set up for this panel, so couriers and deliveries are listed without it.",
+    "no-base-map": "The base map is not set up for this panel yet (run pnpm map:fetch, then restart the panel), so couriers and deliveries are listed without it.",
     "no-center": "The live map is not set up for this Market yet.",
     "load-failed": "That could not be loaded. Try again.",
     "distance": "{km} km",
