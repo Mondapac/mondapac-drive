@@ -1,0 +1,38 @@
+# Temporary diagnostic (not for merge): walks the demo APK built by run 49090705984 by text and
+# with the CI ui-walk, logging what each screen shows.
+name: Courier demo APK diagnostic
+on:
+  push:
+    branches: ['claude/courier-apk-diag-*']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: courier-demo-*
+          path: apk
+          merge-multiple: true
+          run-id: 49090705984
+          github-token: ${{ github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            mkdir -p out && adb install -r "$(ls apk/*.apk | head -n 1)" && python3 .github/diag/walk.py com.mondapac.drive.courier.demo out; adb logcat -d | grep -E "ReactNativeJS|FATAL|AndroidRuntime: (E|F)" | tail -80 || true
