@@ -6,22 +6,34 @@
 //
 //   pnpm map:fetch --market AU [--out apps/panel/map-data] [--source <url or file>]
 //
-// Needs internet access to github.com (the pmtiles tool, unless `pmtiles` is on PATH),
-// build.protomaps.com (the map data) and protomaps.github.io (fonts and sprites). About
-// 100-300 MB for a city at maxZoom 15; a few minutes.
-import { execFileSync, spawnSync } from 'node:child_process';
+// Plain Node (Windows, macOS, Linux alike): the tiles are read from the build in byte ranges and
+// written into a new archive (scripts/map/pmtiles-writer.mjs); no other tool is installed. Needs
+// internet access to build.protomaps.com (map data) and protomaps.github.io (fonts and sprites).
+// About 15,000 tiles and a few hundred MB for a city at maxZoom 15; several minutes.
+import { createHash } from 'node:crypto';
 import {
+  closeSync,
+  createReadStream,
   createWriteStream,
-  existsSync,
   mkdirSync,
+  openSync,
   readFileSync,
   renameSync,
   rmSync,
+  writeSync,
 } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { gzipSync } from 'node:zlib';
+import {
+  COMPRESSION,
+  buildDirectories,
+  headerBytes,
+  pmtiles,
+  tilesInBbox,
+} from './pmtiles-writer.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 
@@ -58,14 +70,6 @@ export function parseMapArea(json, market) {
   return { bbox: [west, south, east, north], maxZoom };
 }
 
-/** The name of a go-pmtiles release file for this machine, or null when there is none. */
-export function pmtilesAsset(version, platform = process.platform, arch = process.arch) {
-  const os = { linux: 'Linux', darwin: 'Darwin', win32: 'Windows' }[platform];
-  const cpu = { x64: 'x86_64', arm64: 'arm64' }[arch];
-  if (os === undefined || cpu === undefined) return null;
-  return `go-pmtiles_${version}_${os}_${cpu}.${os === 'Linux' ? 'tar.gz' : 'zip'}`;
-}
-
 /** The daily build names to try, newest first ("20261212.pmtiles"). */
 export function buildNames(today, days = 10) {
   return Array.from({ length: days }, (_, back) => {
@@ -79,52 +83,36 @@ function option(name, fallback) {
   return at === -1 ? fallback : process.argv[at + 1];
 }
 
+/** Retries a network step: a long download meets the odd reset or 5xx. */
+async function retry(what, task, tries = 5) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await task();
+    } catch (error) {
+      if (attempt >= tries) throw new Error(`${what}: ${error.message}`, { cause: error });
+      await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** attempt));
+    }
+  }
+}
+
 async function download(url, file) {
+  await retry(url, () => downloadOnce(url, file));
+}
+
+async function downloadOnce(url, file) {
   const response = await fetch(url);
   if (!response.ok || response.body === null) throw new Error(`${url}: HTTP ${response.status}`);
   mkdirSync(path.dirname(file), { recursive: true });
   await pipeline(Readable.fromWeb(response.body), createWriteStream(file));
 }
 
-function onPath(command) {
-  const found = spawnSync(command, ['version'], { stdio: 'ignore' });
-  return found.error === undefined && found.status === 0;
-}
-
-/** The pmtiles tool: the one on PATH, else the latest release kept in .dev/tools/pmtiles. */
-async function pmtilesTool() {
-  if (onPath('pmtiles')) return 'pmtiles';
-  const folder = path.join(root, '.dev/tools/pmtiles');
-  const binary = path.join(folder, process.platform === 'win32' ? 'pmtiles.exe' : 'pmtiles');
-  if (existsSync(binary)) return binary;
-  const release = await (
-    await fetch('https://api.github.com/repos/protomaps/go-pmtiles/releases/latest', {
-      headers: { accept: 'application/vnd.github+json' },
-    })
-  ).json();
-  const version = String(release.tag_name ?? '').replace(/^v/, '');
-  const name = pmtilesAsset(version);
-  const asset = (release.assets ?? []).find((entry) => entry.name === name);
-  if (name === null || asset === undefined) {
-    throw new Error(
-      `No pmtiles tool for ${process.platform}/${process.arch}: install it from ` +
-        'https://github.com/protomaps/go-pmtiles/releases and put it on PATH.',
-    );
-  }
-  const archive = path.join(folder, name);
-  console.log(`map:fetch: downloading the pmtiles tool ${version}`);
-  await download(asset.browser_download_url, archive);
-  // tar reads both .tar.gz and (on Windows 10+ and macOS) .zip.
-  execFileSync('tar', ['-xf', archive, '-C', folder], { stdio: 'inherit' });
-  rmSync(archive);
-  return binary;
-}
-
 /** The newest daily build that exists, or the --source given. */
 async function latestBuild(source) {
   if (source !== undefined) return source;
   for (const name of buildNames(new Date())) {
-    const response = await fetch(`${BUILDS}/${name}`, { method: 'HEAD' });
+    // One byte, not HEAD: some hosts answer HEAD differently from the range reads that follow.
+    const response = await fetch(`${BUILDS}/${name}`, { headers: { range: 'bytes=0-0' } });
+    await response.body?.cancel();
     if (response.ok) return `${BUILDS}/${name}`;
   }
   throw new Error(`No daily build found at ${BUILDS} in the last 10 days; pass --source <url>.`);
@@ -135,6 +123,101 @@ async function inBatches(items, width, task) {
   for (let at = 0; at < items.length; at += width) {
     await Promise.all(items.slice(at, at + width).map(task));
   }
+}
+
+/**
+ * Cuts `area` out of the PMTiles archive at `source` (a URL) into `target`: every tile of the
+ * bbox at zooms 0..maxZoom, read by the `pmtiles` reader in byte ranges, gzipped again, identical
+ * tiles stored once, then one clustered v3 archive. Returns the number of tiles kept.
+ */
+export async function extractArea(source, area, target, { width = 32, log = () => {} } = {}) {
+  const archive = new pmtiles.PMTiles(source);
+  const header = await archive.getHeader();
+  const metadata = await archive.getMetadata();
+  const maxZoom = Math.min(area.maxZoom, header.maxZoom);
+  const wanted = tilesInBbox(area.bbox, maxZoom);
+  const dataFile = `${target}.data`;
+  const data = openSync(dataFile, 'w');
+  const entries = [];
+  const stored = new Map();
+  let dataLength = 0;
+  let done = 0;
+  let nextReport = 0;
+  try {
+    for (let at = 0; at < wanted.length; at += width) {
+      const batch = wanted.slice(at, at + width);
+      const bodies = await Promise.all(
+        batch.map(({ z, x, y }) =>
+          retry(`tile ${z}/${x}/${y}`, async () => (await archive.getZxy(z, x, y))?.data),
+        ),
+      );
+      batch.forEach((tile, index) => {
+        const body = bodies[index];
+        if (body === undefined) return;
+        const bytes = Buffer.from(body);
+        const key = createHash('sha256').update(bytes).digest('hex');
+        let place = stored.get(key);
+        if (place === undefined) {
+          const packed = gzipSync(bytes);
+          writeSync(data, packed);
+          place = { offset: dataLength, length: packed.length };
+          dataLength += packed.length;
+          stored.set(key, place);
+        }
+        const last = entries.at(-1);
+        if (
+          last !== undefined &&
+          last.offset === place.offset &&
+          last.tileId + last.runLength === tile.tileId
+        ) {
+          last.runLength += 1;
+        } else {
+          entries.push({ tileId: tile.tileId, ...place, runLength: 1 });
+        }
+      });
+      done += batch.length;
+      if (done >= nextReport) {
+        log(`${done} / ${wanted.length} tiles`);
+        nextReport += Math.ceil(wanted.length / 20);
+      }
+    }
+  } finally {
+    closeSync(data);
+  }
+  const { root, leaves } = buildDirectories(entries);
+  const meta = gzipSync(Buffer.from(JSON.stringify(metadata)));
+  const rootOffset = 127;
+  const metadataOffset = rootOffset + root.length;
+  const leafOffset = metadataOffset + meta.length;
+  const dataOffset = leafOffset + leaves.length;
+  const head = headerBytes({
+    rootOffset,
+    rootLength: root.length,
+    metadataOffset,
+    metadataLength: meta.length,
+    leafOffset,
+    leafLength: leaves.length,
+    dataOffset,
+    dataLength,
+    addressedTiles: entries.reduce((sum, entry) => sum + entry.runLength, 0),
+    tileEntries: entries.length,
+    tileContents: stored.size,
+    tileCompression: COMPRESSION.gzip,
+    tileType: header.tileType,
+    minZoom: 0,
+    maxZoom,
+    bbox: area.bbox,
+    centerZoom: Math.min(maxZoom, 11),
+  });
+  const out = openSync(target, 'w');
+  try {
+    for (const part of [head, root, meta, leaves]) writeSync(out, part);
+  } finally {
+    closeSync(out);
+  }
+  await pipeline(createReadStream(dataFile), createWriteStream(target, { flags: 'a' }));
+  rmSync(dataFile);
+  return entries.reduce((sum, entry) => sum + entry.runLength, 0);
 }
 
 async function main() {
@@ -151,18 +234,16 @@ async function main() {
   );
   mkdirSync(out, { recursive: true });
 
-  const tool = await pmtilesTool();
   const source = await latestBuild(option('source'));
   console.log(
     `map:fetch: cutting ${market} ${area.bbox.join(',')} (zoom 0-${area.maxZoom}) out of ${source}`,
   );
   const target = path.join(out, `${market}.pmtiles`);
   const partial = `${target}.partial`;
-  execFileSync(
-    tool,
-    ['extract', source, partial, `--bbox=${area.bbox.join(',')}`, `--maxzoom=${area.maxZoom}`],
-    { stdio: 'inherit' },
-  );
+  const kept = await extractArea(source, area, partial, {
+    log: (text) => console.log(`map:fetch: ${text}`),
+  });
+  if (kept === 0) throw new Error(`no tile of ${market}'s area was found in ${source}`);
   // The panel reads only a finished file: a new name in one step (a new ETag for open pages).
   renameSync(partial, target);
 
