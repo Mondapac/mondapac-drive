@@ -87,9 +87,10 @@ export interface Figures {
   readonly cancelled: number;
   readonly coldBookings: number;
   readonly coldBreaches: number;
-  readonly feesMinor: number;
+  /** Money figures are null for a caller without `reporting.money.view`. */
+  readonly feesMinor: number | null;
   readonly feePerDeliveryMinor: number | null;
-  readonly courierCostMinor: number;
+  readonly courierCostMinor: number | null;
   readonly courierCostPerDeliveryMinor: number | null;
   readonly courierCostPercent: number | null;
 }
@@ -101,7 +102,7 @@ export interface GroupFigures {
   readonly onTimePercent: number | null;
   readonly failedPercent: number | null;
   readonly toPickupMinutes: number | null;
-  readonly feesMinor: number;
+  readonly feesMinor: number | null;
 }
 
 export const FAILURE_REASONS = [
@@ -165,6 +166,8 @@ export interface Report {
     readonly busyHours: number;
   };
   readonly generatedAt: string;
+  /** Whether the money figures are in the answer (the caller holds `reporting.money.view`). */
+  readonly money: boolean;
 }
 
 export type DailyLine = Figures & { readonly day: string; readonly serviceAreaCode: string };
@@ -172,6 +175,7 @@ export type DailyLine = Figures & { readonly day: string; readonly serviceAreaCo
 export interface DailyLines {
   readonly timezone: string;
   readonly currency: string;
+  readonly money: boolean;
   readonly period: Report['period'];
   readonly lines: readonly DailyLine[];
 }
@@ -252,6 +256,14 @@ export const CSV_COLUMNS = [
   'currency',
 ] as const;
 
+/** The CSV columns left out for a caller without the money key. */
+const MONEY_COLUMNS: ReadonlySet<string> = new Set([
+  'fees_minor_units',
+  'courier_pay_minor_units',
+  'courier_pay_percent',
+  'currency',
+]);
+
 /**
  * One cell: quoted, inner quotes doubled, and a leading = + - @ tab or return made text with a
  * quote mark so a spreadsheet never runs it as a formula (CSV injection).
@@ -265,7 +277,8 @@ export function csvCell(value: string | number | null): string {
 
 /** The CSV text of the daily lines (CRLF lines, a header first). */
 export function reportCsv(daily: DailyLines): string {
-  const lines = [CSV_COLUMNS.map((column) => csvCell(column)).join(',')];
+  const columns = daily.money ? CSV_COLUMNS : CSV_COLUMNS.filter((c) => !MONEY_COLUMNS.has(c));
+  const lines = [columns.map((column) => csvCell(column)).join(',')];
   for (const line of daily.lines) {
     lines.push(
       [
@@ -281,10 +294,9 @@ export function reportCsv(daily: DailyLines): string {
         line.cancelled,
         line.coldBookings,
         line.coldBreaches,
-        line.feesMinor,
-        line.courierCostMinor,
-        line.courierCostPercent,
-        daily.currency,
+        ...(daily.money
+          ? [line.feesMinor, line.courierCostMinor, line.courierCostPercent, daily.currency]
+          : []),
       ]
         .map(csvCell)
         .join(','),

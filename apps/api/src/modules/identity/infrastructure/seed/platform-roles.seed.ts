@@ -28,7 +28,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'operator',
-    seedVersion: 10,
+    seedVersion: 11,
     nameKey: 'identity.role.operator',
     permissionKeys: [
       'identity.admin-account.view',
@@ -59,6 +59,8 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       // Package 71: the reports and their figures by day and area as a CSV file.
       'reporting.report.view',
       'reporting.report.export',
+      // The reports' money figures: operators only, not dispatchers (owner, 2026-12-13).
+      'reporting.money.view',
       // Package 69: read the settings pages (values in force, defaults, history).
       'settings.market.view',
     ],

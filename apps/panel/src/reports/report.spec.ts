@@ -110,6 +110,7 @@ describe('the CSV file', () => {
   const daily: DailyLines = {
     timezone: 'Australia/Brisbane',
     currency: 'AUD',
+    money: true,
     period: {
       from: '',
       to: '',
@@ -134,6 +135,14 @@ describe('the CSV file', () => {
     );
     expect(lines).toHaveLength(4);
     expect(text.endsWith('\r\n')).toBe(true);
+  });
+
+  it('leaves the money columns out for a caller without the money key', () => {
+    const lines = reportCsv({ ...daily, money: false }).split('\r\n');
+    expect(lines[0]).not.toContain('fees_minor_units');
+    expect(lines[0]).not.toContain('courier_pay');
+    expect(lines[0]).not.toContain('currency');
+    expect(lines[1]).toBe('"2026-12-06","north","10","8","","15","20","1","11.1","1","2","0"');
   });
 
   it('never lets a cell run as a formula', () => {

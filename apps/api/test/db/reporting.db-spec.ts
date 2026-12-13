@@ -61,7 +61,8 @@ describe('reporting (database integration)', () => {
       const actors = new TestActors(app, code);
       await actors.seedRoles();
       admin = await actors.admin(panelHeaders(code).origin);
-      // A seeded role without reporting's keys would be refused; the dispatcher holds both.
+      // A seeded role without reporting's keys would be refused; the dispatcher holds view and
+      // export but not the money key.
       viewer = await actors.admin(panelHeaders(code).origin, 'dispatcher');
       merchant = await actors.merchant(admin, `Merchant ${randomUUID()}`);
       courier = await actors.courier();
@@ -359,6 +360,39 @@ describe('reporting (database integration)', () => {
       expect(daily.status).toBe(200);
       const lines = (daily.body as { lines: { day: string; booked: number }[] }).lines;
       expect(lines.some((line) => line.day === today.toString() && line.booked >= 1)).toBe(true);
+    });
+
+    it('answers money figures only to a holder of the money key (operator, not dispatcher)', async () => {
+      const operator = await new TestActors(app, code).admin(panelHeaders(code).origin, 'operator');
+      const hidden = await get('/reporting/admin/report?range=7d', viewer.headers);
+      expect(hidden.status).toBe(200);
+      const plain = hidden.body as {
+        money: boolean;
+        current: { booked: number; feesMinor: number | null; courierCostMinor: number | null };
+        sellers: { feesMinor: number | null }[];
+      };
+      expect(plain.money).toBe(false);
+      expect(plain.current.booked).toBeGreaterThanOrEqual(3);
+      expect(plain.current.feesMinor).toBeNull();
+      expect(plain.current.courierCostMinor).toBeNull();
+      expect(plain.sellers.every((row) => row.feesMinor === null)).toBe(true);
+      const refused = await get('/reporting/admin/report?range=7d&money=include', viewer.headers);
+      expect(refused.status).toBe(403);
+      const refusedCsv = await get(
+        '/reporting/admin/report/daily?range=7d&money=include',
+        viewer.headers,
+      );
+      expect(refusedCsv.status).toBe(403);
+      const dailyPlain = await get('/reporting/admin/report/daily?range=7d', viewer.headers);
+      const lines = (dailyPlain.body as { lines: { feesMinor: number | null }[] }).lines;
+      expect(lines.length).toBeGreaterThan(0);
+      expect(lines.every((line) => line.feesMinor === null)).toBe(true);
+
+      const shown = await get('/reporting/admin/report?range=7d&money=include', operator.headers);
+      expect(shown.status).toBe(200);
+      const full = shown.body as { money: boolean; current: { feesMinor: number | null } };
+      expect(full.money).toBe(true);
+      expect(full.current.feesMinor).toBeGreaterThan(0);
     });
 
     it('refuses a bad period, and callers without the keys', async () => {

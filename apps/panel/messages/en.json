@@ -1776,7 +1776,8 @@
         "conversation": "Agent conversations"
       },
       "reporting": {
-        "report": "Reports"
+        "report": "Reports",
+        "money": "Report money figures"
       },
       "settings": {
         "market": "Market settings",
@@ -2010,6 +2011,11 @@
         },
         "export": {
           "label": "Download report figures as a CSV file"
+        }
+      },
+      "money": {
+        "view": {
+          "label": "See fees and courier pay in reports"
         }
       }
     },
