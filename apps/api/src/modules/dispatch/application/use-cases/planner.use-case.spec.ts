@@ -36,8 +36,8 @@ import {
   MoveStop,
   ReleaseRoute,
   ViewPlannerDay,
-} from './planner.use-cases';
-import { FollowRouteStop, SettleCutOffRoutes, ViewMyRoute } from './route-lifecycle.use-cases';
+} from './planner.use-case';
+import { FollowRouteStop, SettleCutOffRoutes, ViewMyRoute } from './route-lifecycle.use-case';
 
 const deliveryId = (n: number): Id<'Delivery'> =>
   `0190a000-0000-7000-8000-${n.toString(16).padStart(12, '0')}` as Id<'Delivery'>;
@@ -175,7 +175,7 @@ describe.each([
       await t.autoPlan.execute(dispatcher, { date: day, windowIndex: 0, serviceArea: 'area-1' }),
     );
     expect(plan.routes.length).toBeGreaterThanOrEqual(2);
-    expect(plan.routes.flatMap((r) => r.stops)).toHaveLength(count);
+    expect(plan.routes.flatMap((r) => r.route.stops)).toHaveLength(count);
     for (let n = 1; n <= count; n += 1) {
       const job = (await t.jobs.findByDelivery(market, deliveryId(n)))!;
       expect(job.routeId).toBeDefined();
@@ -208,14 +208,14 @@ describe.each([
         vehicle: big,
       }),
     );
-    value(await t.move.execute(dispatcher, { deliveryId: deliveryId(1), routeId: a.id }));
-    value(await t.move.execute(dispatcher, { deliveryId: deliveryId(2), routeId: a.id }));
+    value(await t.move.execute(dispatcher, { deliveryId: deliveryId(1), routeId: a.route.id }));
+    value(await t.move.execute(dispatcher, { deliveryId: deliveryId(2), routeId: a.route.id }));
     const moved = value(
-      await t.move.execute(dispatcher, { deliveryId: deliveryId(1), routeId: b.id }),
+      await t.move.execute(dispatcher, { deliveryId: deliveryId(1), routeId: b.route.id }),
     );
-    expect(moved.from?.stops.map((s) => s.deliveryId)).toEqual([deliveryId(2)]);
-    expect(moved.to?.stops.map((s) => s.deliveryId)).toEqual([deliveryId(1)]);
-    expect((await t.jobs.findByDelivery(market, deliveryId(1)))!.routeId).toBe(b.id);
+    expect(moved.from?.route.stops.map((s) => s.deliveryId)).toEqual([deliveryId(2)]);
+    expect(moved.to?.route.stops.map((s) => s.deliveryId)).toEqual([deliveryId(1)]);
+    expect((await t.jobs.findByDelivery(market, deliveryId(1)))!.routeId).toBe(b.route.id);
     value(await t.move.execute(dispatcher, { deliveryId: deliveryId(1), routeId: null }));
     const job = (await t.jobs.findByDelivery(market, deliveryId(1)))!;
     expect(job.routeId).toBeUndefined();
@@ -246,24 +246,24 @@ describe.each([
       await t.autoPlan.execute(dispatcher, { date: day, windowIndex: 0, serviceArea: 'area-1' }),
     );
     const route = plan.routes[0]!;
-    const refused = await t.release.execute(dispatcher, { routeId: route.id });
+    const refused = await t.release.execute(dispatcher, { routeId: route.route.id });
     expect(!refused.ok && refused.error.code).toBe('route.no-courier');
     const inactive = await t.assign.execute(dispatcher, {
-      routeId: route.id,
+      routeId: route.route.id,
       courierId: courierId(9),
       vehicle: big,
     });
     expect(!inactive.ok && inactive.error.code).toBe('dispatch.courier-not-active');
     value(
       await t.assign.execute(dispatcher, {
-        routeId: route.id,
+        routeId: route.route.id,
         courierId: routeCourier,
         vehicle: big,
       }),
     );
     t.outbox.take();
-    const released = value(await t.release.execute(dispatcher, { routeId: route.id }));
-    expect(released.status).toBe('RELEASED');
+    const released = value(await t.release.execute(dispatcher, { routeId: route.route.id }));
+    expect(released.route.status).toBe('RELEASED');
     for (const n of [1, 2]) {
       const job = (await t.jobs.findByDelivery(market, deliveryId(n)))!;
       expect(job.status).toBe('ASSIGNED');
@@ -278,7 +278,7 @@ describe.each([
     ]);
 
     const mine = value(await t.mine.execute(courierCall, {}));
-    expect(mine?.id).toBe(route.id);
+    expect(mine?.id).toBe(route.route.id);
     expect(mine?.visits).toHaveLength(4);
     expect(mine?.visits.every((v) => !v.done)).toBe(true);
 
@@ -293,10 +293,10 @@ describe.each([
         courierId: routeCourier,
       });
     value(await follow(1, 5, 'picked-up', 'at-pickup'));
-    expect((await t.routes.findById(market, route.id))!.status).toBe('IN_PROGRESS');
+    expect((await t.routes.findById(market, route.route.id))!.status).toBe('IN_PROGRESS');
     value(await follow(1, 7, 'delivered', 'at-dropoff'));
     value(await follow(2, 7, 'delivered', 'at-dropoff'));
-    expect((await t.routes.findById(market, route.id))!.status).toBe('DONE');
+    expect((await t.routes.findById(market, route.route.id))!.status).toBe('DONE');
     expect(value(await t.mine.execute(courierCall, {}))).toBeNull();
   });
 
@@ -306,7 +306,7 @@ describe.each([
     const plan = value(
       await t.autoPlan.execute(dispatcher, { date: day, windowIndex: 0, serviceArea: 'area-1' }),
     );
-    value(await t.remove.execute(dispatcher, { routeId: plan.routes[0]!.id }));
+    value(await t.remove.execute(dispatcher, { routeId: plan.routes[0]!.route.id }));
     expect(t.routes.routes.size).toBe(0);
     expect((await t.jobs.findByDelivery(market, deliveryId(1)))!.routeId).toBeUndefined();
     expect(t.audit.actions()).toEqual(['dispatch.route.dissolved']);
@@ -321,7 +321,7 @@ describe.each([
     ).routes[0]!;
     value(
       await t.assign.execute(dispatcher, {
-        routeId: withCourier.id,
+        routeId: withCourier.route.id,
         courierId: routeCourier,
         vehicle: big,
       }),
@@ -359,9 +359,9 @@ describe.each([
         courierId: null,
       }),
     );
-    expect((await t.routes.findById(market, route.id))!.stops.map((s) => s.deliveryId)).toEqual([
-      deliveryId(2),
-    ]);
+    expect(
+      (await t.routes.findById(market, route.route.id))!.stops.map((s) => s.deliveryId),
+    ).toEqual([deliveryId(2)]);
   });
 
   it('refuses couriers and the system on the planner, and admins on the courier route', async () => {

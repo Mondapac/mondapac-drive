@@ -100,6 +100,16 @@ export function viewOf(
   };
 }
 
+/** The route views of one call: the Market's planner settings and the clock read once. */
+function viewer(
+  deps: PlannerDependencies,
+  context: CallContext,
+): (route: DispatchRoute) => RouteView {
+  const settings = deps.settings.get(context.market.marketId);
+  const now = deps.clock.now();
+  return (route) => viewOf(route, settings, now);
+}
+
 function checkedArea(
   deps: PlannerDependencies,
   context: CallContext,
@@ -224,7 +234,7 @@ export interface AutoPlanInput {
 }
 
 export interface AutoPlanResult {
-  readonly routes: readonly DispatchRoute[];
+  readonly routes: readonly RouteView[];
   readonly unplaced: readonly Id<'Delivery'>[];
 }
 
@@ -296,7 +306,8 @@ export class AutoPlanWindow extends UseCase<AutoPlanInput, AutoPlanResult, Dispa
           }
           made.push(route);
         }
-        return ok({ routes: made, unplaced: plan.unplaced });
+        const see = viewer(this.deps, context);
+        return ok({ routes: made.map(see), unplaced: plan.unplaced });
       }),
     );
   }
@@ -313,7 +324,7 @@ export interface CreateRouteInput {
  * An empty planned route a dispatcher fills by moving deliveries onto it. Before the cut-off
  * only. Rule `permissions [dispatch.route.plan]`, admins only.
  */
-export class CreateRoute extends UseCase<CreateRouteInput, DispatchRoute, DispatchFailure> {
+export class CreateRoute extends UseCase<CreateRouteInput, RouteView, DispatchFailure> {
   static override readonly access: AccessDeclaration = {
     name: 'dispatch.create-route',
     rule: { kind: 'permissions', allOf: [ROUTE_PLAN.key] },
@@ -329,7 +340,7 @@ export class CreateRoute extends UseCase<CreateRouteInput, DispatchRoute, Dispat
   protected async handle(
     context: CallContext,
     input: CreateRouteInput,
-  ): Promise<Result<DispatchRoute, DispatchFailure>> {
+  ): Promise<Result<RouteView, DispatchFailure>> {
     if (!isAdmin(context)) return err(accessDenied());
     const { market } = context;
     const settings = this.deps.settings.get(market.marketId);
@@ -357,7 +368,7 @@ export class CreateRoute extends UseCase<CreateRouteInput, DispatchRoute, Dispat
           settings,
         );
         await routes.insert(market, route);
-        return ok(route);
+        return ok(viewer(this.deps, context)(route));
       }),
     );
   }
@@ -370,8 +381,8 @@ export interface MoveStopInput {
 }
 
 export interface MoveStopResult {
-  readonly from: DispatchRoute | null;
-  readonly to: DispatchRoute | null;
+  readonly from: RouteView | null;
+  readonly to: RouteView | null;
 }
 
 /**
@@ -417,7 +428,8 @@ export class MoveStop extends UseCase<MoveStopInput, MoveStopResult, DispatchFai
         const parcel = parcelOfJob(job);
         const current = await routes.findByDelivery(market, deliveryId.value);
         if (current !== undefined && current.id === targetId) {
-          return ok({ from: current, to: current });
+          const same = viewer(this.deps, context)(current);
+          return ok({ from: same, to: same });
         }
         let target: DispatchRoute | undefined;
         if (targetId !== null) {
@@ -432,12 +444,13 @@ export class MoveStop extends UseCase<MoveStopInput, MoveStopResult, DispatchFai
         }
         if (target === undefined) {
           await jobs.update(market, releaseHold(job, now));
-          return ok({ from, to: null });
+          return ok({ from: from === null ? null : viewer(this.deps, context)(from), to: null });
         }
         const to = addStop(target, parcel, now, settings);
         await routes.update(market, to);
         await jobs.update(market, holdForRoute(job, to.id));
-        return ok({ from, to });
+        const see = viewer(this.deps, context);
+        return ok({ from: from === null ? null : see(from), to: see(to) });
       }),
     );
   }
@@ -457,7 +470,7 @@ export interface AssignRouteCourierInput {
  */
 export class AssignRouteCourier extends UseCase<
   AssignRouteCourierInput,
-  DispatchRoute,
+  RouteView,
   DispatchFailure
 > {
   static override readonly access: AccessDeclaration = {
@@ -475,7 +488,7 @@ export class AssignRouteCourier extends UseCase<
   protected async handle(
     context: CallContext,
     input: AssignRouteCourierInput,
-  ): Promise<Result<DispatchRoute, DispatchFailure>> {
+  ): Promise<Result<RouteView, DispatchFailure>> {
     if (!isAdmin(context)) return err(accessDenied());
     const routeId = parseId<'DispatchRoute'>(input.routeId);
     if (!routeId.ok) return err(routeNotFound());
@@ -510,7 +523,7 @@ export class AssignRouteCourier extends UseCase<
             after: { courierId: courierId.value, vehicle: input.vehicle },
           }),
         );
-        return ok(next);
+        return ok(viewer(this.deps, context)(next));
       }),
     );
   }
@@ -524,7 +537,7 @@ export interface RouteIdInput {
  * Hands a planned route to its courier now: every delivery on it is assigned to them and the
  * courier app shows the route. Audited. Rule `permissions [dispatch.route.plan]`, admins only.
  */
-export class ReleaseRoute extends UseCase<RouteIdInput, DispatchRoute, DispatchFailure> {
+export class ReleaseRoute extends UseCase<RouteIdInput, RouteView, DispatchFailure> {
   static override readonly access: AccessDeclaration = {
     name: 'dispatch.release-route',
     rule: { kind: 'permissions', allOf: [ROUTE_PLAN.key] },
@@ -540,7 +553,7 @@ export class ReleaseRoute extends UseCase<RouteIdInput, DispatchRoute, DispatchF
   protected async handle(
     context: CallContext,
     input: RouteIdInput,
-  ): Promise<Result<DispatchRoute, DispatchFailure>> {
+  ): Promise<Result<RouteView, DispatchFailure>> {
     if (!isAdmin(context)) return err(accessDenied());
     const routeId = parseId<'DispatchRoute'>(input.routeId);
     if (!routeId.ok) return err(routeNotFound());
@@ -549,7 +562,8 @@ export class ReleaseRoute extends UseCase<RouteIdInput, DispatchRoute, DispatchF
       refusingBrokenRules(async () => {
         const route = await this.deps.routes.findById(market, routeId.value);
         if (route === undefined) return err(routeNotFound());
-        return releaseInUnit(context, route, this.deps, this.deps.clock.now());
+        const released = await releaseInUnit(context, route, this.deps, this.deps.clock.now());
+        return released.ok ? ok(viewer(this.deps, context)(released.value)) : released;
       }),
     );
   }

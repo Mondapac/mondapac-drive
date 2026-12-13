@@ -1,7 +1,6 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { CallContext, Clock } from '@mondapac-drive/shared-kernel';
-import { CLOCK } from '../../../platform/clock/clock.module';
+import type { CallContext } from '@mondapac-drive/shared-kernel';
 import { Call } from '../../../platform/call-context/call-context.decorator';
 import {
   ReadsSession,
@@ -15,12 +14,10 @@ import {
   MoveStop,
   ReleaseRoute,
   ViewPlannerDay,
-  viewOf,
   type PlannerDay,
   type RouteView,
-} from '../application/use-cases/planner.use-cases';
-import { ViewMyRoute } from '../application/use-cases/route-lifecycle.use-cases';
-import type { DispatchRoute } from '../domain/route';
+} from '../application/use-cases/planner.use-case';
+import { ViewMyRoute } from '../application/use-cases/route-lifecycle.use-case';
 import type { PlanParcel } from '../domain/route-planning';
 import { answer, parsed } from './dispatch-http';
 import {
@@ -31,7 +28,6 @@ import {
   plannerDayQuery,
   routeCourierBody,
 } from './dispatch.schemas';
-import { PLANNER_SETTINGS, type PlannerSettingsProvider } from '../application/planner-ports';
 
 /** Four decimals, about 11 m: the most precision the panel gets for any point. */
 const round4 = (value: number): number => Math.round(value * 10_000) / 10_000;
@@ -119,14 +115,7 @@ export class PlannerController {
     private readonly assignCourier: AssignRouteCourier,
     private readonly releaseRoute: ReleaseRoute,
     private readonly deleteRoute: DeleteRoute,
-    @Inject(PLANNER_SETTINGS) private readonly settings: PlannerSettingsProvider,
-    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
-
-  private routeOut(context: CallContext, route: DispatchRoute) {
-    const settings = this.settings.get(context.market.marketId);
-    return routeBody(viewOf(route, settings, this.clock.now()));
-  }
 
   @Get('day')
   @ReadsSession()
@@ -154,7 +143,7 @@ export class PlannerController {
     const input = parsed(() => autoPlanBody.parse(body));
     const result = answer(await this.autoPlanWindow.execute(context, input));
     return {
-      routes: result.routes.map((route) => this.routeOut(context, route)),
+      routes: result.routes.map(routeBody),
       unplaced: result.unplaced,
     };
   }
@@ -165,7 +154,7 @@ export class PlannerController {
   @ApiOperation({ summary: 'A new empty planned route of one window, area and vehicle' })
   async create(@Call() context: CallContext, @Body() body: unknown) {
     const input = parsed(() => createRouteBody.parse(body));
-    return this.routeOut(context, answer(await this.createRoute.execute(context, input)));
+    return routeBody(answer(await this.createRoute.execute(context, input)));
   }
 
   @Post('move')
@@ -181,8 +170,8 @@ export class PlannerController {
     const input = parsed(() => moveStopBody.parse(body));
     const result = answer(await this.moveStop.execute(context, input));
     return {
-      from: result.from === null ? null : this.routeOut(context, result.from),
-      to: result.to === null ? null : this.routeOut(context, result.to),
+      from: result.from === null ? null : routeBody(result.from),
+      to: result.to === null ? null : routeBody(result.to),
     };
   }
 
@@ -196,10 +185,7 @@ export class PlannerController {
     @Body() body: unknown,
   ) {
     const input = parsed(() => routeCourierBody.parse(body));
-    return this.routeOut(
-      context,
-      answer(await this.assignCourier.execute(context, { routeId, ...input })),
-    );
+    return routeBody(answer(await this.assignCourier.execute(context, { routeId, ...input })));
   }
 
   @Post('routes/:routeId/release')
@@ -214,7 +200,7 @@ export class PlannerController {
     @Body() body: unknown,
   ) {
     parsed(() => emptyBody.parse(body));
-    return this.routeOut(context, answer(await this.releaseRoute.execute(context, { routeId })));
+    return routeBody(answer(await this.releaseRoute.execute(context, { routeId })));
   }
 
   @Post('routes/:routeId/delete')

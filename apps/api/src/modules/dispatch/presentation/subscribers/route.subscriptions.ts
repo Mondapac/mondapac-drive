@@ -3,7 +3,7 @@ import {
   subscription,
   type RegisteredSubscription,
 } from '../../../../platform/events/event-subscriptions';
-import type { FollowRouteStop } from '../../application/use-cases/route-lifecycle.use-cases';
+import type { FollowRouteStop } from '../../application/use-cases/route-lifecycle.use-case';
 import { DELIVERY_CANCELLED, DELIVERY_STATUS_CHANGED } from '../../../delivery';
 
 /** The subscriber names: also the `handler` of `dispatch.inbox`. */

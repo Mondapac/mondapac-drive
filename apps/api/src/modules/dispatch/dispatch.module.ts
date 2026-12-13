@@ -79,12 +79,12 @@ import {
   MoveStop,
   ReleaseRoute,
   ViewPlannerDay,
-} from './application/use-cases/planner.use-cases';
+} from './application/use-cases/planner.use-case';
 import {
   FollowRouteStop,
   SettleCutOffRoutes,
   ViewMyRoute,
-} from './application/use-cases/route-lifecycle.use-cases';
+} from './application/use-cases/route-lifecycle.use-case';
 
 /** The planner's dependencies, built once (handoff 65). */
 const PLANNER_DEPENDENCIES = Symbol('PlannerDependencies');

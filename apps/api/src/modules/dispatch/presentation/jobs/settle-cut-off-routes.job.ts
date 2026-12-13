@@ -1,6 +1,6 @@
 import { Temporal } from '@mondapac-drive/shared-kernel';
 import type { JobDefinition } from '../../../../platform/scheduler/job-registry';
-import type { SettleCutOffRoutes } from '../../application/use-cases/route-lifecycle.use-cases';
+import type { SettleCutOffRoutes } from '../../application/use-cases/route-lifecycle.use-case';
 
 /**
  * Every minute, per Market: planned routes past their window's cut-off are released (with a
