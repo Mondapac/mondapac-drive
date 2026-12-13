@@ -60,6 +60,9 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     // (fleet.shift-plan.manage; publish is audited).
     'fleet/admin/shift-plans/copy',
     'fleet/admin/shift-plans/publish',
+    // Drive settlement (package 67): prepare (create or refresh) a draft statement for a
+    // period (billing.statement.prepare).
+    'billing/admin/statements',
   ]),
 };
 
@@ -142,6 +145,9 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'delivery/admin/deliveries/:id/credit-requests',
     'tracking/admin/deliveries/:id/link',
     'notifications/admin/deliveries/:id/recipient-sms/resend',
+    // Drive settlement (package 67): issue a statement (billing.statement.issue, protected,
+    // audited; the body carries the expected version).
+    'billing/admin/statements/:id/issue',
   ],
   PUT: [
     'identity/admin/roles/:id',
@@ -170,6 +176,30 @@ const SAME_ORIGIN_GET: readonly string[] = [
   'fleet/admin/couriers/:id/documents/:id/file',
   'delivery/admin/deliveries/:id/proof-photos/:id',
 ];
+
+/**
+ * Paths whose one `:key` segment is a seller key (package 67): the lower-case pickup contact
+ * name, URL-encoded, 1 to 120 characters once decoded. Still exact: every other segment must match.
+ */
+const ALLOWED_WITH_KEY: Readonly<Record<string, readonly string[]>> = {
+  PUT: ['delivery/admin/sellers/:key/profile'],
+};
+
+/** A seller key segment, decoded once: 1 to 120 characters, no slash, no control character. */
+export function sellerKeyOf(segment: string): string | null {
+  let key: string;
+  try {
+    key = decodeURIComponent(segment);
+  } catch {
+    // Already decoded by Next, with a literal `%` in the name ("100% halal").
+    key = segment;
+  }
+  // A dot segment would move the upstream path (Hassan L1).
+  if (key.trim() === '.' || key.trim() === '..') return null;
+  // eslint-disable-next-line no-control-regex
+  if (key.length < 1 || key.length > 120 || /[\u0000-\u001f\u007f/\\]/.test(key)) return null;
+  return key;
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
@@ -225,8 +255,31 @@ function upstreamQuery(method: string, target: string, requestUrl: string): stri
   return text === '' ? '' : `?${text}`;
 }
 
+function matchesKeyTemplate(method: string, path: readonly string[]): boolean {
+  return (ALLOWED_WITH_KEY[method] ?? []).some((template) => {
+    const parts = template.split('/');
+    return (
+      parts.length === path.length &&
+      parts.every((part, index) =>
+        part === ':key' ? sellerKeyOf(path[index] ?? '') !== null : part === path[index],
+      )
+    );
+  });
+}
+
+/** The path sent to the API: a seller key segment is decoded once and encoded again. */
+function upstreamPath(method: string, path: readonly string[]): string {
+  if (!matchesKeyTemplate(method, path)) return path.join('/');
+  return path
+    .map((part, index) =>
+      path[index - 1] === 'sellers' ? encodeURIComponent(sellerKeyOf(part) ?? '') : part,
+    )
+    .join('/');
+}
+
 function isAllowed(method: string, path: readonly string[]): boolean {
   if (ALLOWED[method]?.has(path.join('/')) === true) return true;
+  if (matchesKeyTemplate(method, path)) return true;
   return (ALLOWED_WITH_ID[method] ?? []).some((template) => {
     const parts = template.split('/');
     return (
@@ -387,7 +440,7 @@ export async function relay(
   let upstream: Response;
   try {
     upstream = await fetchImpl(
-      `${config.apiBaseUrl}/${target}${upstreamQuery(request.method, target, request.url)}`,
+      `${config.apiBaseUrl}/${upstreamPath(request.method, path)}${upstreamQuery(request.method, target, request.url)}`,
       {
         method: request.method,
         headers: outgoing,

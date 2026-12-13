@@ -166,6 +166,49 @@ export function assertCreditShare(delivery: DeliveryState, share: CreditShare): 
   }
 }
 
+/**
+ * A credit request may not ask back more than the Market's ceiling (config `delivery.credit`,
+ * minor units): `credit.above-ceiling`. Settlement caps a credit at the fee on top of this.
+ */
+export function assertCreditCeiling(
+  amount: bigint,
+  settings: Pick<MarketDeliverySettings, 'credit'>,
+): void {
+  if (amount > BigInt(settings.credit.maxAmount)) {
+    throw new DeliveryDomainError(
+      'credit.above-ceiling',
+      'The credit is above the most one request may ask back',
+    );
+  }
+}
+
+/** The status a cancelled delivery was cancelled from: the one before its last history entry. */
+function cancelledFrom(delivery: Pick<DeliveryState, 'mode' | 'history'>): DeliveryStatus {
+  const earlier = delivery.history[delivery.history.length - 2];
+  if (earlier !== undefined) return earlier.status;
+  return delivery.mode === 'scheduled' ? 'SCHEDULED' : 'DISPATCHING';
+}
+
+/**
+ * A credit is only taken on a delivery that was billed: delivered or returned, or cancelled from
+ * a status whose cancellation costs a share of the fee (config `billing.cancellationFeeBps`);
+ * anything else answers `credit.not-billable`.
+ */
+export function assertCreditBillable(
+  delivery: Pick<DeliveryState, 'status' | 'mode' | 'history'>,
+  settings: Pick<MarketDeliverySettings, 'cancellationFeeBps'>,
+): void {
+  if (delivery.status === 'DELIVERED' || delivery.status === 'RETURNED') return;
+  if (delivery.status === 'CANCELLED') {
+    const code = cancelledFrom(delivery).toLowerCase().replaceAll('_', '-');
+    if ((settings.cancellationFeeBps[code] ?? 0) > 0) return;
+  }
+  throw new DeliveryDomainError(
+    'credit.not-billable',
+    'The delivery was not billed, so there is no fee to credit',
+  );
+}
+
 /** The merchant reference of a delivery booked again: the original's, with `-R<n>`. */
 export function rebookedReference(original: string, n: number): string {
   const suffix = `-R${n}`;

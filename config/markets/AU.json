@@ -191,7 +191,9 @@
     "serviceLevel": {
       "onDemandMinutes": 90,
       "onTimeTargetPercent": 95
-    }
+    },
+    "credit": { "maxAmount": 5000 },
+    "sellers": { "latePickupMinutes": 10 }
   },
   "routing": {
     "provider": "google",
@@ -382,6 +384,15 @@
     "codeTtlHours": 72,
     "codeMaxTtlHours": 336,
     "referralBackdateDays": 31
+  },
+  "billing": {
+    "taxLabel": "GST",
+    "cancellationFeeBps": {
+      "scheduled": 0,
+      "dispatching": 0,
+      "assigned": 2500,
+      "at-pickup": 5000
+    }
   },
   "events": { "inboxRetentionDays": 30 }
 }

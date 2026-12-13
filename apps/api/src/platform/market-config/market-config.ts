@@ -7,6 +7,7 @@ import { routingConfigSchema } from '../routing/routing-config';
 import { notificationsSchema } from './notifications-section';
 import { payoutsSchema } from './payouts-config';
 import { agentsSchema } from './agents-config';
+import { billingSchema } from './billing-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 const TIME_ZONES = new Set(Intl.supportedValuesOf('timeZone'));
@@ -610,6 +611,16 @@ const deliverySchema = z.strictObject({
       .max(24 * 60),
     onTimeTargetPercent: z.number().min(50).max(100),
   }),
+  /**
+   * Credit notes (package 67): the most one credit request may ask back, in minor units of the
+   * Market's currency. A request above it is refused (`credit.above-ceiling`).
+   */
+  credit: z.strictObject({ maxAmount: z.number().int().positive().max(100_000_000) }),
+  /**
+   * The sellers view (package 67): a pickup is late when the courier waited at the pickup longer
+   * than `latePickupMinutes`.
+   */
+  sellers: z.strictObject({ latePickupMinutes: z.number().int().min(1).max(240) }),
 });
 
 /**
@@ -765,6 +776,8 @@ const marketSchema = z
     payouts: payoutsSchema,
     /** The agent (marketer) hub (agents-config.ts). */
     agents: agentsSchema,
+    /** Settlement of delivery fees with the merchant (billing-config.ts). */
+    billing: billingSchema,
     events: eventsSchema,
   })
   .refine((market) => market.supportedLocales.includes(market.defaultLocale), {

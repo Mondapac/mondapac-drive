@@ -39,6 +39,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     // No privilege for the application on `extensions` (see `extensions` below).
     extensions: [],
     agents: ['USAGE'],
+    billing: ['USAGE'],
     delivery: ['USAGE'],
     identity: ['USAGE'],
     dispatch: ['USAGE'],
@@ -98,6 +99,12 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     // the internal timeline is append-only.
     'delivery.number_counters': { table: ['INSERT', 'SELECT'], columnUpdate: ['last_number'] },
     'delivery.activity': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    // Sellers (20261213070000): an ops profile is created, then only its text, who, when and the
+    // version change.
+    'delivery.seller_profiles': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: ['handover_notes', 'hours', 'updated_at', 'updated_by', 'version'],
+    },
     // Proof photos are append-only (20261026011000).
     'delivery.proof_photos': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     'delivery.delivery_events': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
@@ -416,6 +423,28 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
         'version',
       ],
     },
+    // Billing (20261213070100): fee lines are append-only and only join a statement; a statement
+    // changes in the columns its prepare and issue move; the inbox is purged by the retention job.
+    'billing.fee_lines': { table: ['INSERT', 'SELECT'], columnUpdate: ['statement_id'] },
+    'billing.statements': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: [
+        'checkout_reported_count',
+        'checkout_total',
+        'gross',
+        'issued_at',
+        'issued_by',
+        'line_count',
+        'net',
+        'prepared_at',
+        'prepared_by',
+        'status',
+        'tax',
+        'version',
+      ],
+    },
+    'billing.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
+    'billing.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     // Prisma's own bookkeeping, owned by the migration role; nothing for the application.
     'public._prisma_migrations': { table: [], columnUpdate: [] },
   },

@@ -48,10 +48,12 @@ const SNAPSHOT = path.join(__dirname, 'audit-action-catalogue.snapshot.json');
  * dispatcher's assignments and restarts; notifications (package 25) with merchants' webhook
  * subscription changes and operators' re-sends; payouts (work package 24) with an operator's
  * ledger adjustment and the settling of an unresolved payout line; agents (handoff 56) with
- * verification codes, joins, rates, referrals, sales imports and statements.
+ * verification codes, joins, rates, referrals, sales imports and statements; billing (package
+ * 67) with an operator's preparing and issuing of a settlement statement.
  */
 const AUDITING_MODULES: readonly string[] = [
   'AgentsModule',
+  'BillingModule',
   'DeliveryModule',
   'DispatchModule',
   'FleetModule',
@@ -387,6 +389,7 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
 
     expect(binders.sort()).toEqual([
       ['AgentsModule', 'agents'],
+      ['BillingModule', 'billing'],
       ['DeliveryModule', 'delivery'],
       ['DispatchModule', 'dispatch'],
       ['FleetModule', 'fleet'],
@@ -417,6 +420,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
     expect(found.map((entry) => [entry.module, entry.kind]).sort()).toEqual([
       ['AgentsModule', 'actions'],
       ['AgentsModule', 'writer'],
+      ['BillingModule', 'actions'],
+      ['BillingModule', 'writer'],
       ['DeliveryModule', 'actions'],
       ['DeliveryModule', 'writer'],
       ['DispatchModule', 'actions'],
@@ -511,6 +516,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
     expect(calls.sort()).toEqual([
       `${path.join('modules', 'agents', 'agents.module.ts')}: auditWriterFor('agents')`,
       `${path.join('modules', 'agents', 'agents.module.ts')}: registerAuditActions('agents')`,
+      `${path.join('modules', 'billing', 'billing.module.ts')}: auditWriterFor('billing')`,
+      `${path.join('modules', 'billing', 'billing.module.ts')}: registerAuditActions('billing')`,
       `${path.join('modules', 'delivery', 'delivery.module.ts')}: auditWriterFor('delivery')`,
       `${path.join('modules', 'delivery', 'delivery.module.ts')}: registerAuditActions('delivery')`,
       `${path.join('modules', 'dispatch', 'dispatch.module.ts')}: auditWriterFor('dispatch')`,

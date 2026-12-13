@@ -19,6 +19,8 @@ import {
   RECIPIENT_PINS,
   type MarketSettingsProvider,
 } from '../application/ports';
+import { SELLER_PROFILES, SELLER_READER } from '../application/seller-ports';
+import { PrismaSellerProfileRepository, PrismaSellerReader } from './prisma-seller.repositories';
 import { HmacRecipientPins, pinKey } from './hmac-recipient-pins';
 import { PrismaDeliveryActivityRepository } from './prisma-delivery-activity.repository';
 import { PrismaProofPhotoRepository } from './prisma-proof-photo.repository';
@@ -47,6 +49,16 @@ export const deliveryProviders: Provider[] = [
     provide: PROOF_PHOTOS,
     inject: [PrismaService],
     useFactory: (prisma: PrismaService) => new PrismaProofPhotoRepository(prisma),
+  },
+  {
+    provide: SELLER_READER,
+    inject: [PrismaService],
+    useFactory: (prisma: PrismaService) => new PrismaSellerReader(prisma),
+  },
+  {
+    provide: SELLER_PROFILES,
+    inject: [PrismaService],
+    useFactory: (prisma: PrismaService) => new PrismaSellerProfileRepository(prisma),
   },
   {
     provide: RECIPIENT_PINS,

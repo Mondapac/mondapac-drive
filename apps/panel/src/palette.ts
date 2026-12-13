@@ -76,6 +76,13 @@ export const panelActions: readonly PaletteActionSpec[] = [
     icon: 'user',
     anyOf: ['identity.courier-account.invite'],
   },
+  {
+    id: 'prepare-statement',
+    labelKey: 'palette.action.prepare-statement',
+    href: '/billing?prepare=1',
+    icon: 'file-text',
+    anyOf: ['billing.statement.prepare'],
+  },
 ];
 
 /** Every page, setting and action the keys allow. */

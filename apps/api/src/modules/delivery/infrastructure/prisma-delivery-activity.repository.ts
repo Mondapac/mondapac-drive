@@ -7,8 +7,8 @@ import type { ActivityKind } from '../domain/admin-operations';
 export class PrismaDeliveryActivityRepository implements DeliveryActivityRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async insert(market: MarketContext, entry: DeliveryActivityEntry): Promise<void> {
-    await this.prisma.tx(market).deliveryActivity.createMany({
+  async insert(market: MarketContext, entry: DeliveryActivityEntry): Promise<boolean> {
+    const created = await this.prisma.tx(market).deliveryActivity.createMany({
       data: [
         {
           marketId: market.marketId,
@@ -21,7 +21,10 @@ export class PrismaDeliveryActivityRepository implements DeliveryActivityReposit
           createdAt: new Date(entry.createdAt.epochMilliseconds),
         },
       ],
+      // The partial unique index on one credit request per delivery answers a race with no row.
+      skipDuplicates: true,
     });
+    return created.count === 1;
   }
 
   async listFor(

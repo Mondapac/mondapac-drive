@@ -123,6 +123,34 @@
     }
   },
   {
+    "action": "billing.statement.issued",
+    "targetType": "billing.statement",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "lineCount": "integer",
+      "merchantId": "id",
+      "period": "enumOf(week|month)",
+      "periodStart": "instant",
+      "version": "integer"
+    }
+  },
+  {
+    "action": "billing.statement.prepared",
+    "targetType": "billing.statement",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "lineCount": "integer",
+      "merchantId": "id",
+      "period": "enumOf(week|month)",
+      "periodStart": "instant",
+      "version": "integer"
+    }
+  },
+  {
     "action": "delivery.credit.requested",
     "targetType": "delivery.delivery",
     "targetId": "id",
@@ -193,6 +221,18 @@
     "before": null,
     "after": {
       "photoId": "id"
+    }
+  },
+  {
+    "action": "delivery.seller-profile.updated",
+    "targetType": "delivery.seller-profile",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "handoverNotesSet": "boolean",
+      "hoursSet": "boolean",
+      "version": "integer"
     }
   },
   {

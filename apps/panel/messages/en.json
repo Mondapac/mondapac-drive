@@ -57,7 +57,9 @@
       "waiting": "{count} waiting"
     },
     "shifts": "Shift plans",
-    "dispatch-board": "Dispatch board"
+    "dispatch-board": "Dispatch board",
+    "sellers": "Sellers",
+    "settlement": "Settlement"
   },
   "home": {
     "title": "Dashboard",
@@ -2532,7 +2534,8 @@
     "action": {
       "create-role": "Create role",
       "invite-admin": "Invite admin",
-      "invite-courier": "Invite courier"
+      "invite-courier": "Invite courier",
+      "prepare-statement": "Prepare settlement statement"
     },
     "setting": {
       "two-step": "Two-step sign-in"
@@ -2667,6 +2670,36 @@
           {
             "label": "Admins",
             "href": "/team"
+          }
+        ]
+      },
+      "sellers": {
+        "title": "Sellers",
+        "about": "The marketplace's sellers are the pickup points, built from the pickup contact of each booking. Pick 7, 30 or 90 days to see how many deliveries each had, how many failed and how often a courier waited too long at pickup.",
+        "good": [
+          "A seller appears once it has a booking in the range.",
+          "Open a seller to keep its pickup hours and handover notes for couriers.",
+          "Dates and times are in the Market's time zone ({zone})."
+        ],
+        "related": [
+          {
+            "label": "All deliveries",
+            "href": "/deliveries"
+          }
+        ]
+      },
+      "billing": {
+        "title": "Settlement",
+        "about": "Statements of Drive's delivery fees with the marketplace, one per week or month. Prepare a draft, check it against the fees customers paid at checkout, download the CSV for finance, then issue it once the period has ended.",
+        "good": [
+          "A draft is calculated each time you open it; issuing fixes its lines.",
+          "A line that arrives after a period was issued goes on the next statement.",
+          "A credit is never more than the delivery fee, so a credit cut down is marked."
+        ],
+        "related": [
+          {
+            "label": "Courier payouts",
+            "href": "/payouts"
           }
         ]
       }
@@ -3260,6 +3293,243 @@
     "no-access": {
       "title": "You don't have access to the dispatch board",
       "body": "Your role doesn't include deliveries and dispatch jobs."
+    }
+  },
+  "sellers": {
+    "title": "Sellers",
+    "no-access": {
+      "title": "You don't have access to sellers",
+      "body": "Your role doesn't include seller pickup points."
+    },
+    "intro": "The marketplace is Drive's one merchant. Its sellers are the pickup points, built from bookings.",
+    "range": {
+      "label": "Time range",
+      "days": "Last {days} days"
+    },
+    "search": {
+      "label": "Search sellers",
+      "help": "Part of the seller name.",
+      "submit": "Search"
+    },
+    "sort": {
+      "label": "Sort by",
+      "deliveries": "Deliveries: most first",
+      "failure": "Failure rate: highest first",
+      "late": "Late pickups: most first",
+      "name": "Name: A to Z",
+      "recent": "Last booking: newest first"
+    },
+    "truncated": "This range has more bookings than the list reads, so the newest ones are counted and older ones are left out. Pick a shorter range for exact figures.",
+    "table-caption": "Sellers with bookings in the last {days} days",
+    "empty": {
+      "title": "No sellers yet",
+      "body": "No seller has a booking in the last {days} days. Try a longer range.",
+      "search-title": "No seller matches",
+      "search-body": "Check the spelling, use a shorter word or pick a longer range."
+    },
+    "label": {
+      "seller": "Seller",
+      "pickup": "Pickup",
+      "deliveries": "Deliveries",
+      "failure-rate": "Failure rate",
+      "late-pickups": "Late pickups",
+      "last-booking": "Last booking"
+    },
+    "percent": "{value}%",
+    "window": "Last {days} days",
+    "stats-label": "Seller figures",
+    "stat": {
+      "deliveries-scope": "{delivered} delivered, {cancelled} cancelled in {days} days",
+      "failure-scope": "{failed} failed or returned"
+    },
+    "back": "All sellers",
+    "detail": {
+      "title": "Seller",
+      "pickup": "Pickup at {address}",
+      "see-deliveries": "See deliveries"
+    },
+    "days": {
+      "title": "By day",
+      "caption": "Deliveries, failures and late pickups for each day",
+      "day": "Day",
+      "failed": "Failed",
+      "empty": "No bookings in this range."
+    },
+    "profile": {
+      "title": "Pickup details",
+      "never": "Not saved yet",
+      "updated": "Saved {when}",
+      "hours": "Pickup hours",
+      "hours-help": "For example \"7 am to 6 pm\". Shown to couriers.",
+      "notes": "Handover notes for couriers",
+      "notes-help": "{used} of {max} characters. Plain text.",
+      "none": "Nothing saved yet.",
+      "save": "Save pickup details",
+      "saved": "Pickup details saved.",
+      "bad-characters": "Use plain text without control characters."
+    },
+    "late": {
+      "title": "Late pickups",
+      "scope": "The newest 20 where the courier waited longer than the Market limit",
+      "caption": "Late pickups, newest first",
+      "delivery": "Delivery",
+      "when": "When",
+      "waited": "Courier waited",
+      "minutes": "{value, plural, one {# minute} other {# minutes}}",
+      "empty-title": "No late pickups",
+      "empty-body": "No courier waited too long at this seller in this range."
+    },
+    "error": {
+      "seller": {
+        "version-conflict": "Someone else saved these details first. Reload the page to see their changes, then save yours again.",
+        "not-found": "This seller was not found."
+      },
+      "validation": {
+        "failed": "Check the hours and notes. They are too long or use unsupported characters."
+      }
+    }
+  },
+  "billing": {
+    "title": "Settlement",
+    "no-access": {
+      "title": "You don't have access to settlement",
+      "body": "Your role doesn't include settlement statements."
+    },
+    "intro": "Statements of Drive's delivery fees with the marketplace, by week or month.",
+    "back": "All statements",
+    "tabs": {
+      "label": "Statements",
+      "all": "All",
+      "draft": "Draft",
+      "issued": "Issued",
+      "with-count": "{label} ({count})"
+    },
+    "empty": {
+      "title": "No statements",
+      "body": "Prepare a statement to settle the delivery fees of a finished week or month.",
+      "tab-body": "No statement here. Try another tab or prepare a new one."
+    },
+    "table-caption": "Settlement statements, newest period first",
+    "period": {
+      "week-of": "Week of {date}"
+    },
+    "status": {
+      "draft": "Draft",
+      "issued": "Issued"
+    },
+    "label": {
+      "statement": "Statement",
+      "status": "Status",
+      "lines": "Lines",
+      "net": "Net",
+      "gross": "Total",
+      "checkout": "Checkout fees",
+      "difference": "Difference",
+      "prepared": "Prepared",
+      "delivery": "Delivery"
+    },
+    "tax-inside": "{tax} inside",
+    "differs": "Differs from fees",
+    "issued-on": "Issued {when}",
+    "prepare": {
+      "button": "Prepare statement",
+      "title": "Prepare a statement",
+      "intro": "This creates the draft for a period, or refreshes it if one exists. Nothing is sent.",
+      "merchant": "Merchant",
+      "no-merchant": "No merchant is available. You need access to the marketplace account.",
+      "period": "Period",
+      "kind": {
+        "week": "Week",
+        "month": "Month"
+      },
+      "start": "First day",
+      "start-help": {
+        "week": "A Monday.",
+        "month": "The 1st of a month."
+      },
+      "bad-start": {
+        "week": "A week starts on a Monday. Pick a Monday.",
+        "month": "A month starts on the 1st. Pick the 1st of a month."
+      },
+      "action": "Prepare statement",
+      "cancel": "Cancel"
+    },
+    "issue": {
+      "button": "Issue statement",
+      "title": "Issue this statement?",
+      "body": "Issuing fixes the lines to this statement and tells the marketplace. It cannot be undone, and a later line goes on the next statement.",
+      "action": "Issue statement",
+      "keep": "Keep as draft",
+      "done": "Statement issued.",
+      "period-open": "The period has not ended yet. You can issue this statement after it does."
+    },
+    "detail": {
+      "title": "Statement",
+      "download": "Download CSV",
+      "draft-note": "A draft: its totals are calculated again each time you open it."
+    },
+    "totals": {
+      "label": "Statement totals",
+      "net-scope": "Fees and credits without {tax}",
+      "tax-scope": "The {tax} inside the total",
+      "gross-scope": "What the marketplace owes, with {tax}",
+      "checkout-scope": "{count, plural, one {From # delivery} other {From # deliveries}} that reported one",
+      "difference-apart": "Checkout fees minus this statement",
+      "difference-match": "Matches what customers paid"
+    },
+    "tax": {
+      "title": "{tax} by kind of line",
+      "scope": "Fees, cancellation fees and credits",
+      "caption": "Totals and {tax} for each kind of line",
+      "kind": "Kind",
+      "empty": "No lines in this period yet."
+    },
+    "kind": {
+      "delivery-fee": "Delivery fee",
+      "cancellation-fee": "Cancellation fee",
+      "credit": "Credit"
+    },
+    "credits": {
+      "title": "Credits",
+      "scope": "Credit notes on this statement",
+      "count": "Credits",
+      "total": "Total credited",
+      "capped": "Cut down",
+      "capped-help": "A credit is never more than the delivery fee, so these were reduced."
+    },
+    "recon": {
+      "title": "Check against checkout",
+      "scope": "Drive's delivery fees against what customers paid at checkout",
+      "reported": "Deliveries with a checkout fee",
+      "unreported": "Deliveries without one",
+      "unreported-help": "The marketplace has not reported what it charged these customers.",
+      "none": "No delivery fee differs from its checkout fee.",
+      "caption": "Deliveries whose checkout fee differs from the delivery fee",
+      "fee": "Delivery fee",
+      "more": "The first {count} are shown. All lines are in the CSV."
+    },
+    "lines": {
+      "title": "Lines",
+      "caption": "Fee lines of this statement",
+      "seller": "Seller",
+      "capped": "Cut down",
+      "not-reported": "Not reported",
+      "apart": "{amount} apart",
+      "empty-title": "No lines yet",
+      "empty-body": "Delivered, returned and cancelled deliveries add lines as they happen.",
+      "pages": "Statement lines pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {page} of {count} ({total} lines)"
+    },
+    "error": {
+      "statement": {
+        "bad-period": "That is not the start of a week or month.",
+        "already-issued": "This statement is already issued, so it cannot be prepared again.",
+        "period-open": "The period has not ended yet, so it cannot be issued.",
+        "version-conflict": "This statement changed. Reload the page and try again.",
+        "not-found": "This statement was not found."
+      }
     }
   }
 }

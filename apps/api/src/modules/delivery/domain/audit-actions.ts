@@ -68,6 +68,21 @@ export const proofPhotoViewedAudit = defineAuditAction({
   after: { photoId: auditField.id() },
 });
 
+/**
+ * An operator saved a seller's ops profile (opening hours, handover notes). Target: the profile.
+ * The texts are free text and never audited: only whether each is set, and the version.
+ */
+export const sellerProfileUpdatedAudit = defineAuditAction({
+  action: 'delivery.seller-profile.updated',
+  targetType: 'delivery.seller-profile',
+  actors: ['authenticated'],
+  after: {
+    hoursSet: auditField.boolean(),
+    handoverNotesSet: auditField.boolean(),
+    version: auditField.integer(),
+  },
+});
+
 export const DELIVERY_AUDIT_ACTIONS: readonly AuditActionDefinition[] = Object.freeze([
   dropoffEditedAudit,
   markedFailedAudit,
@@ -76,4 +91,5 @@ export const DELIVERY_AUDIT_ACTIONS: readonly AuditActionDefinition[] = Object.f
   bookedAgainAudit,
   creditRequestedAudit,
   proofPhotoViewedAudit,
+  sellerProfileUpdatedAudit,
 ]);

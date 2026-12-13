@@ -54,4 +54,13 @@ export interface MarketDeliverySettings {
     readonly onDemandMinutes: number;
     readonly onTimeTargetPercent: number;
   };
+  /** Credit notes (config `delivery.credit`): the most one request may ask back, minor units. */
+  readonly credit: { readonly maxAmount: number };
+  /**
+   * The share of the fee a cancellation costs, by the status code it was cancelled from (config
+   * `billing.cancellationFeeBps`); a credit is only taken on a delivery that was billed.
+   */
+  readonly cancellationFeeBps: Readonly<Record<string, number | undefined>>;
+  /** The sellers view (config `delivery.sellers`): the wait at the pickup that makes it late. */
+  readonly sellers: { readonly latePickupMinutes: number };
 }

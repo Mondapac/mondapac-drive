@@ -35,6 +35,9 @@ export class ConfigMarketSettingsProvider implements MarketSettingsProvider {
       proofOfDelivery: market.delivery.proofOfDelivery,
       responseBudget: market.delivery.responseBudget,
       serviceLevel: market.delivery.serviceLevel,
+      credit: market.delivery.credit,
+      cancellationFeeBps: market.billing.cancellationFeeBps,
+      sellers: market.delivery.sellers,
     });
     this.#settings.set(marketId, settings);
     return settings;

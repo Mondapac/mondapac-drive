@@ -78,10 +78,13 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
     expect(worker.get(SubscriptionRegistry).names()).toEqual(api.get(SubscriptionRegistry).names());
   });
 
-  it("registers identity's mail and the delivery subscriptions of dispatch, fleet, notifications and tracking and seals the registry (P 6.4)", () => {
+  it("registers identity's mail and the delivery subscriptions of billing, dispatch, fleet, notifications and tracking and seals the registry (P 6.4)", () => {
     const subscriptions = graphs.get('worker')!.get(SubscriptionRegistry);
 
     expect(subscriptions.names()).toEqual([
+      'billing.cancellation-fee',
+      'billing.credit',
+      'billing.delivery-fee',
       'delivery.courier-assigned',
       'delivery.dispatch-exhausted',
       'dispatch.cancel-job',
@@ -121,6 +124,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'tracking.delivery-booked',
     ]);
     expect(subscriptions.subscribersOf('delivery.status-changed.v1')).toEqual([
+      'billing.delivery-fee',
       'dispatch.follow-delivery-status',
       'fleet.follow-delivery-status',
       'fleet.track-delivery-progress',
@@ -129,6 +133,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'tracking.delivery-status-changed',
     ]);
     expect(subscriptions.subscribersOf('delivery.cancelled.v1')).toEqual([
+      'billing.cancellation-fee',
       'dispatch.cancel-job',
       'fleet.follow-delivery-cancelled',
       'notifications.delivery-cancelled',

@@ -20,6 +20,8 @@ import {
   PROOF_VIEW,
 } from '../../contracts/permissions';
 import {
+  assertCreditBillable,
+  assertCreditCeiling,
   assertCreditShare,
   changedFields,
   creditAmount,
@@ -746,9 +748,11 @@ export class RequestDeliveryCredit extends UseCase<
     const { market } = context;
     const { ids, clock, outbox, activity, audit } = this.deps;
     return changeDelivery(this.deps, market, input.deliveryId, async (delivery) => {
+      assertCreditBillable(delivery, this.deps.markets.get(market.marketId));
       assertCreditShare(delivery, input.share);
       // One credit request per delivery, so repeats never ask back more than the fee (Hassan,
-      // package 64 M2). Package 67 settles it and must keep the same ceiling.
+      // package 64 M2). A request above the Market's ceiling is refused (package 67); billing
+      // settles it and never credits more than the fee.
       const timeline = await activity.listFor(market, delivery.id, MAX_TIMELINE_SCAN);
       if (timeline.some((entry) => entry.kind === 'credit-requested')) {
         throw new DeliveryDomainError(
@@ -757,8 +761,29 @@ export class RequestDeliveryCredit extends UseCase<
         );
       }
       const amount = creditAmount(delivery, input.share);
+      assertCreditCeiling(amount, this.deps.markets.get(market.marketId));
       const requestId = ids.next<'CreditRequest'>();
       const now = clock.now();
+      const note = input.note?.trim();
+      // The partial unique index (one credit-requested entry per delivery) settles two requests
+      // that raced past the timeline read above: the loser inserts nothing, and writes nothing else.
+      const inserted = await activity.insert(
+        market,
+        activityEntry(
+          this.deps,
+          delivery.id,
+          admin,
+          'credit-requested',
+          now,
+          note ? `${input.share}: ${note}` : input.share,
+        ),
+      );
+      if (!inserted) {
+        throw new DeliveryDomainError(
+          'credit.already-requested',
+          'A credit note was already requested for this delivery',
+        );
+      }
       await outbox.append(context, [
         DELIVERY_CREDIT_REQUESTED.record({
           aggregateId: requestId,
@@ -774,18 +799,6 @@ export class RequestDeliveryCredit extends UseCase<
           },
         }),
       ]);
-      const note = input.note?.trim();
-      await activity.insert(
-        market,
-        activityEntry(
-          this.deps,
-          delivery.id,
-          admin,
-          'credit-requested',
-          now,
-          note ? `${input.share}: ${note}` : input.share,
-        ),
-      );
       await audit.record(
         context,
         creditRequestedAudit.entry(delivery.id, {

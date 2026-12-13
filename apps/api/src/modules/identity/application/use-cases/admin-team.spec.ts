@@ -88,6 +88,8 @@ const LEAD_KEYS = [
   'delivery.delivery.manage',
   'delivery.delivery.view',
   'delivery.proof.view',
+  'delivery.seller.manage',
+  'delivery.seller.view',
   'dispatch.job.assign',
   'dispatch.job.view',
   'fleet.courier.decide',
