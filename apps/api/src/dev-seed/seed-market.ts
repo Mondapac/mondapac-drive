@@ -263,8 +263,10 @@ export async function seedMarket(input: SeedMarketInput): Promise<SeedOutcome> {
         courierId: accountId,
         vehicle: assigned.quote.vehicle,
       }),
-    // Dispatch opens its job from delivery.booked through the worker loop.
-    (error) => error instanceof SeedRequestError && error.status === 404,
+    // Dispatch opens its job from delivery.booked through the worker loop (404 until then),
+    // and the worker's sweep may change the job between our read and write (409
+    // dispatch.conflict, seen in CI after package 63): both clear on a retry.
+    (error) => error instanceof SeedRequestError && (error.status === 404 || error.status === 409),
   );
   // Delivery takes the assignment from dispatch's event through the worker loop: wait for it,
   // so the courier's job route answers before this process (and its loop) ends.

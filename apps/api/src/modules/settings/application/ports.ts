@@ -32,7 +32,7 @@ export class SettingsPendingClash extends Error {
 /** One leaf of a section as a settings page shows it. */
 export interface LeafView {
   readonly path: string;
-  readonly kind: 'integer' | 'number' | 'text' | 'boolean' | 'json';
+  readonly kind: 'integer' | 'number' | 'text' | 'boolean' | 'json' | 'list' | 'polygon';
   /** In force now: the file's default, or the change in force. */
   readonly value: unknown;
   /** The Market file's value (undefined when the file has none, as for operating hours). */

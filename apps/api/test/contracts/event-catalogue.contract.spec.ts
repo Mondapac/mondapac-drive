@@ -113,6 +113,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'notifications.message-push',
       'notifications.offer-push',
       'notifications.password-changed-sessions',
+      'notifications.route-push',
       'notifications.signed-out-sessions',
       'payouts.delivery-earning',
       'reporting.record-courier-assigned',
@@ -178,6 +179,9 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
     ]);
     expect(subscriptions.subscribersOf('fleet.courier-messaged.v1')).toEqual([
       'notifications.message-push',
+    ]);
+    expect(subscriptions.subscribersOf('dispatch.route-released.v1')).toEqual([
+      'notifications.route-push',
     ]);
     expect(subscriptions.subscribersOf('identity.second-factor-changed.v1')).toEqual([
       'identity.second-factor-mail',

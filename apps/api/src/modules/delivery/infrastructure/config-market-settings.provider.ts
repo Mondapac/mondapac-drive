@@ -1,4 +1,4 @@
-import type { MarketId } from '@mondapac-drive/shared-kernel';
+import type { GeoPoint, MarketId } from '@mondapac-drive/shared-kernel';
 import type { MarketRegistry } from '../../../platform/market-config/market-registry';
 import type { ServiceAreaDirectory } from '../../../platform/market-config/service-area-directory';
 import type { MarketSettingsProvider } from '../application/ports';
@@ -46,5 +46,9 @@ export class ConfigMarketSettingsProvider implements MarketSettingsProvider {
 
   areaFor(marketId: MarketId, postcode: string): ServiceArea | undefined {
     return this.areas.areaFor(marketId, postcode);
+  }
+
+  areaCovers(marketId: MarketId, code: string, point: GeoPoint): boolean {
+    return this.areas.covers(marketId, code, point);
   }
 }

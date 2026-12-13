@@ -147,7 +147,11 @@ export const DELIVERY_FACTS = Symbol('DeliveryFactsReader');
 
 /** The payout settings of the Markets this deployment hosts. */
 export interface PayoutSettingsProvider {
-  get(marketId: MarketId): MarketPayoutSettings;
+  /**
+   * The settings in force now, or at `at` (a delivery's time: courier pay can change at run
+   * time, and a delivery is paid by the rules of when it was made).
+   */
+  get(marketId: MarketId, at?: Temporal.Instant): MarketPayoutSettings;
 }
 export const PAYOUT_SETTINGS = Symbol('PayoutSettingsProvider');
 

@@ -18,14 +18,28 @@ export const SETTING_SECTIONS = [
   'operating-hours',
   'recipient-texts',
   'service-areas',
+  'planner',
+  'courier-pay',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
-/** The prices merchants pay: a change takes a second admin's approval. */
-export const PRICE_SECTIONS: ReadonlySet<SettingSection> = new Set(['rate-card']);
+/**
+ * Money sections: what merchants pay and what couriers earn. A change takes a second admin's
+ * approval.
+ */
+export const PRICE_SECTIONS: ReadonlySet<SettingSection> = new Set(['rate-card', 'courier-pay']);
 
-/** What one leaf holds. `json` is a whole object, checked by the Market file's schema. */
-export type LeafKind = 'integer' | 'number' | 'text' | 'boolean' | 'json';
+/**
+ * What one leaf holds. `json` is a whole object and `list` a whole array, both checked by the
+ * Market file's schema; `polygon` is an area's boundary (see {@link polygonOf}).
+ */
+export type LeafKind = 'integer' | 'number' | 'text' | 'boolean' | 'json' | 'list' | 'polygon';
+
+/** A point as `[longitude, latitude]`, the order GeoJSON and the map use. */
+export type LngLat = readonly [number, number];
+
+/** Most corners a drawn boundary may have. */
+export const MAX_BOUNDARY_POINTS = 200;
 
 export interface SettingLeaf {
   /** Dotted path in the Market configuration, or `areas.<code>.deliveryEnabled`. */
@@ -37,6 +51,8 @@ export interface SettingLeaf {
 export interface ServiceArea {
   readonly code: string;
   readonly deliveryEnabled: boolean;
+  /** The boundary drawn on the map, when one is in force. */
+  readonly boundary?: readonly LngLat[] | null;
 }
 
 /** One approved change of a section: its values replace the defaults from `effectiveFrom`. */
@@ -69,6 +85,9 @@ const DISPATCH_LEAVES = [
   'onDemandTargetMinutes',
 ] as const;
 
+const PLANNER_INTEGERS = ['cutOffMinutes', 'maxStopsPerRoute', 'serviceMinutesPerStop'] as const;
+const PLANNER_NUMBERS = ['averageSpeedKmh', 'roadFactor'] as const;
+
 const SMS_KINDS = ['booked', 'on_the_way', 'delivered', 'failed'] as const;
 
 /** The leaves of a section in this Market, in the order the panel shows them. */
@@ -91,7 +110,32 @@ export function leavesOf(
         integer('delivery.rateCard.scheduledDiscountBps'),
       ];
     case 'dispatch-rules':
-      return DISPATCH_LEAVES.map((leaf) => integer(`dispatch.${leaf}`));
+      return [
+        { path: 'dispatch.mode', kind: 'text' },
+        ...DISPATCH_LEAVES.map((leaf) => integer(`dispatch.${leaf}`)),
+      ];
+    case 'planner':
+      return [
+        { path: 'dispatch.planner.windows', kind: 'list' },
+        ...PLANNER_INTEGERS.map((leaf) => integer(`dispatch.planner.${leaf}`)),
+        ...PLANNER_NUMBERS.map((leaf) => ({
+          path: `dispatch.planner.${leaf}`,
+          kind: 'number' as const,
+        })),
+      ];
+    case 'courier-pay':
+      return [
+        ...Object.keys(config.payouts.earnings.vehicles).flatMap((vehicle) => [
+          integer(`payouts.earnings.vehicles.${vehicle}.perDelivery`),
+          integer(`payouts.earnings.vehicles.${vehicle}.perKm`),
+        ]),
+        integer('payouts.earnings.coldChainBonus.ambient'),
+        integer('payouts.earnings.coldChainBonus.chilled'),
+        integer('payouts.earnings.coldChainBonus.frozen'),
+        integer('payouts.earnings.waiting.freeMinutes'),
+        integer('payouts.earnings.waiting.perMinute'),
+        integer('payouts.earnings.waiting.maxPaidMinutes'),
+      ];
     case 'service-level':
       return [
         integer('delivery.promise.onDemandMinutes'),
@@ -112,10 +156,10 @@ export function leavesOf(
         kind: 'text' as const,
       }));
     case 'service-areas':
-      return areas.map((area) => ({
-        path: `areas.${area.code}.deliveryEnabled`,
-        kind: 'boolean' as const,
-      }));
+      return areas.flatMap((area) => [
+        { path: `areas.${area.code}.deliveryEnabled`, kind: 'boolean' as const },
+        { path: `areas.${area.code}.boundary`, kind: 'polygon' as const },
+      ]);
   }
 }
 
@@ -129,7 +173,9 @@ export function readLeaf(
 ): unknown {
   const steps = parts(path);
   if (steps[0] === 'areas') {
-    return areas.find((area) => area.code === steps[1])?.deliveryEnabled;
+    const area = areas.find((item) => item.code === steps[1]);
+    if (area === undefined) return undefined;
+    return steps[2] === 'boundary' ? (area.boundary ?? null) : area.deliveryEnabled;
   }
   let node: unknown = config;
   for (const step of steps) {
@@ -174,7 +220,53 @@ function kindHolds(kind: LeafKind, value: unknown): boolean {
       return typeof value === 'boolean';
     case 'json':
       return value === null || (typeof value === 'object' && !Array.isArray(value));
+    case 'list':
+      return Array.isArray(value);
+    case 'polygon':
+      return value === null || polygonOf(value) !== undefined;
   }
+}
+
+const finite = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value);
+
+/**
+ * A drawn boundary as stored: 3 to {@link MAX_BOUNDARY_POINTS} distinct `[lng, lat]` corners
+ * (the ring is closed implicitly; a repeated first corner at the end is dropped), each a valid
+ * position, with an area larger than zero. Undefined for anything else.
+ */
+export function polygonOf(value: unknown): readonly LngLat[] | undefined {
+  if (!Array.isArray(value) || value.length > MAX_BOUNDARY_POINTS + 1) return undefined;
+  const points: LngLat[] = [];
+  for (const item of value) {
+    if (!Array.isArray(item) || item.length !== 2) return undefined;
+    const [lng, lat] = item as unknown[];
+    if (!finite(lng) || !finite(lat) || Math.abs(lng) > 180 || Math.abs(lat) > 90) return undefined;
+    points.push([lng, lat]);
+  }
+  const first = points[0];
+  const last = points.at(-1);
+  if (points.length > 1 && first![0] === last![0] && first![1] === last![1]) points.pop();
+  if (points.length < 3 || points.length > MAX_BOUNDARY_POINTS) return undefined;
+  let twiceArea = 0;
+  for (let i = 0; i < points.length; i += 1) {
+    const [x1, y1] = points[i]!;
+    const [x2, y2] = points[(i + 1) % points.length]!;
+    twiceArea += x1 * y2 - x2 * y1;
+  }
+  return Math.abs(twiceArea) > 1e-12 ? points : undefined;
+}
+
+/** Whether a point lies inside a boundary (even-odd rule; a point on an edge may go either way). */
+export function insideBoundary(point: LngLat, boundary: readonly LngLat[]): boolean {
+  const [x, y] = point;
+  let inside = false;
+  for (let i = 0, j = boundary.length - 1; i < boundary.length; j = i, i += 1) {
+    const [xi, yi] = boundary[i]!;
+    const [xj, yj] = boundary[j]!;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
 }
 
 /**
@@ -223,9 +315,12 @@ export class MarketOverrides {
     this.#entries.set(marketId, [...entries].sort(compareEntries));
   }
 
-  /** The change in force of each section now: the latest that started. */
-  inForce(marketId: MarketId): ReadonlyMap<SettingSection, OverrideEntry> {
-    const now = this.clock.now().epochNanoseconds;
+  /** The change in force of each section now (or at `at`): the latest that started by then. */
+  inForce(
+    marketId: MarketId,
+    at: Temporal.Instant = this.clock.now(),
+  ): ReadonlyMap<SettingSection, OverrideEntry> {
+    const now = at.epochNanoseconds;
     const current = new Map<SettingSection, OverrideEntry>();
     for (const entry of this.#entries.get(marketId) ?? []) {
       if (entry.effectiveFrom.epochNanoseconds <= now) current.set(entry.section, entry);
@@ -233,9 +328,12 @@ export class MarketOverrides {
     return current;
   }
 
-  /** The configuration in force: the defaults with every section's change in force applied. */
-  apply(marketId: MarketId, defaults: MarketConfig): MarketConfig {
-    const current = this.inForce(marketId);
+  /**
+   * The configuration in force: the defaults with every section's change in force applied, now
+   * or at an earlier instant (courier pay of a delivery made before a change, Hassan M1).
+   */
+  apply(marketId: MarketId, defaults: MarketConfig, at?: Temporal.Instant): MarketConfig {
+    const current = this.inForce(marketId, at);
     const sections = [...current.values()].filter(
       (entry) => entry.section !== 'service-areas' && entry.values !== null,
     );
@@ -259,7 +357,8 @@ export class MarketOverrides {
         );
       }
     }
-    this.#applied.set(marketId, { signature, config });
+    // Only the configuration of now is cached; a read at an earlier instant must not displace it.
+    if (at === undefined) this.#applied.set(marketId, { signature, config });
     return config;
   }
 
@@ -268,6 +367,15 @@ export class MarketOverrides {
     const value =
       this.inForce(marketId).get('service-areas')?.values?.[`areas.${code}.deliveryEnabled`];
     return typeof value === 'boolean' ? value : undefined;
+  }
+
+  /**
+   * The boundary drawn for an area in the change in force, or null when none is drawn. A stored
+   * value that is not a valid boundary counts as none (checked again here, like `apply`).
+   */
+  areaBoundary(marketId: MarketId, code: string): readonly LngLat[] | null {
+    const value = this.inForce(marketId).get('service-areas')?.values?.[`areas.${code}.boundary`];
+    return polygonOf(value) ?? null;
   }
 
   /**

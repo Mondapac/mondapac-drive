@@ -13,6 +13,8 @@ import { StaleAggregateError } from '../../../platform/unit-of-work/errors';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../../platform/unit-of-work/unit-of-work';
 import {
   couriersNotToOffer,
+  holdForDispatcher,
+  resumeOffering,
   sendWave,
   sweep,
   withStops,
@@ -71,15 +73,21 @@ export class JobAdvancer {
       async () => ok(await this.jobs.findById(market, jobId)),
       { readOnly: true },
     );
-    const before = read.ok ? read.value : undefined;
-    if (before === undefined) return 'unchanged';
+    const found = read.ok ? read.value : undefined;
+    if (found === undefined) return 'unchanged';
+    // Manual dispatch: no wave, so neither candidates nor stops are read. Back to automatic, a
+    // parked job's wave is due now.
+    const manual = settings.mode === 'manual';
+    const resume = (job: DispatchJob) => (manual ? job : resumeOffering(job, now));
+    const before = resume(found);
     const preview = sweep(before, now, settings);
     if (!preview.changed && !preview.waveDue) return 'unchanged';
-    const candidates = preview.waveDue
-      ? await this.candidatesFor(context, preview.job, settings)
-      : undefined;
+    const candidates =
+      preview.waveDue && !manual
+        ? await this.candidatesFor(context, preview.job, settings)
+        : undefined;
     const stops =
-      preview.waveDue && preview.job.stops === undefined
+      preview.waveDue && !manual && preview.job.stops === undefined
         ? await this.stopsFor(context, preview.job)
         : undefined;
 
@@ -87,12 +95,17 @@ export class JobAdvancer {
       const saved = await this.unitOfWork.run(market, async () => {
         const job = await this.jobs.findById(market, jobId);
         if (job === undefined) return ok(false);
-        const swept = sweep(job, now, settings);
+        const swept = sweep(resume(job), now, settings);
         let change: JobChange = swept;
         const ready = stops === undefined ? swept.job : withStops(swept.job, stops);
         // A wave found due only now (a race with an answer), or with no stops to show, waits
         // for the next sweep.
-        if (swept.waveDue && candidates !== undefined && ready.stops !== undefined) {
+        if (swept.waveDue && manual) {
+          change = {
+            job: { ...holdForDispatcher(swept.job), version: job.version + 1 },
+            events: swept.events,
+          };
+        } else if (swept.waveDue && candidates !== undefined && ready.stops !== undefined) {
           const wave = sendWave(ready, candidates, now, settings, () =>
             this.ids.next<'DispatchOffer'>(),
           );

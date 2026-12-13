@@ -1,4 +1,4 @@
-import type { MarketId } from '@mondapac-drive/shared-kernel';
+import type { MarketId, Temporal } from '@mondapac-drive/shared-kernel';
 import type { MarketRegistry } from '../../../platform/market-config/market-registry';
 import type { PayoutSettingsProvider } from '../application/ports';
 import type { MarketPayoutSettings } from '../domain/payout-settings';
@@ -9,21 +9,19 @@ import type { MarketPayoutSettings } from '../domain/payout-settings';
  * and time zone.
  */
 export class ConfigPayoutSettingsProvider implements PayoutSettingsProvider {
-  readonly #settings = new Map<MarketId, MarketPayoutSettings>();
-
   constructor(private readonly markets: MarketRegistry) {}
 
-  get(marketId: MarketId): MarketPayoutSettings {
-    const cached = this.#settings.get(marketId);
-    if (cached !== undefined) return cached;
-    const market = this.markets.get(marketId);
-    const settings: MarketPayoutSettings = Object.freeze({
+  /**
+   * Read per use, not cached: the courier pay rules can change at run time (settings section
+   * `courier-pay`, two admins), and the registry answers the rules in force.
+   */
+  get(marketId: MarketId, at?: Temporal.Instant): MarketPayoutSettings {
+    const market = at === undefined ? this.markets.get(marketId) : this.markets.getAt(marketId, at);
+    return Object.freeze({
       marketId,
       currency: market.settlementCurrency,
       timezone: market.timezone,
       ...market.payouts,
     });
-    this.#settings.set(marketId, settings);
-    return settings;
   }
 }

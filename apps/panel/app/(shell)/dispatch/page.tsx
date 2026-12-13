@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { DISPATCH_PERMISSION } from '../../../src/deliveries/dispatch-job.ts';
+import { readFleetSample } from '../../../src/couriers/roster-read.ts';
 import { namesFor } from '../../../src/deliveries/names.ts';
 import { readBoard } from '../../../src/dispatch-board/board-data.ts';
 import { DispatchBoard } from '../../../src/dispatch-board/dispatch-board.tsx';
@@ -48,7 +49,15 @@ export default async function DispatchBoardPage() {
   const host = panelHostFor(panelConfig(), (await headers()).get('host'));
   const map = mapConfig();
   const center = host === undefined ? undefined : map.centers[host.marketId];
-  const [read, names] = await Promise.all([readBoard(), namesFor(keys)]);
+  const [read, names, fleet] = await Promise.all([
+    readBoard(),
+    namesFor(keys),
+    keys.has('fleet.courier.message') ? readFleetSample() : Promise.resolve(null),
+  ]);
+  // A note to the assigned courier goes out as a fleet message, which takes the fleet id.
+  const fleetIds = Object.fromEntries(
+    (fleet?.rows ?? []).map((courier) => [courier.accountId, courier.id]),
+  );
   if (read.kind === 'signed-out') redirect('/session-ended');
   return (
     <AdminShell session={session} activeId="dispatch-board" title={title}>
@@ -76,6 +85,7 @@ export default async function DispatchBoardPage() {
               assign: keys.has(DISPATCH_PERMISSION.jobAssign),
               cancel: keys.has(PERMISSION.deliveryCancel),
             }}
+            fleetIds={fleetIds}
             csrfToken={session.csrfToken}
           />
         </NoticeProvider>

@@ -62,6 +62,21 @@ export interface Route {
   };
 }
 
+/**
+ * The points of a route in visiting order (its `visits`: each stop's pickup, then drop-off), for
+ * the map. A drop-off the API no longer shows (null) is left out.
+ */
+export function routeLine(route: Pick<Route, 'stops' | 'visits'>): Point[] {
+  const stops = new Map(route.stops.map((stop) => [stop.deliveryId, stop]));
+  const points: Point[] = [];
+  for (const visit of route.visits) {
+    const stop = stops.get(visit.deliveryId);
+    const at = visit.kind === 'pickup' ? stop?.pickup : stop?.dropoff;
+    if (at !== undefined && at !== null) points.push(at);
+  }
+  return points;
+}
+
 export interface PlannerWindow {
   readonly index: number;
   readonly start: string;

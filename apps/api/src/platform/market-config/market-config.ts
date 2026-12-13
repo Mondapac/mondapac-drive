@@ -699,6 +699,10 @@ const plannerSchema = z.strictObject({
  * timeout, couriers per wave, rounds before a dispatcher takes over), when a scheduled delivery
  * opens for dispatch, and how far and how many nearby couriers are considered.
  */
+/** How deliveries find couriers in a Market (the `dispatch.mode` setting). */
+export const DISPATCH_MODES = ['automatic', 'manual'] as const;
+export type DispatchMode = (typeof DISPATCH_MODES)[number];
+
 const dispatchSchema = z.strictObject({
   offerTimeoutSeconds: z.number().int().min(5).max(600),
   waveSize: z.number().int().min(1).max(20),
@@ -716,6 +720,12 @@ const dispatchSchema = z.strictObject({
    * sorts and flags late deliveries by it. A scheduled delivery is due at its window's end.
    */
   onDemandTargetMinutes: z.number().int().min(10).max(480),
+  /**
+   * How a delivery finds its courier: `automatic` sends offers in waves; `manual` sends none and
+   * leaves every delivery unassigned on the dispatch board until a dispatcher assigns it (owner
+   * decision 2026-12-13). Absent is automatic.
+   */
+  mode: z.enum(DISPATCH_MODES).default('automatic'),
   planner: plannerSchema,
 });
 

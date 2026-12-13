@@ -10,6 +10,7 @@ import { AnswerOffer } from '../../src/modules/dispatch/application/use-cases/an
 import {
   answerOffer,
   followedDeliveryVersion,
+  holdForDispatcher,
   openEarly,
   openDispatchJob,
   pendingOffers,
@@ -221,6 +222,22 @@ describe('dispatch repository (database integration)', () => {
       );
     });
 
+    it('finds a job parked for the dispatcher as parked, never as due', async () => {
+      const job = newJob(code);
+      await inUnit(code, () => repository.insert(market, job));
+      const parked = { ...holdForDispatcher(job), version: 2 };
+      await inUnit(code, () => repository.update(market, parked));
+
+      const due = await inUnit(
+        code,
+        () => repository.findDue(market, at.add({ hours: 1 }), 1000),
+        true,
+      );
+      expect(due.ok && due.value).not.toContain(job.id);
+      const found = await inUnit(code, () => repository.findParked(market, 1000), true);
+      expect(found.ok && found.value).toContain(job.id);
+    });
+
     it("finds only the open jobs that are due, and none of another Market's", async () => {
       const due = newJob(code);
       const later = newJob(code, at.add({ hours: 24 }));
@@ -272,6 +289,7 @@ describe('dispatch repository (database integration)', () => {
         unitOfWork: db.unitOfWork,
         clock,
         advancer,
+        settings: dispatchSettings,
       });
       const answer = new AnswerOffer(gate, {
         jobs: repository,

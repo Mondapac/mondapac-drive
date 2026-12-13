@@ -12,6 +12,7 @@ import { REPORT_EXPORT, REPORT_MONEY_VIEW, REPORT_VIEW } from '../../contracts/p
 import {
   bookingsByHour,
   byGroup,
+  sellerKeyOf,
   courierFigures,
   dailyAreaLines,
   dispatchFigures,
@@ -163,7 +164,14 @@ async function buildReport(
     byHour: bookingsByHour(rows.value, period, zone),
     reasons: reasonCounts(rows.value, period),
     areas: byGroup(rows.value, period, level, (fact) => fact.serviceAreaCode),
-    sellers: byGroup(rows.value, period, level, (fact) => fact.sellerName, TOP_SELLERS),
+    sellers: byGroup(
+      rows.value,
+      period,
+      level,
+      (fact) => sellerKeyOf(fact.sellerName),
+      TOP_SELLERS,
+      (fact) => fact.sellerName,
+    ),
     dispatch: dispatchFigures(rows.value, period),
     couriers: courierFigures(rows.value, period),
     generatedAt: now,

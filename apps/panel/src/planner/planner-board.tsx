@@ -19,6 +19,7 @@ import {
   type Route,
 } from './model.ts';
 import { ParcelLine, type MoveChoice } from './parcel-line.tsx';
+import { PlannerMap, type PlannerMapConfig } from './planner-map.tsx';
 import { RouteCard } from './route-card.tsx';
 
 export interface PlannerBoardProps {
@@ -29,6 +30,8 @@ export interface PlannerBoardProps {
   readonly activeCouriers: readonly { readonly accountId: string; readonly name: string }[];
   readonly can: { readonly plan: boolean };
   readonly csrfToken: string;
+  /** The base map and centre, or null when the session or the Market has none. */
+  readonly map?: PlannerMapConfig | null;
 }
 
 /**
@@ -43,6 +46,7 @@ export function PlannerBoard({
   activeCouriers,
   can,
   csrfToken,
+  map = null,
 }: PlannerBoardProps) {
   const t = useTranslations('planner');
   const root = useTranslations();
@@ -299,6 +303,10 @@ export function PlannerBoard({
                   )}
                 </div>
               </div>
+              {map === null ||
+              (window.routes.length === 0 && window.unplanned.length === 0) ? null : (
+                <PlannerMap window={window} name={name} map={map} />
+              )}
             </section>
           );
         })

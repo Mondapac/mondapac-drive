@@ -30,6 +30,13 @@ export const FLEET_COURIER_MESSAGED = defineEvent({
   payload: { messageId: eventField.id(), courierId: eventField.id() },
 });
 
+/** A planned route was released to its courier (dispatch, handoff 65): ids and a count. */
+export const DISPATCH_ROUTE_RELEASED = defineEvent({
+  type: 'dispatch.route-released.v1',
+  aggregateType: 'dispatch-route',
+  payload: { routeId: eventField.id(), courierId: eventField.id(), stops: eventField.integer() },
+});
+
 /** An account was disabled: every session of it was revoked. */
 export const IDENTITY_ACCOUNT_DISABLED = defineEvent({
   type: 'identity.account-disabled.v1',
@@ -61,6 +68,7 @@ export const IDENTITY_OTHER_SESSIONS_SIGNED_OUT = defineEvent({
 export const CONSUMED_PUSH_EVENTS = [
   DISPATCH_OFFER_SENT,
   FLEET_COURIER_MESSAGED,
+  DISPATCH_ROUTE_RELEASED,
   IDENTITY_ACCOUNT_DISABLED,
   IDENTITY_PASSWORD_CHANGED,
   IDENTITY_OTHER_SESSIONS_SIGNED_OUT,

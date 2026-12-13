@@ -10,7 +10,9 @@ import { SETTING_SECTIONS as DOMAIN_SECTIONS } from '../../modules/settings/doma
 import { loadMarketConfigs } from './market-config';
 import {
   checkLeaves,
+  insideBoundary,
   leavesOf,
+  polygonOf,
   MarketOverrides,
   SETTING_SECTIONS,
   type OverrideEntry,
@@ -70,6 +72,29 @@ describe('MarketOverrides (package 69)', () => {
         vehicle
       ]!.baseFee,
     ).toBe(base);
+  });
+
+  it.each([
+    [AU, 'car'],
+    [ZZ, 'van'],
+  ])('reads courier pay as it stood at an earlier instant (%s)', (market, vehicle) => {
+    const { clock, registry, overrides } = setup();
+    const path = `payouts.earnings.vehicles.${vehicle}.perDelivery`;
+    const before = (
+      registry.get(market).payouts.earnings.vehicles as Record<string, { perDelivery: number }>
+    )[vehicle]!.perDelivery;
+    overrides.set(market, [entry('courier-pay', { [path]: before + 75 }, NOW.add({ hours: 1 }))]);
+    clock.advance(Temporal.Duration.from({ hours: 2 }));
+    const pay = (at?: Temporal.Instant) =>
+      (
+        (at === undefined ? registry.get(market) : registry.getAt(market, at)).payouts.earnings
+          .vehicles as Record<string, { perDelivery: number }>
+      )[vehicle]!.perDelivery;
+    expect(pay()).toBe(before + 75);
+    expect(pay(NOW.add({ minutes: 30 }))).toBe(before);
+    expect(pay(NOW.add({ minutes: 90 }))).toBe(before + 75);
+    // A read of the past does not displace the configuration of now.
+    expect(pay()).toBe(before + 75);
   });
 
   it('puts a section back to the defaults with a change without values', () => {
@@ -175,8 +200,8 @@ describe('MarketOverrides (package 69)', () => {
     ]);
     expect(areas.areaFor(ZZ, '1500')?.deliveryEnabled).toBe(false);
     expect(areas.areasOf(ZZ)).toEqual([
-      { code: 'zz-central', deliveryEnabled: false },
-      { code: 'zz-coast', deliveryEnabled: true },
+      { code: 'zz-central', deliveryEnabled: false, boundary: null },
+      { code: 'zz-coast', deliveryEnabled: true, boundary: null },
     ]);
     expect(areas.defaultsOf(ZZ)[0]?.deliveryEnabled).toBe(true);
     expect(areas.postcodesOf(ZZ, 'zz-central')).toEqual(['1000001-1000002', '1000-1999', 'ZZ19AA']);
@@ -198,5 +223,163 @@ describe('MarketOverrides (package 69)', () => {
         [],
       ),
     ).toEqual(['delivery.rateCard.vehicles.bicycle.perKm: not a setting of rate-card']);
+  });
+
+  describe.each([
+    ['AU', AU],
+    ['ZZ', ZZ],
+  ])('the follow-up sections in %s', (_code, market) => {
+    it('switches dispatch to manual and refuses a mode the Market does not know', () => {
+      const { registry, areas, overrides } = setup();
+      expect(registry.get(market).dispatch.mode).toBe('automatic');
+      const defaults = registry.defaults(market);
+      const areaList = areas.defaultsOf(market);
+      expect(
+        overrides.preview(
+          market,
+          defaults,
+          'dispatch-rules',
+          { 'dispatch.mode': 'robot' },
+          areaList,
+        ),
+      ).toEqual([expect.stringContaining('dispatch.mode')]);
+      overrides.set(market, [entry('dispatch-rules', { 'dispatch.mode': 'manual' })]);
+      expect(registry.get(market).dispatch.mode).toBe('manual');
+    });
+
+    it('edits the planner windows by the file rules', () => {
+      const { registry, areas, overrides } = setup();
+      const defaults = registry.defaults(market);
+      const areaList = areas.defaultsOf(market);
+      const overlapping = [
+        { start: '09:00', end: '12:00' },
+        { start: '11:00', end: '14:00' },
+      ];
+      expect(
+        overrides.preview(
+          market,
+          defaults,
+          'planner',
+          { 'dispatch.planner.windows': overlapping },
+          areaList,
+        ),
+      ).not.toEqual([]);
+      expect(
+        checkLeaves('planner', { 'dispatch.planner.windows': { start: '09:00' } }, defaults, []),
+      ).toEqual(['dispatch.planner.windows: must be list']);
+      const windows = [{ start: '10:00', end: '16:00' }];
+      overrides.set(market, [
+        entry('planner', {
+          'dispatch.planner.windows': windows,
+          'dispatch.planner.roadFactor': 1.5,
+        }),
+      ]);
+      expect(registry.get(market).dispatch.planner.windows).toEqual(windows);
+      expect(registry.get(market).dispatch.planner.roadFactor).toBe(1.5);
+    });
+
+    it('changes courier pay for the vehicles the Market rates, and nothing else', () => {
+      const { registry, areas, overrides } = setup();
+      const defaults = registry.defaults(market);
+      const paths = leavesOf('courier-pay', defaults, areas.defaultsOf(market)).map(
+        (leaf) => leaf.path,
+      );
+      for (const vehicle of Object.keys(defaults.payouts.earnings.vehicles)) {
+        expect(paths).toContain(`payouts.earnings.vehicles.${vehicle}.perDelivery`);
+      }
+      expect(paths).not.toContain('payouts.minimumPayout');
+      const [vehicle] = Object.keys(defaults.payouts.earnings.vehicles) as ['car'];
+      const path = `payouts.earnings.vehicles.${vehicle}.perDelivery`;
+      expect(overrides.preview(market, defaults, 'courier-pay', { [path]: -1 }, [])).not.toEqual(
+        [],
+      );
+      overrides.set(market, [entry('courier-pay', { [path]: 999 })]);
+      expect(registry.get(market).payouts.earnings.vehicles[vehicle]?.perDelivery).toBe(999);
+    });
+
+    it('narrows an area by a drawn boundary, which the postcodes still bound', () => {
+      const { areas, overrides } = setup();
+      const [area] = areas.defaultsOf(market);
+      const code = area!.code;
+      const square = [
+        [150, -30],
+        [151, -30],
+        [151, -29],
+        [150, -29],
+      ];
+      expect(areas.covers(market, code, { lat: -40, lng: 100 })).toBe(true);
+      overrides.set(market, [entry('service-areas', { [`areas.${code}.boundary`]: square })]);
+      expect(areas.boundaryOf(market, code)).toHaveLength(4);
+      expect(areas.covers(market, code, { lat: -29.5, lng: 150.5 })).toBe(true);
+      expect(areas.covers(market, code, { lat: -40, lng: 100 })).toBe(false);
+      overrides.set(market, [entry('service-areas', { [`areas.${code}.boundary`]: null })]);
+      expect(areas.covers(market, code, { lat: -40, lng: 100 })).toBe(true);
+    });
+  });
+
+  it('takes a boundary of 3 to 200 corners with an area, and nothing else', () => {
+    expect(
+      polygonOf([
+        [0, 0],
+        [1, 0],
+        [1, 1],
+      ]),
+    ).toHaveLength(3);
+    expect(
+      polygonOf([
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 0],
+      ]),
+    ).toHaveLength(3);
+    expect(
+      polygonOf([
+        [0, 0],
+        [1, 0],
+      ]),
+    ).toBeUndefined();
+    expect(
+      polygonOf([
+        [0, 0],
+        [1, 1],
+        [2, 2],
+      ]),
+    ).toBeUndefined();
+    expect(
+      polygonOf([
+        [0, 0],
+        [1, 0],
+        [1, 91],
+      ]),
+    ).toBeUndefined();
+    expect(
+      polygonOf([
+        [0, 0],
+        [1, 0],
+        ['1', 1],
+      ]),
+    ).toBeUndefined();
+    expect(polygonOf({ 0: [0, 0] })).toBeUndefined();
+    const many = Array.from({ length: 201 }, (_, i) => [
+      Math.cos((i / 201) * 2 * Math.PI),
+      Math.sin((i / 201) * 2 * Math.PI),
+    ]);
+    expect(polygonOf(many)).toBeUndefined();
+    expect(polygonOf(many.slice(0, 200))).toHaveLength(200);
+    const ring = polygonOf([
+      [0, 0],
+      [2, 0],
+      [2, 2],
+      [1, 1],
+      [0, 2],
+    ])!;
+    expect(insideBoundary([0.5, 0.5], ring)).toBe(true);
+    expect(insideBoundary([1, 1.5], ring)).toBe(false);
+    expect(
+      checkLeaves('service-areas', { 'areas.x.boundary': [[0, 0]] }, {} as never, [
+        { code: 'x', deliveryEnabled: true },
+      ]),
+    ).toEqual(['areas.x.boundary: must be polygon']);
   });
 });

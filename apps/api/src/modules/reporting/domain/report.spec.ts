@@ -4,6 +4,7 @@ import {
   MAX_LOOKBACK_DAYS,
   bookingsByHour,
   byGroup,
+  sellerKeyOf,
   courierFigures,
   dailyAreaLines,
   dispatchFigures,
@@ -330,6 +331,28 @@ describe.each(MARKETS)('reports in market $code', ({ zone, level }) => {
       ]);
       expect(byGroup(rows, p, level, (f) => f.sellerName, 1)).toEqual([
         expect.objectContaining({ name: 'A', booked: 2, delivered: 1, onTimePercent: 100 }),
+      ]);
+    });
+
+    it('groups sellers by seller key and shows the name most rows carry', () => {
+      const p = period(reportPeriod('today', now, zone));
+      const day = at(zone, 12, 9);
+      const rows = [
+        row(day, { sellerName: 'Halal Butcher' }),
+        row(day, { sellerName: ' halal butcher ' }),
+        row(day, { sellerName: 'Halal Butcher' }),
+        row(day, { sellerName: '   ' }),
+      ];
+      const sellers = byGroup(
+        rows,
+        p,
+        level,
+        (f) => sellerKeyOf(f.sellerName),
+        undefined,
+        (f) => f.sellerName,
+      );
+      expect(sellers).toEqual([
+        expect.objectContaining({ key: 'halal butcher', name: 'Halal Butcher', booked: 3 }),
       ]);
     });
 

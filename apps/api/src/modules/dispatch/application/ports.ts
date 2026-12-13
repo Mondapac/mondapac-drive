@@ -28,6 +28,11 @@ export interface DispatchJobRepository {
     now: Temporal.Instant,
     limit: number,
   ): Promise<Id<'DispatchJob'>[]>;
+  /**
+   * Jobs held for a dispatcher by manual dispatch (OFFERING with no next action), oldest first:
+   * the sweep resumes them once the Market is automatic again.
+   */
+  findParked(market: MarketContext, limit: number): Promise<Id<'DispatchJob'>[]>;
   /** The job holding the offer of this id, or undefined. */
   findByOffer(
     market: MarketContext,

@@ -486,7 +486,7 @@ export default async function ReportsPage({
                         t(`reports.${group}.column`),
                       )}
                       rows={data[group]}
-                      rowKey={(row) => row.name}
+                      rowKey={(row) => row.key ?? row.name}
                     />
                   )}
                 </DashboardCard>

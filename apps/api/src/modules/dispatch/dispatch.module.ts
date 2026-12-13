@@ -197,14 +197,22 @@ const plannerUseCases = [
     },
     {
       provide: AdvanceDispatchJobs,
-      inject: [USE_CASE_GATE, DISPATCH_JOB_REPOSITORY, UNIT_OF_WORK, CLOCK, JobAdvancer],
+      inject: [
+        USE_CASE_GATE,
+        DISPATCH_JOB_REPOSITORY,
+        UNIT_OF_WORK,
+        CLOCK,
+        JobAdvancer,
+        DISPATCH_SETTINGS,
+      ],
       useFactory: (
         gate: UseCaseGate,
         jobs: DispatchJobRepository,
         unitOfWork: UnitOfWork,
         clock: Clock,
         advancer: JobAdvancer,
-      ) => new AdvanceDispatchJobs(gate, { jobs, unitOfWork, clock, advancer }),
+        settings: DispatchSettingsProvider,
+      ) => new AdvanceDispatchJobs(gate, { jobs, unitOfWork, clock, advancer, settings }),
     },
     {
       provide: FollowDeliveryStatus,

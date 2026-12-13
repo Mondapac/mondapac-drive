@@ -86,6 +86,19 @@ export class InMemoryDispatchJobs implements DispatchJobRepository {
     return Promise.resolve(due);
   }
 
+  findParked(market: MarketContext, limit: number) {
+    const parked = [...this.jobs.values()]
+      .filter(
+        (job) =>
+          job.marketId === market.marketId &&
+          job.status === 'OFFERING' &&
+          job.nextActionAt === undefined,
+      )
+      .slice(0, limit)
+      .map((job) => job.id);
+    return Promise.resolve(parked);
+  }
+
   async insert(market: MarketContext, job: DispatchJob) {
     if (await this.findByDelivery(market, job.deliveryId)) return false;
     this.jobs.set(this.key(market, job.id), job);

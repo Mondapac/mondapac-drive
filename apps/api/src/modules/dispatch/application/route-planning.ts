@@ -13,6 +13,7 @@ import type { UnitOfWork } from '../../../platform/unit-of-work/unit-of-work';
 import { routeDissolvedAudit, routeReleasedAudit } from '../domain/audit-actions';
 import { assignManually, releaseHold, type DispatchJob } from '../domain/dispatch-job';
 import { DispatchDomainError } from '../domain/errors';
+import { ROUTE_RELEASED } from '../domain/events/dispatch-events';
 import { releaseRoute, type DispatchRoute } from '../domain/route';
 import type { PlanParcel } from '../domain/route-planning';
 import type { DispatchFailure } from './failure';
@@ -129,6 +130,14 @@ export async function releaseInUnit(
     await deps.outbox.append(context, change.events);
   }
   await deps.routes.update(market, released);
+  await deps.outbox.append(context, [
+    ROUTE_RELEASED.record({
+      aggregateId: released.id,
+      aggregateVersion: released.version,
+      occurredAt: now,
+      payload: { routeId: released.id, courierId, stops: released.stops.length },
+    }),
+  ]);
   await deps.audit.record(
     context,
     routeReleasedAudit.entry(route.id, {

@@ -67,7 +67,9 @@ export class RecordDeliveryEarning extends UseCase<
     if (!isSystem(context)) return err(ACCESS_DENIED);
     const { market } = context;
     const { ledger, payees, deliveries, settings: provider, unitOfWork, clock, ids } = this.deps;
-    const settings = provider.get(market.marketId);
+    // The rules in force when the delivery was made, not when its event is handled: a courier
+    // pay change approved in between applies to later deliveries only (Hassan M1).
+    const settings = provider.get(market.marketId, input.deliveredAt);
     const payee = (await payees.payees(context, [input.courierId])).get(input.courierId);
     if (payee === undefined) return err(unknownCourier(input.courierId));
     const facts = await deliveries.factsOf(context, input.deliveryId);

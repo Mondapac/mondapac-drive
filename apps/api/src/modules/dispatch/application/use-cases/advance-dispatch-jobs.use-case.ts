@@ -4,7 +4,7 @@ import type { UnitOfWork } from '../../../../platform/unit-of-work/unit-of-work'
 import { isSystem } from '../callers';
 import { accessDenied, type DispatchFailure } from '../failure';
 import type { JobAdvancer } from '../job-advancer';
-import type { DispatchJobRepository } from '../ports';
+import type { DispatchJobRepository, DispatchSettingsProvider } from '../ports';
 
 /** The most jobs one sweep advances for a Market; the rest wait for the next tick. */
 export const SWEEP_BATCH = 100;
@@ -14,6 +14,7 @@ export interface AdvanceDispatchJobsDependencies {
   readonly unitOfWork: UnitOfWork;
   readonly clock: Clock;
   readonly advancer: JobAdvancer;
+  readonly settings: DispatchSettingsProvider;
 }
 
 /**
@@ -42,11 +43,18 @@ export class AdvanceDispatchJobs extends UseCase<
     context: CallContext,
   ): Promise<Result<{ readonly advanced: number }, DispatchFailure>> {
     if (!isSystem(context)) return err(accessDenied());
-    const { jobs, unitOfWork, clock, advancer } = this.deps;
+    const { jobs, unitOfWork, clock, advancer, settings } = this.deps;
     const { market } = context;
+    // Jobs parked by manual dispatch wait for a dispatcher; once the Market is automatic again
+    // the sweep picks them up as well.
+    const automatic = settings.get(market.marketId).mode !== 'manual';
     const due = await unitOfWork.run(
       market,
-      async () => ok(await jobs.findDue(market, clock.now(), SWEEP_BATCH)),
+      async () =>
+        ok([
+          ...(await jobs.findDue(market, clock.now(), SWEEP_BATCH)),
+          ...(automatic ? await jobs.findParked(market, SWEEP_BATCH) : []),
+        ]),
       { readOnly: true },
     );
     let advanced = 0;

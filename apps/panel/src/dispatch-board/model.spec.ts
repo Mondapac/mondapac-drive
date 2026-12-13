@@ -4,6 +4,7 @@ import type { DeliverySummary } from '../ops/types.ts';
 import {
   bestSuggestion,
   boardRows,
+  courierStates,
   dueAtOf,
   exceptionOf,
   minutesLeft,
@@ -139,6 +140,29 @@ describe.each(MARKETS)('dispatch board model in %s', (_code, target) => {
       'picked-up': 1,
       exceptions: 3,
     });
+  });
+
+  it('colours couriers: busy with a delivery, holding an offer, else idle', () => {
+    const other = '0190a000-0000-7000-8000-0000000000c2';
+    const third = '0190a000-0000-7000-8000-0000000000c3';
+    const rows = rowsOf(
+      [summary(1, { status: 'ASSIGNED', courierId: COURIER }), summary(2), summary(3)],
+      [
+        job(2, {
+          pendingOffers: [
+            { courierId: other, expiresAt: new Date(at(1)).toISOString() },
+            { courierId: COURIER, expiresAt: new Date(at(1)).toISOString() },
+          ],
+        }),
+        job(3, {
+          pendingOffers: [{ courierId: third, expiresAt: new Date(at(-1)).toISOString() }],
+        }),
+      ],
+    );
+    const states = courierStates(rows, at(0));
+    expect(states.get(COURIER)).toBe('busy');
+    expect(states.get(other)).toBe('offered');
+    expect(states.has(third)).toBe(false);
   });
 
   it('moves a delivery to Exceptions as late once it is past due, but not while returning', () => {

@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { LoadError } from '@mondapac-drive/ui';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -9,7 +10,10 @@ import { PLANNER_PERMISSION, planQuery } from '../../../src/planner/model.ts';
 import { PlannerBoard } from '../../../src/planner/planner-board.tsx';
 import { readPlannerDay } from '../../../src/planner/planner-data.ts';
 import { AdminShell } from '../../../src/server/admin-shell.tsx';
+import { panelHostFor } from '../../../src/server/bff.ts';
 import { panelConfig } from '../../../src/server/config.ts';
+import { mapConfig } from '../../../src/server/map-config.ts';
+import { baseMapFor } from '../../../src/server/map-data.ts';
 import { requireSession } from '../../../src/server/session.ts';
 
 export const dynamic = 'force-dynamic';
@@ -54,6 +58,13 @@ export default async function PlannerPage({
   );
   const [read, names] = await Promise.all([readPlannerDay(date, area), namesFor(keys)]);
   if (read.kind === 'signed-out') redirect('/session-ended');
+  // The planner's points are the API's own (dispatch.route.view); the base map is the panel's.
+  const host = panelHostFor(panelConfig(), (await headers()).get('host'));
+  const mapSetup = mapConfig();
+  const center = host === undefined ? undefined : mapSetup.centers[host.marketId];
+  const baseMap = baseMapFor(mapSetup, host?.marketId);
+  const plannerMap =
+    center === undefined || baseMap === null ? null : { baseMap, center, zoom: mapSetup.zoom };
   return (
     <AdminShell session={session} activeId="planner" title={title}>
       <h1 className="mb-4 text-2xl font-semibold">{title}</h1>
@@ -70,6 +81,7 @@ export default async function PlannerPage({
               activeCouriers={names.activeCouriers}
               can={{ plan: keys.has(PLANNER_PERMISSION.plan) }}
               csrfToken={session.csrfToken}
+              map={plannerMap}
             />
           </div>
         </NoticeProvider>

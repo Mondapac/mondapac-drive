@@ -7,7 +7,9 @@ export type SettingSection =
   | 'scheduling'
   | 'operating-hours'
   | 'recipient-texts'
-  | 'service-areas';
+  | 'service-areas'
+  | 'planner'
+  | 'courier-pay';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
@@ -28,7 +30,7 @@ export interface SettingChange {
 
 export interface SettingLeaf {
   readonly path: string;
-  readonly kind: 'integer' | 'number' | 'text' | 'boolean' | 'json';
+  readonly kind: 'integer' | 'number' | 'text' | 'boolean' | 'json' | 'list' | 'polygon';
   readonly value: unknown;
   readonly defaultValue: unknown;
 }

@@ -2,15 +2,20 @@ import { err, ok, type CallContext, type Clock, type Result } from '@mondapac-dr
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
 import type { EventDelivery } from '../../../../platform/events/event-delivery';
 import type { UnitOfWork } from '../../../../platform/unit-of-work/unit-of-work';
-import { messagePush } from '../../domain/push-device';
+import { messagePush, routePush } from '../../domain/push-device';
 import { ACCESS_DENIED, isSystem } from '../callers';
 import type { NotificationsFailure } from '../failure';
 import type { CourierSessions, PushDeviceRepository, PushSender } from '../ports';
 import { MAX_DEVICES_PER_PUSH } from './send-offer-push.use-case';
 
-/** One message fleet announced (`fleet.courier-messaged.v1`): ids only, never the text. */
+/**
+ * One message fleet announced (`fleet.courier-messaged.v1`, ids only, never the text), or a route
+ * dispatch released to the courier (`dispatch.route-released.v1`, kind `route`, the route id in
+ * `messageId`).
+ */
 export interface MessageSentInput {
   readonly delivery: EventDelivery;
+  readonly kind?: 'message' | 'route';
   readonly messageId: string;
   /** The courier's identity account id. */
   readonly courierId: string;
@@ -86,7 +91,7 @@ export class SendMessagePush extends UseCase<
     if (targets.length === 0) return this.settle(context, input, gone, { skipped: 'no-device' });
     const tickets = await sender.send(
       targets.map((device) => device.token),
-      messagePush(input.messageId),
+      input.kind === 'route' ? routePush(input.messageId) : messagePush(input.messageId),
     );
     let pushed = 0;
     let retryable = false;

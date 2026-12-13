@@ -282,6 +282,35 @@ export function sweep(
 }
 
 /**
+ * Manual dispatch (the Market's `dispatch.mode`): instead of the wave that is due, the job is
+ * parked: OFFERING with no offer and no next action, which the board shows as unassigned. The
+ * sweep leaves it alone (no write per minute, Hassan M3) until a dispatcher assigns it or the
+ * Market is automatic again ({@link resumeOffering}). No round is used and no event is written.
+ */
+export function holdForDispatcher(job: DispatchJob): DispatchJob {
+  if (job.status !== 'OFFERING') {
+    throw new DispatchDomainError('dispatch.not-offering', `The job is ${job.status}`);
+  }
+  const parked: DispatchJob = { ...job };
+  delete (parked as { nextActionAt?: Temporal.Instant }).nextActionAt;
+  return parked;
+}
+
+/** Whether a job is parked for a dispatcher by manual dispatch. */
+export function isParked(job: DispatchJob): boolean {
+  return (
+    job.status === 'OFFERING' &&
+    job.nextActionAt === undefined &&
+    !job.offers.some((offer) => offer.status === 'PENDING')
+  );
+}
+
+/** A parked job's next wave is due now (the Market went back to automatic). */
+export function resumeOffering(job: DispatchJob, now: Temporal.Instant): DispatchJob {
+  return isParked(job) ? { ...job, nextActionAt: now } : job;
+}
+
+/**
  * Sends the next wave: offers to the first `waveSize` candidates, each with the Market's
  * accept timeout. Couriers never offered this delivery go first; one whose earlier offer
  * expired may get it again after them; one who declined or dropped it never does. With no

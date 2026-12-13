@@ -124,5 +124,25 @@ export function messagePush(messageId: string): MessagePush {
   };
 }
 
+export const ROUTE_PUSH_TITLE = 'Your route is ready';
+export const ROUTE_PUSH_BODY = 'Open the app to see your stops.';
+
+/** One push of a released route: the route id only (the app reads its stops from dispatch). */
+export interface RoutePush {
+  readonly title: string;
+  readonly body: string;
+  readonly data: { readonly kind: 'route'; readonly routeId: string };
+  readonly ttlSeconds: number;
+}
+
+export function routePush(routeId: string): RoutePush {
+  return {
+    title: ROUTE_PUSH_TITLE,
+    body: ROUTE_PUSH_BODY,
+    data: { kind: 'route', routeId },
+    ttlSeconds: MESSAGE_PUSH_TTL_SECONDS,
+  };
+}
+
 /** What the push sender sends. */
-export type CourierPush = OfferPush | MessagePush;
+export type CourierPush = OfferPush | MessagePush | RoutePush;

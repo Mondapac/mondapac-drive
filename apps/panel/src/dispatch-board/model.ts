@@ -41,6 +41,8 @@ export interface BoardSettings {
   readonly offerTimeoutSeconds: number;
   readonly maxRounds: number;
   readonly onDemandTargetMinutes: number;
+  /** Manual: no offers go out, every delivery waits for a dispatcher (absent from an older API). */
+  readonly mode?: 'automatic' | 'manual';
 }
 
 export interface BoardAnswer {
@@ -112,6 +114,28 @@ export function exceptionOf(row: BoardRow, nowMs: number): ExceptionKind | null 
   if (row.status === 'DELIVERY_FAILED') return 'failed';
   if (Date.parse(row.dueAt) < nowMs && row.status !== 'RETURNING') return 'late';
   return null;
+}
+
+/**
+ * What each courier on the board is doing at `nowMs`, for the map's colours: holding a live
+ * offer, or busy with a delivery assigned or picked up. Couriers the board does not name are idle.
+ */
+export function courierStates(
+  rows: readonly BoardRow[],
+  nowMs: number,
+): ReadonlyMap<string, 'busy' | 'offered'> {
+  const states = new Map<string, 'busy' | 'offered'>();
+  for (const row of rows) {
+    if (row.courierId !== null && (ASSIGNED.has(row.status) || PICKED_UP.has(row.status))) {
+      states.set(row.courierId, 'busy');
+    }
+  }
+  for (const row of rows) {
+    for (const offer of liveOffers(row, nowMs)) {
+      if (!states.has(offer.courierId)) states.set(offer.courierId, 'offered');
+    }
+  }
+  return states;
 }
 
 /** The queue a row stands in at `nowMs`. */

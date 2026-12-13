@@ -312,6 +312,7 @@ describe('dispatch API (database integration)', () => {
         offerTimeoutSeconds: settings.offerTimeoutSeconds,
         maxRounds: settings.maxRounds,
         onDemandTargetMinutes: settings.onDemandTargetMinutes,
+        mode: settings.mode,
       });
       const row = body.jobs.find((entry) => entry.deliveryId === job.deliveryId);
       expect(row).toEqual({

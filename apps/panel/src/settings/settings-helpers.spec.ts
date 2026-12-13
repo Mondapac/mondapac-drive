@@ -1,7 +1,9 @@
 import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import messages from '../../messages/en.json';
+import { boundaryValue, cornerOf, cornersFrom } from './boundary-editor.tsx';
 import { hoursFrom, hoursValue } from './hours-editor.tsx';
+import { windowsFrom, windowsValue } from './windows-editor.tsx';
 import { cardsOf, fieldOf, SETTING_PAGES } from './pages.ts';
 import { previewQuote } from './quote-preview.ts';
 import { settingsGroups, visibleSettings } from './settings-nav.ts';
@@ -145,6 +147,20 @@ describe('pages', () => {
       'notifications.sms.templates.delivered',
       'notifications.sms.templates.failed',
       'areas.zz-coast.deliveryEnabled',
+      'dispatch.mode',
+      'dispatch.planner.cutOffMinutes',
+      'dispatch.planner.maxStopsPerRoute',
+      'dispatch.planner.serviceMinutesPerStop',
+      'dispatch.planner.averageSpeedKmh',
+      'dispatch.planner.roadFactor',
+      'payouts.earnings.vehicles.van.perDelivery',
+      'payouts.earnings.vehicles.van.perKm',
+      'payouts.earnings.coldChainBonus.ambient',
+      'payouts.earnings.coldChainBonus.chilled',
+      'payouts.earnings.coldChainBonus.frozen',
+      'payouts.earnings.waiting.freeMinutes',
+      'payouts.earnings.waiting.perMinute',
+      'payouts.earnings.waiting.maxPaidMinutes',
     ];
     for (const path of paths) {
       const spec = fieldOf(path);
@@ -156,11 +172,90 @@ describe('pages', () => {
       }
       expect(t(`settings.unit.${spec.unit}`, { currency: 'AUD' })).not.toContain('settings.');
       expect(t(`settings.unit-error.${spec.unit}`)).not.toContain('settings.');
+      for (const choice of spec.choices ?? []) {
+        const id = spec.labelKey.slice('settings.field.'.length);
+        expect(t(`settings.choice.${id}.${choice}`)).not.toContain('settings.');
+      }
     }
     for (const section of SETTING_PAGES) {
       expect(t(`settings.hub.link.${section}`)).not.toContain('settings.');
       expect(t(`settings.hub.about.${section}`)).not.toContain('settings.');
     }
+  });
+});
+
+describe('follow-up pages (planner, courier pay, dispatch mode, boundaries)', () => {
+  it('lays out courier pay by vehicle, then cold chain and waiting', () => {
+    const cards = cardsOf('courier-pay', [
+      leaf('payouts.earnings.vehicles.car.perDelivery', 750),
+      leaf('payouts.earnings.vehicles.car.perKm', 110),
+      leaf('payouts.earnings.coldChainBonus.chilled', 150),
+      leaf('payouts.earnings.waiting.perMinute', 30),
+    ]);
+    expect(cards.map((card) => card.id)).toEqual(['pay-car', 'cold-bonus', 'waiting']);
+    expect(t(cards[0]!.titleKey, cards[0]!.titleValues)).toBe('Pay with a car');
+  });
+
+  it('puts the dispatch mode first and offers its two choices', () => {
+    const cards = cardsOf('dispatch-rules', [
+      leaf('dispatch.mode', 'automatic'),
+      leaf('dispatch.waveSize', 1),
+    ]);
+    expect(cards.map((card) => card.id)).toEqual(['mode', 'offers']);
+    expect(cards[0]!.fields[0]!.choices).toEqual(['automatic', 'manual']);
+    expect(displayOf('choice', 'manual', 'AUD')).toBe('manual');
+    expect(valueOf('choice', 'manual', 'AUD')).toBe('manual');
+  });
+
+  it('reads speeds and factors with two decimals', () => {
+    expect(displayOf('kmh', 27.5, 'AUD')).toBe('27.5');
+    expect(valueOf('kmh', '27.5', 'AUD')).toBe(27.5);
+    expect(valueOf('factor', '1.35', 'AUD')).toBe(1.35);
+    expect(valueOf('factor', '1.355', 'AUD')).toBeNull();
+  });
+
+  it('checks the delivery windows: in order, start before end, no overlap', () => {
+    expect(windowsFrom([{ start: '09:00', end: '12:00' }, 'junk'])).toEqual([
+      { start: '09:00', end: '12:00' },
+    ]);
+    expect(
+      windowsValue([
+        { start: '09:00', end: '12:00' },
+        { start: '12:00', end: '15:00' },
+      ]),
+    ).toHaveLength(2);
+    expect(windowsValue([{ start: '12:00', end: '09:00' }])).toBeUndefined();
+    expect(
+      windowsValue([
+        { start: '09:00', end: '12:00' },
+        { start: '11:00', end: '15:00' },
+      ]),
+    ).toBeUndefined();
+    expect(windowsValue([])).toBeUndefined();
+    expect(windowsValue([{ start: '9:00', end: '12:00' }])).toBeUndefined();
+  });
+
+  it('writes a boundary as rounded corners, none as null, and refuses 1 or 2 corners', () => {
+    expect(cornerOf({ lat: -27.123456789, lng: 153.987654321 })).toEqual([153.987654, -27.123457]);
+    expect(boundaryValue([])).toBeNull();
+    expect(
+      boundaryValue([
+        [1, 1],
+        [2, 2],
+      ]),
+    ).toBeUndefined();
+    expect(
+      boundaryValue([
+        [0, 0],
+        [1, 0],
+        [1, 1],
+      ]),
+    ).toHaveLength(3);
+    expect(cornersFrom([[1, 2], [3], 'x', [4, 5]])).toEqual([
+      [1, 2],
+      [4, 5],
+    ]);
+    expect(cornersFrom(null)).toEqual([]);
   });
 });
 
@@ -214,6 +309,7 @@ describe('settings menu', () => {
       'dispatch-rules',
       'scheduling',
       'service-level',
+      'planner',
     ]);
     expect(visibleSettings([])).toEqual([]);
   });
