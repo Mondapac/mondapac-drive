@@ -45,8 +45,8 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Test the classifier and the script helpers
-        run: node --test 'scripts/ci/*.test.mjs' 'scripts/map/*.test.mjs'
+      - name: Test the classifier
+        run: node --test 'scripts/ci/*.test.mjs'
 
       - name: Plan
         id: plan
@@ -140,6 +140,10 @@ jobs:
 
       # Typecheck, lint, architecture boundaries, tests, database tests and the
       # up -> down -> up migration check: the same command developers run locally.
+      # The base map tools read archives with the panel's `pmtiles`, so they need the install.
+      - name: Base map tools (map:fetch)
+        run: node --test 'scripts/map/*.test.mjs'
+
       - name: Verify
         run: pnpm verify
         env:
