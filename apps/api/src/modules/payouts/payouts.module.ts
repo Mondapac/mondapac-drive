@@ -48,6 +48,7 @@ import { ReverseDeliveryEarning } from './application/use-cases/reverse-delivery
 import { RunPayouts } from './application/use-cases/run-payouts.use-case';
 import { SettleUnresolvedLine } from './application/use-cases/settle-unresolved-line.use-case';
 import { StartPayoutOnboarding } from './application/use-cases/start-payout-onboarding.use-case';
+import { DeliveryCourierCost } from './application/use-cases/delivery-courier-cost.use-case';
 import { PAYOUTS_PERMISSIONS } from './contracts/permissions';
 import { PAYOUTS_AUDIT_ACTIONS } from './domain/audit-actions';
 import { PAYOUTS_EVENTS } from './domain/events';
@@ -149,6 +150,7 @@ function useCase<U>(
     useCase(StartPayoutOnboarding),
     useCase(HandleProviderWebhook),
     useCase(EarningsQuote),
+    useCase(DeliveryCourierCost),
     registerJobsFrom('payouts', [RunPayouts], (run: RunPayouts) => [payoutJob(run)]),
     registerSubscriptionsFrom(
       'payouts',
@@ -157,6 +159,6 @@ function useCase<U>(
         deliveryEarningSubscriptions(record, acknowledge),
     ),
   ],
-  exports: [EarningsQuote],
+  exports: [EarningsQuote, DeliveryCourierCost],
 })
 export class PayoutsModule {}

@@ -1,0 +1,86 @@
+// Reporting (package 71): the read model of the panel's reports, fed by subscribers to delivery's
+// and dispatch's events and by payouts' record of a delivery's courier pay. No recipient data:
+// the drop-off's suburb only. Rows are kept for the reports' history (no purge yet).
+
+/// One delivery's facts as delivery reported them at `delivery_version` (handoff 71).
+model ReportingDeliveryFact {
+  marketId         String    @map("market_id") @db.VarChar(8)
+  tenantId         String    @map("tenant_id")
+  deliveryId       String    @map("delivery_id") @db.Uuid
+  deliveryVersion  Int       @map("delivery_version")
+  number           Int?
+  merchantId       String    @map("merchant_id") @db.VarChar(64)
+  /// The pickup's contact name: a marketplace seller.
+  sellerName       String    @map("seller_name") @db.VarChar(200)
+  serviceAreaCode  String    @map("service_area_code") @db.VarChar(64)
+  dropoffSuburb    String?   @map("dropoff_suburb") @db.VarChar(120)
+  mode             String    @db.VarChar(12)
+  temperature      String    @db.VarChar(8)
+  vehicle          String    @db.VarChar(16)
+  bookedAt         DateTime  @map("booked_at") @db.Timestamptz(6)
+  windowEnd        DateTime? @map("window_end") @db.Timestamptz(6)
+  status           String    @db.VarChar(20)
+  courierAccountId String?   @map("courier_account_id") @db.VarChar(64)
+  dispatchOpenedAt DateTime? @map("dispatch_opened_at") @db.Timestamptz(6)
+  assignedAt       DateTime? @map("assigned_at") @db.Timestamptz(6)
+  pickedUpAt       DateTime? @map("picked_up_at") @db.Timestamptz(6)
+  deliveredAt      DateTime? @map("delivered_at") @db.Timestamptz(6)
+  failedAt         DateTime? @map("failed_at") @db.Timestamptz(6)
+  cancelledAt      DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  failureReason    String?   @map("failure_reason") @db.VarChar(24)
+  cancelReason     String?   @map("cancel_reason") @db.VarChar(24)
+  coldBreach       Boolean   @map("cold_breach")
+  feeAmount        BigInt    @map("fee_amount")
+  currency         String    @db.VarChar(3)
+  updatedAt        DateTime  @map("updated_at") @db.Timestamptz(6)
+
+  @@id([marketId, deliveryId])
+  @@index([marketId, bookedAt])
+  @@map("delivery_facts")
+  @@schema("reporting")
+}
+
+/// How dispatch found a courier for one delivery, from dispatch's events.
+model ReportingDispatchFact {
+  marketId      String  @map("market_id") @db.VarChar(8)
+  tenantId      String  @map("tenant_id")
+  deliveryId    String  @map("delivery_id") @db.Uuid
+  offersSent    Int     @map("offers_sent")
+  rounds        Int
+  acceptedRound Int?    @map("accepted_round")
+  assignMethod  String? @map("assign_method") @db.VarChar(8)
+  exhausted     Boolean
+
+  @@id([marketId, deliveryId])
+  @@map("dispatch_facts")
+  @@schema("reporting")
+}
+
+/// A delivered delivery's courier pay as payouts recorded it, tax not included. Never updated.
+model ReportingCourierCost {
+  marketId   String @map("market_id") @db.VarChar(8)
+  tenantId   String @map("tenant_id")
+  deliveryId String @map("delivery_id") @db.Uuid
+  amount     BigInt
+  currency   String @db.VarChar(3)
+
+  @@id([marketId, deliveryId])
+  @@map("courier_costs")
+  @@schema("reporting")
+}
+
+/// The events a reporting subscriber has handled (platform persistence design 6.4): `runOnce`
+/// inserts (event_id, handler) in the handler's own unit and skips the work when the row exists.
+/// Written only by platform/persistence/outbox/.
+model ReportingInbox {
+  eventId     String   @map("event_id") @db.Uuid
+  /// The subscriber's name, "reporting.<handler>".
+  handler     String
+  marketId    String   @map("market_id") @db.VarChar(8)
+  tenantId    String   @map("tenant_id")
+  processedAt DateTime @map("processed_at") @db.Timestamptz(6)
+
+  @@id([eventId, handler])
+  @@map("inbox")
+  @@schema("reporting")
+}

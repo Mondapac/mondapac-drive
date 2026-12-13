@@ -47,6 +47,11 @@ export interface LedgerRepository {
     cutoff: Temporal.Instant,
     currency: string,
   ): Promise<CourierBalance[]>;
+  /**
+   * What the courier earned for one delivered delivery as recorded (package 71's report), tax
+   * not included; undefined until the delivery is recorded.
+   */
+  deliveryEarning(market: MarketContext, deliveryId: string): Promise<Money | undefined>;
   /** Records a delivery once; false, and nothing written, when it was already recorded. */
   recordDelivery(market: MarketContext, record: CourierDeliveryRecord): Promise<boolean>;
   /**

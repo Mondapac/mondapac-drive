@@ -10,6 +10,7 @@ export const HELP_REGISTRY: HelpRegistry = {
     { route: '/couriers', slug: 'couriers' },
     { route: '/fleet', slug: 'fleet' },
     { route: '/payouts', slug: 'payouts' },
+    { route: '/reports', slug: 'reports' },
     { route: '/webhooks', slug: 'webhooks' },
     { route: '/merchants', slug: 'merchants' },
     { route: '/agents', slug: 'agents' },

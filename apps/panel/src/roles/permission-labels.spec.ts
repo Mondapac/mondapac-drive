@@ -52,6 +52,8 @@ const ADMIN_KEYS = [
   'payouts.ledger.view',
   'payouts.line.settle',
   'payouts.adjustment.record',
+  'reporting.report.view',
+  'reporting.report.export',
   'tracking.map.view',
   'tracking.link.issue',
 ] as const;

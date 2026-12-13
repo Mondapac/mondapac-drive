@@ -1,0 +1,197 @@
+import { Controller, Get, HttpException, Query, Res } from '@nestjs/common';
+import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { Temporal, type CallContext, type Result } from '@mondapac-drive/shared-kernel';
+import type { Response } from 'express';
+import { z } from 'zod';
+import { ACCESS_DENIED_STATUS } from '../../../platform/authz';
+import { Call } from '../../../platform/call-context/call-context.decorator';
+import {
+  ReadsSession,
+  RoutePopulation,
+} from '../../../platform/call-context/route-population.decorator';
+import {
+  ExportReport,
+  ViewReport,
+  type Report,
+  type ReportExport,
+  type ReportQuery,
+} from '../application/use-cases/view-report.use-case';
+import { REPORT_RANGES, type ReportPeriod } from '../domain/report';
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+const reportQuery = z
+  .object({
+    range: z.enum(REPORT_RANGES).default('7d'),
+    from: z.string().regex(DATE).optional(),
+    to: z.string().regex(DATE).optional(),
+    area: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{1,64}$/)
+      .optional(),
+  })
+  .refine(
+    (query) => query.range !== 'custom' || (query.from !== undefined && query.to !== undefined),
+    {
+      path: ['from'],
+      message: 'required',
+    },
+  );
+
+function invalid(path: string): HttpException {
+  return new HttpException(
+    {
+      statusCode: 400,
+      code: 'validation.failed',
+      details: { fields: [{ path, code: 'invalid_value' }] },
+    },
+    400,
+  );
+}
+
+const plainDate = (text: string | undefined, path: string): Temporal.PlainDate | undefined => {
+  if (text === undefined) return undefined;
+  try {
+    return Temporal.PlainDate.from(text, { overflow: 'reject' });
+  } catch {
+    throw invalid(path);
+  }
+};
+
+/** The query, or a 400 naming its first bad field. */
+export function parseReportQuery(query: unknown): ReportQuery {
+  const parsed = reportQuery.safeParse(query);
+  if (!parsed.success) throw invalid(String(parsed.error.issues[0]?.path[0] ?? 'range'));
+  const { range, from, to, area } = parsed.data;
+  const custom = range === 'custom';
+  const fromDate = custom ? plainDate(from, 'from') : undefined;
+  const toDate = custom ? plainDate(to, 'to') : undefined;
+  return {
+    range,
+    ...(fromDate === undefined ? {} : { from: fromDate }),
+    ...(toDate === undefined ? {} : { to: toDate }),
+    ...(area === undefined ? {} : { serviceAreaCode: area }),
+  };
+}
+
+const iso = (instant: Temporal.Instant): string => instant.toString();
+
+const presentPeriod = (period: ReportPeriod) => ({
+  from: iso(period.from),
+  to: iso(period.to),
+  previousFrom: iso(period.previousFrom),
+  previousTo: iso(period.previousTo),
+  bucket: period.bucket,
+  firstDay: period.firstDay.toString(),
+  lastDay: period.lastDay.toString(),
+});
+
+/** The report: instants as ISO strings, dates `YYYY-MM-DD`, money as minor units of `currency`. */
+export function presentReport(report: Report) {
+  return {
+    range: report.range,
+    serviceAreaCode: report.serviceAreaCode,
+    serviceAreaCodes: report.serviceAreaCodes,
+    timezone: report.timezone,
+    currency: report.currency,
+    serviceLevel: report.serviceLevel,
+    period: presentPeriod(report.period),
+    current: report.current,
+    previous: report.previous,
+    series: report.series.map((bucket) => ({ ...bucket, start: iso(bucket.start) })),
+    byHour: report.byHour,
+    reasons: report.reasons,
+    areas: report.areas,
+    sellers: report.sellers,
+    dispatch: report.dispatch,
+    couriers: report.couriers,
+    generatedAt: iso(report.generatedAt),
+  };
+}
+
+/** The CSV lines: one per local day and service area. */
+export function presentExport(answer: ReportExport) {
+  return {
+    timezone: answer.timezone,
+    currency: answer.currency,
+    period: presentPeriod(answer.period),
+    lines: answer.lines.map((line) => ({
+      day: line.day.toString(),
+      serviceAreaCode: line.serviceAreaCode,
+      ...line.figures,
+    })),
+  };
+}
+
+function answer<T, R>(
+  result: Result<T, { readonly code: string }>,
+  res: Response,
+  present: (value: T) => R,
+): R {
+  res.setHeader('Cache-Control', 'no-store');
+  if (result.ok) return present(result.value);
+  const status =
+    (ACCESS_DENIED_STATUS as Readonly<Record<string, number>>)[result.error.code] ??
+    (result.error.code.startsWith('report.period') ? 400 : 422);
+  throw new HttpException({ statusCode: status, code: result.error.code }, status);
+}
+
+/**
+ * The panel's reports (package 71) for operators and dispatchers (the admin session cookie).
+ * Reads: no CSRF token. Figures only: no recipient, and couriers only as counts.
+ */
+@ApiTags('reporting')
+@RoutePopulation('admin')
+@Controller('reporting/admin')
+export class AdminReportController {
+  constructor(
+    private readonly viewReport: ViewReport,
+    private readonly exportReport: ExportReport,
+  ) {}
+
+  @Get('report')
+  @ReadsSession()
+  @ApiOperation({
+    summary: "The Market's report for today, 7 or 30 days or custom dates",
+    description:
+      'Bookings, deliveries, on-time rate, pickup and drop-off minutes, failures and ' +
+      'cancellations with their reasons, cold-chain breaches, fees and courier pay against the ' +
+      'period before; by hour or day, by hour of day, by service area and seller; dispatch ' +
+      "rounds; courier workload. In the Market's time zone; custom dates are local, `to` " +
+      'included, at most 92 days. Not cached.',
+  })
+  @ApiQuery({ name: 'range', required: false, enum: REPORT_RANGES })
+  @ApiQuery({ name: 'from', required: false, description: 'YYYY-MM-DD (custom)' })
+  @ApiQuery({ name: 'to', required: false, description: 'YYYY-MM-DD (custom)' })
+  @ApiQuery({ name: 'area', required: false, description: 'A service area code' })
+  async report(
+    @Call() context: CallContext,
+    @Query() query: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.viewReport.execute(context, parseReportQuery(query));
+    return answer(result, res, presentReport);
+  }
+
+  @Get('report/daily')
+  @ReadsSession()
+  @ApiOperation({
+    summary: "The report's figures by local day and service area, for a CSV file",
+    description:
+      'The same query as the report. One line per day and service area with bookings, ' +
+      'deliveries, on-time rate, times, failures, cancellations, cold-chain breaches, fees and ' +
+      'courier pay. No person is named. Not cached.',
+  })
+  @ApiQuery({ name: 'range', required: false, enum: REPORT_RANGES })
+  @ApiQuery({ name: 'from', required: false })
+  @ApiQuery({ name: 'to', required: false })
+  @ApiQuery({ name: 'area', required: false })
+  async daily(
+    @Call() context: CallContext,
+    @Query() query: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.exportReport.execute(context, parseReportQuery(query));
+    return answer(result, res, presentExport);
+  }
+}

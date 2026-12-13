@@ -169,6 +169,15 @@ export class PrismaLedgerRepository implements LedgerRepository {
     }));
   }
 
+  async deliveryEarning(market: MarketContext, deliveryId: string): Promise<Money | undefined> {
+    const row = await this.prisma.tx(market).payoutsCourierDelivery.findFirst({
+      where: { marketId: market.marketId, tenantId: market.tenantId, deliveryId },
+      select: { earningAmount: true, currency: true },
+    });
+    if (row === null) return undefined;
+    return money(row.earningAmount, row.currency);
+  }
+
   async recordDelivery(market: MarketContext, record: CourierDeliveryRecord): Promise<boolean> {
     const { delivery, earning } = record;
     const text = (value: { readonly amount: bigint }) => value.amount.toString();
