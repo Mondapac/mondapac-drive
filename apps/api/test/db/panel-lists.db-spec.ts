@@ -169,6 +169,18 @@ describe('operations panel lists (database integration)', () => {
       expect(second.next).toBeNull();
     });
 
+    it('pages oldest first with order=oldest', async () => {
+      const first = await list(`?merchantId=${merchant.merchantId}&limit=1&order=oldest`);
+      expect(first.items.map((row) => row.id)).toEqual([booked[0]]);
+      expect(first.next).toBe(booked[0]);
+
+      const second = await list(
+        `?merchantId=${merchant.merchantId}&limit=1&order=oldest&before=${first.next}`,
+      );
+      expect(second.items.map((row) => row.id)).toEqual([booked[1]]);
+      expect(second.next).toBeNull();
+    });
+
     it('refuses a malformed query with the fields at fault (400)', async () => {
       for (const query of [
         '?status=LOST',
@@ -177,6 +189,7 @@ describe('operations panel lists (database integration)', () => {
         '?before=x',
         '?colour=red',
         '?attention=yes',
+        '?order=cheapest',
       ]) {
         const response = await get(code, `/delivery/admin/deliveries${query}`, admin.headers);
         expect([query, response.status]).toEqual([query, 400]);

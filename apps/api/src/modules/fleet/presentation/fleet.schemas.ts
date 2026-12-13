@@ -51,6 +51,20 @@ export const courierListQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 
+export const vehicleListQuery = z.strictObject({
+  type: z.enum(VEHICLE_TYPES).optional(),
+  active: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional(),
+  coldChain: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional(),
+  after: uuid.optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
 export const expiringDocumentsQuery = z.strictObject({
   before: instant,
   after: uuid.optional(),

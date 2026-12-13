@@ -12,17 +12,25 @@ import { VEHICLE_TYPES, type VehicleType } from '../domain/vehicle';
  * `config/service-areas/<CODE>.json`.
  */
 export class ConfigFleetRulesProvider implements FleetRulesProvider {
-  readonly #rules = new Map<MarketId, MarketFleetRules>();
+  readonly #rules = new Map<
+    MarketId,
+    { readonly source: object; readonly rules: MarketFleetRules }
+  >();
 
   constructor(
     private readonly markets: MarketRegistry,
     private readonly areas: ServiceAreaDirectory,
   ) {}
 
+  /**
+   * Built per call from the registry, which answers the rules in force: vehicle types and
+   * documents can change at run time (settings section `courier-rules`, two admins). The last
+   * build is reused while the Market's configuration object is the same.
+   */
   get(marketId: MarketId): MarketFleetRules {
-    const cached = this.#rules.get(marketId);
-    if (cached !== undefined) return cached;
     const market = this.markets.get(marketId);
+    const cached = this.#rules.get(marketId);
+    if (cached !== undefined && cached.source === market) return cached.rules;
     const vehicleClasses: Partial<Record<VehicleType, VehicleClass>> = {};
     for (const type of VEHICLE_TYPES) {
       const rate = market.delivery.rateCard.vehicles[type];
@@ -33,10 +41,13 @@ export class ConfigFleetRulesProvider implements FleetRulesProvider {
         temperatures: Object.freeze([...rate.temperatures]),
       });
     }
-    const { businessIdDocumentType } = market.fleet;
+    const { businessIdDocumentType, vehicleTypes } = market.fleet;
     const rules: MarketFleetRules = Object.freeze({
       marketId,
       vehicleClasses: Object.freeze(vehicleClasses),
+      ...(vehicleTypes === undefined
+        ? {}
+        : { acceptedVehicleTypes: Object.freeze([...vehicleTypes]) }),
       ...(businessIdDocumentType === undefined ? {} : { businessIdDocumentType }),
       documents: market.fleet.documents.map((document) =>
         Object.freeze({
@@ -49,7 +60,7 @@ export class ConfigFleetRulesProvider implements FleetRulesProvider {
         }),
       ),
     });
-    this.#rules.set(marketId, rules);
+    this.#rules.set(marketId, { source: market, rules });
     return rules;
   }
 
@@ -72,9 +83,12 @@ export class ConfigFleetRulesProvider implements FleetRulesProvider {
         .areasOf(marketId)
         .filter((area) => area.deliveryEnabled)
         .map(({ code }) => ({ code })),
+      // The types a courier may add a vehicle of (the app's vehicle step).
       vehicleClasses: VEHICLE_TYPES.flatMap((type) => {
         const vehicleClass = rules.vehicleClasses[type];
-        return vehicleClass === undefined ? [] : [{ type, ...vehicleClass }];
+        const accepted =
+          rules.acceptedVehicleTypes === undefined || rules.acceptedVehicleTypes.includes(type);
+        return vehicleClass === undefined || !accepted ? [] : [{ type, ...vehicleClass }];
       }),
       documents: rules.documents,
       businessIdDocumentType: rules.businessIdDocumentType ?? null,

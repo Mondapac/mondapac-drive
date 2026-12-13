@@ -94,7 +94,10 @@ export interface DeliveryListFilter extends DeliverySearch {
   readonly statuses?: readonly DeliveryStatus[];
   /** Only the deliveries that need attention: an exception, or one of ATTENTION_STATUSES. */
   readonly attention?: boolean;
+  /** The cursor: the last row of the previous page (past it in the list's order). */
   readonly before?: Id<'Delivery'>;
+  /** Oldest first instead of newest first. */
+  readonly oldest?: boolean;
   readonly limit: number;
 }
 

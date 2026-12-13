@@ -331,6 +331,7 @@
       }
     ],
     "businessIdDocumentType": "abn",
+    "mandatoryDocuments": ["driver_licence", "vehicle_registration", "insurance", "police_check"],
     "courierApp": {
       "supportPhone": "+61700000000",
       "distanceUnit": "km",

@@ -244,6 +244,75 @@ export class PrismaCourierRepository implements CourierRepository {
     return this.withChildren(market, rows);
   }
 
+  async listVehicles(
+    market: MarketContext,
+    query: {
+      readonly type?: VehicleType;
+      readonly active?: boolean;
+      readonly coldChain?: boolean;
+      readonly after?: Id<'Vehicle'>;
+      readonly limit: number;
+    },
+  ) {
+    const tx = this.prisma.tx(market);
+    const scope = { marketId: market.marketId, tenantId: market.tenantId };
+    const rows = await tx.fleetVehicle.findMany({
+      where: {
+        ...scope,
+        ...(query.type === undefined ? {} : { type: query.type }),
+        ...(query.active === undefined ? {} : { active: query.active }),
+        ...(query.coldChain === undefined
+          ? {}
+          : { coldBox: query.coldChain ? { not: 'none' } : 'none' }),
+        ...(query.after === undefined ? {} : { id: { gt: query.after } }),
+      },
+      orderBy: { id: 'asc' },
+      take: query.limit,
+      select: SELECT_VEHICLE,
+    });
+    const couriers = await tx.fleetCourier.findMany({
+      where: { ...scope, id: { in: [...new Set(rows.map((row) => row.courierId))] } },
+      select: { id: true, actorId: true, status: true, serviceAreaCode: true },
+    });
+    const courierOf = new Map(couriers.map((row) => [row.id, row]));
+    const vehicleIds = rows.map((row) => row.id);
+    const expiries =
+      vehicleIds.length === 0
+        ? []
+        : await tx.fleetDocument.groupBy({
+            by: ['vehicleId'],
+            where: {
+              ...scope,
+              vehicleId: { in: vehicleIds },
+              status: 'verified',
+              expiresAt: { not: null },
+            },
+            _min: { expiresAt: true },
+          });
+    const expiryOf = new Map(
+      expiries.flatMap((row) =>
+        row.vehicleId === null || row._min.expiresAt === null
+          ? []
+          : [[row.vehicleId, toInstant(row._min.expiresAt)] as const],
+      ),
+    );
+    return rows.flatMap((row) => {
+      const courier = courierOf.get(row.courierId);
+      if (courier === undefined) return [];
+      const expires = expiryOf.get(row.id);
+      return [
+        {
+          ...readVehicle(row),
+          courierId: row.courierId as Id<'Courier'>,
+          accountId: courier.actorId,
+          courierStatus: courier.status as CourierStatus,
+          serviceAreaCode: courier.serviceAreaCode,
+          ...(expires === undefined ? {} : { documentsExpireAt: expires }),
+        },
+      ];
+    });
+  }
+
   async findActiveEmployees(market: MarketContext, serviceArea?: string) {
     const rows = await this.prisma.tx(market).fleetCourier.findMany({
       where: {

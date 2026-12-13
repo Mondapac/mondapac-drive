@@ -399,7 +399,9 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
         ...(filter.attention === true
           ? { OR: [{ exception: { not: null } }, { status: { in: [...ATTENTION_STATUSES] } }] }
           : {}),
-        ...(filter.before === undefined ? {} : { id: { lt: filter.before } }),
+        ...(filter.before === undefined
+          ? {}
+          : { id: filter.oldest === true ? { gt: filter.before } : { lt: filter.before } }),
       },
       select: {
         id: true,
@@ -431,7 +433,7 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
           take: 1,
         },
       },
-      orderBy: { id: 'desc' },
+      orderBy: { id: filter.oldest === true ? 'asc' : 'desc' },
       take: filter.limit,
     });
     return rows.map((row) => ({

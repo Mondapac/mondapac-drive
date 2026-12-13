@@ -61,7 +61,8 @@
     "reports": "Reports",
     "sellers": "Sellers",
     "settlement": "Settlement",
-    "planner": "Delivery planner"
+    "planner": "Delivery planner",
+    "vehicles": "Vehicles"
   },
   "home": {
     "title": "Dashboard",
@@ -849,7 +850,7 @@
   },
   "deliveries": {
     "title": "Deliveries",
-    "intro": "Every delivery of the Market, newest first.",
+    "intro": "Every delivery of the Market, newest first. Sort by the Delivery column, and save filters you use often.",
     "table-caption": "Deliveries",
     "filter": {
       "label": "Show",
@@ -1258,6 +1259,23 @@
           "cold-chain": "Cold-chain fee only"
         }
       }
+    },
+    "sort": {
+      "newest": "(newest first)",
+      "oldest": "(oldest first)",
+      "to-newest": "Show newest first",
+      "to-oldest": "Show oldest first"
+    },
+    "saved": {
+      "title": "Saved filters",
+      "title-count": "Saved filters ({count})",
+      "empty": "No saved filter yet. Set the filters and the tab you want, then save them here under a name.",
+      "name": "Name for the current filter",
+      "help": "Saved in this browser only. Saving under an existing name replaces it.",
+      "save": "Save filter",
+      "remove": "Remove saved filter {name}",
+      "invalid": "Enter a name of up to 40 characters.",
+      "limit": "You can save up to 10 filters. Remove one first."
     }
   },
   "ops": {
@@ -2866,7 +2884,8 @@
         "scheduling": "Scheduled deliveries",
         "service-level": "Delivery promise",
         "planner": "Scheduled windows and cut-off",
-        "courier-pay": "Courier pay rules"
+        "courier-pay": "Courier pay rules",
+        "courier-rules": "Vehicle types and documents"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -2879,7 +2898,8 @@
         "scheduling": "How far ahead and how narrow a scheduled delivery window may be",
         "service-level": "The on-demand promise and the on-time target the Dashboard measures",
         "planner": "Delivery windows, the cut-off before each, and how routes are sized",
-        "courier-pay": "What couriers earn per delivery, per km, for cold chain and waiting"
+        "courier-pay": "What couriers earn per delivery, per km, for cold chain and waiting",
+        "courier-rules": "Which vehicles couriers may register and the documents they must provide"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -2892,7 +2912,8 @@
         "scheduling": "schedule, window, booking ahead, lead time",
         "service-level": "promise, on time, sla, service level, target",
         "planner": "planner windows cut-off routes stops speed",
-        "courier-pay": "courier pay earnings per delivery per km waiting bonus"
+        "courier-pay": "courier pay earnings per delivery per km waiting bonus",
+        "courier-rules": "vehicle types documents licence registration insurance police check vetting onboarding"
       }
     },
     "optional": "optional",
@@ -3190,6 +3211,29 @@
       "undo": "Undo last corner",
       "clear": "Remove boundary",
       "error": "The boundary of {area} needs at least 3 corners, or none."
+    },
+    "courier-rules": {
+      "error": "Choose at least one vehicle type couriers may register.",
+      "vehicles": {
+        "title": "Vehicle types couriers may register",
+        "help": "A courier can add a vehicle only of a ticked type. Vehicles already registered stay usable."
+      },
+      "documents": {
+        "title": "Required documents",
+        "help": "What a courier must upload before approval. A document that is not required is no longer asked for; documents already verified are kept. The Market's core documents (such as the driver licence and police check) can be made stricter here but never dropped or relaxed.",
+        "required": "Required",
+        "per-vehicle": "Asked for each vehicle.",
+        "expires": "Has an expiry date",
+        "cold-chain-only": "Only for couriers who carry cold chain",
+        "for-vehicles": "For couriers with",
+        "none-is-all": "Tick none for every vehicle type.",
+        "for-employment": "For couriers who are",
+        "none-is-both": "Tick none for both."
+      },
+      "employment": {
+        "employee": "Employed",
+        "contractor": "Contractors"
+      }
     }
   },
   "security": {
@@ -4321,6 +4365,34 @@
       "route": "Route {position} ({stops, plural, one {# stop} other {# stops}})",
       "label": "Map of the routes and unplanned deliveries of {window}",
       "help": "Lines join each route's stops in visiting order. Dots are drop-offs not yet on a route. Lines are straight, not the roads a courier drives."
+    }
+  },
+  "vehicles": {
+    "title": "Vehicles",
+    "intro": "Every courier vehicle in the Market, with its courier, capacity, cold box and the earliest document expiry.",
+    "no-access": {
+      "title": "You don't have access to vehicles",
+      "body": "Your role doesn't include it."
+    },
+    "caption": "Vehicles",
+    "courier": "Courier",
+    "expires": "Documents expire",
+    "no-expiry": "No expiry",
+    "soon": "Soon",
+    "empty": {
+      "title": "No vehicles",
+      "body": "No vehicle matches these filters. Couriers add their vehicles in the courier app."
+    },
+    "filter": {
+      "label": "Filter vehicles",
+      "type": "Type",
+      "state": "State",
+      "cold": "Cold box",
+      "any": "Any",
+      "in-use": "In use",
+      "out-of-use": "Out of use",
+      "cold-yes": "With cold box",
+      "cold-no": "Without cold box"
     }
   }
 }

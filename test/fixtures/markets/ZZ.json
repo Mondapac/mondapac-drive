@@ -298,6 +298,7 @@
       }
     ],
     "businessIdDocumentType": "business_number",
+    "mandatoryDocuments": ["driving_permit", "vehicle_inspection"],
     "courierApp": {
       "supportPhone": "+9991000000",
       "distanceUnit": "km",

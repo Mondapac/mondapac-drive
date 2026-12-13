@@ -12,7 +12,9 @@ export function capacityFor(
   rules: MarketFleetRules,
 ): VehicleCapacity {
   const vehicleClass = rules.vehicleClasses[type];
-  if (vehicleClass === undefined) {
+  const accepted =
+    rules.acceptedVehicleTypes === undefined || rules.acceptedVehicleTypes.includes(type);
+  if (vehicleClass === undefined || !accepted) {
     throw new FleetDomainError('fleet.vehicle.type-not-offered', 'The Market has no such vehicle');
   }
   return {

@@ -34,6 +34,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'service-level',
   'planner',
   'courier-pay',
+  'courier-rules',
 ];
 
 export function isSettingPage(value: string): value is SettingSection {
@@ -195,6 +196,7 @@ export function cardsOf(
     case 'service-areas':
       return card('areas', fields);
     case 'operating-hours':
+    case 'courier-rules':
       return [];
     case 'planner':
       return [

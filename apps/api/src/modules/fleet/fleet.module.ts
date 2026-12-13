@@ -88,6 +88,7 @@ import {
 } from './application/use-cases/operator-documents.use-case';
 import {
   DeactivateCourierVehicle,
+  ListVehicles,
   SetVehicleCapacity,
 } from './application/use-cases/operator-vehicles.use-case';
 import { SweepDocumentFiles } from './application/use-cases/sweep-document-files.use-case';
@@ -239,6 +240,7 @@ function activityUseCase<U>(
       ListExpiringDocuments,
       DeactivateCourierVehicle,
       SetVehicleCapacity,
+      ListVehicles,
       SweepDocumentFiles,
     ].map((type) => fleetUseCase<unknown>(type)),
     ...[

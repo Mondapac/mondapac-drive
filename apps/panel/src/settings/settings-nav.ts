@@ -165,6 +165,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.pricing.propose'],
       },
+      // Vehicle types and required documents: two admins (a change can relax vetting).
+      {
+        id: 'courier-rules',
+        labelKey: 'settings.hub.link.courier-rules',
+        keywordsKey: 'settings.hub.words.courier-rules',
+        descriptionKey: 'settings.hub.about.courier-rules',
+        href: '/settings/courier-rules',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
     ],
   },
 ];

@@ -302,6 +302,31 @@ describe('fleet API (database integration)', () => {
         ).status,
       ).toBe(401);
 
+      // The Vehicles page (owner's mockup): every vehicle with its courier, paged, filtered.
+      const vehicles = (query: string, headers = dispatcher.headers) =>
+        http().get(`/fleet/admin/vehicles?${query}`).set(as(headers));
+      const vans = await vehicles('type=van&active=true&limit=100');
+      expect(vans.status).toBe(200);
+      expect(vans.headers['cache-control']).toBe('no-store');
+      const vanRow = (
+        vans.body as { items: { vehicleId: string; documentsExpireAt: string | null }[] }
+      ).items.find((item) => item.vehicleId === van.id);
+      expect(vanRow).toMatchObject({
+        courierId,
+        accountId: courier.accountId,
+        courierStatus: 'active',
+        type: 'van',
+        active: true,
+      });
+      const bikes = await vehicles('type=bicycle&limit=100');
+      expect(JSON.stringify(bikes.body)).not.toContain(van.id);
+      expect((await vehicles('type=boat')).status).toBe(400);
+      expect((await vehicles('limit=5', courier.headers)).status).toBe(401);
+      const elsewhereVehicles = await http()
+        .get('/fleet/admin/vehicles?limit=100')
+        .set(as(elsewhere.headers, other));
+      expect(JSON.stringify(elsewhereVehicles.body)).not.toContain(van.id);
+
       const taxed = await http()
         .put(`${base}/tax-registration`)
         .set(as(dispatcher.headers))

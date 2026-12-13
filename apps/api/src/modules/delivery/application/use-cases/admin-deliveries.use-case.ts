@@ -51,6 +51,8 @@ export interface ListDeliveriesInput extends DeliverySearchQuery {
   readonly attention?: boolean;
   /** `next` of the previous page; absent for the first page. */
   readonly before?: Id<'Delivery'>;
+  /** Oldest first instead of newest first; `before` is then the last row of the previous page. */
+  readonly oldest?: boolean;
   readonly limit: number;
 }
 
@@ -99,6 +101,7 @@ export class ListDeliveries extends UseCase<ListDeliveriesInput, DeliveryPage, D
       ...(input.statuses === undefined ? {} : { statuses: input.statuses }),
       ...(input.attention === undefined ? {} : { attention: input.attention }),
       ...(input.before === undefined ? {} : { before: input.before }),
+      ...(input.oldest === true ? { oldest: true } : {}),
     };
     return this.deps.unitOfWork.run(
       market,

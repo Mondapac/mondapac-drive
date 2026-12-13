@@ -477,7 +477,7 @@ export class AdminDeliveryController {
   @Get('deliveries')
   @ReadsSession()
   @ApiOperation({
-    summary: 'The deliveries of the Market, newest first',
+    summary: 'The deliveries of the Market, newest first (or oldest first with order=oldest)',
     description:
       "Summaries without the stops' addresses or contacts. Filters: `status` (comma-separated), " +
       '`merchantId`, `courierId`, `attention=true` (an exception flag or a failed delivery), ' +
@@ -496,6 +496,7 @@ export class AdminDeliveryController {
   @ApiQuery({ name: 'bookedTo', required: false })
   @ApiQuery({ name: 'scheduledOn', required: false })
   @ApiQuery({ name: 'before', required: false })
+  @ApiQuery({ name: 'order', required: false, enum: ['newest', 'oldest'] })
   @ApiQuery({ name: 'limit', required: false })
   async list(
     @Call() context: CallContext,
@@ -503,13 +504,14 @@ export class AdminDeliveryController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const parsedQuery = parsed(() => deliveryListQuery.parse(query));
-    const { status, attention, before, limit } = parsedQuery;
+    const { status, attention, before, order, limit } = parsedQuery;
     const page = answer(
       await this.listDeliveries.execute(context, {
         ...searchOf(parsedQuery),
         ...(status === undefined ? {} : { statuses: status }),
         ...(attention === true ? { attention } : {}),
         ...(before === undefined ? {} : { before: cursorOf(before) }),
+        ...(order === 'oldest' ? { oldest: true } : {}),
         limit: limit ?? DEFAULT_DELIVERY_PAGE,
       }),
     );

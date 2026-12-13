@@ -4,7 +4,7 @@ import type { CourierJob } from '../domain/courier-job';
 import type { CourierStatus } from '../domain/courier-status';
 import type { RosterPresence } from '../domain/roster-presence';
 import type { DocumentRequirement, MarketFleetRules } from '../domain/fleet-rules';
-import type { Temperature, VehicleType } from '../domain/vehicle';
+import type { Temperature, Vehicle, VehicleType } from '../domain/vehicle';
 import type { CourierMessage } from '../domain/courier-message';
 import type { DeliveryActivity, DemandHour, OfferOutcome } from '../domain/delivery-activity';
 import type { PerformanceCounts } from '../domain/performance';
@@ -43,6 +43,20 @@ export interface CourierRepository {
       readonly limit: number;
     },
   ): Promise<CourierState[]>;
+  /**
+   * A page of the Market's vehicles in id order (oldest first), after `after`, optionally of one
+   * type, in use or not, and with or without a cold box.
+   */
+  listVehicles(
+    market: MarketContext,
+    query: {
+      readonly type?: VehicleType;
+      readonly active?: boolean;
+      readonly coldChain?: boolean;
+      readonly after?: Id<'Vehicle'>;
+      readonly limit: number;
+    },
+  ): Promise<VehicleListRow[]>;
   /** The active employed couriers (in one service area when given), with their vehicles. */
   findActiveEmployees(market: MarketContext, serviceArea?: string): Promise<CourierState[]>;
   /**
@@ -70,6 +84,17 @@ export interface CourierRepository {
 export const COURIER_REPOSITORY = Symbol('CourierRepository');
 
 /** A verified document that runs out soon, with whose it is. */
+/** One vehicle of the Market's vehicle list, with its courier and registration expiry. */
+export interface VehicleListRow extends Vehicle {
+  readonly courierId: Id<'Courier'>;
+  /** The courier's identity account id. */
+  readonly accountId: string;
+  readonly courierStatus: CourierStatus;
+  readonly serviceAreaCode: string;
+  /** The earliest expiry of the vehicle's verified documents, if any expires. */
+  readonly documentsExpireAt?: Temporal.Instant;
+}
+
 export interface ExpiringDocument {
   readonly documentId: Id<'CourierDocument'>;
   readonly courierId: Id<'Courier'>;

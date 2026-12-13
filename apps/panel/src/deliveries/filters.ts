@@ -1,6 +1,6 @@
 // The delivery list's filters, kept in the URL so a filtered list can be saved and shared:
 // `show` (a tab), `status` (one status of that tab), `merchant` (one merchant's deliveries),
-// and the search of package 64: `q` (number, reference, phone end, suburb or address), `seller`
+// `order=oldest` (the booked column's sort), and the search of package 64: `q` (number, reference, phone end, suburb or address), `seller`
 // (the pickup contact), `courier`, the booked days `from`/`to` and the scheduled day `on`.
 // Every value comes from a closed set, is a UUID, a day or short text; else it reads as none.
 
@@ -38,6 +38,8 @@ export interface ListFilter {
   readonly bookedTo: string | null;
   /** A scheduled window that starts on this day. */
   readonly scheduledOn: string | null;
+  /** Oldest booked first (`order=oldest`); newest first when absent or false. */
+  readonly oldest?: boolean;
 }
 
 /** The search fields of a filter: what narrows every tab, and what the counts read. */
@@ -124,7 +126,8 @@ export function parseListFilter(query: Record<string, string | string[] | undefi
     rawMerchant !== null && UUID.test(rawMerchant) ? rawMerchant.toLowerCase() : null;
   const rawBefore = one(query['before']);
   const before = rawBefore !== null && UUID.test(rawBefore) ? rawBefore.toLowerCase() : null;
-  return { show, status, merchantId, before, ...searchOf(query) };
+  const oldest = one(query['order']) === 'oldest';
+  return { show, status, merchantId, before, ...searchOf(query), ...(oldest ? { oldest } : {}) };
 }
 
 /** The search fields that hold a value, in a fixed order (the filter chips). */
@@ -139,6 +142,7 @@ export function listHref(filter: Partial<ListFilter>): string {
   if (filter.status != null) query.set('status', filter.status);
   if (filter.merchantId != null) query.set('merchant', filter.merchantId);
   for (const field of activeSearch(filter)) query.set(URL_KEY[field], filter[field] as string);
+  if (filter.oldest === true) query.set('order', 'oldest');
   if (filter.before != null) query.set('before', filter.before);
   const text = query.toString();
   return text === '' ? '/deliveries' : `/deliveries?${text}`;
@@ -186,6 +190,7 @@ export function apiQuery(filter: ListFilter, before: string | null, limit?: numb
   if (statuses.length > 0) query.set('status', statuses.join(','));
   searchPairs(filter, query);
   if (filter.show === 'attention') query.set('attention', 'true');
+  if (filter.oldest === true) query.set('order', 'oldest');
   if (before !== null) query.set('before', before);
   if (limit !== undefined) query.set('limit', String(limit));
   const text = query.toString();

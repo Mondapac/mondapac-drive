@@ -10,7 +10,8 @@ export type SettingSection =
   | 'recipient-texts'
   | 'service-areas'
   | 'planner'
-  | 'courier-pay';
+  | 'courier-pay'
+  | 'courier-rules';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
 
