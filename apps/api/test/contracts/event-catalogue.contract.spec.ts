@@ -78,7 +78,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
     expect(worker.get(SubscriptionRegistry).names()).toEqual(api.get(SubscriptionRegistry).names());
   });
 
-  it("registers identity's mail and the delivery subscriptions of dispatch, fleet, notifications and tracking and seals the registry (P 6.4)", () => {
+  it("registers identity's mail and the delivery subscriptions of dispatch, fleet, notifications, reporting and tracking and seals the registry (P 6.4)", () => {
     const subscriptions = graphs.get('worker')!.get(SubscriptionRegistry);
 
     expect(subscriptions.names()).toEqual([
@@ -110,6 +110,13 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'notifications.password-changed-sessions',
       'notifications.signed-out-sessions',
       'payouts.delivery-earning',
+      'reporting.record-courier-assigned',
+      'reporting.record-courier-cost',
+      'reporting.record-delivery-booked',
+      'reporting.record-delivery-cancelled',
+      'reporting.record-delivery-status',
+      'reporting.record-job-exhausted',
+      'reporting.record-offer-sent',
       'tracking.delivery-booked',
       'tracking.delivery-cancelled',
       'tracking.delivery-status-changed',
@@ -118,6 +125,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'dispatch.open-job',
       'fleet.track-delivery-booked',
       'notifications.delivery-booked',
+      'reporting.record-delivery-booked',
       'tracking.delivery-booked',
     ]);
     expect(subscriptions.subscribersOf('delivery.status-changed.v1')).toEqual([
@@ -126,12 +134,15 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'fleet.track-delivery-progress',
       'notifications.delivery-status-changed',
       'payouts.delivery-earning',
+      'reporting.record-courier-cost',
+      'reporting.record-delivery-status',
       'tracking.delivery-status-changed',
     ]);
     expect(subscriptions.subscribersOf('delivery.cancelled.v1')).toEqual([
       'dispatch.cancel-job',
       'fleet.follow-delivery-cancelled',
       'notifications.delivery-cancelled',
+      'reporting.record-delivery-cancelled',
       'tracking.delivery-cancelled',
     ]);
     expect(subscriptions.subscribersOf('identity.invitation-issued.v1')).toEqual([
@@ -154,6 +165,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
     expect(subscriptions.subscribersOf('dispatch.offer-sent.v1')).toEqual([
       'fleet.track-offer-sent',
       'notifications.offer-push',
+      'reporting.record-offer-sent',
     ]);
     expect(subscriptions.subscribersOf('fleet.courier-messaged.v1')).toEqual([
       'notifications.message-push',
@@ -163,9 +175,11 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
     ]);
     expect(subscriptions.subscribersOf('dispatch.courier-assigned.v1')).toEqual([
       'delivery.courier-assigned',
+      'reporting.record-courier-assigned',
     ]);
     expect(subscriptions.subscribersOf('dispatch.job-exhausted.v1')).toEqual([
       'delivery.dispatch-exhausted',
+      'reporting.record-job-exhausted',
     ]);
     expect(subscriptions.sealed).toBe(true);
   });

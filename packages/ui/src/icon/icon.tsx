@@ -377,6 +377,15 @@ const ICONS = {
       <path d="M21 5h-4" />
     </>
   ),
+  // Package 71: the panel's Reports.
+  'bar-chart': (
+    <>
+      <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+      <path d="M8 17v-4" />
+      <path d="M13 17V9" />
+      <path d="M18 17V5" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof ICONS;

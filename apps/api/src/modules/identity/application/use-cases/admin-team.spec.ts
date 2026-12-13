@@ -106,6 +106,8 @@ const LEAD_KEYS = [
   'identity.platform-role.assign',
   'identity.platform-role.view',
   'notifications.recipient-sms.resend',
+  'reporting.report.export',
+  'reporting.report.view',
   'tracking.link.issue',
   'tracking.map.view',
 ];

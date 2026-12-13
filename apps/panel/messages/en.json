@@ -57,7 +57,8 @@
       "waiting": "{count} waiting"
     },
     "shifts": "Shift plans",
-    "dispatch-board": "Dispatch board"
+    "dispatch-board": "Dispatch board",
+    "reports": "Reports"
   },
   "home": {
     "title": "Dashboard",
@@ -1771,6 +1772,9 @@
         "sales": "Shop net sales",
         "statement": "Agent statements",
         "conversation": "Agent conversations"
+      },
+      "reporting": {
+        "report": "Reports"
       }
     },
     "delivery": {
@@ -1988,6 +1992,16 @@
       "conversation": {
         "reply": {
           "label": "Message agents and handle their issues"
+        }
+      }
+    },
+    "reporting": {
+      "report": {
+        "view": {
+          "label": "View reports"
+        },
+        "export": {
+          "label": "Download report figures as a CSV file"
         }
       }
     }
@@ -2669,6 +2683,15 @@
             "href": "/team"
           }
         ]
+      },
+      "reports": {
+        "title": "Reports",
+        "about": "How the Market's deliveries went in a period: on-time rate, times, failures and their reasons, service areas, sellers, dispatch and couriers' workload, fees and courier pay. Pick Today, 7 or 30 days or your own dates, and one service area or all.",
+        "good": [
+          "Figures are in the Market's time zone and come from delivery, dispatch and payout events, a few seconds behind the road.",
+          "The CSV file has one line per day and service area, figures only: no recipient, courier or seller is named."
+        ],
+        "related": []
       }
     },
     "tabbed": {}
@@ -3261,5 +3284,155 @@
       "title": "You don't have access to the dispatch board",
       "body": "Your role doesn't include deliveries and dispatch jobs."
     }
+  },
+  "reports": {
+    "title": "Reports",
+    "intro": "How the Market's deliveries went, against the period before. Built from delivery, dispatch and payout events; nothing names a recipient.",
+    "no-access": {
+      "title": "You don't have access to reports",
+      "body": "Your role doesn't include it. Ask an admin who manages roles."
+    },
+    "error": "The report could not be loaded. Reload the page to try again.",
+    "empty": "No deliveries in this period or the one before.",
+    "range": {
+      "label": "Period",
+      "today": "Today",
+      "7d": "7 days",
+      "30d": "30 days",
+      "custom": "Custom dates"
+    },
+    "scope": {
+      "today": "Today so far",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "custom": "Chosen dates"
+    },
+    "compared": "vs the period before",
+    "period": "{first} to {last}, {area}",
+    "area": {
+      "label": "Service area",
+      "all": "All service areas"
+    },
+    "apply": "Apply",
+    "export": "Export CSV",
+    "custom": {
+      "label": "Custom dates",
+      "from": "From",
+      "to": "To",
+      "show": "Show dates"
+    },
+    "problem": {
+      "title": "Check the dates",
+      "order": "The start date must be on or before the end date.",
+      "too-long": "A report covers at most {days} days. Pick a shorter period."
+    },
+    "kpis": "Key figures",
+    "kpi": {
+      "booked": {
+        "label": "Deliveries booked",
+        "definition": "Deliveries the marketplace booked in the period, cancelled ones included."
+      },
+      "onTimePercent": {
+        "label": "On time",
+        "definition": "Of the deliveries handed over in the period, the share delivered by the promised time: a scheduled delivery by its window's end, an on-demand one within {minutes} minutes of booking."
+      },
+      "toPickupMinutes": {
+        "label": "Booking to pickup",
+        "definition": "Median minutes from dispatch opening (an on-demand delivery: its booking) to the courier picking it up."
+      },
+      "toDropoffMinutes": {
+        "label": "Pickup to drop-off",
+        "definition": "Median minutes from pickup to hand-over, for deliveries handed over in the period."
+      },
+      "failedPercent": {
+        "label": "Failed deliveries",
+        "definition": "Hand-overs that failed, of every hand-over tried in the period."
+      },
+      "coldBreaches": {
+        "label": "Cold-chain breaches",
+        "definition": "Chilled or frozen bookings of the period whose cold box went above its limit."
+      },
+      "feePerDeliveryMinor": {
+        "label": "Fee per delivery",
+        "definition": "The average booked price of the period's deliveries that were not cancelled, tax included as the Market shows prices."
+      },
+      "courierCostPerDeliveryMinor": {
+        "label": "Courier pay per delivery",
+        "definition": "The average courier pay of the deliveries handed over in the period, at the Market's courier rates, tax not included. Employees are counted at the same rates."
+      }
+    },
+    "series": {
+      "title-hour": "Deliveries booked by hour",
+      "title-day": "Deliveries booked by day",
+      "current": "This period",
+      "previous": "The period before"
+    },
+    "on-time": {
+      "title": "On time against the promised time",
+      "scope": "Target {target}%; on-demand promise {minutes} min",
+      "empty": "No delivery was handed over in this period."
+    },
+    "hours": {
+      "title": "Bookings by hour of day",
+      "series": "Bookings"
+    },
+    "reasons": {
+      "title": "Why deliveries failed or were cancelled",
+      "failed": "Failed at the door ({count})",
+      "cancelled": "Cancelled ({count})",
+      "none": "None in this period."
+    },
+    "failure": {
+      "recipient-not-home": "Recipient not home",
+      "wrong-address": "Wrong address",
+      "recipient-refused": "Recipient refused",
+      "no-safe-place": "No safe place to leave it",
+      "damaged": "Damaged",
+      "other": "Other (dispatcher)",
+      "courier-reported": "Reported by the courier"
+    },
+    "cancel": {
+      "merchant-cancelled": "Cancelled by the marketplace",
+      "operator-cancelled": "Cancelled by an operator",
+      "unknown": "Reason not recorded"
+    },
+    "column": {
+      "booked": "Booked",
+      "on-time": "On time",
+      "failed": "Failed",
+      "fees": "Fees"
+    },
+    "areas": {
+      "title": "By service area",
+      "column": "Service area"
+    },
+    "sellers": {
+      "title": "Busiest sellers",
+      "column": "Seller"
+    },
+    "dispatch": {
+      "title": "How dispatch found a courier",
+      "scope": "{offers} offers per delivery",
+      "round-1": "Accepted in round 1",
+      "round-2": "Accepted in round 2",
+      "round-3-plus": "Accepted in round 3 or later",
+      "manual": "Assigned by a dispatcher",
+      "no-courier": "No courier found yet"
+    },
+    "couriers": {
+      "title": "Couriers' workload",
+      "active": "Couriers who delivered",
+      "per-courier": "Deliveries per courier",
+      "busy-minutes": "Busy per delivery",
+      "busy-hours": "Busy hours in total"
+    },
+    "money": {
+      "title": "Money",
+      "fees": "Delivery fees",
+      "courier-pay": "Courier pay",
+      "share": "Courier pay of fees",
+      "note": "Courier pay is what payouts recorded for each delivered delivery, at the Market's rates; tips and adjustments are not included."
+    },
+    "footer": "Times in {zone}. Figures as at {at}."
   }
 }

@@ -126,6 +126,14 @@ export const adminNav: NavConfig = {
       group: 'money',
       anyOf: ['payouts.ledger.view'],
     },
+    // Package 71: the reports, an item of their own after Money.
+    {
+      id: 'reports',
+      icon: 'bar-chart',
+      labelKey: 'nav.reports',
+      href: '/reports',
+      anyOf: ['reporting.report.view'],
+    },
     {
       id: 'agents',
       icon: 'briefcase',

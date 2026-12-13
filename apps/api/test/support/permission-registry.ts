@@ -10,6 +10,7 @@ import { FLEET_PERMISSIONS } from '../../src/modules/fleet/contracts/permissions
 import { IDENTITY_PERMISSIONS } from '../../src/modules/identity/contracts/permissions';
 import { NOTIFICATIONS_PERMISSIONS } from '../../src/modules/notifications/contracts/permissions';
 import { PAYOUTS_PERMISSIONS } from '../../src/modules/payouts/contracts/permissions';
+import { REPORTING_PERMISSIONS } from '../../src/modules/reporting/contracts/permissions';
 import { TRACKING_PERMISSIONS } from '../../src/modules/tracking/contracts/permissions';
 import { PermissionRegistry } from '../../src/platform/authz/permission-registry';
 
@@ -29,6 +30,7 @@ export function realPermissionRegistry(): PermissionRegistry {
   registry.register('fleet', FLEET_PERMISSIONS);
   registry.register('payouts', PAYOUTS_PERMISSIONS);
   registry.register('agents', AGENTS_PERMISSIONS);
+  registry.register('reporting', REPORTING_PERMISSIONS);
   registry.seal();
   return registry;
 }
