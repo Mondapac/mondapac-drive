@@ -237,6 +237,7 @@ export class PrismaReportFactStore implements ReportFactStore {
   async bookedSince(
     market: MarketContext,
     since: Temporal.Instant,
+    until: Temporal.Instant,
     serviceAreaCode: string | undefined,
   ) {
     const tx = this.prisma.tx(market);
@@ -244,11 +245,11 @@ export class PrismaReportFactStore implements ReportFactStore {
     const facts = await tx.reportingDeliveryFact.findMany({
       where: {
         ...scope,
-        bookedAt: { gte: toDate(since) },
+        bookedAt: { gte: toDate(since), lt: toDate(until) },
         ...(serviceAreaCode === undefined ? {} : { serviceAreaCode }),
       },
       orderBy: { bookedAt: 'desc' },
-      take: REPORT_ROW_CAP,
+      take: REPORT_ROW_CAP + 1,
     });
     if (facts.length === 0) return [];
     const ids = facts.map((fact) => fact.deliveryId);

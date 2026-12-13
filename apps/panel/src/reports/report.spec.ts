@@ -138,6 +138,8 @@ describe('the CSV file', () => {
 
   it('never lets a cell run as a formula', () => {
     expect(csvCell('=cmd')).toBe(`"'=cmd"`);
+    expect(csvCell(' =cmd')).toBe(`"' =cmd"`);
+    expect(csvCell('\n=cmd')).toBe(`"'\n=cmd"`);
     expect(csvCell('say "hi"')).toBe('"say ""hi"""');
     expect(csvCell(-3)).toBe('"-3"');
     expect(reportCsv(daily)).toContain(`"'=cmd"`);

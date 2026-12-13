@@ -1,6 +1,7 @@
 import { Temporal } from '@mondapac-drive/shared-kernel';
 import {
   MAX_CUSTOM_DAYS,
+  MAX_LOOKBACK_DAYS,
   bookingsByHour,
   byGroup,
   courierFigures,
@@ -197,6 +198,10 @@ describe.each(MARKETS)('reports in market $code', ({ zone, level }) => {
       const start = Temporal.PlainDate.from('2026-12-12').subtract({ days: MAX_CUSTOM_DAYS });
       expect(custom(start.toString(), '2026-12-12')).toBe('report.period-too-long');
       expect(typeof custom(start.add({ days: 1 }).toString(), '2026-12-12')).toBe('object');
+      const today = Temporal.PlainDate.from('2026-12-12');
+      const oldest = today.subtract({ days: MAX_LOOKBACK_DAYS });
+      expect(typeof custom(oldest.toString(), oldest.add({ days: 5 }).toString())).toBe('object');
+      expect(custom('0001-01-01', '0001-03-01')).toBe('report.period-invalid');
     });
 
     it('reads back far enough for a scheduled booking made days ahead', () => {

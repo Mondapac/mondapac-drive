@@ -18,10 +18,15 @@ export interface ReportFactStore {
   saveDispatch(market: MarketContext, fact: DispatchFact): Promise<void>;
   /** Records a delivery's courier pay once; a second record of the same delivery changes nothing. */
   saveCourierCost(market: MarketContext, cost: CourierCost): Promise<void>;
-  /** Every delivery booked at or after `since` (newest first, at most {@link REPORT_ROW_CAP}), with its dispatch facts and courier pay. */
+  /**
+   * Every delivery booked at or after `since` and before `until` (newest first, at most
+   * {@link REPORT_ROW_CAP} + 1 so a caller can tell the cap was passed), with its dispatch facts
+   * and courier pay.
+   */
   bookedSince(
     market: MarketContext,
     since: Temporal.Instant,
+    until: Temporal.Instant,
     serviceAreaCode: string | undefined,
   ): Promise<
     {

@@ -19,6 +19,8 @@ export type ReportRange = (typeof REPORT_RANGES)[number];
 
 /** The longest custom period, in days. */
 export const MAX_CUSTOM_DAYS = 92;
+/** How far back a custom period may start, in days before today. */
+export const MAX_LOOKBACK_DAYS = 731;
 /** Rows of the sellers table. */
 export const TOP_SELLERS = 10;
 
@@ -48,7 +50,10 @@ export interface ReportPeriod {
   readonly lastDay: Temporal.PlainDate;
 }
 
-/** A period refused: dates out of order, in the future, or longer than {@link MAX_CUSTOM_DAYS}. */
+/**
+ * A period refused: dates out of order, starting in the future or more than
+ * {@link MAX_LOOKBACK_DAYS} days ago, or longer than {@link MAX_CUSTOM_DAYS}.
+ */
 export type PeriodProblem = 'report.period-invalid' | 'report.period-too-long';
 
 const RANGE_DAYS = { '7d': 7, '30d': 30 } as const;
@@ -94,7 +99,8 @@ export function reportPeriod(
   const { from, to } = custom;
   if (
     Temporal.PlainDate.compare(from, to) > 0 ||
-    Temporal.PlainDate.compare(from, today.toPlainDate()) > 0
+    Temporal.PlainDate.compare(from, today.toPlainDate()) > 0 ||
+    Temporal.PlainDate.compare(from, today.toPlainDate().subtract({ days: MAX_LOOKBACK_DAYS })) < 0
   ) {
     return 'report.period-invalid';
   }

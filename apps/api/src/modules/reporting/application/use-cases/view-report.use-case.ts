@@ -33,8 +33,13 @@ import {
   type ReportRow,
   type ServiceLevel,
 } from '../../domain/report';
-import { ACCESS_DENIED, periodRefused, type ReportingFailure } from '../failure';
-import type { ReportFactStore, ReportSettings, ReportSettingsProvider } from '../ports';
+import { ACCESS_DENIED, TOO_MANY_ROWS, periodRefused, type ReportingFailure } from '../failure';
+import {
+  REPORT_ROW_CAP,
+  type ReportFactStore,
+  type ReportSettings,
+  type ReportSettingsProvider,
+} from '../ports';
 
 export interface ReportQuery {
   readonly range: ReportRange;
@@ -116,11 +121,15 @@ async function readRows(
   prepared: Extract<Prepared, { ok: true }>,
 ): Promise<Result<ReportRow[], ReportingFailure>> {
   const since = reportReadFrom(prepared.period, prepared.settings.maxDaysAhead);
-  return deps.unitOfWork.run(
+  const rows = await deps.unitOfWork.run(
     context.market,
-    async () => ok(await deps.store.bookedSince(context.market, since, prepared.area)),
+    async () =>
+      ok(await deps.store.bookedSince(context.market, since, prepared.period.to, prepared.area)),
     { readOnly: true },
   );
+  // Never figures from a cut list: a report that would pass the cap is refused instead.
+  if (rows.ok && rows.value.length > REPORT_ROW_CAP) return err(TOO_MANY_ROWS);
+  return rows;
 }
 
 /**

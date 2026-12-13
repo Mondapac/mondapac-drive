@@ -9,11 +9,16 @@ export const ACCESS_DENIED: ReportingFailure = Object.freeze({
   message: 'Not allowed',
 });
 
+export const TOO_MANY_ROWS: ReportingFailure = Object.freeze({
+  code: 'report.too-many-rows',
+  message: 'Too many deliveries for one report: choose a shorter period or one service area',
+});
+
 export const periodRefused = (code: string): ReportingFailure =>
   Object.freeze({
     code,
     message:
       code === 'report.period-too-long'
         ? 'A report covers at most 92 days'
-        : 'The period must start on or before its end and not in the future',
+        : 'The period must start on or before its end, not in the future and at most two years ago',
   });
