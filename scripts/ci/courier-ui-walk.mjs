@@ -152,6 +152,22 @@ async function fill(target, value) {
   await sleep(500);
 }
 
+/**
+ * Drags like a finger: down, small moves with pauses, up. `input swipe` moves too fast for a
+ * PanResponder slider, which then never sees most of the travel.
+ */
+async function drag(fromX, y, toX) {
+  adb('shell', 'input', 'motionevent', 'DOWN', String(fromX), String(y));
+  const steps = 12;
+  for (let i = 1; i <= steps; i += 1) {
+    await sleep(40);
+    const x = Math.round(fromX + ((toX - fromX) * i) / steps);
+    adb('shell', 'input', 'motionevent', 'MOVE', String(x), String(y));
+  }
+  await sleep(80);
+  adb('shell', 'input', 'motionevent', 'UP', String(toX), String(y));
+}
+
 function type(value) {
   adb('shell', 'input', 'text', value.replace(/ /g, '%s'));
 }
@@ -250,7 +266,11 @@ async function main() {
   const track = offer.node;
   const fromX = knob ? knob.cx : track.x1 + 24;
   const y = knob ? knob.cy : track.cy;
-  adb('shell', 'input', 'swipe', String(fromX), String(y), String(track.x2 - 8), String(y), '900');
+  await drag(fromX, y, track.x2 - 8);
+  await sleep(1500);
+  screenshot('after-slide');
+  console.log(`  knob ${knob ? 'found' : 'not found'}; track ${track.x1}-${track.x2} at ${y}`);
+  console.log(`  after slide: ${dump().nodes.map((n) => n.id || n.desc || n.text).filter(Boolean).join(' | ').slice(0, 600)}`);
   await waitFor([ID.job, ID.activeJob, { label: en.job.title }], {
     what: 'the accepted delivery',
   });
