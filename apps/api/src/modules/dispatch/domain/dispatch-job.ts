@@ -84,6 +84,16 @@ export interface OfferStops {
   readonly tripDistanceMetres: number;
 }
 
+/**
+ * What the scheduled-delivery planner (handoff 65) needs of a scheduled job while it WAITs: the
+ * customer's window and the drop-off point. Location data, so it is kept only while the job
+ * waits: it is dropped once the job opens, is assigned or is cancelled.
+ */
+export interface JobPlan {
+  readonly window: { readonly start: Temporal.Instant; readonly end: Temporal.Instant };
+  readonly dropoff: GeoPoint;
+}
+
 export interface DispatchJob {
   readonly id: Id<'DispatchJob'>;
   readonly marketId: MarketId;
@@ -91,6 +101,13 @@ export interface DispatchJob {
   readonly requirements: DispatchRequirements;
   /** Present only while OFFERING (read again when absent and a wave is due). */
   readonly stops?: OfferStops;
+  /** Present only while a scheduled job WAITs (the planner's facts). */
+  readonly plan?: JobPlan;
+  /**
+   * The planned route holding the job back from offering (handoff 65): set only while WAITING.
+   * A held job has no next action; the route's release assigns it, its dissolution lets it go.
+   */
+  readonly routeId?: Id<'DispatchRoute'>;
   readonly status: JobStatus;
   /** When offering starts: at once for on-demand, the window minus the Market's lead time. */
   readonly opensAt: Temporal.Instant;
@@ -127,6 +144,8 @@ export interface NewDispatchJob {
   readonly stops: OfferStops;
   /** The start of a scheduled delivery's window; absent for on-demand. */
   readonly windowStart?: Temporal.Instant;
+  /** The end of a scheduled delivery's window, for the planner; absent for on-demand. */
+  readonly windowEnd?: Temporal.Instant;
   /** The delivery's aggregate version the job was opened from (its booking event). */
   readonly deliveryVersion: number;
 }
@@ -143,12 +162,17 @@ export function openDispatchJob(
       ? scheduledOpen
       : now;
   const offering = opensAt === now;
+  const plan: JobPlan | undefined =
+    !offering && input.windowStart !== undefined && input.windowEnd !== undefined
+      ? { window: { start: input.windowStart, end: input.windowEnd }, dropoff: input.stops.dropoff }
+      : undefined;
   return {
     id: input.id,
     marketId: input.marketId,
     deliveryId: input.deliveryId,
     requirements: input.requirements,
     ...(offering ? { stops: input.stops } : {}),
+    ...(plan === undefined ? {} : { plan }),
     status: offering ? 'OFFERING' : 'WAITING',
     opensAt,
     round: 0,
@@ -192,15 +216,19 @@ export interface Swept extends JobChange {
  * new wave is due; the caller then finds candidates and calls {@link sendWave}.
  */
 export function sweep(
-  job: DispatchJob,
+  found: DispatchJob,
   now: Temporal.Instant,
   settings: Pick<DispatchSettings, 'maxRounds'>,
 ): Swept {
+  let job = found;
   const unchanged = { job, events: [], changed: false, opened: false, waveDue: false };
   if (!isOpen(job)) return unchanged;
-  if (job.status === 'WAITING' && !isDue(job.opensAt, now)) return unchanged;
+  if (job.status === 'WAITING' && (job.routeId !== undefined || !isDue(job.opensAt, now))) {
+    return unchanged;
+  }
 
   const opened = job.status === 'WAITING';
+  if (opened) job = withoutPlan(job);
   const events: PendingEvent[] = [];
   const offers = job.offers.map((offer) => {
     if (offer.status !== 'PENDING' || !isDue(offer.expiresAt, now)) return offer;
@@ -486,8 +514,13 @@ export function recordAssignment(
  * next sweep. Any other job is left as it is.
  */
 export function openEarly(job: DispatchJob, now: Temporal.Instant): JobChange {
-  if (job.status !== 'WAITING' || isDue(job.opensAt, now)) return { job, events: [] };
-  return { job: { ...job, opensAt: now, nextActionAt: now, version: job.version + 1 }, events: [] };
+  if (job.status !== 'WAITING') return { job, events: [] };
+  // Opened by hand, the delivery leaves any planned route (the route drops it too).
+  if (isDue(job.opensAt, now) && job.routeId === undefined) return { job, events: [] };
+  const opensAt = isDue(job.opensAt, now) ? job.opensAt : now;
+  const { routeId, ...rest } = job;
+  void routeId;
+  return { job: { ...rest, opensAt, nextActionAt: now, version: job.version + 1 }, events: [] };
 }
 
 /** The job after following delivery event `version`: a change bumps the job's own version. */
@@ -552,6 +585,44 @@ export function cancelJob(job: DispatchJob, now: Temporal.Instant): JobChange {
   return { job: { ...rest, status: 'CANCELLED', offers, version: job.version + 1 }, events };
 }
 
+/** The job without the planner's facts: it no longer waits. */
+function withoutPlan(job: DispatchJob): DispatchJob {
+  const { plan, routeId, ...rest } = job;
+  void plan;
+  void routeId;
+  return rest;
+}
+
+/**
+ * A planned route takes the waiting job (handoff 65): offering is held back until the route is
+ * released (the job is assigned) or dissolved ({@link releaseHold}). Only a scheduled job that
+ * still waits can be planned; moving it between routes is the caller's (one route per delivery).
+ */
+export function holdForRoute(job: DispatchJob, routeId: Id<'DispatchRoute'>): DispatchJob {
+  if (job.status !== 'WAITING' || job.plan === undefined) {
+    throw new DispatchDomainError(
+      'route.not-plannable',
+      'Only a scheduled delivery that is not yet offered can be planned',
+    );
+  }
+  const { nextActionAt, ...rest } = job;
+  void nextActionAt;
+  return { ...rest, routeId, version: job.version + 1 };
+}
+
+/**
+ * The route let the job go (the delivery was taken off it, or the route was dissolved): the job
+ * waits for its own opening again, or opens on the next sweep when that time has passed.
+ */
+export function releaseHold(job: DispatchJob, now: Temporal.Instant): DispatchJob {
+  if (job.routeId === undefined) return job;
+  const { routeId, ...rest } = job;
+  void routeId;
+  if (job.status !== 'WAITING') return { ...rest, version: job.version + 1 };
+  const nextActionAt = isDue(job.opensAt, now) ? now : job.opensAt;
+  return { ...rest, nextActionAt, version: job.version + 1 };
+}
+
 /** The job without a next action: nothing is left for the sweep. */
 function settled(job: DispatchJob): Omit<DispatchJob, 'nextActionAt'> {
   const { nextActionAt, ...rest } = job;
@@ -559,10 +630,14 @@ function settled(job: DispatchJob): Omit<DispatchJob, 'nextActionAt'> {
   return rest;
 }
 
-/** The job done with offering for good: no next action, and no addresses kept. */
-function closed(job: DispatchJob): Omit<DispatchJob, 'nextActionAt' | 'stops'> {
-  const { stops, ...rest } = settled(job);
+/** The job done with offering for good: no next action, and no addresses or plan kept. */
+function closed(
+  job: DispatchJob,
+): Omit<DispatchJob, 'nextActionAt' | 'stops' | 'plan' | 'routeId'> {
+  const { stops, plan, routeId, ...rest } = settled(job);
   void stops;
+  void plan;
+  void routeId;
   return rest;
 }
 

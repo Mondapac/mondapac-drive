@@ -183,10 +183,19 @@ describe('billing settlement (database integration)', () => {
 
     /**
      * Settles until the merchant has `expected` fee lines. Other suites' dispatchers share the
-     * database and may hold a claim on one of the events for a moment; wait for them.
+     * database and may hold a claim on one of the events for a moment; wait for them. A claim by
+     * one of them also moves the retry by its own clock (often the real time, weeks after this
+     * suite's fixed clock), where this suite's dispatcher would never reach it: such a pending
+     * billing retry is brought back to this suite's time.
      */
     async function settleUntil(merchantId: string, expected: number) {
       for (let attempt = 0; attempt < 25; attempt += 1) {
+        await sql.query(
+          `UPDATE "platform"."event_delivery" SET "next_attempt_at" = $1::timestamptz
+            WHERE "status" = 'pending' AND "subscriber" LIKE 'billing.%'
+              AND "next_attempt_at" > $1::timestamptz`,
+          [clock.now().toString()],
+        );
         await settle();
         const found = await sql.query<{ n: number }>(
           'SELECT count(*)::int AS n FROM billing.fee_lines WHERE merchant_id = $1',

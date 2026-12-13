@@ -5,6 +5,7 @@ import type { ContactEmailOf } from '../application/use-cases/contact-email-of.u
 import type { CourierFirstNameOf } from '../application/use-cases/courier-first-name-of.use-case';
 import type { DescribeActor } from '../application/use-cases/describe-actor.use-case';
 import type { IsActiveCourier } from '../application/use-cases/is-active-courier.use-case';
+import type { IsActiveCourierSystem } from '../application/use-cases/is-active-courier-system.use-case';
 import type { LiveSessionsOf } from '../application/use-cases/live-sessions-of.use-case';
 import type { AgentAccounts } from '../application/use-cases/agent-accounts.use-case';
 import type { RegisterAgentAccount } from '../application/use-cases/register-agent-account.use-case';
@@ -20,6 +21,7 @@ export interface IdentityFacadeUseCases {
   readonly describeActor: DescribeActor;
   readonly contactEmailOf: ContactEmailOf;
   readonly isActiveCourier: IsActiveCourier;
+  readonly isActiveCourierSystem: IsActiveCourierSystem;
   readonly liveSessionsOf: LiveSessionsOf;
   readonly registerAgentAccount: RegisterAgentAccount;
   readonly agentAccounts: AgentAccounts;
@@ -62,6 +64,13 @@ export class IdentityFacadeImplementation implements IdentityFacade {
     accountId: Id<'Account'>,
   ): Promise<Result<boolean, AccessDenied>> {
     return this.useCases.isActiveCourier.execute(context, { accountId });
+  }
+
+  isActiveCourierAsSystem(
+    context: CallContext,
+    accountId: Id<'Account'>,
+  ): Promise<Result<boolean, AccessDenied>> {
+    return this.useCases.isActiveCourierSystem.execute(context, { accountId });
   }
 
   liveSessionsOf(

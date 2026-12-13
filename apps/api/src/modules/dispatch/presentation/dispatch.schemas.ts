@@ -9,3 +9,30 @@ export const assignBody = z.strictObject({
 
 /** An empty JSON body, or none: the answer routes take no input but the path. */
 export const emptyBody = z.union([z.strictObject({}), z.undefined()]);
+
+/** A local day and, optionally, one service area (the planner's day view, handoff 65). */
+export const plannerDayQuery = z.strictObject({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/u),
+  serviceArea: z.string().min(1).max(64).optional(),
+});
+
+const windowOfDay = {
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/u),
+  windowIndex: z.number().int().min(0).max(11),
+  serviceArea: z.string().min(1).max(64),
+};
+
+/** Plan one window's unplanned deliveries of one service area into routes. */
+export const autoPlanBody = z.strictObject(windowOfDay);
+
+/** A new empty route of one window, service area and vehicle. */
+export const createRouteBody = z.strictObject({ ...windowOfDay, vehicle: z.enum(VEHICLE_TYPES) });
+
+/** Put a delivery on a planned route, or take it off any (`routeId: null`). */
+export const moveStopBody = z.strictObject({
+  deliveryId: z.string().min(1).max(64),
+  routeId: z.string().min(1).max(64).nullable(),
+});
+
+/** Name a route's courier and the vehicle they drive. */
+export const routeCourierBody = assignBody;

@@ -194,10 +194,41 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
         'opens_at',
         'pickup_postcode',
         'pickup_suburb',
+        'plan_dropoff_lat',
+        'plan_dropoff_lng',
         'round',
+        'route_id',
         'status',
         'trip_distance_metres',
         'version',
+        'window_end',
+        'window_start',
+      ],
+    },
+    // 20261213050000 (package 65): a planned route changes its vehicle, courier and state; a
+    // stop its order, state and (once done) its cleared drop-off point. DELETE for a deleted or
+    // dissolved planned route and a stop moved off it.
+    'dispatch.routes': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: [
+        'courier_id',
+        'done_at',
+        'released_at',
+        'started_at',
+        'status',
+        'vehicle',
+        'version',
+      ],
+    },
+    'dispatch.route_stops': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: [
+        'delivery_version',
+        'dropoff_lat',
+        'dropoff_lng',
+        'dropoff_seq',
+        'pickup_seq',
+        'state',
       ],
     },
     'dispatch.offers': { table: ['INSERT', 'SELECT'], columnUpdate: ['answered_at', 'status'] },

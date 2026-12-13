@@ -1,6 +1,10 @@
 import type { Provider } from '@nestjs/common';
 import { MarketRegistry } from '../../../platform/market-config/market-registry';
 import { PrismaService } from '../../../platform/persistence/prisma.service';
+import { ServiceAreaDirectory } from '../../../platform/market-config/service-area-directory';
+import { PLANNER_READS, PLANNER_SETTINGS, ROUTE_REPOSITORY } from '../application/planner-ports';
+import { ConfigPlannerSettingsProvider } from './config-planner-settings.provider';
+import { PrismaPlannerReads, PrismaRouteRepository } from './prisma-route.repository';
 import {
   COURIER_ACCOUNTS,
   COURIER_AVAILABILITY,
@@ -69,6 +73,22 @@ export const dispatchProviders: Provider[] = [
     provide: DELIVERY_FACTS,
     inject: [DeliveryDispatchView],
     useFactory: (view: DeliveryDispatchView) => new DeliveryDispatchFacts(view),
+  },
+  {
+    provide: ROUTE_REPOSITORY,
+    inject: [PrismaService],
+    useFactory: (prisma: PrismaService) => new PrismaRouteRepository(prisma),
+  },
+  {
+    provide: PLANNER_READS,
+    inject: [PrismaService],
+    useFactory: (prisma: PrismaService) => new PrismaPlannerReads(prisma),
+  },
+  {
+    provide: PLANNER_SETTINGS,
+    inject: [MarketRegistry, ServiceAreaDirectory],
+    useFactory: (markets: MarketRegistry, areas: ServiceAreaDirectory) =>
+      new ConfigPlannerSettingsProvider(markets, areas),
   },
   {
     provide: OFFER_EARNINGS,

@@ -15,6 +15,7 @@ import type {
   CourierProfile,
   CourierMessages,
   CourierShiftPlan,
+  CourierRoute,
   OnboardingRules,
   PayoutOnboardingLink,
   VehicleInput,
@@ -80,6 +81,8 @@ export interface CourierApi {
   shiftPlan(): Promise<CourierShiftPlan>;
   /** Dispatch's messages to this courier, newest first (kept 30 days). */
   messages(): Promise<CourierMessages>;
+  /** The multi-drop route dispatch released to this courier; null when there is none. */
+  route(): Promise<CourierRoute | null>;
   /** Registers this device for offer pushes; one device per session, replaced on each call. */
   registerPushDevice(device: PushDevice): Promise<void>;
   /** Stops offer pushes to this session's device; idempotent. */

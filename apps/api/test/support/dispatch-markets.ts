@@ -7,6 +7,8 @@ import type {
 } from '../../src/modules/dispatch/domain/matching';
 import { loadMarketConfigs } from '../../src/platform/market-config/market-config';
 import { MarketRegistry } from '../../src/platform/market-config/market-registry';
+import type { ServiceAreaDirectory } from '../../src/platform/market-config/service-area-directory';
+import { ConfigPlannerSettingsProvider } from '../../src/modules/dispatch/infrastructure/config-planner-settings.provider';
 import { TEST_MARKET_CONFIG_DIRS, TEST_MARKET_IDS, testMarketId } from './test-config';
 
 /**
@@ -70,3 +72,17 @@ export function courier(
     ...overrides,
   };
 }
+
+/**
+ * The planner's settings of the real AU file and the ZZ fixture (handoff 65), with two service
+ * areas known to every Market.
+ */
+export const plannerSettings = new ConfigPlannerSettingsProvider(
+  new MarketRegistry(loadMarketConfigs(TEST_MARKET_CONFIG_DIRS, TEST_MARKET_IDS)),
+  {
+    areasOf: () => [
+      { code: 'area-1', deliveryEnabled: true },
+      { code: 'area-2', deliveryEnabled: true },
+    ],
+  } as unknown as ServiceAreaDirectory,
+);

@@ -246,6 +246,7 @@ export const queryKeys = {
   settings: ['settings'] as const,
   status: ['status'] as const,
   offer: ['offer'] as const,
+  route: ['route'] as const,
   job: (id: string) => ['job', id] as const,
   earnings: ['earnings'] as const,
   profile: ['profile'] as const,

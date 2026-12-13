@@ -39,6 +39,14 @@ model DispatchJob {
   tripDistanceMetres Int?      @map("trip_distance_metres")
   /// The delivery's aggregate version of the last delivery event the job followed.
   deliveryVersion    Int       @default(0) @map("delivery_version")
+  /// The planner's facts of a scheduled job (handoff 65), set together and only while it is
+  /// WAITING: the customer's window and the drop-off point.
+  windowStart        DateTime? @map("window_start") @db.Timestamptz(6)
+  windowEnd          DateTime? @map("window_end") @db.Timestamptz(6)
+  planDropoffLat     Float?    @map("plan_dropoff_lat")
+  planDropoffLng     Float?    @map("plan_dropoff_lng")
+  /// The planned route holding the job back from offering; only while WAITING.
+  routeId            String?   @map("route_id") @db.Uuid
   createdAt          DateTime  @map("created_at") @db.Timestamptz(6)
   version            Int
 
@@ -47,6 +55,7 @@ model DispatchJob {
   @@unique([marketId, id])
   @@unique([marketId, deliveryId])
   @@index([marketId, nextActionAt])
+  @@index([marketId, status, windowStart])
   @@map("jobs")
   @@schema("dispatch")
 }
@@ -118,5 +127,68 @@ model DispatchInbox {
 
   @@id([eventId, handler])
   @@map("inbox")
+  @@schema("dispatch")
+}
+
+/// A multi-drop route of scheduled deliveries (handoff 65): one courier, one vehicle, one window
+/// of one local day and service area. Its stops are in `route_stops`.
+model DispatchRoute {
+  id              String    @id @db.Uuid
+  marketId        String    @map("market_id") @db.VarChar(8)
+  tenantId        String    @map("tenant_id")
+  serviceAreaCode String    @map("service_area_code") @db.VarChar(64)
+  date            DateTime  @db.Date
+  windowIndex     Int       @map("window_index")
+  windowStart     DateTime  @map("window_start") @db.Timestamptz(6)
+  windowEnd       DateTime  @map("window_end") @db.Timestamptz(6)
+  cutOffAt        DateTime  @map("cut_off_at") @db.Timestamptz(6)
+  vehicle         String    @db.VarChar(16)
+  courierId       String?   @map("courier_id") @db.Uuid
+  status          String    @db.VarChar(16)
+  createdAt       DateTime  @map("created_at") @db.Timestamptz(6)
+  releasedAt      DateTime? @map("released_at") @db.Timestamptz(6)
+  startedAt       DateTime? @map("started_at") @db.Timestamptz(6)
+  doneAt          DateTime? @map("done_at") @db.Timestamptz(6)
+  version         Int
+
+  stops DispatchRouteStop[]
+
+  @@unique([marketId, id])
+  @@index([marketId, date])
+  @@index([marketId, courierId, status])
+  @@index([marketId, status, cutOffAt])
+  @@map("routes")
+  @@schema("dispatch")
+}
+
+/// One delivery of a route, with what planning needs of it and its place in the visit order.
+/// A delivery is on one route at most.
+model DispatchRouteStop {
+  marketId        String        @map("market_id") @db.VarChar(8)
+  tenantId        String        @map("tenant_id")
+  routeId         String        @map("route_id") @db.Uuid
+  deliveryId      String        @map("delivery_id") @db.Uuid
+  pickupLat       Float         @map("pickup_lat")
+  pickupLng       Float         @map("pickup_lng")
+  /// Location data: null once the route is done.
+  dropoffLat      Float?        @map("dropoff_lat")
+  dropoffLng      Float?        @map("dropoff_lng")
+  minimumVehicle  String        @map("minimum_vehicle") @db.VarChar(16)
+  weightGrams     Int           @map("weight_grams")
+  volumeLitres    Int           @map("volume_litres")
+  temperature     String        @db.VarChar(8)
+  windowStart     DateTime      @map("window_start") @db.Timestamptz(6)
+  windowEnd       DateTime      @map("window_end") @db.Timestamptz(6)
+  state           String        @db.VarChar(16)
+  deliveryVersion Int           @map("delivery_version")
+  /// 1-based places in the route's visit order.
+  pickupSeq       Int           @map("pickup_seq")
+  dropoffSeq      Int           @map("dropoff_seq")
+
+  route DispatchRoute @relation(fields: [marketId, routeId], references: [marketId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([marketId, routeId, deliveryId])
+  @@unique([marketId, deliveryId])
+  @@map("route_stops")
   @@schema("dispatch")
 }

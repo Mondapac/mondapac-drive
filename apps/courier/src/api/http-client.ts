@@ -25,6 +25,7 @@ import {
   type Job,
   courierMe,
   courierMessages,
+  courierRoute,
   courierShiftPlan,
   documentSubmitted,
   courierProfile,
@@ -57,6 +58,7 @@ export const ROUTES = {
   shiftPlan: '/fleet/courier/me/shift-plan',
   messages: '/fleet/courier/me/messages',
   currentOffer: '/dispatch/courier/offers/current',
+  route: '/dispatch/courier/route',
   acceptOffer: (id: string) => `/dispatch/courier/offers/${segment(id)}/accept`,
   declineOffer: (id: string) => `/dispatch/courier/offers/${segment(id)}/decline`,
   delivery: (id: string) => `/delivery/courier/deliveries/${segment(id)}`,
@@ -261,6 +263,7 @@ export function createHttpCourierApi(options: Options): CourierApi {
     balance: (limit) => call('GET', () => ROUTES.balance(limit), earningsBalance),
     shiftPlan: () => call('GET', ROUTES.shiftPlan, courierShiftPlan),
     messages: () => call('GET', ROUTES.messages, courierMessages),
+    route: async () => (await call('GET', ROUTES.route, courierRoute)).route,
     registerPushDevice: async (device) => {
       const parsed = pushDevice.safeParse(device);
       if (!parsed.success) throw new ApiError(400, 'push-device.invalid-token');

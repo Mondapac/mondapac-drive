@@ -64,6 +64,12 @@ export interface IdentityFacade {
     accountId: Id<'Account'>,
   ): Promise<Result<boolean, AccessDenied>>;
 
+  /** {@link isActiveCourier} for the Market's system actor (rule `system`). */
+  isActiveCourierAsSystem(
+    context: CallContext,
+    accountId: Id<'Account'>,
+  ): Promise<Result<boolean, AccessDenied>>;
+
   /**
    * Which of `sessionIds` of `accountId` are live now (not revoked, expired or idle), for the
    * `system` caller only: notifications pushes only to the device of a live courier session.

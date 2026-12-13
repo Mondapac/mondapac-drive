@@ -110,7 +110,9 @@ export class OpenDispatchJob extends UseCase<
             requirements: requirementsOf(delivery),
             stops: stopsOf(delivery, settings),
             deliveryVersion: input.deliveryVersion,
-            ...(delivery.window === undefined ? {} : { windowStart: delivery.window.start }),
+            ...(delivery.window === undefined
+              ? {}
+              : { windowStart: delivery.window.start, windowEnd: delivery.window.end }),
           },
           clock.now(),
           settings,

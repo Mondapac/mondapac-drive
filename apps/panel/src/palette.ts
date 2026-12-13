@@ -77,6 +77,13 @@ export const panelActions: readonly PaletteActionSpec[] = [
     anyOf: ['identity.courier-account.invite'],
   },
   {
+    id: 'open-planner',
+    labelKey: 'palette.action.open-planner',
+    href: '/planner',
+    icon: 'clipboard',
+    anyOf: ['dispatch.route.view'],
+  },
+  {
     id: 'prepare-statement',
     labelKey: 'palette.action.prepare-statement',
     href: '/billing?prepare=1',

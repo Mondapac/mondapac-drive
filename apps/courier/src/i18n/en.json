@@ -31,6 +31,10 @@
     "goOffline": "Go offline",
     "waiting": "Waiting for delivery offers…",
     "activeJob": "Continue active delivery",
+    "routeTitle": "Your route",
+    "routeNext": "Next: {{visit}} at {{time}}",
+    "routeAllDone": "All visits are done.",
+    "openRoute": "Open route",
     "earnings": "Earnings",
     "signOut": "Sign out",
     "needsLocation": "Location access is needed before you can go online.",
@@ -365,5 +369,22 @@
     "keptFor": "Messages are kept for 30 days.",
     "refresh": "Refresh",
     "sentAt": "Sent {{when}}"
+  },
+  "route": {
+    "title": "Your route",
+    "deliveries": "Deliveries: {{count}}",
+    "vehicle": "Vehicle: {{vehicle}}",
+    "pickup": "Pick up #{{id}}",
+    "dropoff": "Drop off #{{id}}",
+    "estimated": "About {{time}}",
+    "done": "Done",
+    "next": "Next",
+    "visitLabel": "{{visit}}, about {{time}}, {{state}}",
+    "stateDone": "done",
+    "stateNext": "next visit",
+    "statePending": "not done yet",
+    "none": "You have no route right now.",
+    "noneHint": "When dispatch releases a route, it shows here.",
+    "refresh": "Refresh"
   }
 }

@@ -217,7 +217,28 @@
     "searchRadiusMetres": 5000,
     "candidateLimit": 10,
     "offerPointDecimals": 2,
-    "onDemandTargetMinutes": 45
+    "onDemandTargetMinutes": 45,
+    "planner": {
+      "windows": [
+        {
+          "start": "08:00",
+          "end": "11:00"
+        },
+        {
+          "start": "11:00",
+          "end": "14:00"
+        },
+        {
+          "start": "14:00",
+          "end": "17:00"
+        }
+      ],
+      "cutOffMinutes": 90,
+      "maxStopsPerRoute": 8,
+      "serviceMinutesPerStop": 6,
+      "averageSpeedKmh": 35,
+      "roadFactor": 1.4
+    }
   },
   "notifications": {
     "webhooks": {

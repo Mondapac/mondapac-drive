@@ -32,10 +32,34 @@ export const JOB_ASSIGN = definePermission('dispatch', {
   protected: false,
 });
 
+/** See the scheduled-delivery planner: the day's windows, unplanned deliveries and routes. */
+export const ROUTE_VIEW = definePermission('dispatch', {
+  key: 'dispatch.route.view',
+  scope: 'platform',
+  protected: false,
+});
+
+/** Plan routes (auto-plan, move stops, name the courier), release and delete them (audited). */
+export const ROUTE_PLAN = definePermission('dispatch', {
+  key: 'dispatch.route.plan',
+  scope: 'platform',
+  protected: false,
+});
+
+/** See the courier's own released route in the courier app. */
+export const ROUTE_OWN = definePermission('dispatch', {
+  key: 'dispatch.route.own',
+  scope: 'courier',
+  protected: false,
+});
+
 /** Every permission dispatch declares, for its module's registration. */
 export const DISPATCH_PERMISSIONS = declarePermissions('dispatch', [
   OFFER_VIEW,
   OFFER_ANSWER,
   JOB_VIEW,
   JOB_ASSIGN,
+  ROUTE_VIEW,
+  ROUTE_PLAN,
+  ROUTE_OWN,
 ]);

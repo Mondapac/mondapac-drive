@@ -60,7 +60,8 @@
     "dispatch-board": "Dispatch board",
     "reports": "Reports",
     "sellers": "Sellers",
-    "settlement": "Settlement"
+    "settlement": "Settlement",
+    "planner": "Delivery planner"
   },
   "home": {
     "title": "Dashboard",
@@ -77,7 +78,8 @@
     "agents": "Agents who refer shops: their rates, shops, statements and join codes.",
     "agent-inbox": "Conversations with agents and the issues they flag.",
     "shifts": "Plan the week for employed couriers, check coverage against expected deliveries and publish it.",
-    "dispatch-board": "Run the day: queues of deliveries by urgency, couriers on the map, one-click assign and redispatch."
+    "dispatch-board": "Run the day: queues of deliveries by urgency, couriers on the map, one-click assign and redispatch.",
+    "planner": "Plan scheduled deliveries into routes, choose couriers and release them."
   },
   "home-now": {
     "title": "Needs you now",
@@ -1736,7 +1738,8 @@
         "credit": "Credit notes"
       },
       "dispatch": {
-        "job": "Dispatch jobs"
+        "job": "Dispatch jobs",
+        "route": "Delivery routes"
       },
       "fleet": {
         "courier": "Fleet couriers",
@@ -1819,6 +1822,14 @@
         },
         "assign": {
           "label": "Assign a courier to a job"
+        }
+      },
+      "route": {
+        "view": {
+          "label": "View the delivery planner and its routes"
+        },
+        "plan": {
+          "label": "Plan, release and delete delivery routes"
         }
       }
     },
@@ -2586,7 +2597,8 @@
       "create-role": "Create role",
       "invite-admin": "Invite admin",
       "invite-courier": "Invite courier",
-      "prepare-statement": "Prepare settlement statement"
+      "prepare-statement": "Prepare settlement statement",
+      "open-planner": "Open delivery planner"
     },
     "setting": {
       "two-step": "Two-step sign-in"
@@ -2760,6 +2772,26 @@
           {
             "label": "Courier payouts",
             "href": "/payouts"
+          }
+        ]
+      },
+      "planner": {
+        "title": "Delivery planner",
+        "about": "Scheduled deliveries of one day, by delivery window. Auto-plan groups them into routes, or build routes by hand: drag a stop to another route, or use Move to.",
+        "good": [
+          "Deliveries on a planned route are held back from courier offers.",
+          "At a window's cut-off, a planned route with a courier is released to that courier. A route without a courier is dissolved, and its deliveries go back to normal offering.",
+          "After the cut-off, planning is closed for that window.",
+          "Times are in the Market's time zone ({zone})."
+        ],
+        "related": [
+          {
+            "label": "Dispatch board",
+            "href": "/dispatch"
+          },
+          {
+            "label": "Live map",
+            "href": "/live-map"
           }
         ]
       }
@@ -3989,6 +4021,170 @@
         "period-open": "The period has not ended yet, so it cannot be issued.",
         "version-conflict": "This statement changed. Reload the page and try again.",
         "not-found": "This statement was not found."
+      }
+    }
+  },
+  "planner": {
+    "title": "Delivery planner",
+    "no-access": {
+      "title": "You don't have access to the delivery planner",
+      "body": "Your role doesn't include it. Ask an admin who manages roles."
+    },
+    "load-error": "The plan for this day could not be loaded.",
+    "intro": "Scheduled deliveries of one day, by window. Deliveries on a planned route are held back from courier offers. At a window's cut-off, a route with a courier is released to that courier; a route without one is dissolved and its deliveries go back to normal offering. After the cut-off, planning is closed.",
+    "zone": "Times are in {zone}.",
+    "truncated": "More deliveries exist than are shown for this day. Narrow the list with a service area.",
+    "day": {
+      "date": "Day",
+      "area": "Service area",
+      "all-areas": "All service areas",
+      "show": "Show day",
+      "form": "Choose the day",
+      "tomorrow": "Tomorrow",
+      "previous": "Previous day",
+      "next": "Next day"
+    },
+    "window": {
+      "heading": "{start} to {end}",
+      "cut-off": "Cut-off {time}",
+      "past-cut-off": "Past cut-off",
+      "open": "Open for planning",
+      "closed": "Planning closed",
+      "none": "No delivery windows for this day."
+    },
+    "count": {
+      "booked": "{count} booked",
+      "planned": "{count} planned",
+      "unplanned": "{count} unplanned",
+      "routes": "{count, plural, one {# route} other {# routes}}",
+      "capacity": "{count} stop places"
+    },
+    "unplanned": {
+      "title": "Unplanned ({count})",
+      "empty": "Every delivery of this window is on a route.",
+      "list": "Unplanned deliveries of {window}",
+      "drop": "Drop here to take it off its route",
+      "none-routes": "Create a route first to plan these."
+    },
+    "outside": {
+      "title": "Outside every window ({count})",
+      "body": "These deliveries are booked for this day but fit no delivery window, so they cannot be planned here."
+    },
+    "parcel": {
+      "window": "Window {start} to {end}",
+      "weight": "{kg} kg",
+      "volume": "{litres} L",
+      "area": "Area {area}"
+    },
+    "temperature": {
+      "ambient": "Ambient",
+      "chilled": "Chilled",
+      "frozen": "Frozen"
+    },
+    "status": {
+      "PLANNED": "Planned",
+      "RELEASED": "Released",
+      "IN_PROGRESS": "In progress",
+      "DONE": "Done"
+    },
+    "route": {
+      "title": "{vehicle} route",
+      "list": "Routes of {window}",
+      "none": "No routes yet in this window.",
+      "no-courier": "No courier",
+      "courier": "Courier {name}",
+      "stops": "{count, plural, one {# stop} other {# stops}}",
+      "no-stops": "No stops yet. Drag a delivery here, or use Move to on an unplanned delivery.",
+      "stops-list": "Stops of this route",
+      "pickup": "Pick up {time}",
+      "dropoff": "Drop off {time}",
+      "late": "Late",
+      "late-note": "Arrives after the end of its window",
+      "distance": "{km} km",
+      "minutes": "{minutes} min",
+      "drop": "Drop here to add it to this route",
+      "locked": "Past cut-off",
+      "weight": "Weight {used} of {max} kg",
+      "volume": "Volume {used} of {max} L",
+      "released": "Released {time}",
+      "state": {
+        "OPEN": "To collect",
+        "COLLECTED": "Collected",
+        "FINISHED": "Delivered"
+      }
+    },
+    "move": {
+      "label": "Move {number} to",
+      "placeholder": "Move to…",
+      "unplanned": "Unplanned",
+      "route": "{vehicle} route {position}",
+      "done": "Moved {number}.",
+      "done-unplanned": "Moved {number} back to unplanned."
+    },
+    "auto": {
+      "button": "Auto-plan",
+      "name": "Auto-plan {window}",
+      "need-area": "Choose a service area above to auto-plan.",
+      "done": "Auto-planned: {routes, plural, one {# route} other {# routes}} made.",
+      "unplaced": "{count, plural, one {# delivery} other {# deliveries}} could not be placed."
+    },
+    "new-route": {
+      "button": "New route",
+      "vehicle": "Vehicle",
+      "need-area": "Choose a service area above to add a route.",
+      "done": "Route added.",
+      "name": "New route in {window}"
+    },
+    "courier": {
+      "label": "Courier",
+      "vehicle": "Vehicle",
+      "choose": "Choose a courier",
+      "button": "Assign courier",
+      "done": "Courier assigned to the route.",
+      "name": "Assign courier to {vehicle} route {position}"
+    },
+    "release": {
+      "button": "Release",
+      "title": "Release this route?",
+      "body": "Every delivery on it is assigned to the courier, who sees the route in the app. This cannot be undone.",
+      "action": "Release route",
+      "keep": "Keep planning",
+      "done": "Route released."
+    },
+    "delete": {
+      "button": "Delete route",
+      "title": "Delete this route?",
+      "body": "Its deliveries go back to unplanned.",
+      "action": "Delete route",
+      "keep": "Keep route",
+      "done": "Route deleted."
+    },
+    "vehicle": {
+      "bicycle": "Bicycle",
+      "motorbike": "Motorbike",
+      "car": "Car",
+      "van": "Van"
+    },
+    "error": {
+      "route": {
+        "past-cut-off": "The cut-off of this window has passed, so it can no longer be planned.",
+        "not-planned": "This route is no longer in planning. Reload the page.",
+        "over-capacity": "That delivery does not fit this route's vehicle load.",
+        "full": "This route already has the most stops it can take.",
+        "wrong-window": "That delivery belongs to a different window.",
+        "wrong-area": "That delivery belongs to a different service area.",
+        "not-plannable": "That delivery can no longer be planned.",
+        "no-courier": "Choose a courier before releasing this route.",
+        "empty": "This route has no stops yet.",
+        "not-found": "This route no longer exists. Reload the page.",
+        "invalid": "That request was not valid. Reload the page and try again."
+      },
+      "dispatch": {
+        "conflict": "Someone else changed this at the same time. Reload the page and try again.",
+        "courier-not-active": "That courier is not active."
+      },
+      "validation": {
+        "failed": "That request was not valid. Check the choice and try again."
       }
     }
   }

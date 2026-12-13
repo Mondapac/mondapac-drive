@@ -77,6 +77,7 @@ import { ConfirmSecondFactorEnrolment } from './application/use-cases/confirm-se
 import { ContactEmailOf } from './application/use-cases/contact-email-of.use-case';
 import { CourierFirstNameOf } from './application/use-cases/courier-first-name-of.use-case';
 import { IsActiveCourier } from './application/use-cases/is-active-courier.use-case';
+import { IsActiveCourierSystem } from './application/use-cases/is-active-courier-system.use-case';
 import { LiveSessionsOf } from './application/use-cases/live-sessions-of.use-case';
 import { CreateMerchant } from './application/use-cases/create-merchant.use-case';
 import { CreatePlatformRole } from './application/use-cases/create-platform-role.use-case';
@@ -509,6 +510,10 @@ function useCaseProvider<D, U>(
       unitOfWork: true,
       accounts: true,
     }),
+    useCaseProvider(IsActiveCourierSystem, {
+      unitOfWork: true,
+      accounts: true,
+    }),
     useCaseProvider(LiveSessionsOf, {
       unitOfWork: true,
       sessions: true,
@@ -908,6 +913,7 @@ function useCaseProvider<D, U>(
         DescribeActor,
         ContactEmailOf,
         IsActiveCourier,
+        IsActiveCourierSystem,
         LiveSessionsOf,
         RegisterAgentAccount,
         AgentAccounts,
@@ -917,6 +923,7 @@ function useCaseProvider<D, U>(
         describeActor: DescribeActor,
         contactEmailOf: ContactEmailOf,
         isActiveCourier: IsActiveCourier,
+        isActiveCourierSystem: IsActiveCourierSystem,
         liveSessionsOf: LiveSessionsOf,
         registerAgentAccount: RegisterAgentAccount,
         agentAccounts: AgentAccounts,
@@ -926,6 +933,7 @@ function useCaseProvider<D, U>(
           describeActor,
           contactEmailOf,
           isActiveCourier,
+          isActiveCourierSystem,
           liveSessionsOf,
           registerAgentAccount,
           agentAccounts,

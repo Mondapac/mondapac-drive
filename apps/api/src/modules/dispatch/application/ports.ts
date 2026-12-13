@@ -118,8 +118,9 @@ export const DELIVERY_FACTS = Symbol('DeliveryFacts');
 /** Courier accounts as identity knows them. */
 export interface CourierAccounts {
   /**
-   * Whether the id names an active courier account of the Market, asked as the calling actor;
-   * `undefined` when the actor may not ask (its role does not hold the courier view).
+   * Whether the id names an active courier account of the Market, asked as the calling actor
+   * (an admin holding the courier view, or the system actor); `undefined` when the actor may not
+   * ask.
    */
   isActive(context: CallContext, accountId: string): Promise<boolean | undefined>;
 }

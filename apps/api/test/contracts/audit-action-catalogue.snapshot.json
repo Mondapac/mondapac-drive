@@ -263,6 +263,47 @@
     }
   },
   {
+    "action": "dispatch.route.courier-assigned",
+    "targetType": "dispatch.route",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "courierId": "optional(id)"
+    },
+    "after": {
+      "courierId": "id",
+      "vehicle": "enumOf(bicycle|motorbike|car|van)"
+    }
+  },
+  {
+    "action": "dispatch.route.dissolved",
+    "targetType": "dispatch.route",
+    "targetId": "id",
+    "actors": ["authenticated", "system"],
+    "before": {
+      "deliveryIds": "listOf(id, max 50)",
+      "status": "enumOf(planned|released|in-progress|done|dissolved)"
+    },
+    "after": {
+      "status": "enumOf(planned|released|in-progress|done|dissolved)"
+    }
+  },
+  {
+    "action": "dispatch.route.released",
+    "targetType": "dispatch.route",
+    "targetId": "id",
+    "actors": ["authenticated", "system"],
+    "before": {
+      "status": "enumOf(planned|released|in-progress|done|dissolved)"
+    },
+    "after": {
+      "courierId": "id",
+      "deliveryIds": "listOf(id, max 50)",
+      "status": "enumOf(planned|released|in-progress|done|dissolved)",
+      "vehicle": "enumOf(bicycle|motorbike|car|van)"
+    }
+  },
+  {
     "action": "fleet.courier.approved",
     "targetType": "fleet.courier",
     "targetId": "id",
