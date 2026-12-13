@@ -73,6 +73,13 @@ export interface ReferralRepository {
   ofCourier(market: MarketContext, courierId: string): Promise<Referral[]>;
   /** Newest first. */
   list(market: MarketContext, query: ReferralQuery): Promise<Referral[]>;
+  /**
+   * Notes that the courier made a paid delivery (the first one's instant is kept): such a
+   * driver can no longer be linked to an agent.
+   */
+  markDelivered(market: MarketContext, courierId: string, at: Temporal.Instant): Promise<void>;
+  /** Whether the courier has made a paid delivery. */
+  hasDelivered(market: MarketContext, courierId: string): Promise<boolean>;
   /** How many active referrals each agent named holds. */
   activeCounts(market: MarketContext, agentIds: readonly string[]): Promise<Map<string, number>>;
 }
@@ -169,8 +176,6 @@ export interface DriverEarnings {
         readonly occurredAt: Temporal.Instant;
       }
   >;
-  /** Whether payouts recorded any delivery of the courier. */
-  hasDeliveries(context: CallContext, courierId: string): Promise<boolean>;
 }
 
 /** Why Stripe refused a call. Transient refusals (network, rate limit, 5xx) may be retried. */

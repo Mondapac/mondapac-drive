@@ -38,8 +38,9 @@ portal is served by the panel, so `allowedOrigins.agent` may list the admin pane
   delivery of theirs (`agents.courier-has-deliveries`). An unknown code and a suspended agent
   answer the same `agents.referral-code-rejected`; tries are limited to
   `agents.referralAttemptsPerHour` per courier.
-- An admin can link a driver to an agent, end the link, or move the driver to another agent from
-  the panel. A driver has at most one referral ever: a move ends one and starts the next at the
+- An admin can link a driver to an agent (on the same terms: only before the first paid
+  delivery), end the link, or move the driver to another agent from the panel. Drive notes each
+  courier's first paid delivery in `agents.courier_activity` (backfilled from payouts' earnings). A driver has at most one referral ever: a move ends one and starts the next at the
   same instant and carries the count, the qualification and the window over.
 
 ## Money
@@ -65,9 +66,11 @@ portal is served by the panel, so `allowedOrigins.agent` may list the admin pane
   Stripe sends the agent back to `agents.payoutReturnUrl` / `payoutRefreshUrl`).
 - When an admin approves a statement, Drive transfers its total from the platform balance to the
   agent's account at once (`transfer_group` and idempotency key `agents-statement-<id>`, so a
-  retry finds or repeats the same transfer and never pays twice). On success the statement is
+  retry finds the earlier transfer and never pays twice; each attempt has its own idempotency
+  key, `agents-statement-<id>-v<version>`). On success the statement is
   `paid` with the transfer id as its payment reference (event `agents.statement-paid.v1`).
-  Otherwise it stays `approved` with `payoutError` (`agents.payout-account-missing`,
+  Otherwise it stays `approved` with `payoutError` (`agents.suspended`,
+  `agents.payout-account-missing`,
   `agents.payout-account-not-ready`, `agents.payouts-disabled`, or Stripe's refusal), and an
   admin retries with `POST /agents/admin/statements/:id/pay`.
 - The platform balance must hold enough in the Market currency; Stripe refuses otherwise.

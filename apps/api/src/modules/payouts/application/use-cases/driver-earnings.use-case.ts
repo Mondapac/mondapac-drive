@@ -1,11 +1,5 @@
-import {
-  err,
-  ok,
-  Temporal,
-  type CallContext,
-  type Money,
-  type Result,
-} from '@mondapac-drive/shared-kernel';
+import type { Temporal } from '@mondapac-drive/shared-kernel';
+import { err, ok, type CallContext, type Money, type Result } from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
 import { isSystem } from '../callers';
 import type { PayoutsDependencies } from '../dependencies';
@@ -25,16 +19,13 @@ export type DeliveryPay =
       readonly occurredAt: Temporal.Instant;
     };
 
-type Query =
-  | { readonly kind: 'delivery'; readonly deliveryId: string }
-  | { readonly kind: 'courier'; readonly courierId: string };
+type Query = { readonly kind: 'delivery'; readonly deliveryId: string };
 
-type Answer = DeliveryPay | boolean;
+type Answer = DeliveryPay;
 
 /**
  * The agent hub's reads of courier pay (driver recruiting, 2026-12-13): what a contractor earned
- * for one delivery (its ledger earning, before tax), and whether a courier was recorded for any
- * delivery yet. Called in process by the agents module; no route reaches it. Rule `system`.
+ * for one delivery (its ledger earning, before tax). Called in process by the agents module; no route reaches it. Rule `system`.
  */
 export class DriverEarnings extends UseCase<Query, Answer, PayoutsFailure> {
   static override readonly access: AccessDeclaration = {
@@ -53,14 +44,7 @@ export class DriverEarnings extends UseCase<Query, Answer, PayoutsFailure> {
   async payOf(context: CallContext, deliveryId: string): Promise<DeliveryPay> {
     const result = await this.execute(context, { kind: 'delivery', deliveryId });
     if (!result.ok) throw new Error(`payouts system read refused: ${result.error.code}`);
-    return result.value as DeliveryPay;
-  }
-
-  /** Whether payouts recorded any delivery of the courier; throws outside the system context. */
-  async hasDeliveries(context: CallContext, courierId: string): Promise<boolean> {
-    const result = await this.execute(context, { kind: 'courier', courierId });
-    if (!result.ok) throw new Error(`payouts system read refused: ${result.error.code}`);
-    return result.value as boolean;
+    return result.value;
   }
 
   protected async handle(
@@ -73,14 +57,6 @@ export class DriverEarnings extends UseCase<Query, Answer, PayoutsFailure> {
     return unitOfWork.run<Answer, PayoutsFailure>(
       market,
       async () => {
-        if (input.kind === 'courier') {
-          const count = await ledger.deliveriesSince(
-            market,
-            input.courierId,
-            Temporal.Instant.fromEpochMilliseconds(0),
-          );
-          return ok(count > 0);
-        }
         const entry = await ledger.findByReference(market, `earning:${input.deliveryId}`);
         if (entry !== undefined) {
           return ok({

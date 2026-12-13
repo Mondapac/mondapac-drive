@@ -9,8 +9,4 @@ export class PayoutsDriverEarningsAdapter implements DriverEarnings {
   earningOf(context: CallContext, deliveryId: string) {
     return this.payouts.payOf(context, deliveryId);
   }
-
-  hasDeliveries(context: CallContext, courierId: string): Promise<boolean> {
-    return this.payouts.hasDeliveries(context, courierId);
-  }
 }

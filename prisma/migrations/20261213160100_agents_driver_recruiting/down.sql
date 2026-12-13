@@ -17,9 +17,11 @@ ALTER TABLE "agents"."statements" DROP COLUMN "payout_error";
 
 REVOKE ALL ON TABLE "agents"."commission_lines" FROM "drive_app";
 REVOKE ALL ON TABLE "agents"."deliveries" FROM "drive_app";
+REVOKE ALL ON TABLE "agents"."courier_activity" FROM "drive_app";
 REVOKE ALL ON TABLE "agents"."referrals" FROM "drive_app";
 DROP TABLE "agents"."commission_lines";
 DROP TABLE "agents"."deliveries";
+DROP TABLE "agents"."courier_activity";
 DROP TABLE "agents"."referrals";
 
 REVOKE UPDATE ("payout_account_id", "payout_ready") ON TABLE "agents"."agents" FROM "drive_app";

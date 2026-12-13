@@ -30,15 +30,11 @@ import { testDatabaseUrl } from './test-database';
 
 type Earning = Awaited<ReturnType<DriverEarnings['earningOf']>>;
 
-/** Payouts as the hub reads it: pay by delivery id, and couriers that have delivered. */
-const earnings = {
-  pay: new Map<string, Earning>(),
-  delivered: new Set<string>(),
-};
+/** Payouts as the hub reads it: pay by delivery id. */
+const earnings = { pay: new Map<string, Earning>() };
 const fakeEarnings: DriverEarnings = {
   earningOf: (_context, deliveryId) =>
     Promise.resolve(earnings.pay.get(deliveryId) ?? { status: 'pending' }),
-  hasDeliveries: (_context, courierId) => Promise.resolve(earnings.delivered.has(courierId)),
 };
 
 /** Stripe Connect as the hub calls it: every transfer kept, readiness switched by the test. */
@@ -274,9 +270,40 @@ describe('agent hub (database integration)', () => {
       );
       expect(twice.status).toBe(409);
       expect((twice.body as { code: string }).code).toBe('agents.courier-already-referred');
-      // A driver who has already delivered cannot be claimed by typing a code.
+      // A paid (or other) delivery as payouts recorded it, counted by the hub's subscriber.
+      const record = app.get(RecordDriverDelivery);
+      const deliver = async (
+        earning: { status: 'pending' } | { status: 'unpaid' } | { amount: bigint },
+        occurredAt: string,
+        courierId: string = driver.accountId,
+      ) => {
+        const deliveryId = `delivery-${randomUUID()}`;
+        earnings.pay.set(
+          deliveryId,
+          'amount' in earning
+            ? {
+                status: 'paid',
+                courierId,
+                earning: money(earning.amount, currency),
+                occurredAt: Temporal.Instant.from(occurredAt),
+              }
+            : earning,
+        );
+        const result = await record.execute(system(), { deliveryId });
+        return { deliveryId, result };
+      };
+      // A driver who has already made a paid delivery cannot be claimed, by code or by an admin.
       const veteran = await actors.courier();
-      earnings.delivered.add(veteran.accountId);
+      await deliver({ amount: 500n }, '2031-03-09T10:00:00Z', veteran.accountId);
+      const byAdmin = await call(
+        code,
+        'post',
+        `/agents/admin/agents/${agent.agentId}/referrals`,
+        admin.headers,
+        { courierId: veteran.accountId },
+      );
+      expect(byAdmin.status).toBe(409);
+      expect((byAdmin.body as { code: string }).code).toBe('agents.courier-has-deliveries');
       const late = await call(code, 'post', '/agents/courier/referral', veteran.headers, {
         code: referralCode,
       });
@@ -292,26 +319,6 @@ describe('agent hub (database integration)', () => {
       );
 
       // Deliveries of the driver: the qualifying one earns nothing, later ones earn the rate.
-      const record = app.get(RecordDriverDelivery);
-      const deliver = async (
-        earning: { status: 'pending' } | { status: 'unpaid' } | { amount: bigint },
-        occurredAt: string,
-      ) => {
-        const deliveryId = `delivery-${randomUUID()}`;
-        earnings.pay.set(
-          deliveryId,
-          'amount' in earning
-            ? {
-                status: 'paid',
-                courierId: driver.accountId,
-                earning: money(earning.amount, currency),
-                occurredAt: Temporal.Instant.from(occurredAt),
-              }
-            : earning,
-        );
-        const result = await record.execute(system(), { deliveryId });
-        return { deliveryId, result };
-      };
       const pending = await deliver({ status: 'pending' }, '2031-03-10T01:00:00Z');
       expect(pending.result).toEqual(
         err(expect.objectContaining({ code: 'agents.earning-pending' })),
@@ -415,7 +422,9 @@ describe('agent hub (database integration)', () => {
         expect.objectContaining({
           amount: money(BigInt((10_000 * defaultRate) / 10_000), currency),
           group: `agents-statement-${statement!.statementId}`,
-          idempotencyKey: `agents-statement-${statement!.statementId}`,
+          idempotencyKey: expect.stringMatching(
+            `^agents-statement-${statement!.statementId}-v\\d+$`,
+          ) as unknown,
         }),
       ]);
       const again = await call(

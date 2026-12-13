@@ -207,6 +207,8 @@ async function transferFor(
   const { gateway } = deps;
   if (!gateway.enabled) return err('agents.payouts-disabled');
   if (agent === null || agent.payoutAccountId === null) return err('agents.payout-account-missing');
+  // A suspended agent is not paid until an admin reinstates them; the statement stays approved.
+  if (agent.status !== 'active') return err('agents.suspended');
   const group = `agents-statement-${statement.id}`;
   const earlier = await gateway.transfersOfGroup(group);
   if (!earlier.ok) return err(earlier.error.code);
@@ -219,7 +221,10 @@ async function transferFor(
     amount: statement.total,
     destination: agent.payoutAccountId,
     group,
-    idempotencyKey: group,
+    // Stripe replays a key's first answer for 24 hours, so each attempt (the statement's version
+    // moves on every recorded failure) has its own key; the group lookup above still finds a
+    // transfer an earlier attempt made, so a statement is never paid twice.
+    idempotencyKey: `${group}-v${statement.version}`,
     metadata: { statementId: statement.id, agentId: statement.agentId, period: statement.period },
   });
   return transfer.ok ? ok(transfer.value.transferId) : err(transfer.error.code);

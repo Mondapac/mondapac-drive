@@ -71,6 +71,7 @@ export class RecordDriverDelivery extends UseCase<DeliveredInput, DeliveryCounte
       if (deliveryId === null || paid === null || paid.status !== 'paid') return ok(none);
       const earning = paid.earning;
       if (earning.amount <= 0n) return ok(none);
+      await deps.referrals.markDelivered(market, paid.courierId, paid.occurredAt);
       const referral = referralAt(
         await deps.referrals.ofCourier(market, paid.courierId),
         paid.occurredAt,
@@ -112,8 +113,10 @@ export class RecordDriverDelivery extends UseCase<DeliveredInput, DeliveryCounte
       const history = sortedHistory(
         (await deps.agents.ratesOf(market, [referral.agentId])).get(referral.agentId) ?? [],
       );
-      const rate = rateAt(history, paid.occurredAt) ?? history[0] ?? null;
-      if (rate === null) throw new Error('RecordDriverDelivery: an agent without a rate');
+      // An agent has a rate from joining on, and a referral starts after that: no rate here is a
+      // broken invariant, so the event fails rather than pay at a guessed rate.
+      const rate = rateAt(history, paid.occurredAt);
+      if (rate === null) throw new Error('RecordDriverDelivery: no agent rate at the delivery');
       const line: CommissionLine = {
         id: deps.ids.next<'CommissionLine'>(),
         deliveryId,

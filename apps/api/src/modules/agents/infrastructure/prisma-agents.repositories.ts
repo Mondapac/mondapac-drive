@@ -502,6 +502,25 @@ export class PrismaReferralRepository implements ReferralRepository {
     return rows.map(readReferral);
   }
 
+  async markDelivered(
+    market: MarketContext,
+    courierId: string,
+    at: Temporal.Instant,
+  ): Promise<void> {
+    await this.prisma.tx(market).agentsCourierActivity.createMany({
+      data: [{ ...scope(market), courierId, firstDeliveredAt: toDate(at) }],
+      skipDuplicates: true,
+    });
+  }
+
+  async hasDelivered(market: MarketContext, courierId: string): Promise<boolean> {
+    const row = await this.prisma.tx(market).agentsCourierActivity.findFirst({
+      where: { ...scope(market), courierId },
+      select: { courierId: true },
+    });
+    return row !== null;
+  }
+
   async activeCounts(
     market: MarketContext,
     agentIds: readonly string[],

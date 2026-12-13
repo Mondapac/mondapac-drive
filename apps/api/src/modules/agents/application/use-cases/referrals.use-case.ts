@@ -151,10 +151,17 @@ export interface CreateReferralInput {
   readonly courierId: unknown;
 }
 
+/** A driver who made a paid delivery already: no agent recruited them. */
+const HAS_DELIVERIES: AgentsFailure = Object.freeze({
+  code: 'agents.courier-has-deliveries',
+  message: 'A driver links to an agent before the first delivery',
+});
+
 /**
- * An admin links a driver to an agent from now (a driver who forgot the code). A driver is
- * linked at most once (`agents.courier-already-referred`; reassign instead). Deliveries count
- * from now. Rule `permissions [agents.referral.manage]` (protected). Audited.
+ * An admin links a driver to an agent from now (a driver who forgot the code), on the same
+ * terms as the code: only before the driver's first paid delivery
+ * (`agents.courier-has-deliveries`), and at most once (`agents.courier-already-referred`;
+ * reassign instead). Deliveries count from now. Rule `permissions [agents.referral.manage]` (protected). Audited.
  */
 export class CreateReferral extends UseCase<CreateReferralInput, ReferralView, AgentsFailure> {
   static override readonly access: AccessDeclaration = {
@@ -185,6 +192,7 @@ export class CreateReferral extends UseCase<CreateReferralInput, ReferralView, A
         async () => {
           const agent = await deps.agents.findById(market, agentId);
           if (agent === null) return err(notFound('agent'));
+          if (await deps.referrals.hasDelivered(market, courierId)) return err(HAS_DELIVERIES);
           const started = await startReferral(deps, context, {
             agent,
             courierId,
@@ -279,18 +287,13 @@ export class LinkCourierReferral extends UseCase<
     }
     const code = canonicalReferralCode(input.code);
     if (code === null) return err(CODE_REJECTED);
-    if (await deps.earnings.hasDeliveries(context, courier)) {
-      return err({
-        code: 'agents.courier-has-deliveries',
-        message: 'A driver links to an agent before the first delivery',
-      });
-    }
     return refusingBrokenRules(() =>
       deps.unitOfWork.run<{ readonly linked: boolean }, AgentsFailure>(
         market,
         async () => {
           const agent = await deps.agents.findByReferralCode(market, code);
           if (agent === null || agent.status !== 'active') return err(CODE_REJECTED);
+          if (await deps.referrals.hasDelivered(market, courier)) return err(HAS_DELIVERIES);
           const started = await startReferral(deps, context, {
             agent,
             courierId: courier,

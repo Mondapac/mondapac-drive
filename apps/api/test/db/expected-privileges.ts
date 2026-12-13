@@ -428,6 +428,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     // Package 73: each paid delivery of a recruited driver, stored once.
     'agents.deliveries': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'agents.courier_activity': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     'agents.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     'agents.commission_lines': { table: ['INSERT', 'SELECT'], columnUpdate: ['statement_id'] },
     'agents.statements': {

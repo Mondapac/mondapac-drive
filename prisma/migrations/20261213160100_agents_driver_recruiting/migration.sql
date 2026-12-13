@@ -70,6 +70,15 @@ CREATE TABLE "agents"."deliveries" (
 );
 
 -- CreateTable
+CREATE TABLE "agents"."courier_activity" (
+    "market_id" VARCHAR(8) NOT NULL,
+    "tenant_id" TEXT NOT NULL,
+    "courier_id" VARCHAR(64) NOT NULL,
+    "first_delivered_at" TIMESTAMPTZ(6) NOT NULL,
+
+    CONSTRAINT "courier_activity_pkey" PRIMARY KEY ("market_id","courier_id")
+);
+
 CREATE TABLE "agents"."commission_lines" (
     "id" UUID NOT NULL,
     "market_id" VARCHAR(8) NOT NULL,
@@ -171,7 +180,19 @@ GRANT UPDATE ("payout_account_id", "payout_ready") ON TABLE "agents"."agents" TO
 GRANT SELECT, INSERT ON TABLE "agents"."referrals" TO "drive_app";
 GRANT UPDATE ("deliveries", "qualified_at", "commission_ends_at", "ended_at", "end_reason", "ended_by_account_id", "version") ON TABLE "agents"."referrals" TO "drive_app";
 GRANT SELECT, INSERT ON TABLE "agents"."deliveries" TO "drive_app";
+GRANT SELECT, INSERT ON TABLE "agents"."courier_activity" TO "drive_app";
 GRANT SELECT, INSERT ON TABLE "agents"."commission_lines" TO "drive_app";
 GRANT UPDATE ("statement_id") ON TABLE "agents"."commission_lines" TO "drive_app";
 GRANT UPDATE ("payout_error") ON TABLE "agents"."statements" TO "drive_app";
 GRANT SELECT, INSERT, DELETE ON TABLE "agents"."inbox" TO "drive_app";
+
+ALTER TABLE "agents"."courier_activity"
+  ADD CONSTRAINT "courier_activity_market_id_check" CHECK ("market_id" ~ '^[A-Z][A-Z0-9_]{1,7}$'),
+  ADD CONSTRAINT "courier_activity_tenant_id_check" CHECK ("tenant_id" ~ '^[a-z][a-z0-9-]{1,31}$');
+
+-- Couriers paid for a delivery before this table existed cannot be linked either.
+INSERT INTO "agents"."courier_activity" ("market_id", "tenant_id", "courier_id", "first_delivered_at")
+SELECT "market_id", min("tenant_id"), "courier_id", min("occurred_at")
+FROM "payouts"."ledger_entries"
+WHERE "kind" = 'earning'
+GROUP BY "market_id", "courier_id";

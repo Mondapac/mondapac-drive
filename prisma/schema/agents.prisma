@@ -137,6 +137,19 @@ model AgentsDelivery {
 
 /// The commission one delivery earned the agent who recruited its driver. Only `statement_id`
 /// ever changes, once.
+/// Couriers who have made a paid delivery, with the first one's instant: such a driver can no
+/// longer be linked to an agent. Backfilled from payouts' earnings when it was created.
+model AgentsCourierActivity {
+  marketId         String   @map("market_id") @db.VarChar(8)
+  tenantId         String   @map("tenant_id")
+  courierId        String   @map("courier_id") @db.VarChar(64)
+  firstDeliveredAt DateTime @map("first_delivered_at") @db.Timestamptz(6)
+
+  @@id([marketId, courierId])
+  @@map("courier_activity")
+  @@schema("agents")
+}
+
 model AgentsCommissionLine {
   id               String   @id @db.Uuid
   marketId         String   @map("market_id") @db.VarChar(8)
