@@ -457,7 +457,7 @@ export default async function ReportsPage({
               </DashboardCard>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4">
               {(['areas', 'sellers'] as const).map((group) => (
                 <DashboardCard
                   key={group}
