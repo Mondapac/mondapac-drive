@@ -72,6 +72,7 @@ import { CancelBooking, ViewBooking } from './application/use-cases/merchant-del
 import { QuoteDelivery } from './application/use-cases/quote-delivery.use-case';
 import {
   DeliveryDispatchView,
+  DeliveryReportView,
   DeliveryRecipients,
   DeliveryReferences,
 } from './application/use-cases/system-reads.use-case';
@@ -321,6 +322,7 @@ function operationsUseCase<U>(
     deliveryUseCase(RecordDispatchExhausted),
     deliveryUseCase(DeliveryDispatchView),
     deliveryUseCase(DeliveryReferences),
+    deliveryUseCase(DeliveryReportView),
     {
       provide: DeliveryRecipients,
       inject: [...DELIVERY_DEPENDENCIES, RECIPIENT_PINS],
@@ -345,6 +347,6 @@ function operationsUseCase<U>(
         dispatchSubscriptions(assignment, exhausted),
     ),
   ],
-  exports: [DeliveryDispatchView, DeliveryRecipients, DeliveryReferences],
+  exports: [DeliveryDispatchView, DeliveryRecipients, DeliveryReferences, DeliveryReportView],
 })
 export class DeliveryModule {}

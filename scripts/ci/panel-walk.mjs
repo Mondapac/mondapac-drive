@@ -55,6 +55,7 @@ export const EXTRA_PAGES = [
   '/?range=7d',
   '/roles',
   '/roles/new',
+  '/reports?range=30d',
 ];
 
 /**

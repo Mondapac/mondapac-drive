@@ -7,6 +7,7 @@ import { FleetModule } from './fleet';
 import { IdentityModule } from './identity';
 import { NotificationsModule } from './notifications';
 import { PayoutsModule } from './payouts';
+import { ReportingModule } from './reporting';
 import { SettingsModule } from './settings';
 import { TrackingModule } from './tracking';
 
@@ -19,5 +20,6 @@ export const CORE_MODULES = [
   PayoutsModule,
   TrackingModule,
   AgentsModule,
+  ReportingModule,
   SettingsModule,
 ];

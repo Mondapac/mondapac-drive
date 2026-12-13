@@ -28,7 +28,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'operator',
-    seedVersion: 8,
+    seedVersion: 9,
     nameKey: 'identity.role.operator',
     permissionKeys: [
       'identity.admin-account.view',
@@ -50,6 +50,9 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       'delivery.credit.request',
       'notifications.recipient-sms.resend',
       'tracking.link.issue',
+      // Package 71: the reports and their figures by day and area as a CSV file.
+      'reporting.report.view',
+      'reporting.report.export',
       // Package 69: read the settings pages (values in force, defaults, history).
       'settings.market.view',
     ],
@@ -61,7 +64,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'dispatcher',
-    seedVersion: 7,
+    seedVersion: 8,
     nameKey: 'identity.role.dispatcher',
     permissionKeys: [
       'identity.courier-account.view',
@@ -84,6 +87,9 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       'delivery.proof.view',
       'notifications.recipient-sms.resend',
       'tracking.link.issue',
+      // Package 71: the reports and their figures by day and area as a CSV file.
+      'reporting.report.view',
+      'reporting.report.export',
       // Package 69: read the settings pages and change the dispatch rules (audited).
       'settings.market.view',
       'settings.dispatch.manage',
