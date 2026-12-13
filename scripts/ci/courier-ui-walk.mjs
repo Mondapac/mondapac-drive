@@ -156,6 +156,13 @@ async function fill(target, value) {
  * Drags like a finger: down, small moves with pauses, up. `input swipe` moves too fast for a
  * PanResponder slider, which then never sees most of the travel.
  */
+/** True when a node's bounds are a full square (the slider knob), i.e. not clipped. */
+function wholeSquare(node) {
+  const w = node.x2 - node.x1;
+  const h = node.y2 - node.y1;
+  return w > 0 && h > 0 && Math.abs(w - h) <= 4;
+}
+
 async function drag(fromX, y, toX) {
   adb('shell', 'input', 'swipe', String(fromX), String(y), String(toX), String(y), '1500');
 }
@@ -252,13 +259,21 @@ async function main() {
   console.log('4. Accept an offer');
   const offer = await waitFor(ID.accept, { timeoutMs: 60_000, what: 'a delivery offer' });
   screenshot('offer');
-  await sleep(1500);
-  // SlideToConfirm: drag the knob from where it sits to the right end of the track.
-  const { nodes: onOffer } = dump();
-  const knob = find(onOffer, ID.acceptKnob);
-  const track = offer.node;
+  // On a small screen the slider can sit below the fold, where uiautomator reports clipped
+  // bounds and a drag would land on whatever is drawn there. Scroll until the knob shows whole.
+  let onOffer = dump().nodes;
+  let knob = find(onOffer, ID.acceptKnob);
+  for (let i = 0; i < 6 && !(knob && wholeSquare(knob)); i += 1) {
+    const root = onOffer.find((n) => n.id === 'home-screen') ?? onOffer[0];
+    const x = Math.round((root.x1 + root.x2) / 2);
+    adb('shell', 'input', 'swipe', String(x), String(Math.round(root.y1 + (root.y2 - root.y1) * 0.7)), String(x), String(Math.round(root.y1 + (root.y2 - root.y1) * 0.3)), '600');
+    await sleep(800);
+    onOffer = dump().nodes;
+    knob = find(onOffer, ID.acceptKnob);
+  }
+  const track = find(onOffer, ID.accept) ?? offer.node;
   const off = find(onOffer, ID.goOffline);
-  console.log(`  before: knob ${JSON.stringify(knob && [knob.x1, knob.y1, knob.x2, knob.y2])} track ${JSON.stringify(find(onOffer, ID.accept) && [find(onOffer, ID.accept).x1, find(onOffer, ID.accept).y1, find(onOffer, ID.accept).x2, find(onOffer, ID.accept).y2])} offline-btn ${JSON.stringify(off && [off.x1, off.y1, off.x2, off.y2])}`);
+  console.log(`  before: knob ${JSON.stringify(knob && [knob.x1, knob.y1, knob.x2, knob.y2])} track ${JSON.stringify([track.x1, track.y1, track.x2, track.y2])} offline-btn ${JSON.stringify(off && [off.x1, off.y1, off.x2, off.y2])}`);
   const fromX = knob ? knob.cx : track.x1 + 24;
   const y = knob ? knob.cy : track.cy;
   await drag(fromX, y, track.x2 - 8);
