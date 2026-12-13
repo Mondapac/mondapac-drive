@@ -342,6 +342,44 @@ describe.each([
     expect(freed.nextActionAt).toBeDefined();
   });
 
+  it('never hands a route to a courier disabled after being named', async () => {
+    const t = setUp();
+    await t.book(1);
+    await t.book(2, 0, 'area-2');
+    const named = async (area: string) => {
+      const route = value(
+        await t.autoPlan.execute(dispatcher, { date: day, windowIndex: 0, serviceArea: area }),
+      ).routes[0]!;
+      value(
+        await t.assign.execute(dispatcher, {
+          routeId: route.route.id,
+          courierId: routeCourier,
+          vehicle: big,
+        }),
+      );
+      return route.route.id;
+    };
+    const manual = await named('area-1');
+    const atCutOff = await named('area-2');
+    t.couriers.active.delete(routeCourier);
+    const refused = await t.release.execute(dispatcher, { routeId: manual });
+    expect(!refused.ok && refused.error.code).toBe('dispatch.courier-not-active');
+    expect((await t.jobs.findByDelivery(market, deliveryId(1)))!.status).toBe('WAITING');
+    t.clock.advance(
+      Temporal.Duration.from({
+        seconds: (first.cutOffAt.epochMilliseconds - start.epochMilliseconds) / 1000,
+      }),
+    );
+    const settled = value(await t.settle.execute(system, {}));
+    expect(settled).toEqual({ released: 0, dissolved: 2 });
+    expect(await t.routes.findById(market, atCutOff)).toBeUndefined();
+    for (const n of [1, 2]) {
+      const job = (await t.jobs.findByDelivery(market, deliveryId(n)))!;
+      expect(job.assignment).toBeUndefined();
+      expect(job.routeId).toBeUndefined();
+    }
+  });
+
   it('drops a delivery that left a planned route', async () => {
     const t = setUp();
     await t.book(1);

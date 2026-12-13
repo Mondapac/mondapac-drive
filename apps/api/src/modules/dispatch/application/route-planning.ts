@@ -33,6 +33,35 @@ export interface PlannerDependencies {
   readonly clock: Clock;
 }
 
+export const courierNotActive: DispatchFailure = {
+  code: 'dispatch.courier-not-active',
+  message: 'The courier is not an active courier of this Market',
+};
+
+/**
+ * The courier a planned route would be released to, read again just before the release and
+ * checked active with identity (Hassan, package 65: an account disabled after it was named must
+ * not get the route). `undefined` when the route is gone, not planned, empty or has no courier;
+ * `null` when its courier is no longer active.
+ */
+export async function activeCourierOf(
+  context: CallContext,
+  routeId: Id<'DispatchRoute'>,
+  deps: Pick<PlannerDependencies, 'routes' | 'couriers' | 'unitOfWork'>,
+): Promise<{ courierId: Id<'Courier'> } | null | undefined> {
+  const { market } = context;
+  const read = await deps.unitOfWork.run(
+    market,
+    async () => ok(await deps.routes.findById(market, routeId)),
+    { readOnly: true },
+  );
+  const route = read.ok ? read.value : undefined;
+  if (route === undefined || route.status !== 'PLANNED') return undefined;
+  if (route.courierId === undefined || route.stops.length === 0) return undefined;
+  const active = await deps.couriers.isActive(context, route.courierId);
+  return active === true ? { courierId: route.courierId } : null;
+}
+
 export function routeNotFound(): DispatchFailure {
   return { code: 'route.not-found', message: 'No such route' };
 }

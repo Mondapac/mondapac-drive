@@ -8,7 +8,12 @@ import { followStop, parcelsOf, reportOf, visitDone, type DispatchRoute } from '
 import { estimateRoute, type Visit } from '../../domain/route-planning';
 import { courierOf, isSystem } from '../callers';
 import { accessDenied, refusingBrokenRules, type DispatchFailure } from '../failure';
-import { dissolveInUnit, releaseInUnit, type PlannerDependencies } from '../route-planning';
+import {
+  activeCourierOf,
+  dissolveInUnit,
+  releaseInUnit,
+  type PlannerDependencies,
+} from '../route-planning';
 
 export interface FollowRouteStopInput {
   readonly delivery: EventDelivery;
@@ -116,11 +121,26 @@ export class SettleCutOffRoutes extends UseCase<
     let released = 0;
     let dissolved = 0;
     for (const routeId of due.value) {
+      // The courier is checked again first: one disabled since being named gets nothing, and
+      // the route is dissolved instead (Hassan, package 65).
+      const checked = await activeCourierOf(context, routeId, this.deps);
+      if (checked === null) {
+        this.#logger.warn({
+          msg: 'dispatch.route.courier-inactive-at-cut-off',
+          routeId,
+          marketId: market.marketId,
+        });
+      }
       const settled = await unitOfWork.run(market, async () => {
         const route = await routes.findById(market, routeId);
         if (route === undefined || route.status !== 'PLANNED') return ok('skipped' as const);
         const now = clock.now();
-        if (route.courierId !== undefined && route.stops.length > 0) {
+        if (
+          checked !== null &&
+          checked !== undefined &&
+          route.courierId === checked.courierId &&
+          route.stops.length > 0
+        ) {
           try {
             await releaseInUnit(context, route, this.deps, now);
             return ok('released' as const);

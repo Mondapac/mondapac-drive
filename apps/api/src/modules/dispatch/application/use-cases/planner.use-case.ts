@@ -36,6 +36,8 @@ import { isAdmin } from '../callers';
 import { accessDenied, jobNotFound, refusingBrokenRules, type DispatchFailure } from '../failure';
 import {
   dissolveInUnit,
+  activeCourierOf,
+  courierNotActive,
   invalidInput,
   parcelOfJob,
   parseDay,
@@ -492,10 +494,6 @@ export class AssignRouteCourier extends UseCase<
     if (!isAdmin(context)) return err(accessDenied());
     const routeId = parseId<'DispatchRoute'>(input.routeId);
     if (!routeId.ok) return err(routeNotFound());
-    const courierNotActive: DispatchFailure = {
-      code: 'dispatch.courier-not-active',
-      message: 'The courier is not an active courier of this Market',
-    };
     const courierId = parseId<'Courier'>(input.courierId);
     if (!courierId.ok) return err(courierNotActive);
     const { routes, couriers, audit, unitOfWork, clock } = this.deps;
@@ -558,10 +556,16 @@ export class ReleaseRoute extends UseCase<RouteIdInput, RouteView, DispatchFailu
     const routeId = parseId<'DispatchRoute'>(input.routeId);
     if (!routeId.ok) return err(routeNotFound());
     const { market } = context;
+    const checked = await activeCourierOf(context, routeId.value, this.deps);
+    if (checked === null) return err(courierNotActive);
     return this.deps.unitOfWork.run(market, () =>
       refusingBrokenRules(async () => {
         const route = await this.deps.routes.findById(market, routeId.value);
         if (route === undefined) return err(routeNotFound());
+        // The courier changed since the check: never hand the route to one not checked.
+        if (checked !== undefined && route.courierId !== checked.courierId) {
+          return err(courierNotActive);
+        }
         const released = await releaseInUnit(context, route, this.deps, this.deps.clock.now());
         return released.ok ? ok(viewer(this.deps, context)(released.value)) : released;
       }),

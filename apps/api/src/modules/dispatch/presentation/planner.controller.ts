@@ -29,7 +29,10 @@ import {
   routeCourierBody,
 } from './dispatch.schemas';
 
-/** Four decimals, about 11 m: the most precision the panel gets for any point. */
+/**
+ * At most four decimals for any point the panel gets. The drop-off is already the Market's coarse
+ * offer point (`offerPointDecimals`, 3 in AU), so this cap only bounds pickups and future fields.
+ */
 const round4 = (value: number): number => Math.round(value * 10_000) / 10_000;
 const point = (p: { lat: number; lng: number }) => ({ lat: round4(p.lat), lng: round4(p.lng) });
 

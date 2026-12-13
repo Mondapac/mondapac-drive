@@ -16,6 +16,25 @@ export interface IsActiveCourierDependencies {
   readonly accounts: AccountRepository;
 }
 
+/** The shared answer of {@link IsActiveCourier} and its system twin. */
+export async function isActiveCourierIn(
+  context: CallContext,
+  accountId: Id<'Account'>,
+  deps: IsActiveCourierDependencies,
+): Promise<boolean> {
+  const { market } = context;
+  const read = await deps.unitOfWork.run(
+    market,
+    async () => ok(await deps.accounts.findById(market, accountId)),
+    { readOnly: true },
+  );
+  if (!read.ok) return false;
+  const account = read.value;
+  return (
+    account !== null && account.state.population === 'courier' && account.state.status === 'active'
+  );
+}
+
 /**
  * `isActiveCourier`: whether an account id names an active courier account of the context's
  * Market, for a dispatcher assigning a job (Hassan, WP2 review). Rule `permissions
@@ -43,18 +62,6 @@ export class IsActiveCourier extends UseCase<
     context: CallContext,
     input: IsActiveCourierInput,
   ): Promise<Result<boolean, IsActiveCourierFailure>> {
-    const { market } = context;
-    const read = await this.deps.unitOfWork.run(
-      market,
-      async () => ok(await this.deps.accounts.findById(market, input.accountId)),
-      { readOnly: true },
-    );
-    if (!read.ok) return ok(false);
-    const account = read.value;
-    return ok(
-      account !== null &&
-        account.state.population === 'courier' &&
-        account.state.status === 'active',
-    );
+    return ok(await isActiveCourierIn(context, input.accountId, this.deps));
   }
 }
