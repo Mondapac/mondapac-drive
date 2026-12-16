@@ -279,7 +279,15 @@
       "lockManualEdits": true,
       "roadLines": true,
       "roadLineTimeoutMs": 1500,
-      "roadLineCacheSeconds": 300
+      "roadLineCacheSeconds": 300,
+      "roadMatrix": {
+        "state": "on",
+        "timeoutMs": 2000,
+        "maxPoints": 100,
+        "cacheSeconds": 300,
+        "maxCallsPerRequest": 25,
+        "concurrency": 4
+      }
     },
     "preferEmployed": false,
     "smart": {

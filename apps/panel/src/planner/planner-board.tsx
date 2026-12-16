@@ -284,6 +284,7 @@ export function PlannerBoard({
                       <RouteCard
                         key={route.id}
                         route={route}
+                        roadMatrix={day.rules.roadMatrix}
                         position={index + 1}
                         window={window}
                         timeZone={day.timeZone}

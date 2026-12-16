@@ -786,6 +786,36 @@ const plannerSchema = z.strictObject({
   roadLineTimeoutMs: z.number().int().min(200).max(10_000).default(1500),
   /** How long one road line is reused for the same points in order. 0 turns the cache off. */
   roadLineCacheSeconds: z.number().int().min(0).max(3600).default(300),
+  /**
+   * Route order and times on a road matrix (handoff 83): one OSRM `table` call (self-hosted, no
+   * per-call cost) gives road seconds and metres between a route's stops. `off`: straight lines
+   * times the road factor, as before. `shadow`: routes keep the straight-line order and times,
+   * and the panel shows the road estimate beside them. `on`: routes are ordered and timed on road
+   * seconds. Without OSRM, on a timeout, an error or past `maxPoints`, a route falls back to the
+   * straight line. Absent is off.
+   */
+  roadMatrix: z
+    .strictObject({
+      state: z.enum(['off', 'shadow', 'on']).default('off'),
+      /** How long one matrix call may take before the route falls back to the straight line. */
+      timeoutMs: z.number().int().min(200).max(10_000).default(2000),
+      /** The most points (stops) one matrix is asked for; OSRM's own table limit is 100. */
+      maxPoints: z.number().int().min(2).max(100).default(100),
+      /** How long one matrix is reused for the same points. 0 turns the cache off. */
+      cacheSeconds: z.number().int().min(0).max(3600).default(300),
+      /** The most matrices one planner request asks for; routes past it stay straight. */
+      maxCallsPerRequest: z.number().int().min(1).max(200).default(25),
+      /** The most matrix calls of one Market waiting on OSRM at once (protects the router). */
+      concurrency: z.number().int().min(1).max(16).default(4),
+    })
+    .default({
+      state: 'off',
+      timeoutMs: 2000,
+      maxPoints: 100,
+      cacheSeconds: 300,
+      maxCallsPerRequest: 25,
+      concurrency: 4,
+    }),
 });
 
 /**

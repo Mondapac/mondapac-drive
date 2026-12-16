@@ -14,10 +14,28 @@ import { routeDissolvedAudit, routeReleasedAudit } from '../domain/audit-actions
 import { assignManually, releaseHold, type DispatchJob } from '../domain/dispatch-job';
 import { DispatchDomainError } from '../domain/errors';
 import { ROUTE_RELEASED } from '../domain/events/dispatch-events';
-import { releaseRoute, type DispatchRoute } from '../domain/route';
-import type { PlanParcel } from '../domain/route-planning';
+import type { VehicleType } from '../domain/courier';
+import { parcelsOf, releaseRoute, type DispatchRoute } from '../domain/route';
+import {
+  estimateRoute,
+  keepsPrecedence,
+  orderVisits,
+  pointsOf,
+  straightTravel,
+  tableTravel,
+  type PlanParcel,
+  type PlannerSettings,
+  type Travel,
+  type TravelTable,
+} from '../domain/route-planning';
 import type { DispatchFailure } from './failure';
-import type { PlannerReads, PlannerSettingsProvider, RouteRepository } from './planner-ports';
+import type {
+  PlannerMatrices,
+  PlannerMetrics,
+  PlannerReads,
+  PlannerSettingsProvider,
+  RouteRepository,
+} from './planner-ports';
 import type { CourierAccounts, DispatchJobRepository } from './ports';
 
 /** What the planner's use cases share (handoff 65). */
@@ -32,6 +50,9 @@ export interface PlannerDependencies {
   readonly unitOfWork: UnitOfWork;
   readonly ids: IdGenerator;
   readonly clock: Clock;
+  /** Road matrices (handoff 83); absent, every route keeps the straight line. */
+  readonly matrices?: PlannerMatrices;
+  readonly metrics?: PlannerMetrics;
 }
 
 export const courierNotActive: DispatchFailure = {
@@ -177,4 +198,116 @@ export async function dissolveInUnit(
       after: { status: 'dissolved' },
     }),
   );
+}
+
+/** A group of parcels one road matrix is asked for, and the vehicle that drives it. */
+export interface MatrixGroup {
+  readonly parcels: readonly Pick<PlanParcel, 'pickup' | 'dropoff'>[];
+  readonly vehicle: VehicleType;
+}
+
+/**
+ * The road tables of groups of parcels (handoff 83), one OSRM matrix per group, asked in parallel
+ * and outside any unit of work (no transaction waits on the network), at most the Market's
+ * `maxCallsPerRequest` (OSRM itself queues past its `concurrency`). None when the Market's
+ * road matrix is off or there is no OSRM; a group that falls back (too many points, a timeout,
+ * the breaker open) has none, and its legs stay straight. Each answer is counted.
+ */
+export async function roadTables(
+  context: CallContext,
+  groups: readonly MatrixGroup[],
+  settings: Pick<PlannerSettings, 'roadMatrix'>,
+  deps: Pick<PlannerDependencies, 'matrices' | 'metrics'>,
+): Promise<TravelTable[]> {
+  const matrices = deps.matrices;
+  if (matrices === undefined || settings.roadMatrix.state === 'off') return [];
+  const { market } = context;
+  const asked = groups
+    .filter((group) => group.vehicle !== 'bicycle')
+    .map((group) => pointsOf(group.parcels))
+    .filter((points) => points.length >= 2);
+  // One request asks at most the Market's cap (Hassan M1); the routes past it stay straight.
+  const cap = settings.roadMatrix.maxCallsPerRequest;
+  for (let i = cap; i < asked.length; i += 1) {
+    deps.metrics?.matrix(market.marketId, 'too-many-points');
+  }
+  const answers = await Promise.all(
+    asked.slice(0, cap).map(async (points): Promise<TravelTable | undefined> => {
+      const answer = await matrices.matrixOf(market, points, 'car');
+      if (answer.kind === 'fallback') {
+        deps.metrics?.matrix(market.marketId, answer.reason);
+        return undefined;
+      }
+      deps.metrics?.matrix(market.marketId, answer.cached ? 'cached' : 'road');
+      return { points, seconds: answer.matrix.seconds, metres: answer.matrix.metres };
+    }),
+  );
+  return answers.filter((table): table is TravelTable => table !== undefined);
+}
+
+/**
+ * How the planner travels in one call (handoff 83): `road` is travel on the road tables (legs
+ * they do not hold stay straight), `order` is what routes are ordered and timed on: the road
+ * when the Market's matrix is on, else the straight line (undefined).
+ */
+export interface PlannerTravel {
+  readonly state: PlannerSettings['roadMatrix']['state'];
+  readonly road: Travel | undefined;
+  readonly order: Travel | undefined;
+}
+
+export function plannerTravel(
+  settings: Pick<PlannerSettings, 'roadMatrix' | 'roadFactor' | 'averageSpeedKmh'>,
+  tables: readonly TravelTable[],
+): PlannerTravel {
+  const state = settings.roadMatrix.state;
+  const road =
+    state === 'off' || tables.length === 0
+      ? undefined
+      : tableTravel(tables, straightTravel(settings));
+  return { state, road, order: state === 'on' ? road : undefined };
+}
+
+/** The travel a route of this vehicle uses: a bicycle keeps the straight line (no OSRM profile). */
+export function travelOfRoute(
+  travel: PlannerTravel | undefined,
+  vehicle: VehicleType,
+): PlannerTravel | undefined {
+  if (travel === undefined || vehicle !== 'bicycle') return travel;
+  return { state: travel.state, road: undefined, order: undefined };
+}
+
+/**
+ * The route after the planner ordered it (handoff 83). On: its visits ordered again on road
+ * minutes (pickup before drop-off kept). Shadow: unchanged, and the road minutes a road order
+ * would save over the straight-line order are counted. Off, or without road tables: unchanged.
+ */
+export function roadOrdered(
+  context: CallContext,
+  route: DispatchRoute,
+  travel: PlannerTravel | undefined,
+  settings: PlannerSettings,
+  deps: Pick<PlannerDependencies, 'metrics'>,
+): DispatchRoute {
+  const own = travelOfRoute(travel, route.vehicle);
+  const road = own?.road;
+  if (own === undefined || road === undefined || route.stops.length === 0) return route;
+  const parcels = parcelsOf(route);
+  const visits = orderVisits(parcels, road);
+  if (own.state === 'shadow') {
+    const straightMinutes = estimateRoute(
+      parcels,
+      route.visits,
+      route.window.start,
+      settings,
+      road,
+    ).minutes;
+    const roadMinutes = estimateRoute(parcels, visits, route.window.start, settings, road).minutes;
+    deps.metrics?.shadowSaved(context.market.marketId, Math.max(0, straightMinutes - roadMinutes));
+    return route;
+  }
+  if (own.state !== 'on' || !keepsPrecedence(visits) || visits.length !== route.visits.length) {
+    return route;
+  }
+  return { ...route, visits };
 }

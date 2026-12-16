@@ -86,3 +86,40 @@ export interface MapLines {
   ): Promise<MapLine>;
 }
 export const MAP_LINES = Symbol('DispatchMapLines');
+
+/** Why no road matrix was given (handoff 83): the planner then keeps the straight line. */
+export type PlannerMatrixFallback =
+  'off' | 'no-osrm' | 'vehicle' | 'too-many-points' | 'breaker-open' | 'failed' | 'no-route';
+
+export type PlannerMatrixAnswer =
+  | {
+      readonly kind: 'road';
+      readonly matrix: {
+        readonly seconds: readonly (readonly (number | null)[])[];
+        readonly metres: readonly (readonly (number | null)[])[];
+      };
+      readonly cached: boolean;
+    }
+  | { readonly kind: 'fallback'; readonly reason: PlannerMatrixFallback };
+
+/**
+ * Road seconds and metres between points for a vehicle (handoff 83): never throws, answers a
+ * fallback reason instead. Bound to platform routing's road matrices (self-hosted OSRM).
+ */
+export interface PlannerMatrices {
+  matrixOf(
+    market: MarketContext,
+    points: readonly GeoPoint[],
+    vehicle: VehicleType,
+  ): Promise<PlannerMatrixAnswer>;
+}
+export const PLANNER_MATRICES = Symbol('PlannerMatrices');
+
+/** The planner's road matrix metrics (handoff 83). */
+export interface PlannerMetrics {
+  /** One matrix asked: answered by OSRM, from the cache, or a fallback with its reason. */
+  matrix(marketId: MarketId, outcome: 'road' | 'cached' | PlannerMatrixFallback): void;
+  /** Shadow: a route planned on straight lines, and the road minutes a road order would save. */
+  shadowSaved(marketId: MarketId, minutes: number): void;
+}
+export const PLANNER_METRICS = Symbol('PlannerMetrics');

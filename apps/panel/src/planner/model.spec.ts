@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  estimateBadge,
   addDays,
   clock,
   dayIn,
@@ -235,5 +236,24 @@ describe('route on the map', () => {
     );
     expect(routeLine(r)).toEqual([A, A, B]);
     expect(routeLine(route(2, [stop(3, { dropoff: C })]))).toEqual([]);
+  });
+});
+
+describe('estimateBadge (handoff 83)', () => {
+  const shadow = { minutes: 40, distanceMetres: 9000, lateDeliveryIds: [], savedMinutes: 6 };
+  it('shows nothing while the road matrix is off or unknown', () => {
+    expect(estimateBadge({ estimateSource: 'road' }, 'off')).toBeNull();
+    expect(estimateBadge({ estimateSource: 'road' }, undefined)).toBeNull();
+  });
+  it('shows the source, straight for an older API, and the shadow estimate', () => {
+    expect(estimateBadge({ estimateSource: 'road', shadow: null }, 'on')).toEqual({
+      source: 'road',
+      shadow: null,
+    });
+    expect(estimateBadge({}, 'on')).toEqual({ source: 'straight', shadow: null });
+    expect(estimateBadge({ estimateSource: 'straight', shadow }, 'shadow')).toEqual({
+      source: 'straight',
+      shadow,
+    });
   });
 });

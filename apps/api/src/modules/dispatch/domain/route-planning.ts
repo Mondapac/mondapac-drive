@@ -4,7 +4,8 @@ import { isAtLeast, VEHICLE_TYPES, type Temperature, type VehicleType } from './
 /**
  * The scheduled-delivery planner's arithmetic (handoff 65): the day's delivery windows, the
  * order a courier visits a route's stops, its time estimate and the vehicle that carries it.
- * Straight lines times the Market's road factor, at its average speed: no paid optimiser.
+ * Straight lines times the Market's road factor, at its average speed, or road seconds from a
+ * self-hosted OSRM matrix when the Market turns that on (handoff 83): no paid optimiser.
  */
 
 /** One delivery window of the Market's day, as `config/markets/<CODE>.json` names it. */
@@ -31,7 +32,19 @@ export interface PlannerSettings {
   readonly roadFactor: number;
   /** A route changed by hand is locked from auto-plan (package 81). */
   readonly lockManualEdits: boolean;
+  /** Ordering and times on a road matrix (handoff 83): off, shadow (shown only) or on. */
+  readonly roadMatrix: RoadMatrixRules;
   readonly vehicles: Readonly<Partial<Record<VehicleType, VehicleLimits>>>;
+}
+
+/** `dispatch.planner.roadMatrix`: the state, and the limits of one matrix call. */
+export interface RoadMatrixRules {
+  readonly state: 'off' | 'shadow' | 'on';
+  readonly timeoutMs: number;
+  readonly maxPoints: number;
+  readonly cacheSeconds: number;
+  readonly maxCallsPerRequest: number;
+  readonly concurrency: number;
 }
 
 /** One scheduled delivery as the planner sees it: what it needs and where its stops are. */
@@ -124,20 +137,131 @@ export function straightLineMetres(from: GeoPoint, to: GeoPoint): number {
   return 2 * EARTH_RADIUS_METRES * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
+/** Where a route's estimate comes from: road seconds (OSRM matrix) or straight lines. */
+export type EstimateSource = 'road' | 'straight';
+
+/** Travel from one point to another: minutes and metres of one leg. */
+export interface Travel {
+  readonly source: EstimateSource;
+  leg(from: GeoPoint, to: GeoPoint): { readonly minutes: number; readonly metres: number };
+}
+
+/** Straight lines times the road factor, at the average speed. */
+export function straightTravel(
+  settings: Pick<PlannerSettings, 'roadFactor' | 'averageSpeedKmh'>,
+): Travel {
+  const metresPerMinute = (settings.averageSpeedKmh * 1000) / 60;
+  return {
+    source: 'straight',
+    leg: (from, to) => {
+      const metres = straightLineMetres(from, to) * settings.roadFactor;
+      return { metres, minutes: metres / metresPerMinute };
+    },
+  };
+}
+
+/** The key of a point in a matrix: 6 decimals (about 0.1 m), as OSRM is asked. */
+export const pointKey = (point: GeoPoint): string =>
+  `${point.lat.toFixed(6)},${point.lng.toFixed(6)}`;
+
+/** Road seconds and metres between points, row from, column to; null where no road was found. */
+export interface TravelTable {
+  readonly points: readonly GeoPoint[];
+  readonly seconds: readonly (readonly (number | null)[])[];
+  readonly metres: readonly (readonly (number | null)[])[];
+}
+
+/**
+ * Travel on road tables: a leg between two points of the same table is its road seconds and
+ * metres; any other leg (a point no table holds, two tables, no road) is `fallback`'s.
+ */
+export function tableTravel(tables: readonly TravelTable[], fallback: Travel): Travel {
+  // Each point's place in every table that holds it (usually one).
+  const places = new Map<string, { readonly table: TravelTable; readonly index: number }[]>();
+  for (const table of tables) {
+    table.points.forEach((point, index) => {
+      const key = pointKey(point);
+      const list = places.get(key) ?? [];
+      list.push({ table, index });
+      places.set(key, list);
+    });
+  }
+  return {
+    source: 'road',
+    leg: (from, to) => {
+      const a = pointKey(from);
+      const b = pointKey(to);
+      if (a === b) return { minutes: 0, metres: 0 };
+      const toPlaces = places.get(b);
+      for (const at of places.get(a) ?? []) {
+        const there = toPlaces?.find((place) => place.table === at.table);
+        if (there === undefined) continue;
+        const seconds = at.table.seconds[at.index]?.[there.index];
+        const metres = at.table.metres[at.index]?.[there.index];
+        if (typeof seconds === 'number' && typeof metres === 'number') {
+          return { minutes: seconds / 60, metres };
+        }
+      }
+      return fallback.leg(from, to);
+    },
+  };
+}
+
+/** The distinct points of parcels' pickups and drop-offs, in a stable order. */
+export function pointsOf(parcels: readonly Pick<PlanParcel, 'pickup' | 'dropoff'>[]): GeoPoint[] {
+  const seen = new Map<string, GeoPoint>();
+  for (const parcel of parcels) {
+    for (const point of [parcel.pickup, parcel.dropoff]) {
+      const key = pointKey(point);
+      if (!seen.has(key)) seen.set(key, point);
+    }
+  }
+  return [...seen.values()];
+}
+
 type ParcelPoints = Pick<PlanParcel, 'deliveryId' | 'pickup' | 'dropoff'>;
+
+/** The cost of one leg the ordering minimises: road minutes, or straight metres without travel. */
+type LegCost = (from: GeoPoint, to: GeoPoint) => number;
+/**
+ * The leg cost of one ordering, each pair of points worked out once (2-opt asks the same legs
+ * many times; a road leg is a lookup by key).
+ */
+function costOf(travel: Travel | undefined): LegCost {
+  const raw: LegCost =
+    travel === undefined ? straightLineMetres : (from, to) => travel.leg(from, to).minutes;
+  const known = new Map<GeoPoint, Map<GeoPoint, number>>();
+  return (from, to) => {
+    let row = known.get(from);
+    if (row === undefined) {
+      row = new Map();
+      known.set(from, row);
+    }
+    let value = row.get(to);
+    if (value === undefined) {
+      value = raw(from, to);
+      row.set(to, value);
+    }
+    return value;
+  };
+}
 
 const pointOf = (byId: ReadonlyMap<string, ParcelPoints>, visit: Visit): GeoPoint => {
   const parcel = byId.get(visit.deliveryId)!;
   return visit.kind === 'pickup' ? parcel.pickup : parcel.dropoff;
 };
 
-/** The straight-line length of a visit order, in metres (no road factor). */
-function lengthOf(visits: readonly Visit[], byId: ReadonlyMap<string, ParcelPoints>): number {
-  let metres = 0;
+/** The cost of a visit order: straight metres (no road factor), or road minutes. */
+function lengthOf(
+  visits: readonly Visit[],
+  byId: ReadonlyMap<string, ParcelPoints>,
+  cost: LegCost,
+): number {
+  let length = 0;
   for (let i = 1; i < visits.length; i += 1) {
-    metres += straightLineMetres(pointOf(byId, visits[i - 1]!), pointOf(byId, visits[i]!));
+    length += cost(pointOf(byId, visits[i - 1]!), pointOf(byId, visits[i]!));
   }
-  return metres;
+  return length;
 }
 
 /** Whether every drop-off comes after its own pickup. */
@@ -160,12 +284,15 @@ const MAX_TWO_OPT_PASSES = 50;
  * The order a courier visits a route's stops: nearest neighbour from the pickup of the delivery
  * whose window ends first (a drop-off is reachable once its pickup is done), then 2-opt moves
  * that shorten the path and keep every drop-off after its pickup. Deterministic: ties go by
- * delivery id, so the same stops always give the same order.
+ * delivery id, so the same stops always give the same order. Without `travel` the cost is the
+ * straight line; with it, its minutes (road seconds on a matrix, handoff 83).
  */
 export function orderVisits(
   parcels: readonly (ParcelPoints & Pick<PlanParcel, 'window'>)[],
+  travel?: Travel,
 ): Visit[] {
   if (parcels.length === 0) return [];
+  const cost = costOf(travel);
   const byId = new Map<string, ParcelPoints>(parcels.map((p) => [p.deliveryId, p]));
   const first = [...parcels].sort(
     (a, b) => Temporal.Instant.compare(a.window.end, b.window.end) || byIdOrder(a, b),
@@ -183,7 +310,7 @@ export function orderVisits(
     let best = options[0]!;
     let bestMetres = Number.POSITIVE_INFINITY;
     for (const option of options) {
-      const metres = straightLineMetres(here, pointOf(byId, option));
+      const metres = cost(here, pointOf(byId, option));
       const tie =
         metres === bestMetres &&
         `${option.deliveryId}${option.kind}` < `${best.deliveryId}${best.kind}`;
@@ -200,12 +327,12 @@ export function orderVisits(
       onBoard.delete(best.deliveryId);
     }
   }
-  return twoOpt(visits, byId);
+  return twoOpt(visits, byId, cost);
 }
 
-function twoOpt(start: Visit[], byId: ReadonlyMap<string, ParcelPoints>): Visit[] {
+function twoOpt(start: Visit[], byId: ReadonlyMap<string, ParcelPoints>, cost: LegCost): Visit[] {
   let visits = start;
-  let length = lengthOf(visits, byId);
+  let length = lengthOf(visits, byId, cost);
   for (let pass = 0; pass < MAX_TWO_OPT_PASSES; pass += 1) {
     let improved = false;
     for (let i = 1; i < visits.length - 1; i += 1) {
@@ -216,8 +343,8 @@ function twoOpt(start: Visit[], byId: ReadonlyMap<string, ParcelPoints>): Visit[
           ...visits.slice(j + 1),
         ];
         if (!keepsPrecedence(candidate)) continue;
-        const candidateLength = lengthOf(candidate, byId);
-        // A millimetre's gain is noise: it would let rounding loop.
+        const candidateLength = lengthOf(candidate, byId, cost);
+        // A millimetre's (or a millisecond's) gain is noise: it would let rounding loop.
         if (candidateLength < length - 0.001) {
           visits = candidate;
           length = candidateLength;
@@ -243,32 +370,38 @@ export interface RouteEstimate {
   readonly visits: readonly VisitEstimate[];
   /** Deliveries whose drop-off is estimated after their window ends. */
   readonly lateDeliveryIds: readonly Id<'Delivery'>[];
+  /** Road seconds from a matrix, or straight lines (handoff 83). */
+  readonly source: EstimateSource;
 }
 
 /**
  * The route's time and distance if the courier starts at its first visit at `start`: each leg is
- * the straight line times the road factor at the average speed, and each visit takes the
- * Market's minutes per stop.
+ * the straight line times the road factor at the average speed (or `travel`'s leg, road seconds
+ * on a matrix), and each visit takes the Market's minutes per stop.
  */
 export function estimateRoute(
   parcels: readonly PlanParcel[],
   visits: readonly Visit[],
   start: Temporal.Instant,
   settings: Pick<PlannerSettings, 'roadFactor' | 'averageSpeedKmh' | 'serviceMinutesPerStop'>,
+  travel?: Travel,
 ): RouteEstimate {
   const byId = new Map<string, PlanParcel>(parcels.map((p) => [p.deliveryId, p]));
   const metresPerMinute = (settings.averageSpeedKmh * 1000) / 60;
+  const legOf = (from: GeoPoint, to: GeoPoint): { metres: number; minutes: number } => {
+    if (travel !== undefined) return travel.leg(from, to);
+    const metres = straightLineMetres(from, to) * settings.roadFactor;
+    return { metres, minutes: metres / metresPerMinute };
+  };
   let minutes = 0;
   let metres = 0;
   const estimated: VisitEstimate[] = [];
   const late: Id<'Delivery'>[] = [];
   visits.forEach((visit, index) => {
     if (index > 0) {
-      const leg =
-        straightLineMetres(pointOf(byId, visits[index - 1]!), pointOf(byId, visit)) *
-        settings.roadFactor;
-      metres += leg;
-      minutes += leg / metresPerMinute;
+      const leg = legOf(pointOf(byId, visits[index - 1]!), pointOf(byId, visit));
+      metres += leg.metres;
+      minutes += leg.minutes;
     }
     const at = start.add({ seconds: Math.round(minutes * 60) });
     estimated.push({ ...visit, at });
@@ -283,6 +416,7 @@ export function estimateRoute(
     minutes: Math.ceil(minutes),
     visits: estimated,
     lateDeliveryIds: late,
+    source: travel?.source ?? 'straight',
   };
 }
 
@@ -332,12 +466,14 @@ export interface AutoPlan {
 /**
  * Groups a window's unplanned deliveries into routes: a sweep by the angle of each drop-off
  * around the pickups' centre, filling a route while the smallest vehicle that carries it all
- * exists, it has at most `maxStopsPerRoute` deliveries and its estimate fits in the window.
+ * exists, it has at most `maxStopsPerRoute` deliveries and its estimate fits in the window. With
+ * `travel` (road matrix on, handoff 83) the order and the fit are on its minutes.
  */
 export function autoPlan(
   parcels: readonly PlanParcel[],
   window: Pick<PlannerWindow, 'start' | 'end'>,
   settings: PlannerSettings,
+  travel?: Travel,
 ): AutoPlan {
   if (parcels.length === 0) return { routes: [], unplaced: [] };
   const centre = {
@@ -358,7 +494,13 @@ export function autoPlan(
     const type = smallestVehicleFor(group, settings.vehicles);
     if (type === undefined) return undefined;
     if (group.length === 1) return type;
-    const estimate = estimateRoute(group, orderVisits(group), window.start, settings);
+    const estimate = estimateRoute(
+      group,
+      orderVisits(group, travel),
+      window.start,
+      settings,
+      travel,
+    );
     return estimate.minutes <= windowMinutes ? type : undefined;
   };
   for (const parcel of swept) {

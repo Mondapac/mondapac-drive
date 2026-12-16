@@ -28,12 +28,15 @@ import {
 import {
   autoPlan,
   estimateRoute,
+  orderVisits,
+  pointsOf,
   windowOf,
   windowsOn,
   type PlanParcel,
   type PlannerSettings,
   type PlannerWindow,
   type RouteEstimate,
+  type TravelTable,
 } from '../../domain/route-planning';
 import type { MapLine, MapLines, RouteRepository } from '../planner-ports';
 import type { UnitOfWork } from '../../../../platform/unit-of-work/unit-of-work';
@@ -46,18 +49,39 @@ import {
   invalidInput,
   parcelOfJob,
   parseDay,
+  plannerTravel,
   releaseInUnit,
+  roadOrdered,
+  roadTables,
   routeNotFound,
+  travelOfRoute,
+  type MatrixGroup,
   type PlannerDependencies,
+  type PlannerTravel,
 } from '../route-planning';
 
 /** The most unplanned deliveries one day read returns (and one auto-plan run plans). */
 export const MAX_PLANNER_DELIVERIES = 400;
 
+/**
+ * The road estimate shown beside a straight-line route while the Market's road matrix is in
+ * shadow (handoff 83): the route ordered on road minutes, its time, distance and late
+ * deliveries, and the road minutes that order saves over the order the route keeps.
+ */
+export interface ShadowEstimate {
+  readonly minutes: number;
+  readonly distanceMetres: number;
+  readonly lateDeliveryIds: readonly Id<'Delivery'>[];
+  readonly savedMinutes: number;
+}
+
 /** A route as the planner shows it: its stops, visit order, estimate and load. */
 export interface RouteView {
   readonly route: DispatchRoute;
+  /** On road seconds when the Market's road matrix is on and OSRM answered, else straight. */
   readonly estimate: RouteEstimate;
+  /** Shadow only, when OSRM answered: the road estimate beside the straight one. */
+  readonly shadow: ShadowEstimate | null;
   readonly load: {
     readonly weightGrams: number;
     readonly volumeLitres: number;
@@ -80,23 +104,46 @@ export interface PlannerDay {
   readonly rules: Pick<
     PlannerSettings,
     'cutOffMinutes' | 'maxStopsPerRoute' | 'serviceMinutesPerStop' | 'averageSpeedKmh'
-  >;
+  > & { readonly roadMatrix: PlannerSettings['roadMatrix']['state'] };
   readonly windows: readonly PlannerWindowView[];
   /** Scheduled deliveries of the day whose window starts outside every planner window. */
   readonly outsideWindows: readonly PlanParcel[];
   readonly truncated: boolean;
 }
 
+/** The road estimate of a route in shadow, or null (not shadow, no road tables, a bicycle). */
+function shadowOf(
+  route: DispatchRoute,
+  parcels: readonly PlanParcel[],
+  settings: PlannerSettings,
+  travel: PlannerTravel | undefined,
+): ShadowEstimate | null {
+  const road = travel?.road;
+  if (travel?.state !== 'shadow' || road === undefined || parcels.length === 0) return null;
+  const visits = orderVisits(parcels, road);
+  const better = estimateRoute(parcels, visits, route.window.start, settings, road);
+  const kept = estimateRoute(parcels, route.visits, route.window.start, settings, road);
+  return {
+    minutes: better.minutes,
+    distanceMetres: better.distanceMetres,
+    lateDeliveryIds: better.lateDeliveryIds,
+    savedMinutes: Math.max(0, kept.minutes - better.minutes),
+  };
+}
+
 export function viewOf(
   route: DispatchRoute,
   settings: PlannerSettings,
   now: Temporal.Instant,
+  travel?: PlannerTravel,
 ): RouteView {
   const parcels = parcelsOf(route);
   const limits = settings.vehicles[route.vehicle];
+  const own = travelOfRoute(travel, route.vehicle);
   return {
     route,
-    estimate: estimateRoute(parcels, route.visits, route.window.start, settings),
+    estimate: estimateRoute(parcels, route.visits, route.window.start, settings, own?.order),
+    shadow: shadowOf(route, parcels, settings, own),
     load: {
       weightGrams: parcels.reduce((sum, p) => sum + p.weightGrams, 0),
       volumeLitres: parcels.reduce((sum, p) => sum + p.volumeLitres, 0),
@@ -111,10 +158,53 @@ export function viewOf(
 function viewer(
   deps: PlannerDependencies,
   context: CallContext,
+  travel?: PlannerTravel,
 ): (route: DispatchRoute) => RouteView {
   const settings = deps.settings.get(context.market.marketId);
   const now = deps.clock.now();
-  return (route) => viewOf(route, settings, now);
+  return (route) => viewOf(route, settings, now, travel);
+}
+
+/** Each route's own travel (one road matrix per route, handoff 83), asked in parallel. */
+async function travelsOf(
+  deps: PlannerDependencies,
+  context: CallContext,
+  routes: readonly DispatchRoute[],
+  settings: PlannerSettings,
+): Promise<Map<string, PlannerTravel>> {
+  const travels = new Map<string, PlannerTravel>();
+  if (settings.roadMatrix.state === 'off' || deps.matrices === undefined) return travels;
+  const tables = await Promise.all(
+    routes.map((route) =>
+      roadTables(context, [{ parcels: parcelsOf(route), vehicle: route.vehicle }], settings, deps),
+    ),
+  );
+  routes.forEach((route, i) => travels.set(route.id, plannerTravel(settings, tables[i]!)));
+  return travels;
+}
+
+/**
+ * The road tables for planning these parcels, asked before the unit of work (handoff 83): one
+ * matrix over all of them when they fit the Market's `maxPoints`, else one per straight-line
+ * group auto-plan would make (legs between groups stay straight).
+ */
+async function planningTables(
+  deps: PlannerDependencies,
+  context: CallContext,
+  parcels: readonly PlanParcel[],
+  window: Pick<PlannerWindow, 'start' | 'end'>,
+  settings: PlannerSettings,
+): Promise<TravelTable[]> {
+  if (settings.roadMatrix.state === 'off' || deps.matrices === undefined) return [];
+  if (parcels.length === 0) return [];
+  const groups: MatrixGroup[] =
+    pointsOf(parcels).length <= settings.roadMatrix.maxPoints
+      ? [{ parcels, vehicle: 'car' }]
+      : autoPlan(parcels, window, settings).routes.map((group) => ({
+          parcels: group.parcels,
+          vehicle: group.vehicle,
+        }));
+  return roadTables(context, groups, settings, deps);
 }
 
 function checkedArea(
@@ -202,6 +292,7 @@ export class ViewPlannerDay extends UseCase<ViewPlannerDayInput, PlannerDay, Dis
     );
     if (!read.ok) return read;
     const parcels = read.value.parcels.slice(0, MAX_PLANNER_DELIVERIES);
+    const travels = await travelsOf(this.deps, context, read.value.routes, settings);
     const windows = windowsOn(date, settings);
     const placed = new Set<string>();
     const views: PlannerWindowView[] = windows.map((window) => {
@@ -218,7 +309,7 @@ export class ViewPlannerDay extends UseCase<ViewPlannerDayInput, PlannerDay, Dis
         unplanned,
         routes: read.value.routes
           .filter((route) => route.window.index === window.index)
-          .map((route) => viewOf(route, settings, now)),
+          .map((route) => viewOf(route, settings, now, travels.get(route.id))),
       };
     });
     return ok({
@@ -230,6 +321,7 @@ export class ViewPlannerDay extends UseCase<ViewPlannerDayInput, PlannerDay, Dis
         maxStopsPerRoute: settings.maxStopsPerRoute,
         serviceMinutesPerStop: settings.serviceMinutesPerStop,
         averageSpeedKmh: settings.averageSpeedKmh,
+        roadMatrix: settings.roadMatrix.state,
       },
       windows: views,
       outsideWindows: parcels.filter((parcel) => !placed.has(parcel.deliveryId)),
@@ -298,6 +390,10 @@ export class AutoPlanWindow extends UseCase<AutoPlanInput, AutoPlanResult, Dispa
     const at = windowAt(input.date, input.windowIndex, settings);
     if (isFailure(at)) return err(at);
     const { routes, jobs, reads, unitOfWork, ids, clock } = this.deps;
+    const travel = plannerTravel(
+      settings,
+      await this.#tables(context, at, input.serviceArea, settings),
+    );
     return unitOfWork.run(market, () =>
       refusingBrokenRules(async () => {
         const now = clock.now();
@@ -317,10 +413,10 @@ export class AutoPlanWindow extends UseCase<AutoPlanInput, AutoPlanResult, Dispa
         // The unlocked routes let their deliveries go first; they are planned again below.
         for (const route of replaced) await dissolveInUnit(context, route, this.deps, now);
         const parcels = [...unplanned, ...replaced.flatMap(parcelsOf)];
-        const plan = autoPlan(parcels, at.window, settings);
+        const plan = autoPlan(parcels, at.window, settings, travel.order);
         const made: DispatchRoute[] = [];
         for (const group of plan.routes) {
-          const route = planRoute(
+          const planned = planRoute(
             {
               id: ids.next<'DispatchRoute'>(),
               marketId: market.marketId,
@@ -333,6 +429,8 @@ export class AutoPlanWindow extends UseCase<AutoPlanInput, AutoPlanResult, Dispa
             now,
             settings,
           );
+          // On: visits ordered on road minutes; shadow: the minutes it would save are counted.
+          const route = roadOrdered(context, planned, travel, settings, this.deps);
           await routes.insert(market, route);
           for (const parcel of group.parcels) {
             const job = await jobs.findByDelivery(market, parcel.deliveryId);
@@ -341,7 +439,7 @@ export class AutoPlanWindow extends UseCase<AutoPlanInput, AutoPlanResult, Dispa
           }
           made.push(route);
         }
-        const see = viewer(this.deps, context);
+        const see = viewer(this.deps, context, travel);
         return ok({
           routes: made.map(see),
           unplaced: plan.unplaced,
@@ -349,6 +447,35 @@ export class AutoPlanWindow extends UseCase<AutoPlanInput, AutoPlanResult, Dispa
         });
       }),
     );
+  }
+
+  /** The road tables of the window's deliveries auto-plan would plan, read before its unit. */
+  async #tables(
+    context: CallContext,
+    at: { date: Temporal.PlainDate; window: PlannerWindow },
+    area: string,
+    settings: PlannerSettings,
+  ): Promise<TravelTable[]> {
+    if (settings.roadMatrix.state === 'off' || this.deps.matrices === undefined) return [];
+    const { market } = context;
+    const read = await this.deps.unitOfWork.run(
+      market,
+      async () => {
+        const unplanned = await this.deps.reads.unplanned(
+          market,
+          { from: at.window.start, to: at.window.end },
+          area,
+          MAX_PLANNER_DELIVERIES,
+        );
+        const replaced = (await this.deps.routes.findOnDate(market, at.date, area))
+          .filter((route) => route.window.index === at.window.index)
+          .filter(isReplannable);
+        return ok([...unplanned, ...replaced.flatMap(parcelsOf)]);
+      },
+      { readOnly: true },
+    );
+    if (!read.ok) return [];
+    return planningTables(this.deps, context, read.value, at.window, settings);
   }
 }
 
@@ -461,6 +588,10 @@ export class MoveStop extends UseCase<MoveStopInput, MoveStopResult, DispatchFai
     const { market } = context;
     const settings = this.deps.settings.get(market.marketId);
     const { routes, jobs, unitOfWork, clock } = this.deps;
+    const travel = plannerTravel(
+      settings,
+      await this.#tables(context, deliveryId.value, targetId, settings),
+    );
     return unitOfWork.run(market, () =>
       refusingBrokenRules<MoveStopResult>(async () => {
         const now = clock.now();
@@ -480,22 +611,78 @@ export class MoveStop extends UseCase<MoveStopInput, MoveStopResult, DispatchFai
         // The old route lets go first: a delivery is on one route at most.
         let from: DispatchRoute | null = null;
         if (current !== undefined) {
-          from = removeStop(current, deliveryId.value, now, settings);
+          from = roadOrdered(
+            context,
+            removeStop(current, deliveryId.value, now, settings),
+            travel,
+            settings,
+            this.deps,
+          );
           await routes.update(market, from);
           await auditLockedByHand(this.deps, context, current, from);
         }
         if (target === undefined) {
           await jobs.update(market, releaseHold(job, now));
-          return ok({ from: from === null ? null : viewer(this.deps, context)(from), to: null });
+          const left = viewer(this.deps, context, travel);
+          return ok({ from: from === null ? null : left(from), to: null });
         }
-        const to = addStop(target, parcel, now, settings);
+        const to = roadOrdered(
+          context,
+          addStop(target, parcel, now, settings),
+          travel,
+          settings,
+          this.deps,
+        );
         await routes.update(market, to);
         await auditLockedByHand(this.deps, context, target, to);
         await jobs.update(market, holdForRoute(job, to.id));
-        const see = viewer(this.deps, context);
+        const see = viewer(this.deps, context, travel);
         return ok({ from: from === null ? null : see(from), to: see(to) });
       }),
     );
+  }
+
+  /**
+   * The road tables of both routes a move changes (the old one, the new one with the delivery),
+   * read before the unit of work (handoff 83). None when the move would be refused anyway.
+   */
+  async #tables(
+    context: CallContext,
+    deliveryId: Id<'Delivery'>,
+    targetId: Id<'DispatchRoute'> | null,
+    settings: PlannerSettings,
+  ): Promise<TravelTable[]> {
+    if (settings.roadMatrix.state === 'off' || this.deps.matrices === undefined) return [];
+    const { market } = context;
+    const read = await this.deps.unitOfWork.run(
+      market,
+      async () => {
+        const job = await this.deps.jobs.findByDelivery(market, deliveryId);
+        if (job === undefined || job.status !== 'WAITING' || job.plan === undefined) {
+          return ok([]);
+        }
+        const parcel = parcelOfJob(job);
+        const groups: MatrixGroup[] = [];
+        const now = this.deps.clock.now();
+        const current = await this.deps.routes.findByDelivery(market, deliveryId);
+        const target =
+          targetId === null ? undefined : await this.deps.routes.findById(market, targetId);
+        // A move the unit will refuse (past a cut-off) sends no stops to OSRM (Hassan L1).
+        if ([current, target].some((route) => route !== undefined && isPastCutOff(route, now))) {
+          return ok([]);
+        }
+        if (current !== undefined && current.id !== targetId) {
+          groups.push({ parcels: parcelsOf(current), vehicle: current.vehicle });
+        }
+        if (target !== undefined && target.id !== current?.id) {
+          groups.push({ parcels: [...parcelsOf(target), parcel], vehicle: target.vehicle });
+        }
+        return ok(groups);
+      },
+      { readOnly: true },
+    );
+    if (!read.ok) return [];
+    return roadTables(context, read.value, settings, this.deps);
   }
 }
 
