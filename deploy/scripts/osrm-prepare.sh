@@ -18,7 +18,19 @@
 #   OSRM_WORK_DIR     where the download is kept between runs (default /var/lib/mondapac-drive/osrm)
 #   OSRM_IMAGE        must be the image compose.yaml serves with (the same OSRM version)
 #   OSRM_VOLUME       the named volume of compose.yaml
+#   OSRM_CLIP_BBOX    min_lon,min_lat,max_lon,max_lat: build only this box of the extract (owner
+#                     decision 2026-12-16: the operating region only, so the graph is prepared and
+#                     served on the stack's 4 GB VM). Default from deploy/scripts/osrm-region.env;
+#                     empty builds the whole extract (needs ~8 GB RAM, runbook).
+#   OSMIUM_IMAGE      the image osmium-tool runs in for the clip
 set -euo pipefail
+
+REGION_FILE="$(dirname "$0")/osrm-region.env"
+if [ -z "${OSRM_CLIP_BBOX+set}" ] && [ -f "$REGION_FILE" ]; then
+  OSRM_CLIP_BBOX="$(sed -n 's/^OSRM_CLIP_BBOX=//p' "$REGION_FILE" | tail -1)"
+fi
+CLIP="${OSRM_CLIP_BBOX:-}"
+OSMIUM_IMAGE="${OSMIUM_IMAGE:-debian:trixie-slim}"
 
 EXTRACT_URL="${OSRM_EXTRACT_URL:-https://download.geofabrik.de/australia-oceania/australia-latest.osm.pbf}"
 WORK_DIR="${OSRM_WORK_DIR:-/var/lib/mondapac-drive/osrm}"
@@ -34,6 +46,10 @@ log() { printf '[osrm-prepare] %s\n' "$*" >&2; }
 for tool in docker curl md5sum; do
   command -v "$tool" >/dev/null || { log "$tool is required"; exit 1; }
 done
+if [ -n "$CLIP" ] && ! [[ "$CLIP" =~ ^-?[0-9]{1,3}(\.[0-9]+)?(,-?[0-9]{1,3}(\.[0-9]+)?){3}$ ]]; then
+  log "OSRM_CLIP_BBOX must be min_lon,min_lat,max_lon,max_lat"
+  exit 1
+fi
 case "$EXTRACT_URL" in
   https://*.osm.pbf) ;;
   *) log "OSRM_EXTRACT_URL must be an https URL of an .osm.pbf file"; exit 1 ;;
@@ -49,7 +65,12 @@ if ! [[ "$EXPECTED" =~ ^[0-9a-f]{32}$ ]]; then
   log "unexpected checksum file from $EXTRACT_URL.md5"
   exit 1
 fi
-BUILD="build-$EXPECTED"
+# A clipped build is named after the extract and the box, so a new box builds again.
+if [ -n "$CLIP" ]; then
+  BUILD="build-$EXPECTED-$(printf '%s' "$CLIP" | md5sum | cut -c1-8)"
+else
+  BUILD="build-$EXPECTED"
+fi
 
 # 2. Nothing to do when the graph served is already built from this extract.
 SERVED="$(docker run --rm --network none -v "$VOLUME:/data:ro" --entrypoint sh "$IMAGE" \
@@ -74,12 +95,31 @@ if ! have_md5; then
 fi
 mv -f "$MD5_FILE.new" "$MD5_FILE"
 
+# 3b. Clip the extract to the operating region (osmium, low memory). The download is kept whole;
+#     the clip is redone only for a new extract or a new box.
+INPUT="$NAME"
+if [ -n "$CLIP" ]; then
+  INPUT="$NAME-clip"
+  if [ "$(cat "$WORK_DIR/$INPUT.source" 2>/dev/null || true)" != "$BUILD" ]; then
+    log "clipping the extract to $CLIP"
+    rm -f "$WORK_DIR/$INPUT.osm.pbf"
+    docker run --rm -v "$WORK_DIR:/work" -e NAME="$NAME" -e INPUT="$INPUT" -e CLIP="$CLIP" \
+      "$OSMIUM_IMAGE" bash -euo pipefail -c '
+        apt-get update -qq >/dev/null && apt-get install -y -qq osmium-tool >/dev/null
+        osmium extract --strategy smart -b "$CLIP" -o "/work/$INPUT.osm.pbf.part" -f pbf \
+          --overwrite "/work/$NAME.osm.pbf"
+        mv -f "/work/$INPUT.osm.pbf.part" "/work/$INPUT.osm.pbf"
+      '
+    printf '%s' "$BUILD" > "$WORK_DIR/$INPUT.source"
+  fi
+fi
+
 # 4. Build beside the served graph: extract (car), partition, customize (MLD). The container has
 #    no network; the extract is mounted read-only.
 log "building $BUILD (this takes a while)"
 docker run --rm --network none \
   -v "$VOLUME:/data" -v "$WORK_DIR:/input:ro" \
-  -e NAME="$NAME" -e BUILD="$BUILD" -e SERVED="$SERVED" \
+  -e NAME="$INPUT" -e BUILD="$BUILD" -e SERVED="$SERVED" \
   --entrypoint bash "$IMAGE" -euo pipefail -c '
     rm -rf "/data/$BUILD.tmp"
     mkdir -p "/data/$BUILD.tmp"
