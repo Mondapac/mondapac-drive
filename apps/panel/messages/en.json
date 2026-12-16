@@ -3133,7 +3133,10 @@
       "ai-stop": "Emergency stop",
       "ai-caps": "Spend caps",
       "ai-capabilities": "Suggestions",
-      "ai-models": "Models"
+      "ai-models": "Models",
+      "smart-batch": "Batch matching",
+      "smart-soon-free": "Couriers about to finish",
+      "smart-stacking": "Two orders together (stacking)"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3207,7 +3210,17 @@
       "sms-arriving-radius": "Distance from the drop-off",
       "ai-stopped": "Emergency stop",
       "ai-market-day": "Market spend cap per day (US$)",
-      "ai-market-month": "Market spend cap per month (US$)"
+      "ai-market-month": "Market spend cap per month (US$)",
+      "smart-batch": "Match waiting orders together",
+      "smart-batch-interval": "Every",
+      "smart-batch-max-jobs": "Orders per batch, most",
+      "smart-soon-free": "Offer couriers about to finish",
+      "smart-soon-free-within": "Finishing within",
+      "smart-stacking": "Give a second order from the same pickup",
+      "smart-stacking-max-orders": "Orders together, most",
+      "smart-stacking-radius": "Pickups apart, most",
+      "smart-stacking-detour": "Delay to the first order, most",
+      "smart-stacking-pickup-extra": "Time a second pickup takes"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3280,7 +3293,17 @@
       "sms-arriving-radius": "In a straight line, from 100 to 5000 metres.",
       "ai-stopped": "Turns every AI suggestion off at once in this Market. Pages work as before.",
       "ai-market-day": "The most AI may cost in this Market per day. 0 allows nothing.",
-      "ai-market-month": "The most AI may cost in this Market per calendar month. 0 allows nothing."
+      "ai-market-month": "The most AI may cost in this Market per calendar month. 0 allows nothing.",
+      "smart-batch": "Instead of giving each waiting order the best courier left one after another, all orders waiting at the same moment are matched to couriers together, so the total travel is lowest. Off: not used. Shadow: computed and shown on the dispatch board, but it acts on nothing. On: used for real.",
+      "smart-batch-interval": "How often waiting orders are matched together. A new order waits at most this long for its first offer.",
+      "smart-batch-max-jobs": "The most orders matched in one batch; the rest use their own ranking.",
+      "smart-soon-free": "A courier whose parcel is on board and whose drop-off is only a few minutes away can be offered the next order, counted from after that drop-off. Off: not used. Shadow: computed and shown on the dispatch board, but it acts on nothing. On: used for real.",
+      "smart-soon-free-within": "How close to their drop-off a courier must be to count as about to finish.",
+      "smart-stacking": "A courier who has not yet picked up an on-demand order can get a second one from the same or a nearby pickup, and carries both. Never for scheduled orders. Off: not used. Shadow: computed and shown on the dispatch board, but it acts on nothing. On: used for real.",
+      "smart-stacking-max-orders": "How many on-demand orders one courier may carry together. 1 turns stacking off.",
+      "smart-stacking-radius": "How far apart the two pickups may be. 0 means the same place only.",
+      "smart-stacking-detour": "How much later the first order may arrive because of the second pickup.",
+      "smart-stacking-pickup-extra": "Minutes a second pickup at the same place adds (find, check, load)."
     },
     "day": {
       "mon": "Monday",
@@ -3347,6 +3370,21 @@
         "on": "On"
       },
       "smart-employee-direct": {
+        "off": "Off",
+        "shadow": "Shadow (compare only)",
+        "on": "On"
+      },
+      "smart-batch": {
+        "off": "Off",
+        "shadow": "Shadow (compare only)",
+        "on": "On"
+      },
+      "smart-soon-free": {
+        "off": "Off",
+        "shadow": "Shadow (compare only)",
+        "on": "On"
+      },
+      "smart-stacking": {
         "off": "Off",
         "shadow": "Shadow (compare only)",
         "on": "On"
@@ -4214,7 +4252,10 @@
       "reliability": "Reliability",
       "total": "Total cost",
       "minutes": "{value} min",
-      "lower-wins": "The lowest total wins."
+      "lower-wins": "The lowest total wins.",
+      "stacked": "Carries a delivery from the same pickup now: this would be a second order, about {minutes} min later for the first.",
+      "soon-free": "Finishing a delivery nearby: the time to pickup counts from after that drop-off.",
+      "batch": "Batch matching would give this delivery to {name}."
     },
     "mode": {
       "chip": "{mode}: {cause}",

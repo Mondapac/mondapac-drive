@@ -324,6 +324,22 @@
         "fromRound": 2,
         "percent": 20,
         "capMinor": 300
+      },
+      "batch": {
+        "state": "shadow",
+        "intervalSeconds": 10,
+        "maxJobs": 50
+      },
+      "soonFree": {
+        "state": "on",
+        "withinMinutes": 6
+      },
+      "stacking": {
+        "state": "on",
+        "maxOrders": 2,
+        "pickupRadiusMetres": 250,
+        "detourMaxMinutes": 8,
+        "pickupExtraMinutes": 3
       }
     }
   },
@@ -362,7 +378,10 @@
           "optOutText": "لغو با STOP"
         }
       },
-      "arriving": { "enabled": true, "radiusMetres": 300 }
+      "arriving": {
+        "enabled": true,
+        "radiusMetres": 300
+      }
     },
     "push": {
       "offerTitle": "New offer",

@@ -612,6 +612,31 @@ describe.each([
     expect(registry.get(market).dispatch.smart.coldChain).toEqual(cold);
   });
 
+  it('holds the phase 2 switches and numbers in smart-dispatch (handoff 82)', () => {
+    const { registry, overrides } = setup();
+    const defaults = registry.defaults(market);
+    const paths = leavesOf('smart-dispatch', defaults, []).map((leaf) => leaf.path);
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        'dispatch.smart.batch.state',
+        'dispatch.smart.batch.intervalSeconds',
+        'dispatch.smart.soonFree.withinMinutes',
+        'dispatch.smart.stacking.maxOrders',
+        'dispatch.smart.stacking.detourMaxMinutes',
+      ]),
+    );
+    overrides.set(market, [
+      entry('smart-dispatch', {
+        'dispatch.smart.stacking.state': 'on',
+        'dispatch.smart.stacking.maxOrders': 3,
+        'dispatch.smart.batch.intervalSeconds': 30,
+      }),
+    ]);
+    const smart = registry.get(market).dispatch.smart;
+    expect(smart.stacking).toMatchObject({ state: 'on', maxOrders: 3 });
+    expect(smart.batch.intervalSeconds).toBe(30);
+  });
+
   it('applies a stored smart-dispatch change without the leaf it no longer holds', () => {
     const { registry, overrides } = setup();
     const before = registry.defaults(market).dispatch.smart;

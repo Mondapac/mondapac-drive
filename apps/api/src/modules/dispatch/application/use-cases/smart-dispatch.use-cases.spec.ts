@@ -78,6 +78,9 @@ function quiet(base: SmartSettings): SmartSettings {
     payBoost: { ...base.payBoost, enabled: false },
     areaModes: {},
     windows: [],
+    batch: { ...base.batch, state: 'off' },
+    soonFree: { ...base.soonFree, state: 'off' },
+    stacking: { ...base.stacking, state: 'off' },
   };
 }
 

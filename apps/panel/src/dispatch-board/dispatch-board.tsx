@@ -948,6 +948,20 @@ export function DispatchBoard({
           ))}
         </dl>
         <p className="mt-1 text-fg-muted">{t('why.lower-wins')}</p>
+        {pick.busy ? (
+          <p className="mt-1" data-testid="why-busy">
+            {pick.busy.kind === 'stacked'
+              ? t('why.stacked', {
+                  minutes: Math.round((pick.busy.detourSeconds ?? 0) / 60),
+                })
+              : t('why.soon-free')}
+          </p>
+        ) : null}
+        {pick.batchCourierId ? (
+          <p className="mt-1" data-testid="why-batch">
+            {t('why.batch', { name: nameOf(pick.batchCourierId) })}
+          </p>
+        ) : null}
       </details>
     );
   }

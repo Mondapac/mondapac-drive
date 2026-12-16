@@ -1,7 +1,13 @@
 import type { Temporal } from '@mondapac-drive/shared-kernel';
 import { nextId, T0 } from '../../../../test/support/fleet-markets';
 import { TEST_MARKET_IDS } from '../../../../test/support/test-config';
-import { activeDeliveryOf, followJob, type CourierJob, type DeliveryReport } from './courier-job';
+import {
+  activeDeliveryOf,
+  followJob,
+  openDeliveriesOf,
+  type CourierJob,
+  type DeliveryReport,
+} from './courier-job';
 
 const code = (code: string) => expect.objectContaining({ code }) as Error;
 
@@ -175,6 +181,18 @@ describe.each(TEST_MARKET_IDS)('courier jobs in market %s', () => {
 
       const [low, high] = [nextId<'Delivery'>(), nextId<'Delivery'>()].sort();
       expect(activeDeliveryOf([open(T0, high), open(T0, low)])).toBe(low);
+    });
+
+    it('lists every open job, the active one first (handoff 82, two with stacking)', () => {
+      const later = open(T1);
+      const first = open(T0);
+      const done: CourierJob = {
+        deliveryId: nextId<'Delivery'>(),
+        ended: true,
+        deliveryVersion: 6,
+      };
+      expect(openDeliveriesOf([later, done, first])).toEqual([first.deliveryId, later.deliveryId]);
+      expect(openDeliveriesOf([])).toEqual([]);
     });
   });
 });

@@ -27,6 +27,13 @@ export interface AvailableCourier {
   readonly idleSince: Temporal.Instant;
   /** An employee (paid by the hour) rather than a gig contractor. */
   readonly employed: boolean;
+  /**
+   * Carries a delivery now (handoff 82): only asked for with soon-free or stacking on or in
+   * shadow, and never offered by the classic ranking.
+   */
+  readonly busy?: boolean;
+  /** The deliveries a busy courier carries now, picked up or not (fleet, handoff 82). */
+  readonly carrying?: readonly Id<'Delivery'>[];
 }
 
 /** A courier's last known distance from the pickup (tracking). */

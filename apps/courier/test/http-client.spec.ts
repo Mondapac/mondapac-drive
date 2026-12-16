@@ -280,6 +280,7 @@ describe('the accepted delivery while fleet reports none', () => {
     await expect(courier.status()).resolves.toEqual({
       shift: 'on_delivery',
       activeDeliveryId: 'd-1',
+      openDeliveryIds: ['d-1'],
       forcedOffline: null,
     });
   });

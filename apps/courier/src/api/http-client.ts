@@ -198,7 +198,11 @@ export function createHttpCourierApi(options: Options): CourierApi {
       if (remembered && remembered !== status.activeDeliveryId) await activeJob?.forget();
       return status;
     }
-    return { ...status, activeDeliveryId: remembered };
+    return {
+      ...status,
+      activeDeliveryId: remembered,
+      openDeliveryIds: remembered ? [remembered] : status.openDeliveryIds,
+    };
   }
 
   return {
