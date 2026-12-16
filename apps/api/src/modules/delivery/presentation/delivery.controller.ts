@@ -174,6 +174,10 @@ function quoteBodyOf(quote: DeliveryQuote) {
       distance: moneyBody(quote.breakdown.distance),
       coldChain: moneyBody(quote.breakdown.coldChain),
       scheduledDiscount: moneyBody(quote.breakdown.scheduledDiscount),
+      minimumFare: moneyBody(quote.breakdown.minimumFare),
+      peak: moneyBody(quote.breakdown.peak),
+      weather: moneyBody(quote.breakdown.weather),
+      holiday: moneyBody(quote.breakdown.holiday),
     },
     total: moneyBody(quote.total),
     tax: moneyBody(quote.tax),
@@ -477,7 +481,8 @@ export class AdminDeliveryController {
   @Get('deliveries')
   @ReadsSession()
   @ApiOperation({
-    summary: 'The deliveries of the Market, newest first (or oldest first with order=oldest)',
+    summary:
+      'The deliveries of the Market, newest first (order=oldest, fee-high or fee-low for others)',
     description:
       "Summaries without the stops' addresses or contacts. Filters: `status` (comma-separated), " +
       '`merchantId`, `courierId`, `attention=true` (an exception flag or a failed delivery), ' +
@@ -496,7 +501,7 @@ export class AdminDeliveryController {
   @ApiQuery({ name: 'bookedTo', required: false })
   @ApiQuery({ name: 'scheduledOn', required: false })
   @ApiQuery({ name: 'before', required: false })
-  @ApiQuery({ name: 'order', required: false, enum: ['newest', 'oldest'] })
+  @ApiQuery({ name: 'order', required: false, enum: ['newest', 'oldest', 'fee-high', 'fee-low'] })
   @ApiQuery({ name: 'limit', required: false })
   async list(
     @Call() context: CallContext,
@@ -512,6 +517,8 @@ export class AdminDeliveryController {
         ...(attention === true ? { attention } : {}),
         ...(before === undefined ? {} : { before: cursorOf(before) }),
         ...(order === 'oldest' ? { oldest: true } : {}),
+        ...(order === 'fee-high' ? { byFee: 'high' as const } : {}),
+        ...(order === 'fee-low' ? { byFee: 'low' as const } : {}),
         limit: limit ?? DEFAULT_DELIVERY_PAGE,
       }),
     );

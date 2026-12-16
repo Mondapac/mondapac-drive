@@ -409,6 +409,7 @@ export const DISPATCH_OUTCOMES = [
   'round-1',
   'round-2',
   'round-3-plus',
+  'direct',
   'manual',
   'no-courier',
 ] as const;
@@ -427,6 +428,7 @@ function outcomeOf(r: ReportRow): DispatchOutcome | null {
     const round = d.acceptedRound ?? 1;
     return round <= 1 ? 'round-1' : round === 2 ? 'round-2' : 'round-3-plus';
   }
+  if (d?.assignMethod === 'direct') return 'direct';
   if (d?.assignMethod === 'manual' || (d === undefined && r.fact.assignedAt !== null)) {
     return 'manual';
   }

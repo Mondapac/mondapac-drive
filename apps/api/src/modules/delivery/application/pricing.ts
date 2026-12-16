@@ -28,6 +28,17 @@ export interface StopLocation {
   readonly address?: string;
 }
 
+/** The hours that apply in an area: its own when it has them, else the Market's. */
+export function hoursIn(
+  settings: MarketDeliverySettings,
+  areaCode: string,
+): MarketDeliverySettings['operatingHours'] {
+  const own = settings.areaHours;
+  return own !== undefined && Object.hasOwn(own, areaCode)
+    ? own[areaCode]
+    : settings.operatingHours;
+}
+
 /** The vehicle the road distance is measured for when the request names none. */
 const DEFAULT_ROUTING_VEHICLE: VehicleType = 'car';
 
@@ -110,7 +121,7 @@ export class DeliveryPricing {
         );
       }
       assertOpen(
-        settings.operatingHours,
+        hoursIn(settings, serviceArea.code),
         settings.timezone,
         input.mode,
         this.clock.now(),
@@ -142,6 +153,7 @@ export class DeliveryPricing {
         distanceMetres: distance.metres,
         distanceEstimated: distance.estimated,
         mode: input.mode,
+        at: input.mode === 'scheduled' && input.window ? input.window.start : this.clock.now(),
         vehicle: input.vehicle,
       });
       return ok({

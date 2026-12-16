@@ -5,7 +5,8 @@ import type { MarketBillingSettings } from './settings';
 // cancellation and a credit each cost, and how the tax inside a fee is split. Amounts are minor
 // units (bigint) of the delivery's currency; a credit is negative.
 
-export const FEE_KINDS = ['delivery-fee', 'cancellation-fee', 'credit'] as const;
+/** `waiting-fee`: the courier's waiting at the stops, billed beside the delivery fee. */
+export const FEE_KINDS = ['delivery-fee', 'cancellation-fee', 'credit', 'waiting-fee'] as const;
 export type FeeKind = (typeof FEE_KINDS)[number];
 
 /** One line of the ledger as stored. `amount` and `tax` are signed; `tax` is inside `amount`. */

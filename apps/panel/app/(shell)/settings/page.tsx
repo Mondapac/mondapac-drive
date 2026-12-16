@@ -42,7 +42,6 @@ export default async function SettingsHubPage() {
             label={(key) => t(key)}
             labels={{ viewOnly: t('settings.hub.view-only') }}
           />
-          <p className="text-sm text-fg-muted">{t('settings.hub.later')}</p>
         </div>
       )}
     </AdminShell>

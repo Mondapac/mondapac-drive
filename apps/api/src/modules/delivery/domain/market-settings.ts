@@ -21,6 +21,33 @@ export interface OperatingHours {
   readonly closedDates: readonly { readonly date: string; readonly label: string }[];
 }
 
+export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+
+/** Waiting at the stops, charged to the merchant: minutes beyond the free ones, capped. */
+export interface WaitingCharge {
+  readonly freeMinutes: number;
+  /** Minor units per whole minute; 0 charges nothing. */
+  readonly perMinute: number;
+  readonly maxChargedMinutes: number;
+}
+
+/** The Market's surcharges; local times and dates in its zone. */
+export interface Surcharges {
+  readonly peak: {
+    readonly bps: number;
+    readonly windows: readonly {
+      readonly days: readonly Weekday[];
+      readonly start: string;
+      readonly end: string;
+    }[];
+  };
+  readonly weather: { readonly bps: number; readonly active: boolean };
+  readonly holiday: {
+    readonly amount: number;
+    readonly dates: readonly { readonly date: string; readonly label: string }[];
+  };
+}
+
 /**
  * Everything about delivery that differs by Market: the `delivery` and `tax` sections and the
  * conventions of `config/markets/<CODE>.json`, read through the platform's MarketRegistry.
@@ -35,7 +62,13 @@ export interface MarketDeliverySettings {
     readonly vehicles: Partial<Record<VehicleType, VehicleRate>>;
     readonly coldChainSurcharge: Readonly<Record<Temperature, number>>;
     readonly scheduledDiscountBps: number;
+    /** The least the fare (base plus distance) may be; 0 is none. */
+    readonly minimumFare: number;
+    /** Waiting charged to the merchant after delivery (billing), never in the quote. */
+    readonly waiting: WaitingCharge;
   };
+  /** Peak, bad-weather and holiday surcharges (config `delivery.surcharges`). */
+  readonly surcharges: Surcharges;
   readonly coldChain: Readonly<Record<'chilled' | 'frozen', { readonly maxCelsius: number }>>;
   readonly scheduling: {
     readonly minLeadMinutes: number;
@@ -63,6 +96,11 @@ export interface MarketDeliverySettings {
    * any time.
    */
   readonly operatingHours?: OperatingHours;
+  /**
+   * Hours of single service areas, by area code (config `delivery.areaHours`, owner decision
+   * 2026-12-16): replace {@link operatingHours} in that area. Absent or unlisted: the Market's.
+   */
+  readonly areaHours?: Readonly<Record<string, OperatingHours>>;
   /** What the dashboard measures on-time against (config `delivery.serviceLevel`). */
   readonly serviceLevel: {
     readonly onDemandMinutes: number;

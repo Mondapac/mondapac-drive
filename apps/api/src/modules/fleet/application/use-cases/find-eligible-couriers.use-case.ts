@@ -47,7 +47,7 @@ export interface AvailableFleetCourier {
   readonly vehicles: readonly AvailableFleetVehicle[];
   /** When the courier last went online from offline or from a delivery. */
   readonly idleSince: Temporal.Instant;
-  /** An employee of the fleet (not a contractor). */
+  /** An employee rather than a contractor (dispatch's "prefer employed" setting). */
   readonly employed: boolean;
 }
 

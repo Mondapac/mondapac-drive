@@ -30,7 +30,7 @@ export interface DispatchSettings {
    * time windows may override it (`smart.areaModes`, `smart.windows`).
    */
   readonly mode: DispatchMode;
-  /** Employees first (panel-gaps thread); with smart scoring, an employee's lead in minutes. */
+  /** Offer employed couriers on shift before gig couriers; with smart scoring, an employee's lead. */
   readonly preferEmployed: boolean;
   /** Smart dispatch (handoff 80). */
   readonly smart: SmartSettings;

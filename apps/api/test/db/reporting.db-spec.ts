@@ -215,7 +215,7 @@ describe('reporting (database integration)', () => {
         reason: 'merchant-cancelled',
       });
       const job = randomUUID();
-      await deliver('reporting.record-courier-assigned', 'dispatch.courier-assigned.v1', job, {
+      await deliver('reporting.record-courier-assigned', 'dispatch.courier-assigned.v2', job, {
         deliveryId: failedId,
         courierId: courier.accountId,
         vehicle: 'car',

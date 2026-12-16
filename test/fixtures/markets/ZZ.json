@@ -146,7 +146,13 @@
         "chilled": 250,
         "frozen": 400
       },
-      "scheduledDiscountBps": 0
+      "scheduledDiscountBps": 0,
+      "minimumFare": 900,
+      "waiting": {
+        "freeMinutes": 5,
+        "perMinute": 30,
+        "maxChargedMinutes": 30
+      }
     },
     "coldChain": {
       "chilled": {
@@ -161,7 +167,9 @@
       "maxDaysAhead": 3,
       "minWindowMinutes": 30
     },
-    "promise": { "onDemandMinutes": 45 },
+    "promise": {
+      "onDemandMinutes": 45
+    },
     "proofOfDelivery": {
       "pinLength": 6,
       "maxPinAttempts": 3
@@ -176,8 +184,37 @@
       "onDemandMinutes": 45,
       "onTimeTargetPercent": 90
     },
-    "credit": { "maxAmount": 4000 },
-    "sellers": { "latePickupMinutes": 8 }
+    "credit": {
+      "maxAmount": 4000
+    },
+    "sellers": {
+      "latePickupMinutes": 8
+    },
+    "surcharges": {
+      "peak": {
+        "bps": 1500,
+        "windows": [
+          {
+            "days": ["mon", "tue", "wed", "thu", "fri"],
+            "start": "17:00",
+            "end": "19:00"
+          }
+        ]
+      },
+      "weather": {
+        "bps": 2000,
+        "active": false
+      },
+      "holiday": {
+        "amount": 300,
+        "dates": [
+          {
+            "date": "2026-12-25",
+            "label": "Holiday"
+          }
+        ]
+      }
+    }
   },
   "routing": {
     "provider": "google",
@@ -240,6 +277,7 @@
       "averageSpeedKmh": 35,
       "roadFactor": 1.4
     },
+    "preferEmployed": false,
     "smart": {
       "scoring": "on",
       "employeeLeadMinutes": 5,
@@ -429,5 +467,7 @@
       "at-pickup": 6000
     }
   },
-  "events": { "inboxRetentionDays": 14 }
+  "events": {
+    "inboxRetentionDays": 14
+  }
 }

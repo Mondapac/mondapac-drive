@@ -900,8 +900,6 @@ function assignedEvent(
       vehicle: assignment.vehicle,
       method: assignment.method,
       previousCourierId: previousCourierId ?? job.releasedCourierId ?? null,
-      boostPercent: assignment.payBoost?.percent ?? null,
-      boostCapMinor: assignment.payBoost?.capMinor ?? null,
     },
   });
 }

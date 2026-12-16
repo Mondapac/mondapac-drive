@@ -429,3 +429,80 @@ describe('MarketOverrides (package 69)', () => {
     ).toEqual(['areas.x.boundary: must be polygon']);
   });
 });
+
+// Panel gaps (2026-12-16): surcharges, the bad-weather switch, admin session times and an area's
+// own hours, on both Markets.
+describe.each([
+  ['AU', AU],
+  ['ZZ', ZZ],
+])('more settings sections in %s', (_code, market) => {
+  it('applies surcharges and the weather switch, each from its own section', () => {
+    const { registry, overrides } = setup();
+    const windows = [{ days: ['sat', 'sun'], start: '11:00', end: '14:00' }];
+    overrides.set(market, [
+      entry('surcharges', {
+        'delivery.surcharges.peak.bps': 1200,
+        'delivery.surcharges.peak.windows': windows,
+        'delivery.surcharges.weather.bps': 2500,
+      }),
+      entry('weather', { 'delivery.surcharges.weather.active': true }),
+    ]);
+    const { surcharges } = registry.get(market).delivery;
+    expect(surcharges.peak).toEqual({ bps: 1200, windows });
+    expect(surcharges.weather).toEqual({ bps: 2500, active: true });
+  });
+
+  it('refuses a peak window that ends before it starts, and a weather leaf in surcharges', () => {
+    const { registry, overrides } = setup();
+    const defaults = registry.defaults(market);
+    expect(
+      overrides.preview(
+        market,
+        defaults,
+        'surcharges',
+        { 'delivery.surcharges.peak.windows': [{ days: ['mon'], start: '19:00', end: '17:00' }] },
+        [],
+      ),
+    ).toEqual(['delivery.surcharges.peak.windows.0.end: start must be before end']);
+    expect(
+      checkLeaves('surcharges', { 'delivery.surcharges.weather.active': true }, defaults, []),
+    ).toEqual(['delivery.surcharges.weather.active: not a setting of surcharges']);
+  });
+
+  it('lets admin sessions get shorter, never longer than the Market file', () => {
+    const { registry, overrides } = setup();
+    const defaults = registry.defaults(market);
+    const file = defaults.identity.sessions.admin!;
+    const idle = 'identity.sessions.admin.idleTimeoutMinutes';
+    expect(overrides.preview(market, defaults, 'sign-in', { [idle]: 15 }, [])).toEqual([]);
+    expect(
+      overrides.preview(market, defaults, 'sign-in', { [idle]: file.idleTimeoutMinutes + 1 }, []),
+    ).toEqual([`${idle}: must not be longer than the Market's ${file.idleTimeoutMinutes} minutes`]);
+    expect(overrides.preview(market, defaults, 'sign-in', { [idle]: 2 }, [])).toEqual([
+      `${idle}: must be at least 5 minutes`,
+    ]);
+    overrides.set(market, [entry('sign-in', { [idle]: 15 })]);
+    expect(registry.get(market).identity.sessions.admin?.idleTimeoutMinutes).toBe(15);
+  });
+
+  it("gives an area its own hours, and back to the Market's", () => {
+    const { registry, overrides, areas } = setup();
+    const code = areas.defaultsOf(market)[0]!.code;
+    const path = `delivery.areaHours.${code}`;
+    const day = { open: '09:00', close: '17:00' };
+    const hours = {
+      week: { mon: day, tue: day, wed: day, thu: day, fri: day, sat: null, sun: null },
+      closedDates: [],
+    };
+    expect(
+      leavesOf('operating-hours', registry.defaults(market), areas.defaultsOf(market)),
+    ).toContainEqual({
+      path,
+      kind: 'json',
+    });
+    overrides.set(market, [entry('operating-hours', { [path]: hours })]);
+    expect(registry.get(market).delivery.areaHours[code]).toEqual(hours);
+    overrides.set(market, [entry('operating-hours', { [path]: null })]);
+    expect(registry.get(market).delivery.areaHours).toEqual({});
+  });
+});

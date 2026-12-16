@@ -86,6 +86,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'billing.cancellation-fee',
       'billing.credit',
       'billing.delivery-fee',
+      'delivery.assignment-declined',
       'delivery.courier-assigned',
       'delivery.dispatch-exhausted',
       'dispatch.cancel-job',
@@ -188,9 +189,12 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
     expect(subscriptions.subscribersOf('identity.second-factor-changed.v1')).toEqual([
       'identity.second-factor-mail',
     ]);
-    expect(subscriptions.subscribersOf('dispatch.courier-assigned.v1')).toEqual([
+    expect(subscriptions.subscribersOf('dispatch.courier-assigned.v2')).toEqual([
       'delivery.courier-assigned',
       'reporting.record-courier-assigned',
+    ]);
+    expect(subscriptions.subscribersOf('dispatch.assignment-declined.v1')).toEqual([
+      'delivery.assignment-declined',
     ]);
     expect(subscriptions.subscribersOf('dispatch.job-exhausted.v1')).toEqual([
       'delivery.dispatch-exhausted',

@@ -74,7 +74,7 @@ export class RecordDeliveryFacts extends UseCase<DeliveryChangedInput, boolean, 
 
 export type DispatchChange =
   | { readonly kind: 'offer-sent'; readonly round: number }
-  | { readonly kind: 'assigned'; readonly method: 'offer' | 'manual' }
+  | { readonly kind: 'assigned'; readonly method: 'offer' | 'manual' | 'direct' }
   | { readonly kind: 'exhausted'; readonly rounds: number };
 
 export interface DispatchChangedInput {

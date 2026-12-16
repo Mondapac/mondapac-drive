@@ -1264,7 +1264,11 @@
       "newest": "(newest first)",
       "oldest": "(oldest first)",
       "to-newest": "Show newest first",
-      "to-oldest": "Show oldest first"
+      "to-oldest": "Show oldest first",
+      "fee-high": "(highest price first)",
+      "fee-low": "(lowest price first)",
+      "to-fee-high": "Show highest price first",
+      "to-fee-low": "Show lowest price first"
     },
     "saved": {
       "title": "Saved filters",
@@ -1276,6 +1280,38 @@
       "remove": "Remove saved filter {name}",
       "invalid": "Enter a name of up to 40 characters.",
       "limit": "You can save up to 10 filters. Remove one first."
+    },
+    "columns": {
+      "button": "Columns",
+      "legend": "Columns to show",
+      "help": "Kept in this browser.",
+      "name": {
+        "status": "Status",
+        "seller": "Seller → drop-off",
+        "promised": "Promised by",
+        "courier": "Courier",
+        "booked": "Booked",
+        "vehicle": "Vehicle",
+        "fee": "Price"
+      }
+    },
+    "bulk": {
+      "label": "Bulk actions",
+      "pick-column": "Select",
+      "pick": "Select {delivery}",
+      "none": "Tick deliveries to act on several at once.",
+      "count": "{count, plural, one {# delivery selected} other {# deliveries selected}}",
+      "all": "Select all on this page",
+      "clear": "Clear selection",
+      "courier": "Courier",
+      "pick-courier": "Choose a courier",
+      "assign": "Assign {count, plural, one {# delivery} other {# deliveries}}",
+      "redispatch": "Offer again",
+      "export": "Export selected",
+      "outcome": {
+        "assign": "Assigned {done}. Skipped {skipped} (already moved on). Failed {failed}.",
+        "redispatch": "Offered again {done}. Skipped {skipped} (still being offered or already assigned). Failed {failed}."
+      }
     }
   },
   "ops": {
@@ -2865,7 +2901,6 @@
       "view-only": "View only",
       "no-access-title": "No settings for your role",
       "no-access-body": "Your role cannot open any settings page. Ask an administrator if you need one.",
-      "later": "Delivery surcharges (peak, weather, public holiday) join this page later.",
       "group": {
         "team": "Team and access",
         "operations": "Operations",
@@ -2885,7 +2920,10 @@
         "service-level": "Delivery promise",
         "planner": "Scheduled windows and cut-off",
         "courier-pay": "Courier pay rules",
-        "courier-rules": "Vehicle types and documents"
+        "courier-rules": "Vehicle types and documents",
+        "surcharges": "Surcharges",
+        "weather": "Bad weather",
+        "sign-in": "Sign-in and security"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -2899,7 +2937,10 @@
         "service-level": "The on-demand promise and the on-time target the Dashboard measures",
         "planner": "Delivery windows, the cut-off before each, and how routes are sized",
         "courier-pay": "What couriers earn per delivery, per km, for cold chain and waiting",
-        "courier-rules": "Which vehicles couriers may register and the documents they must provide"
+        "courier-rules": "Which vehicles couriers may register and the documents they must provide",
+        "surcharges": "Peak hours, bad weather and public holiday surcharges",
+        "weather": "Switch the bad weather surcharge on or off",
+        "sign-in": "How long an admin session lasts; two-step sign-in is always on"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -2913,7 +2954,10 @@
         "service-level": "promise, on time, sla, service level, target",
         "planner": "planner windows cut-off routes stops speed",
         "courier-pay": "courier pay earnings per delivery per km waiting bonus",
-        "courier-rules": "vehicle types documents licence registration insurance police check vetting onboarding"
+        "courier-rules": "vehicle types documents licence registration insurance police check vetting onboarding",
+        "surcharges": "peak, weather, holiday, extra charge",
+        "weather": "rain, storm, surcharge",
+        "sign-in": "session, timeout, security, sign out"
       }
     },
     "optional": "optional",
@@ -3048,7 +3092,16 @@
       "routes": "Route sizes and time estimates",
       "pay-vehicle": "Pay with a {vehicle}",
       "cold-bonus": "Cold chain bonus",
-      "waiting": "Waiting time"
+      "waiting": "Waiting time",
+      "minimum": "Minimum fare",
+      "charge-waiting": "Waiting time charged to the marketplace",
+      "peak": "Peak hours",
+      "weather": "Bad weather",
+      "holiday": "Public holidays",
+      "weather-switch": "Bad weather surcharge",
+      "sessions": "Admin sessions",
+      "area-week": "Hours in {area}",
+      "area-closed-dates": "Closed dates in {area}"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3089,7 +3142,18 @@
       "waiting-per-minute": "Pay per minute of waiting",
       "waiting-max": "Most waiting minutes paid",
       "pay-per-delivery": "Pay per delivery",
-      "pay-per-km": "Pay per km"
+      "pay-per-km": "Pay per km",
+      "minimum-fare": "Minimum fare",
+      "charge-waiting-free": "Free waiting at each stop",
+      "charge-waiting-per-minute": "Charge per minute of waiting",
+      "charge-waiting-max": "Most minutes charged per delivery",
+      "peak-share": "Peak surcharge",
+      "weather-share": "Bad weather surcharge",
+      "holiday-amount": "Public holiday surcharge",
+      "weather-active": "Bad weather surcharge is on",
+      "prefer-employed": "Prefer employed couriers on shift",
+      "admin-idle": "Sign out after this long idle",
+      "admin-lifetime": "Longest admin session"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3129,7 +3193,18 @@
       "waiting-per-minute": "Paid for each minute of waiting after the free time.",
       "waiting-max": "Waiting beyond this many paid minutes is not paid.",
       "pay-per-delivery": "Paid once for each delivery done with this vehicle.",
-      "pay-per-km": "Paid for each km of the delivery's route."
+      "pay-per-km": "Paid for each km of the delivery's route.",
+      "minimum-fare": "Base fee plus distance is never less than this, before cold chain and discount. 0 means no minimum.",
+      "charge-waiting-free": "Minutes a courier may wait at the pickup and at the drop-off before waiting is charged.",
+      "charge-waiting-per-minute": "Billed after delivery on the settlement statement, not in the quote. 0 charges nothing.",
+      "charge-waiting-max": "Both stops together; waiting beyond this is not charged.",
+      "peak-share": "Added to the price in the peak windows below.",
+      "weather-share": "Added while a dispatcher has bad weather switched on.",
+      "holiday-amount": "Added to every delivery on the dates below.",
+      "weather-active": "Turn on in a storm or heavy rain. New quotes add the bad weather surcharge set on the Surcharges page until it is turned off. Every change is recorded.",
+      "prefer-employed": "Offers go first to employed couriers on shift within the search radius, then to the others, nearest first.",
+      "admin-idle": "At most the Market default. New sessions only.",
+      "admin-lifetime": "At most the Market default. New sessions only."
     },
     "day": {
       "mon": "Monday",
@@ -3151,7 +3226,9 @@
       "label": "Name",
       "remove-date": "Remove date",
       "add-date": "Add a closed date",
-      "error": "Each open day needs an opening time before its closing time, and each closed date a date and a name."
+      "error": "Each open day needs an opening time before its closing time, and each closed date a date and a name.",
+      "same-as-market": "{area} follows the Market hours",
+      "same-as-market-help": "Turn off to give this area its own hours and closed dates."
     },
     "preview": {
       "title": "Quote preview",
@@ -3234,6 +3311,24 @@
         "employee": "Employed",
         "contractor": "Contractors"
       }
+    },
+    "peak": {
+      "title": "Peak windows",
+      "help": "Local times in the Market time zone. A scheduled delivery counts by the start of its window, an on-demand delivery by its booking.",
+      "none": "No peak window: the peak surcharge never applies.",
+      "days": "Days of window {position}",
+      "start": "Window {position} starts",
+      "end": "Window {position} ends",
+      "remove": "Remove",
+      "remove-name": "Remove peak window {position}",
+      "add": "Add a peak window",
+      "error": "Each peak window needs at least one day and a start before its end (at most 12)."
+    },
+    "holidays": {
+      "title": "Holiday dates",
+      "help": "Dates in the Market time zone when the holiday surcharge applies. To close the service on a date, use Operating hours.",
+      "add": "Add a holiday",
+      "error": "Each holiday needs a date and a name, each date once."
     }
   },
   "security": {
@@ -3939,6 +4034,7 @@
       "round-1": "Accepted in round 1",
       "round-2": "Accepted in round 2",
       "round-3-plus": "Accepted in round 3 or later",
+      "direct": "Given directly to an employee",
       "manual": "Assigned by a dispatcher",
       "no-courier": "No courier found yet"
     },
@@ -4142,7 +4238,7 @@
     },
     "tax": {
       "title": "{tax} by kind of line",
-      "scope": "Fees, cancellation fees and credits",
+      "scope": "Fees, waiting time, cancellation fees and credits",
       "caption": "Totals and {tax} for each kind of line",
       "kind": "Kind",
       "empty": "No lines in this period yet."
@@ -4150,7 +4246,8 @@
     "kind": {
       "delivery-fee": "Delivery fee",
       "cancellation-fee": "Cancellation fee",
-      "credit": "Credit"
+      "credit": "Credit",
+      "waiting-fee": "Waiting time"
     },
     "credits": {
       "title": "Credits",

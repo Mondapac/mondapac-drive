@@ -246,13 +246,14 @@ describe.each([
         status: 'ASSIGNED',
         assignment: { courierId: courierId(2), method: 'direct' },
       });
-      expect(t.outbox.events.map((e) => e.type)).toContain('dispatch.courier-assigned.v1');
+      expect(t.outbox.events.map((e) => e.type)).toContain('dispatch.courier-assigned.v2');
     });
 
     it('keeps the classic order in shadow, shows the smart pick and counts agreement', async () => {
-      const t = setUp((s) => ({ ...s, preferEmployed: true, smart: { ...s.smart, scoring: 'shadow' } }));
-      put(t, 1);
-      put(t, 2, { employed: true });
+      const t = setUp((s) => ({ ...s, smart: { ...s.smart, scoring: 'shadow' } }));
+      // Courier 2 is a minute further but idle for hours: the cost prefers them.
+      put(t, 1, { idleSince: start });
+      put(t, 2);
       await book(t);
 
       const job = await jobOf(t);

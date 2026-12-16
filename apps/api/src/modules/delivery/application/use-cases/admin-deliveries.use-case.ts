@@ -53,6 +53,8 @@ export interface ListDeliveriesInput extends DeliverySearchQuery {
   readonly before?: Id<'Delivery'>;
   /** Oldest first instead of newest first; `before` is then the last row of the previous page. */
   readonly oldest?: boolean;
+  /** By fee, highest or lowest first (the panel's Fee column); wins over `oldest`. */
+  readonly byFee?: 'high' | 'low';
   readonly limit: number;
 }
 
@@ -102,6 +104,7 @@ export class ListDeliveries extends UseCase<ListDeliveriesInput, DeliveryPage, D
       ...(input.attention === undefined ? {} : { attention: input.attention }),
       ...(input.before === undefined ? {} : { before: input.before }),
       ...(input.oldest === true ? { oldest: true } : {}),
+      ...(input.byFee === undefined ? {} : { byFee: input.byFee }),
     };
     return this.deps.unitOfWork.run(
       market,

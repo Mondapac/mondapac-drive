@@ -1,4 +1,4 @@
-import type { GeoPoint, MarketId } from '@mondapac-drive/shared-kernel';
+import type { GeoPoint, MarketId, Temporal } from '@mondapac-drive/shared-kernel';
 import type { MarketRegistry } from '../../../platform/market-config/market-registry';
 import type { ServiceAreaDirectory } from '../../../platform/market-config/service-area-directory';
 import type { MarketSettingsProvider } from '../application/ports';
@@ -20,8 +20,8 @@ export class ConfigMarketSettingsProvider implements MarketSettingsProvider {
    * Read per use, not cached: the registry answers the configuration in force, with settings an
    * admin changed at run time (package 69).
    */
-  get(marketId: MarketId): MarketDeliverySettings {
-    const market = this.markets.get(marketId);
+  get(marketId: MarketId, at?: Temporal.Instant): MarketDeliverySettings {
+    const market = at === undefined ? this.markets.get(marketId) : this.markets.getAt(marketId, at);
     return Object.freeze({
       marketId,
       currency: market.defaultCurrency,
@@ -38,6 +38,8 @@ export class ConfigMarketSettingsProvider implements MarketSettingsProvider {
       credit: market.delivery.credit,
       cancellationFeeBps: market.billing.cancellationFeeBps,
       sellers: market.delivery.sellers,
+      surcharges: market.delivery.surcharges,
+      areaHours: market.delivery.areaHours,
       ...(market.delivery.operatingHours === undefined
         ? {}
         : { operatingHours: market.delivery.operatingHours }),

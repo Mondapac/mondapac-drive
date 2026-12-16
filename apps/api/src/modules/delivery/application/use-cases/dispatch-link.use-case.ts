@@ -9,7 +9,7 @@ import type { VehicleType } from '../../domain/vehicle';
 import { saveChange, type DeliveryAccessDependencies } from '../deliveries';
 import { refusingBrokenRules, type DeliveryFailure } from '../failure';
 
-/** One delivery of `dispatch.courier-assigned.v1`. */
+/** One delivery of `dispatch.courier-assigned.v2`. */
 export interface RecordDispatchAssignmentInput {
   readonly delivery: EventDelivery;
   readonly deliveryId: Id<'Delivery'>;
@@ -211,8 +211,10 @@ export interface RecordDispatchDeclineInput {
 /**
  * An employee declined a delivery dispatch gave them directly (handoff 80; rule `system`, from
  * the subscription `delivery.assignment-declined`): while the delivery is ASSIGNED or AT_PICKUP
- * with that courier, `courier_unassigned` with the code `courier-declined` takes it back to
- * DISPATCHING, so the courier no longer sees its stop contacts. Dispatch already offers it again.
+ * with that courier, `courier_unassigned` with the code `courier-reassigned` takes it back to
+ * DISPATCHING, so the courier no longer sees its stop contacts. Dispatch already offers it again
+ * (and, like the first half of any reassignment, ignores this step back). The decline's reason
+ * stays in dispatch's audit and event.
  * When another courier has it by now (events arrive in no order), nothing is recorded.
  */
 export class RecordDispatchDecline extends UseCase<
@@ -251,7 +253,7 @@ export class RecordDispatchDecline extends UseCase<
         if (!holds) return ok({ code: 'skipped', reason: 'delivery.moved-on' });
         const next = applyDeliveryEvent(
           delivery,
-          { type: 'courier_unassigned', reasonCode: 'courier-declined' },
+          { type: 'courier_unassigned', reasonCode: 'courier-reassigned' },
           this.deps.clock.now(),
           settings,
         );

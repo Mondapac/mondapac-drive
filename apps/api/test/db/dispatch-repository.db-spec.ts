@@ -334,7 +334,7 @@ describe('dispatch repository (database integration)', () => {
       expect(types[0]).toBe('dispatch.offer-sent.v1');
       expect(types).toContain('dispatch.offer-expired.v1');
       expect(types).toContain('dispatch.offer-accepted.v1');
-      expect(types).toContain('dispatch.courier-assigned.v1');
+      expect(types).toContain('dispatch.courier-assigned.v2');
     });
   });
 });

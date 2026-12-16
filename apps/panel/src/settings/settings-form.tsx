@@ -17,6 +17,16 @@ import {
 import { HoursEditor, hoursFrom, hoursValue, type HoursState } from './hours-editor.tsx';
 import { WindowsEditor, windowsFrom, windowsValue, type WindowRow } from './windows-editor.tsx';
 import {
+  HolidaysEditor,
+  PeakWindowsEditor,
+  holidaysFrom,
+  holidaysValue,
+  peakWindowsFrom,
+  peakWindowsValue,
+  type HolidayDate,
+  type PeakWindow,
+} from './surcharge-editors.tsx';
+import {
   CourierRulesEditor,
   DOCUMENTS_PATH,
   VEHICLE_TYPES_PATH,
@@ -34,10 +44,14 @@ type When = 'now' | 'tomorrow' | 'pick';
 
 const HOURS_PATH = 'delivery.operatingHours';
 const WINDOWS_PATH = 'dispatch.planner.windows';
+const PEAK_PATH = 'delivery.surcharges.peak.windows';
+const HOLIDAYS_PATH = 'delivery.surcharges.holiday.dates';
+const AREA_HOURS = /^delivery\.areaHours\.([a-z0-9-]+)$/u;
 const BOUNDARY = /^areas\.([a-z0-9-]+)\.boundary$/u;
 const BOUNDARIES = 'boundaries';
 
 type Boundaries = Readonly<Record<string, readonly Corner[]>>;
+type AreaHours = Readonly<Record<string, HoursState>>;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
@@ -80,6 +94,11 @@ export function SettingsForm({
   const leafOf = (path: string) => page.leaves.find((leaf) => leaf.path === path);
   const hoursLeaf = leafOf(HOURS_PATH);
   const windowsLeaf = leafOf(WINDOWS_PATH);
+  const peakLeaf = leafOf(PEAK_PATH);
+  const holidaysLeaf = leafOf(HOLIDAYS_PATH);
+  const areaHoursLeaves = page.leaves.filter((leaf) => AREA_HOURS.test(leaf.path));
+  const areaHoursOf = (pick: 'value' | 'defaultValue'): AreaHours =>
+    Object.fromEntries(areaHoursLeaves.map((leaf) => [leaf.path, hoursFrom(leaf[pick])]));
   const boundaryLeaves = page.leaves.filter((leaf) => BOUNDARY.test(leaf.path));
   const typesLeaf = leafOf(VEHICLE_TYPES_PATH);
   const documentsLeaf = leafOf(DOCUMENTS_PATH);
@@ -123,6 +142,11 @@ export function SettingsForm({
     windowsFrom(windowsLeaf?.value),
   );
   const [boundaries, setBoundaries] = useState<Boundaries>(() => boundariesOf('value'));
+  const [peak, setPeak] = useState<readonly PeakWindow[]>(() => peakWindowsFrom(peakLeaf?.value));
+  const [holidays, setHolidays] = useState<readonly HolidayDate[]>(() =>
+    holidaysFrom(holidaysLeaf?.value),
+  );
+  const [areaHours, setAreaHours] = useState<AreaHours>(() => areaHoursOf('value'));
   const [rules, setRules] = useState<CourierRules>(() => rulesOf('value'));
   const [when, setWhen] = useState<When>('now');
   const [picked, setPicked] = useState(tomorrowLocal);
@@ -136,6 +160,12 @@ export function SettingsForm({
   const hoursDirty = hoursLeaf !== undefined && !same(hoursValue(hours), hoursLeaf.value);
   const windowsDirty = windowsLeaf !== undefined && !same(windows, windowsFrom(windowsLeaf.value));
   const boundariesDirty = !same(boundaries, boundariesOf('value'));
+  const listsDirty =
+    (peakLeaf !== undefined && !same(peak, peakWindowsFrom(peakLeaf.value))) ||
+    (holidaysLeaf !== undefined && !same(holidays, holidaysFrom(holidaysLeaf.value))) ||
+    areaHoursLeaves.some(
+      (leaf) => !same(hoursValue(areaHours[leaf.path] ?? hoursFrom(null)), leaf.value ?? null),
+    );
   const rulesDirty =
     rulesLeaves && !same(courierRulesValue(rules), courierRulesValue(rulesOf('value')));
   const dirty =
@@ -143,6 +173,7 @@ export function SettingsForm({
     hoursDirty ||
     windowsDirty ||
     boundariesDirty ||
+    listsDirty ||
     rulesDirty;
   const locked = !canEdit || page.pending !== null;
 
@@ -152,6 +183,9 @@ export function SettingsForm({
     setWindows(windowsFrom(windowsLeaf?.value));
     setBoundaries(boundariesOf('value'));
     setRules(rulesOf('value'));
+    setPeak(peakWindowsFrom(peakLeaf?.value));
+    setHolidays(holidaysFrom(holidaysLeaf?.value));
+    setAreaHours(areaHoursOf('value'));
     setWrong({});
     setProblem(null);
     setIssues([]);
@@ -170,6 +204,9 @@ export function SettingsForm({
     setWindows(windowsFrom(windowsLeaf?.defaultValue));
     setBoundaries(boundariesOf('defaultValue'));
     setRules(rulesOf('defaultValue'));
+    setPeak(peakWindowsFrom(peakLeaf?.defaultValue));
+    setHolidays(holidaysFrom(holidaysLeaf?.defaultValue));
+    setAreaHours(areaHoursOf('defaultValue'));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -194,6 +231,21 @@ export function SettingsForm({
       const value = windowsValue(windows);
       if (value === undefined) bad[WINDOWS_PATH] = t('settings.windows.error');
       else if (!same(value, windowsLeaf.defaultValue)) values[WINDOWS_PATH] = value;
+    }
+    if (peakLeaf !== undefined) {
+      const value = peakWindowsValue(peak);
+      if (value === undefined) bad[PEAK_PATH] = t('settings.peak.error');
+      else if (!same(value, peakLeaf.defaultValue)) values[PEAK_PATH] = value;
+    }
+    if (holidaysLeaf !== undefined) {
+      const value = holidaysValue(holidays);
+      if (value === undefined) bad[HOLIDAYS_PATH] = t('settings.holidays.error');
+      else if (!same(value, holidaysLeaf.defaultValue)) values[HOLIDAYS_PATH] = value;
+    }
+    for (const leaf of areaHoursLeaves) {
+      const value = hoursValue(areaHours[leaf.path] ?? hoursFrom(null));
+      if (value === undefined) bad[leaf.path] = t('settings.hours.error');
+      else if (!same(value, leaf.defaultValue)) values[leaf.path] = value;
     }
     for (const leaf of boundaryLeaves) {
       const code = BOUNDARY.exec(leaf.path)?.[1] as string;
@@ -383,6 +435,32 @@ export function SettingsForm({
               error={wrong[HOURS_PATH]}
             />
           )}
+          {areaHoursLeaves.map((leaf) => (
+            <HoursEditor
+              key={leaf.path}
+              area={AREA_HOURS.exec(leaf.path)?.[1] as string}
+              value={areaHours[leaf.path] ?? hoursFrom(null)}
+              onChange={(next) => setAreaHours({ ...areaHours, [leaf.path]: next })}
+              disabled={locked}
+              error={wrong[leaf.path]}
+            />
+          ))}
+          {peakLeaf === undefined ? null : (
+            <PeakWindowsEditor
+              value={peak}
+              onChange={setPeak}
+              disabled={locked}
+              error={wrong[PEAK_PATH]}
+            />
+          )}
+          {holidaysLeaf === undefined ? null : (
+            <HolidaysEditor
+              value={holidays}
+              onChange={setHolidays}
+              disabled={locked}
+              error={wrong[HOLIDAYS_PATH]}
+            />
+          )}
           {windowsLeaf === undefined ? null : (
             <WindowsEditor
               value={windows}
@@ -469,6 +547,7 @@ export function SettingsForm({
                 frozen: rate('delivery.rateCard.coldChainSurcharge.frozen'),
               }}
               scheduledDiscountBps={rate('delivery.rateCard.scheduledDiscountBps')}
+              minimumFare={rate('delivery.rateCard.minimumFare')}
             />
           </div>
         ) : null}

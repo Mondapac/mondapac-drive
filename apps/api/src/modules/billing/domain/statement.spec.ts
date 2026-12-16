@@ -59,6 +59,7 @@ describe.each([AU, ZZ])('statements in market %s', (marketId) => {
         'delivery-fee',
         'cancellation-fee',
         'credit',
+        'waiting-fee',
       ]);
       expect(totals.gstLines[0]).toEqual({
         kind: 'delivery-fee',

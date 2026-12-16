@@ -84,11 +84,17 @@ export function HoursEditor({
   onChange,
   disabled,
   error,
+  area,
 }: {
   readonly value: HoursState;
   readonly onChange: (next: HoursState) => void;
   readonly disabled: boolean;
   readonly error?: string | undefined;
+  /**
+   * One service area's own hours (owner decision 2026-12-16): "no hours" then means the area
+   * follows the Market's hours, not open around the clock.
+   */
+  readonly area?: string;
 }) {
   const t = useTranslations();
   const setDay = (day: Weekday, next: Partial<DayState>) =>
@@ -102,11 +108,23 @@ export function HoursEditor({
     });
   return (
     <>
-      <Card title={t('settings.card.week')}>
+      <Card
+        title={
+          area === undefined ? t('settings.card.week') : t('settings.card.area-week', { area })
+        }
+      >
         <div className="flex flex-col gap-4">
           <CheckboxRow
-            label={t('settings.hours.always-open')}
-            help={t('settings.hours.always-open-help')}
+            label={
+              area === undefined
+                ? t('settings.hours.always-open')
+                : t('settings.hours.same-as-market', { area })
+            }
+            help={
+              area === undefined
+                ? t('settings.hours.always-open-help')
+                : t('settings.hours.same-as-market-help')
+            }
             checked={value.alwaysOpen}
             disabled={disabled}
             onChange={(event) => onChange({ ...value, alwaysOpen: event.target.checked })}
@@ -154,7 +172,13 @@ export function HoursEditor({
         </div>
       </Card>
       {value.alwaysOpen ? null : (
-        <Card title={t('settings.card.closed-dates')}>
+        <Card
+          title={
+            area === undefined
+              ? t('settings.card.closed-dates')
+              : t('settings.card.area-closed-dates', { area })
+          }
+        >
           <div className="flex flex-col gap-4">
             <p className="text-sm text-fg-muted">{t('settings.hours.closed-dates-help')}</p>
             {value.closedDates.map((item, index) => (

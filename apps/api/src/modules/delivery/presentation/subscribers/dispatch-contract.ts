@@ -8,7 +8,7 @@ import { VEHICLE_TYPES } from '../../domain/vehicle';
 // the checked-in event catalogue snapshot, so a change on dispatch's side fails CI here.
 
 export const DISPATCH_COURIER_ASSIGNED = defineEvent({
-  type: 'dispatch.courier-assigned.v1',
+  type: 'dispatch.courier-assigned.v2',
   aggregateType: 'dispatch-job',
   payload: {
     deliveryId: eventField.id(),
@@ -16,8 +16,6 @@ export const DISPATCH_COURIER_ASSIGNED = defineEvent({
     vehicle: eventField.enumOf(VEHICLE_TYPES),
     method: eventField.enumOf(['offer', 'manual', 'direct'] as const),
     previousCourierId: eventField.optional(eventField.id()),
-    boostPercent: eventField.optional(eventField.integer()),
-    boostCapMinor: eventField.optional(eventField.integer()),
   },
 });
 

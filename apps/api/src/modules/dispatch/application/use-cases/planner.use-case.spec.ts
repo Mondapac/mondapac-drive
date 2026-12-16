@@ -269,7 +269,7 @@ describe.each([
       expect(job.status).toBe('ASSIGNED');
       expect(job.assignment?.courierId).toBe(routeCourier);
     }
-    expect(t.outbox.types().filter((type) => type === 'dispatch.courier-assigned.v1')).toHaveLength(
+    expect(t.outbox.types().filter((type) => type === 'dispatch.courier-assigned.v2')).toHaveLength(
       2,
     );
     // One push-worthy event for the courier: the route, with ids and a count only.

@@ -372,6 +372,7 @@ describe.each(MARKETS)('reports in market $code', ({ zone, level }) => {
         'round-1': 1,
         'round-2': 1,
         'round-3-plus': 1,
+        direct: 0,
         manual: 1,
         'no-courier': 1,
       });

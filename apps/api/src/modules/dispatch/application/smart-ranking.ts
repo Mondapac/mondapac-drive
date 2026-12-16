@@ -114,7 +114,11 @@ export class SmartRanking {
     // A failed read must not offer a busy or held courier: nobody this wave.
     if (!blocked.ok) return { classic: [], waveSize, searchRadiusMetres };
     const exclude = new Set<string>([...couriersNotToOffer(job), ...blocked.value]);
-    const classic = rankCandidates(needs, available, nearby, { searchRadiusMetres, exclude }).slice(
+    const classic = rankCandidates(needs, available, nearby, {
+      searchRadiusMetres,
+      exclude,
+      preferEmployed: settings.preferEmployed,
+    }).slice(
       0,
       settings.candidateLimit,
     );

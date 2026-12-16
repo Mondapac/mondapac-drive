@@ -48,7 +48,7 @@ export const OFFER_WITHDRAWN = defineEvent({
  * to an employee in shift (`direct`, handoff 80). An accepted offer with a pay boost names it.
  */
 export const COURIER_ASSIGNED = defineEvent({
-  type: 'dispatch.courier-assigned.v1',
+  type: 'dispatch.courier-assigned.v2',
   aggregateType: 'dispatch-job',
   payload: {
     deliveryId: eventField.id(),
@@ -56,8 +56,6 @@ export const COURIER_ASSIGNED = defineEvent({
     vehicle: eventField.enumOf(VEHICLE_TYPES),
     method: eventField.enumOf(['offer', 'manual', 'direct'] as const),
     previousCourierId: eventField.optional(eventField.id()),
-    boostPercent: eventField.optional(eventField.integer()),
-    boostCapMinor: eventField.optional(eventField.integer()),
   },
 });
 

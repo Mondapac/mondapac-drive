@@ -409,7 +409,7 @@ describe.each([
       const job = await jobOf(t);
       expect(job.assignment).toMatchObject({ courierId: courierId(1), method: 'offer' });
       expect(job.stops).toBeUndefined();
-      expect(t.outbox.types()).toContain('dispatch.courier-assigned.v1');
+      expect(t.outbox.types()).toContain('dispatch.courier-assigned.v2');
     });
 
     it("refuses another courier's offer as if it did not exist, and changes nothing", async () => {
@@ -492,7 +492,7 @@ describe.each([
       });
       expect(t.outbox.take()).toEqual([
         ...Array.from({ length: settings.waveSize }, () => 'dispatch.offer-withdrawn.v1'),
-        'dispatch.courier-assigned.v1',
+        'dispatch.courier-assigned.v2',
       ]);
       expect(t.audit.entries).toMatchObject([
         {

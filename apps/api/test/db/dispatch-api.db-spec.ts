@@ -258,7 +258,7 @@ describe('dispatch API (database integration)', () => {
           ORDER BY event_id`,
         [code, job.deliveryId],
       );
-      expect(rows.map((row) => row.type)).toContain('dispatch.courier-assigned.v1');
+      expect(rows.map((row) => row.type)).toContain('dispatch.courier-assigned.v2');
     });
 
     it('declines with 204 and refuses a body with extra fields', async () => {

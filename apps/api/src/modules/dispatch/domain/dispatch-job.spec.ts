@@ -230,7 +230,7 @@ describe.each([
       expect(types(change.events)).toEqual([
         'dispatch.offer-accepted.v1',
         ...(settings.waveSize > 1 ? ['dispatch.offer-withdrawn.v1'] : []),
-        'dispatch.courier-assigned.v1',
+        'dispatch.courier-assigned.v2',
       ]);
       expect(change.events.at(-1)).toMatchObject({
         aggregateVersion: change.job.version,
@@ -283,7 +283,7 @@ describe.each([
 
       const reassigned = assignManually(assigned.job, courierId(8), 'car', now);
       expect(reassigned.events.at(-1)).toMatchObject({
-        type: 'dispatch.courier-assigned.v1',
+        type: 'dispatch.courier-assigned.v2',
         payload: { courierId: courierId(8), method: 'manual', previousCourierId: courierId(7) },
       });
       expect(codeOf(() => assignManually(reassigned.job, courierId(8), 'car', now))).toBe(
@@ -296,7 +296,7 @@ describe.each([
 
       expect(types(change.events)).toEqual([
         ...Array.from({ length: settings.waveSize }, () => 'dispatch.offer-withdrawn.v1'),
-        'dispatch.courier-assigned.v1',
+        'dispatch.courier-assigned.v2',
       ]);
     });
 
@@ -418,7 +418,7 @@ describe.each([
         assignment: { courierId: courierId(4), method: 'direct', etaSeconds: 240 },
       });
       expect(change.job.offers).toEqual([]);
-      expect(types(change.events)).toEqual(['dispatch.courier-assigned.v1']);
+      expect(types(change.events)).toEqual(['dispatch.courier-assigned.v2']);
       expect(change.events[0]?.payload).toMatchObject({ method: 'direct', previousCourierId: null });
     });
 
@@ -457,7 +457,7 @@ describe.each([
 
       const next = sendWave(declined.job, candidates(5), later, settings, nextOfferId).job;
       const accepted = answerOffer(next, offerTo(next, 5), courierId(5), 'accept', later);
-      expect(accepted.events.find((e) => e.type === 'dispatch.courier-assigned.v1')?.payload).toMatchObject({
+      expect(accepted.events.find((e) => e.type === 'dispatch.courier-assigned.v2')?.payload).toMatchObject({
         previousCourierId: courierId(4),
       });
       expect(accepted.job.releasedCourierId).toBeUndefined();
@@ -491,16 +491,12 @@ describe.each([
       expect(withShadow(due(), undefined).suggestion).toBeUndefined();
     });
 
-    it('carries a pay boost on the offer and the assignment', () => {
+    it('carries a pay boost on the offer and the assignment (not paid yet: locked off)', () => {
       const boost = { percent: 15, capMinor: 400 };
       const wave = sendWave(due(), candidates(1), now, settings, nextOfferId, boost).job;
       expect(wave.offers[0]?.payBoost).toEqual(boost);
       const accepted = answerOffer(wave, offerTo(wave, 1), courierId(1), 'accept', now);
       expect(accepted.job.assignment?.payBoost).toEqual(boost);
-      expect(accepted.events.find((e) => e.type === 'dispatch.courier-assigned.v1')?.payload).toMatchObject({
-        boostPercent: 15,
-        boostCapMinor: 400,
-      });
     });
 
     it('marks a delivery manual only: withdraws offers out and parks it; unmarking resumes it', () => {

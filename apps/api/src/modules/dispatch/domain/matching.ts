@@ -25,7 +25,7 @@ export interface AvailableCourier {
   readonly serviceAreaCodes: readonly string[];
   /** Since when the courier has had no delivery; the longest idle goes first on a tie. */
   readonly idleSince: Temporal.Instant;
-  /** An employee of the fleet (not a contractor). */
+  /** An employee (paid by the hour) rather than a gig contractor. */
   readonly employed: boolean;
 }
 
@@ -62,13 +62,19 @@ export function canCarry(courier: AvailableCourier, needs: DispatchRequirements)
  * The couriers to offer the delivery to, best first: those who are both available and near,
  * can carry the parcel, are within the search radius and are not excluded (already offered,
  * or dropped this delivery). Ranked by distance, then by idle time (longest idle first), then
- * by courier id so that the order never depends on the order of the inputs.
+ * by courier id so that the order never depends on the order of the inputs. With
+ * `preferEmployed`, every employee comes before every gig courier, each group ranked so.
  */
 export function rankCandidates(
   needs: DispatchRequirements,
   available: readonly AvailableCourier[],
   nearby: readonly NearbyCourier[],
-  options: { readonly searchRadiusMetres: number; readonly exclude: ReadonlySet<string> },
+  options: {
+    readonly searchRadiusMetres: number;
+    readonly exclude: ReadonlySet<string>;
+    /** Employees first, then the others (setting `dispatch.preferEmployed`). */
+    readonly preferEmployed?: boolean;
+  },
 ): RankedCandidate[] {
   const distances = new Map<string, number>();
   for (const near of nearby) {
@@ -77,7 +83,10 @@ export function rankCandidates(
       distances.set(near.courierId, near.distanceMetres);
     }
   }
-  const ranked: (RankedCandidate & { readonly idleSince: Temporal.Instant })[] = [];
+  const ranked: (RankedCandidate & {
+    readonly idleSince: Temporal.Instant;
+    readonly employed: boolean;
+  })[] = [];
   const seen = new Set<string>();
   for (const courier of available) {
     if (seen.has(courier.courierId) || options.exclude.has(courier.courierId)) continue;
@@ -90,10 +99,14 @@ export function rankCandidates(
       vehicle: courier.vehicle.type,
       distanceMetres,
       idleSince: courier.idleSince,
+      employed: courier.employed,
     });
   }
+  const group = (candidate: { readonly employed: boolean }) =>
+    options.preferEmployed === true && !candidate.employed ? 1 : 0;
   ranked.sort(
     (a, b) =>
+      group(a) - group(b) ||
       a.distanceMetres - b.distanceMetres ||
       Temporal.Instant.compare(a.idleSince, b.idleSince) ||
       (a.courierId < b.courierId ? -1 : a.courierId > b.courierId ? 1 : 0),
