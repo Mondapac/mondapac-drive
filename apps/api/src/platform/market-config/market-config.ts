@@ -850,7 +850,8 @@ const smartSchema = z.strictObject({
       /** Of those, how many Google ranks again (hybrid). */
       googleTop: z.number().int().min(0).max(10).default(3),
       /** Google matrix elements per calendar month; past it, OSRM or straight line. */
-      googleMonthlyCap: z.number().int().min(0).max(1_000_000).default(9000),
+      // At most 100,000 Google elements a month per Market (about US$500 past the free tier).
+      googleMonthlyCap: z.number().int().min(0).max(100_000).default(9000),
     })
     .default({ source: 'hybrid', topK: 8, googleTop: 3, googleMonthlyCap: 9000 }),
   /** Employees in shift are assigned directly, without an offer (owner decision 6). */

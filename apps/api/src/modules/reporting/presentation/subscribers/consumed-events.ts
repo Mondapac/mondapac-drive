@@ -34,6 +34,22 @@ export const DISPATCH_COURIER_ASSIGNED = defineEvent({
   },
 });
 
+/**
+ * The version dispatch published before smart dispatch (Hassan M1, package 80). Remove a
+ * release later.
+ */
+export const DISPATCH_COURIER_ASSIGNED_V1 = defineEvent({
+  type: 'dispatch.courier-assigned.v1',
+  aggregateType: 'dispatch-job',
+  payload: {
+    deliveryId: eventField.id(),
+    courierId: eventField.id(),
+    vehicle: eventField.enumOf(VEHICLES),
+    method: eventField.enumOf(['offer', 'manual'] as const),
+    previousCourierId: eventField.optional(eventField.id()),
+  },
+});
+
 export const DISPATCH_JOB_EXHAUSTED = defineEvent({
   type: 'dispatch.job-exhausted.v1',
   aggregateType: 'dispatch-job',
@@ -43,5 +59,6 @@ export const DISPATCH_JOB_EXHAUSTED = defineEvent({
 export const CONSUMED_DISPATCH_EVENTS = [
   DISPATCH_OFFER_SENT,
   DISPATCH_COURIER_ASSIGNED,
+  DISPATCH_COURIER_ASSIGNED_V1,
   DISPATCH_JOB_EXHAUSTED,
 ] as const;

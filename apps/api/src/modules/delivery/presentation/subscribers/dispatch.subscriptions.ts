@@ -11,11 +11,14 @@ import type {
 import {
   DISPATCH_ASSIGNMENT_DECLINED,
   DISPATCH_COURIER_ASSIGNED,
+  DISPATCH_COURIER_ASSIGNED_V1,
   DISPATCH_JOB_EXHAUSTED,
 } from './dispatch-contract';
 
 /** The subscriber names: also the `handler` of `delivery.inbox`. */
 export const COURIER_ASSIGNED_SUBSCRIBER = 'delivery.courier-assigned';
+/** The same, for `dispatch.courier-assigned.v1` written before the upgrade (package 80). */
+export const COURIER_ASSIGNED_V1_SUBSCRIBER = 'delivery.courier-assigned-v1';
 export const DISPATCH_EXHAUSTED_SUBSCRIBER = 'delivery.dispatch-exhausted';
 export const ASSIGNMENT_DECLINED_SUBSCRIBER = 'delivery.assignment-declined';
 
@@ -45,6 +48,22 @@ export function dispatchSubscriptions(
         });
         if (!result.ok) {
           throw new Error(`${COURIER_ASSIGNED_SUBSCRIBER} refused: ${result.error.code}`);
+        }
+      },
+    }),
+    subscription({
+      name: COURIER_ASSIGNED_V1_SUBSCRIBER,
+      event: DISPATCH_COURIER_ASSIGNED_V1,
+      async handle(event, delivery, context) {
+        const result = await recordAssignment.execute(context, {
+          delivery,
+          deliveryId: event.payload.deliveryId as Id<'Delivery'>,
+          courierId: event.payload.courierId,
+          vehicle: event.payload.vehicle,
+          previousCourierId: event.payload.previousCourierId,
+        });
+        if (!result.ok) {
+          throw new Error(`${COURIER_ASSIGNED_V1_SUBSCRIBER} refused: ${result.error.code}`);
         }
       },
     }),

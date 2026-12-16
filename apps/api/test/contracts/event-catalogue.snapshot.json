@@ -125,6 +125,17 @@
     }
   },
   {
+    "type": "dispatch.courier-assigned.v1",
+    "aggregateType": "dispatch-job",
+    "fields": {
+      "deliveryId": "id",
+      "courierId": "id",
+      "vehicle": "enumOf(bicycle|motorbike|car|van)",
+      "method": "enumOf(offer|manual)",
+      "previousCourierId": "optional(id)"
+    }
+  },
+  {
     "type": "dispatch.courier-assigned.v2",
     "aggregateType": "dispatch-job",
     "fields": {

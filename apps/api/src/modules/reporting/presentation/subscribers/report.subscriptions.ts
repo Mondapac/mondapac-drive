@@ -10,6 +10,7 @@ import type {
 } from '../../application/use-cases/record-facts.use-case';
 import {
   DISPATCH_COURIER_ASSIGNED,
+  DISPATCH_COURIER_ASSIGNED_V1,
   DISPATCH_JOB_EXHAUSTED,
   DISPATCH_OFFER_SENT,
 } from './consumed-events';
@@ -20,6 +21,8 @@ export const STATUS_SUBSCRIBER = 'reporting.record-delivery-status';
 export const CANCELLED_SUBSCRIBER = 'reporting.record-delivery-cancelled';
 export const OFFER_SENT_SUBSCRIBER = 'reporting.record-offer-sent';
 export const ASSIGNED_SUBSCRIBER = 'reporting.record-courier-assigned';
+/** The same, for `dispatch.courier-assigned.v1` written before the upgrade (package 80). */
+export const ASSIGNED_V1_SUBSCRIBER = 'reporting.record-courier-assigned-v1';
 export const EXHAUSTED_SUBSCRIBER = 'reporting.record-job-exhausted';
 export const COST_SUBSCRIBER = 'reporting.record-courier-cost';
 
@@ -105,6 +108,18 @@ export function reportSubscriptions(
           change: { kind: 'assigned', method: event.payload.method },
         });
         if (!result.ok) throw refused(ASSIGNED_SUBSCRIBER, result.error.code);
+      },
+    }),
+    subscription({
+      name: ASSIGNED_V1_SUBSCRIBER,
+      event: DISPATCH_COURIER_ASSIGNED_V1,
+      async handle(event, delivery, context) {
+        const result = await dispatch.execute(context, {
+          delivery,
+          deliveryId: event.payload.deliveryId,
+          change: { kind: 'assigned', method: event.payload.method },
+        });
+        if (!result.ok) throw refused(ASSIGNED_V1_SUBSCRIBER, result.error.code);
       },
     }),
     subscription({

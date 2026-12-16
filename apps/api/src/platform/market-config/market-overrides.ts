@@ -164,14 +164,16 @@ export function leavesOf(
         { path: 'dispatch.smart.employeeDirect', kind: 'text' },
         ...SMART_INTEGERS.map((leaf) => integer(`dispatch.smart.${leaf}`)),
         { path: 'dispatch.smart.declineReasons', kind: 'list' },
-        { path: 'dispatch.smart.eta', kind: 'json' },
         { path: 'dispatch.smart.coldChain', kind: 'json' },
         { path: 'dispatch.smart.escalation', kind: 'json' },
         { path: 'dispatch.smart.areaModes', kind: 'json' },
         { path: 'dispatch.smart.windows', kind: 'list' },
       ];
+    // Paid routing sits with the pay boost: both cost money, so a second admin approves
+    // (Hassan M2, package 80).
     case 'dispatch-pay-boost':
       return [
+        { path: 'dispatch.smart.eta', kind: 'json' },
         { path: 'dispatch.smart.payBoost.enabled', kind: 'boolean' },
         integer('dispatch.smart.payBoost.fromRound'),
         integer('dispatch.smart.payBoost.percent'),
