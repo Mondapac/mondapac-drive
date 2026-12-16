@@ -14,7 +14,7 @@ CREATE TABLE "dispatch"."routing_usage" (
     "provider" VARCHAR(16) NOT NULL,
     "elements" INTEGER NOT NULL,
 
-    CONSTRAINT "routing_usage_pkey" PRIMARY KEY ("market_id","month","provider")
+    CONSTRAINT "routing_usage_pkey" PRIMARY KEY ("market_id","tenant_id","month","provider")
 );
 
 -- Hand-written: value checks that mirror the domain.

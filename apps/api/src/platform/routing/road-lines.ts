@@ -169,7 +169,8 @@ export class OsrmRoadLines implements RoadLines {
         msg: 'road line unavailable: straight line',
         code: 'routing.osrm-line-failed',
         marketId: market.marketId,
-        reason: error instanceof Error ? error.message.slice(0, 80) : 'unknown',
+        // The name only: a message could carry the request URL, and with it the stops (I1).
+        reason: error instanceof Error ? error.name : 'unknown',
       });
       return straight;
     }

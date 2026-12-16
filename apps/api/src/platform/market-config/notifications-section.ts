@@ -49,18 +49,31 @@ const PHONE = /\+?\d(?:[\s.-]?\d){6,}/u;
  * only link is `{trackingUrl}`) and no invisible format character (a right-to-left override
  * or a zero-width space can disguise one): a phishing text cannot be set up from the panel.
  */
-const smsTemplate = textNaming(SMS_PLACEHOLDERS, 400)
-  .refine((value) => !/\p{Cf}/u.test(value), 'must not hold invisible format characters')
-  .refine(
-    (value) => !ADDRESS.test(value.replace(PLACEHOLDER, ' ')),
-    'must not hold a web address; {trackingUrl} is the only link',
-  )
-  .refine((value) => !PHONE.test(value.replace(PLACEHOLDER, ' ')), 'must not hold a phone number');
+function plainSmsText<T extends z.ZodType<string>>(schema: T, link: string) {
+  return schema
+    .refine((value) => !/\p{Cf}/u.test(value), 'must not hold invisible format characters')
+    .refine(
+      (value) => !ADDRESS.test(value.replace(PLACEHOLDER, ' ')),
+      `must not hold a web address${link}`,
+    )
+    .refine(
+      (value) => !PHONE.test(value.replace(PLACEHOLDER, ' ')),
+      'must not hold a phone number',
+    );
+}
+
+const smsTemplate = plainSmsText(
+  textNaming(SMS_PLACEHOLDERS, 400),
+  '; {trackingUrl} is the only link',
+);
 
 /** The PIN sentence added to the booked message: it names `{pin}` exactly once. */
-const pinText = textNaming(['pin'], 80).refine(
-  (value) => value.split('{pin}').length === 2,
-  'must name {pin} exactly once',
+const pinText = plainSmsText(
+  textNaming(['pin'], 80).refine(
+    (value) => value.split('{pin}').length === 2,
+    'must name {pin} exactly once',
+  ),
+  '',
 );
 
 /** The customer tracking page: an https URL with `{token}` once, in its path or query. */
@@ -93,8 +106,46 @@ const smsTemplates = z.strictObject({
 
 const optOutText = z.string().min(1).max(60);
 
+/**
+ * A translation's opt-out text is set from the panel, so it is held to the templates' rules (no
+ * link, phone number or invisible character; Hassan M1, package 81). The Market file's own may
+ * name a number.
+ */
+const translatedOptOutText = plainSmsText(textNaming([], 60), '');
+
+/** Characters of the GSM 7-bit alphabet: a message of only these fits 153 per segment. */
+const GSM7 = /^[\n\r\x20-\x7E£¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ¡ÄÖÑÜ§¿äöñüà€]*$/u;
+/** The longest reference a message shows (sms.ts MAX_SMS_REFERENCE_LENGTH) and a link's room. */
+const REFERENCE_ROOM = 32;
+const LINK_ROOM = 100;
+/** At most three segments: 3 × 153 in GSM-7, 3 × 67 in UCS-2 (Hassan L1, package 81). */
+const MAX_GSM7 = 459;
+const MAX_UCS2 = 201;
+
 /** The texts of one more language: every template, the PIN sentence and the opt-out text. */
-const smsTranslation = z.strictObject({ templates: smsTemplates, pinText, optOutText });
+const smsTranslation = z
+  .strictObject({ templates: smsTemplates, pinText, optOutText: translatedOptOutText })
+  .superRefine((texts, context) => {
+    for (const [kind, template] of Object.entries(texts.templates)) {
+      const extra = kind === 'booked' ? texts.pinText.length + 1 : 0;
+      const worst =
+        template.replace(PLACEHOLDER, '').length +
+        (template.includes('{reference}') ? REFERENCE_ROOM : 0) +
+        (template.includes('{trackingUrl}') ? LINK_ROOM : 0) +
+        extra +
+        1 +
+        texts.optOutText.length;
+      const all = `${template}${kind === 'booked' ? texts.pinText : ''}${texts.optOutText}`;
+      const limit = GSM7.test(all) ? MAX_GSM7 : MAX_UCS2;
+      if (worst > limit) {
+        context.addIssue({
+          code: 'custom',
+          path: ['templates', kind],
+          message: `with the PIN and opt-out texts may reach ${worst} characters; at most ${limit} fit three SMS segments`,
+        });
+      }
+    }
+  });
 
 /**
  * The `notifications` section, owned by the notifications module: merchant webhook retries and

@@ -163,6 +163,32 @@ describe('notifications section of a Market file', () => {
       }),
     ],
     [
+      'a translation opt-out with a web address (Hassan M1)',
+      withTranslations({ fa: { ...FA, optOutText: 'لغو در pay-mondapac.co' } }),
+    ],
+    [
+      'a translation opt-out with a phone number',
+      withTranslations({ fa: { ...FA, optOutText: 'تماس +61 400 000 000' } }),
+    ],
+    [
+      'a translation opt-out with a right-to-left override',
+      withTranslations({ fa: { ...FA, optOutText: 'لغو \u202e با STOP' } }),
+    ],
+    [
+      'a translation PIN text with a web address',
+      withTranslations({ fa: { ...FA, pinText: 'رمز {pin} در evil.example' } }),
+    ],
+    [
+      'a translation PIN text with a line break',
+      withTranslations({ fa: { ...FA, pinText: 'رمز\n{pin}' } }),
+    ],
+    [
+      'a translation longer than three UCS-2 segments (Hassan L1)',
+      withTranslations({
+        fa: { ...FA, templates: { ...FA.templates, delivered: `${'ت'.repeat(180)} {reference}` } },
+      }),
+    ],
+    [
       'more than 12 translations',
       withTranslations(
         Object.fromEntries(

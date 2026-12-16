@@ -258,7 +258,7 @@ model DispatchRoutingUsage {
   provider String @db.VarChar(16)
   elements Int
 
-  @@id([marketId, month, provider])
+  @@id([marketId, tenantId, month, provider])
   @@map("routing_usage")
   @@schema("dispatch")
 }

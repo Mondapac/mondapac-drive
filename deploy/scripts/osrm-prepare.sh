@@ -30,7 +30,7 @@ if [ -z "${OSRM_CLIP_BBOX+set}" ] && [ -f "$REGION_FILE" ]; then
   OSRM_CLIP_BBOX="$(sed -n 's/^OSRM_CLIP_BBOX=//p' "$REGION_FILE" | tail -1)"
 fi
 CLIP="${OSRM_CLIP_BBOX:-}"
-OSMIUM_IMAGE="${OSMIUM_IMAGE:-debian:trixie-slim}"
+OSMIUM_IMAGE="${OSMIUM_IMAGE:-debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0}"
 
 EXTRACT_URL="${OSRM_EXTRACT_URL:-https://download.geofabrik.de/australia-oceania/australia-latest.osm.pbf}"
 WORK_DIR="${OSRM_WORK_DIR:-/var/lib/mondapac-drive/osrm}"
@@ -49,6 +49,14 @@ done
 if [ -n "$CLIP" ] && ! [[ "$CLIP" =~ ^-?[0-9]{1,3}(\.[0-9]+)?(,-?[0-9]{1,3}(\.[0-9]+)?){3}$ ]]; then
   log "OSRM_CLIP_BBOX must be min_lon,min_lat,max_lon,max_lat"
   exit 1
+fi
+if [ -n "$CLIP" ]; then
+  IFS=, read -r MIN_LON MIN_LAT MAX_LON MAX_LAT <<<"$CLIP"
+  if ! awk -v a="$MIN_LON" -v b="$MIN_LAT" -v c="$MAX_LON" -v d="$MAX_LAT" \
+    'BEGIN { exit !(a < c && b < d && a >= -180 && c <= 180 && b >= -90 && d <= 90) }'; then
+    log "OSRM_CLIP_BBOX: min must be below max, within -180..180 and -90..90"
+    exit 1
+  fi
 fi
 case "$EXTRACT_URL" in
   https://*.osm.pbf) ;;
@@ -103,13 +111,20 @@ if [ -n "$CLIP" ]; then
   if [ "$(cat "$WORK_DIR/$INPUT.source" 2>/dev/null || true)" != "$BUILD" ]; then
     log "clipping the extract to $CLIP"
     rm -f "$WORK_DIR/$INPUT.osm.pbf"
-    docker run --rm -v "$WORK_DIR:/work" -e NAME="$NAME" -e INPUT="$INPUT" -e CLIP="$CLIP" \
+    CLIP_DIR="$(mktemp -d "$WORK_DIR/clip.XXXXXX")"
+    chmod 777 "$CLIP_DIR"
+    # The download is mounted read-only and the clip written to a fresh directory; osmium runs as
+    # an unprivileged user once the package is installed (Hassan L4, package 81).
+    docker run --rm -v "$PBF:/input/$NAME.osm.pbf:ro" -v "$CLIP_DIR:/out" \
+      -e NAME="$NAME" -e INPUT="$INPUT" -e CLIP="$CLIP" \
       "$OSMIUM_IMAGE" bash -euo pipefail -c '
         apt-get update -qq >/dev/null && apt-get install -y -qq osmium-tool >/dev/null
-        osmium extract --strategy smart -b "$CLIP" -o "/work/$INPUT.osm.pbf.part" -f pbf \
-          --overwrite "/work/$NAME.osm.pbf"
-        mv -f "/work/$INPUT.osm.pbf.part" "/work/$INPUT.osm.pbf"
+        su -s /bin/bash nobody -c "osmium extract --strategy smart -b \"$CLIP\" \
+          -o \"/out/$INPUT.osm.pbf\" -f pbf --overwrite \"/input/$NAME.osm.pbf\""
       '
+    [ -s "$CLIP_DIR/$INPUT.osm.pbf" ] || { log "the clip produced no file"; exit 1; }
+    mv -f "$CLIP_DIR/$INPUT.osm.pbf" "$WORK_DIR/$INPUT.osm.pbf"
+    rmdir "$CLIP_DIR"
     printf '%s' "$BUILD" > "$WORK_DIR/$INPUT.source"
   fi
 fi
