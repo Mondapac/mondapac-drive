@@ -1,4 +1,11 @@
-import type { CallContext, GeoPoint, Id, MarketContext, MarketId, Temporal } from '@mondapac-drive/shared-kernel';
+import type {
+  CallContext,
+  GeoPoint,
+  Id,
+  MarketContext,
+  MarketId,
+  Temporal,
+} from '@mondapac-drive/shared-kernel';
 import type { MarketRegistry } from '../../../platform/market-config/market-registry';
 import type { MetricsRegistry } from '../../../platform/metrics/metrics-registry';
 import type { TravelTimeMatrix } from '../../../platform/routing';
@@ -18,7 +25,11 @@ export class FleetCourierRanking implements CourierRanking {
   async factsOf(
     context: CallContext,
     courierIds: readonly Id<'Courier'>[],
-    since: { readonly history: Temporal.Instant; readonly today: Temporal.Instant; readonly now: Temporal.Instant },
+    since: {
+      readonly history: Temporal.Instant;
+      readonly today: Temporal.Instant;
+      readonly now: Temporal.Instant;
+    },
   ): Promise<ReadonlyMap<string, RankingFactsOfCourier>> {
     return this.fleet.factsOf(context, courierIds, since);
   }

@@ -51,7 +51,10 @@ export interface DispatchBoard {
   /** Pauses of automatic dispatch in force (owner decision 5). */
   readonly pauses: readonly DispatchPause[];
   /** Couriers kept out of automatic dispatch. */
-  readonly heldCouriers: readonly { readonly courierId: string; readonly setAt: Temporal.Instant }[];
+  readonly heldCouriers: readonly {
+    readonly courierId: string;
+    readonly setAt: Temporal.Instant;
+  }[];
 }
 
 export interface ViewDispatchBoardDependencies {

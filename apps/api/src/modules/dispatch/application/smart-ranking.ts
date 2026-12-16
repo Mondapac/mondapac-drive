@@ -118,10 +118,7 @@ export class SmartRanking {
       searchRadiusMetres,
       exclude,
       preferEmployed: settings.preferEmployed,
-    }).slice(
-      0,
-      settings.candidateLimit,
-    );
+    }).slice(0, settings.candidateLimit);
     if (!options.smart || classic.length === 0) return { classic, waveSize, searchRadiusMetres };
     const smart = await this.score(context, job, settings, stops, classic, available, nearby, now);
     return { classic, smart, waveSize, searchRadiusMetres };
@@ -269,4 +266,3 @@ export function asCandidate(scored: ScoredCandidate): RankedCandidate {
     etaSeconds: scored.etaSeconds,
   };
 }
-

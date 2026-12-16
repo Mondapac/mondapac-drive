@@ -162,7 +162,13 @@ export class JobAdvancer {
           change = { job: holdForDispatcher(swept.job), events: swept.events };
           changed = true;
         } else if (swept.waveDue && ranking !== undefined && ready.stops !== undefined) {
-          const decided = this.decide(ready, ranking, mode === 'assisted' ? 'assisted' : 'automatic', settings, now);
+          const decided = this.decide(
+            ready,
+            ranking,
+            mode === 'assisted' ? 'assisted' : 'automatic',
+            settings,
+            now,
+          );
           change = { job: decided.job, events: [...swept.events, ...decided.events] };
           changed = true;
         }
@@ -229,7 +235,10 @@ export class JobAdvancer {
     if (firstScored !== undefined) this.metrics.etaSource(marketId, firstScored.cost.etaKind);
 
     // Shadow: show what the feature in shadow would have done, and count agreement.
-    if (smartTop !== undefined && (smart.scoring === 'shadow' || smart.employeeDirect === 'shadow')) {
+    if (
+      smartTop !== undefined &&
+      (smart.scoring === 'shadow' || smart.employeeDirect === 'shadow')
+    ) {
       const shadow = {
         ...this.suggestionOf('shadow', smartTop, settings, now),
         actualCourierId: first?.courierId ?? null,

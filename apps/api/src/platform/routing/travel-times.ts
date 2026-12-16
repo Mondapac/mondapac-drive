@@ -163,7 +163,10 @@ export class RoutingTravelTimes implements TravelTimeMatrix {
     }
     if (!breaker.tryAcquire()) return undefined;
     // Counted only for a call that goes out; over the cap, nothing is asked.
-    if (source === 'google' && !this.#google.take(market.marketId, origins.length, options.monthlyCap ?? 0)) {
+    if (
+      source === 'google' &&
+      !this.#google.take(market.marketId, origins.length, options.monthlyCap ?? 0)
+    ) {
       breaker.recordNeutral();
       return undefined;
     }
@@ -201,7 +204,10 @@ export function osrmFor(
 ): OsrmClient | undefined {
   const url = env.OSRM_URL?.trim();
   if (url === undefined || url === '') {
-    logger.warn({ msg: 'OSRM_URL unset: road ETAs from Google or straight line only', code: 'routing.osrm-missing' });
+    logger.warn({
+      msg: 'OSRM_URL unset: road ETAs from Google or straight line only',
+      code: 'routing.osrm-missing',
+    });
     return undefined;
   }
   if (!/^https?:\/\/[^\s/?#]+(?::\d+)?(?:\/[^\s?#]*)?$/u.test(url)) {

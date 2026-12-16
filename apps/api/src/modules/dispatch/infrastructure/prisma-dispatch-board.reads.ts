@@ -101,8 +101,7 @@ export class PrismaDispatchBoardReads implements DispatchBoardReads {
           : null,
       serviceAreaCode: row.serviceAreaCode,
       manualOnly: row.manualOnly,
-      parked:
-        row.status === 'OFFERING' && row.nextActionAt === null && !pending.has(row.id),
+      parked: row.status === 'OFFERING' && row.nextActionAt === null && !pending.has(row.id),
       suggestion: suggestionOf(row.suggestionKind, row.suggestion),
     }));
   }

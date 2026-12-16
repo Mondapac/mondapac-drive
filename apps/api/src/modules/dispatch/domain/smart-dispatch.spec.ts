@@ -58,12 +58,14 @@ describe.each([
     });
 
     it("takes the area's mode over the Market's", () => {
-      expect(
-        base({ smart: { areaModes: { 'area-1': 'manual' }, windows: [] } }),
-      ).toEqual({ mode: 'manual', cause: 'area' });
-      expect(
-        base({ smart: { areaModes: { 'area-2': 'manual' }, windows: [] } }),
-      ).toEqual({ mode: 'automatic', cause: 'market' });
+      expect(base({ smart: { areaModes: { 'area-1': 'manual' }, windows: [] } })).toEqual({
+        mode: 'manual',
+        cause: 'area',
+      });
+      expect(base({ smart: { areaModes: { 'area-2': 'manual' }, windows: [] } })).toEqual({
+        mode: 'automatic',
+        cause: 'market',
+      });
     });
 
     it('takes a matching time window over the area, the area-specific window first', () => {
@@ -98,7 +100,9 @@ describe.each([
     it('lets a window end at its end minute (end is exclusive)', () => {
       const local = now.toZonedDateTimeISO(settings.timeZone);
       const hhmm = `${String(local.hour).padStart(2, '0')}:${String(local.minute).padStart(2, '0')}`;
-      const windows = [{ days: [local.dayOfWeek], start: '00:00', end: hhmm, mode: 'manual' as const }];
+      const windows = [
+        { days: [local.dayOfWeek], start: '00:00', end: hhmm, mode: 'manual' as const },
+      ];
       expect(base({ smart: { areaModes: {}, windows } }).cause).toBe('market');
     });
 
@@ -186,7 +190,9 @@ describe.each([
       ...over,
     });
     const eta = (entries: [number, number][], kind: EtaKind = 'osrm') =>
-      new Map(entries.map(([n, minutes]) => [courierId(n) as string, { seconds: minutes * 60, kind }]));
+      new Map(
+        entries.map(([n, minutes]) => [courierId(n) as string, { seconds: minutes * 60, kind }]),
+      );
     const weights = {
       employeeLeadMinutes: 8,
       idleMinutesPerHour: 2,
@@ -203,36 +209,80 @@ describe.each([
     ) => scoreCandidates(candidates, etas, w, { now, preferEmployed }).map((c) => c.courierId);
 
     it('ranks by ETA, not by straight-line distance', () => {
-      expect(rank([facts(1), facts(2)], eta([[1, 12], [2, 6]]))).toEqual([courierId(2), courierId(1)]);
+      expect(
+        rank(
+          [facts(1), facts(2)],
+          eta([
+            [1, 12],
+            [2, 6],
+          ]),
+        ),
+      ).toEqual([courierId(2), courierId(1)]);
     });
 
     it('gives the job to an employee unless a contractor is at least N minutes closer', () => {
       const employee = facts(1, { employed: true });
-      expect(rank([employee, facts(2)], eta([[1, 10], [2, 3]]))).toEqual([courierId(1), courierId(2)]);
-      expect(rank([employee, facts(2)], eta([[1, 10], [2, 1.5]]))).toEqual([courierId(2), courierId(1)]);
+      expect(
+        rank(
+          [employee, facts(2)],
+          eta([
+            [1, 10],
+            [2, 3],
+          ]),
+        ),
+      ).toEqual([courierId(1), courierId(2)]);
+      expect(
+        rank(
+          [employee, facts(2)],
+          eta([
+            [1, 10],
+            [2, 1.5],
+          ]),
+        ),
+      ).toEqual([courierId(2), courierId(1)]);
       // Without "prefer employees", no lead.
-      expect(rank([employee, facts(2)], eta([[1, 10], [2, 3]]), false)).toEqual([
-        courierId(2),
-        courierId(1),
-      ]);
+      expect(
+        rank(
+          [employee, facts(2)],
+          eta([
+            [1, 10],
+            [2, 3],
+          ]),
+          false,
+        ),
+      ).toEqual([courierId(2), courierId(1)]);
     });
 
     it('adds no contractor penalty when no employee is a candidate', () => {
-      const [first] = scoreCandidates([facts(1)], eta([[1, 5]]), weights, { now, preferEmployed: true });
+      const [first] = scoreCandidates([facts(1)], eta([[1, 5]]), weights, {
+        now,
+        preferEmployed: true,
+      });
       expect(first?.cost.contractorPenalty).toBe(0);
       expect(first?.cost.total).toBe(5);
     });
 
     it('favours the longer idle and the courier with fewer deliveries today, capped', () => {
       const idle = facts(1, { idleSince: now.subtract({ hours: 10 }) });
-      const [scored] = scoreCandidates([idle], eta([[1, 10]]), weights, { now, preferEmployed: true });
-      expect(scored?.cost.idleBonus).toBe(5);
-      const busy = facts(2, { deliveredToday: 12 });
-      const quiet = facts(3, { deliveredToday: 0 });
-      const both = scoreCandidates([busy, quiet], eta([[2, 9], [3, 11]]), weights, {
+      const [scored] = scoreCandidates([idle], eta([[1, 10]]), weights, {
         now,
         preferEmployed: true,
       });
+      expect(scored?.cost.idleBonus).toBe(5);
+      const busy = facts(2, { deliveredToday: 12 });
+      const quiet = facts(3, { deliveredToday: 0 });
+      const both = scoreCandidates(
+        [busy, quiet],
+        eta([
+          [2, 9],
+          [3, 11],
+        ]),
+        weights,
+        {
+          now,
+          preferEmployed: true,
+        },
+      );
       expect(both.map((c) => c.courierId)).toEqual([courierId(3), courierId(2)]);
       expect(both[0]?.cost.fairnessBonus).toBe(4);
     });
@@ -240,26 +290,45 @@ describe.each([
     it('weighs reliability lightly and counts no history as perfect', () => {
       const poor = facts(1, { acceptanceRate: 0, onTimeRate: 0 });
       const fresh = facts(2);
-      const out = scoreCandidates([poor, fresh], eta([[1, 5], [2, 6]]), weights, {
-        now,
-        preferEmployed: true,
-      });
+      const out = scoreCandidates(
+        [poor, fresh],
+        eta([
+          [1, 5],
+          [2, 6],
+        ]),
+        weights,
+        {
+          now,
+          preferEmployed: true,
+        },
+      );
       // A gap under the light reliability cap goes to the courier with no history.
       expect(out[0]?.courierId).toBe(courierId(2));
       expect(out[1]?.cost.reliability).toBe(2);
       expect(out[0]?.cost.reliability).toBe(0);
       // A larger ETA gap is never outweighed by reliability.
-      const out2 = scoreCandidates([poor, fresh], eta([[1, 5], [2, 7.5]]), weights, {
-        now,
-        preferEmployed: true,
-      });
+      const out2 = scoreCandidates(
+        [poor, fresh],
+        eta([
+          [1, 5],
+          [2, 7.5],
+        ]),
+        weights,
+        {
+          now,
+          preferEmployed: true,
+        },
+      );
       expect(out2[0]?.courierId).toBe(courierId(1));
     });
 
     it('breaks ties by distance then id, whatever the input order', () => {
       const a = facts(1, { distanceMetres: 500 });
       const b = facts(2, { distanceMetres: 400 });
-      const etas = eta([[1, 5], [2, 5]]);
+      const etas = eta([
+        [1, 5],
+        [2, 5],
+      ]);
       expect(rank([a, b], etas)).toEqual(rank([b, a], etas));
       expect(rank([a, b], etas)[0]).toBe(courierId(2));
     });
@@ -270,7 +339,10 @@ describe.each([
       const lead = smart.employeeLeadMinutes;
       const out = scoreCandidates(
         [employee, contractor],
-        eta([[1, 10], [2, 10 - lead + 0.5]]),
+        eta([
+          [1, 10],
+          [2, 10 - lead + 0.5],
+        ]),
         smart,
         { now, preferEmployed: true },
       );
@@ -289,7 +361,9 @@ describe.each([
     expect(withinColdLimit('frozen', limit / 2, limit / 2, smart)).toBe(true);
     expect(withinColdLimit('frozen', limit / 2, limit / 2 + 1, smart)).toBe(false);
     expect(
-      withinColdLimit('chilled', 1e6, 1e6, { coldChain: { priority: true, maxMinutes: { chilled: 0, frozen: 0 } } }),
+      withinColdLimit('chilled', 1e6, 1e6, {
+        coldChain: { priority: true, maxMinutes: { chilled: 0, frozen: 0 } },
+      }),
     ).toBe(true);
   });
 });

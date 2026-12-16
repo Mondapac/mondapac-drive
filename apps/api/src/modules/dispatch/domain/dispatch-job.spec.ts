@@ -410,7 +410,11 @@ describe.each([
     const due = (): DispatchJob => sweep(open(), now, settings).job;
 
     it('gives a job to an employee directly, without an offer', () => {
-      const change = assignDirectly(due(), { courierId: courierId(4), vehicle: 'car', etaSeconds: 240 }, now);
+      const change = assignDirectly(
+        due(),
+        { courierId: courierId(4), vehicle: 'car', etaSeconds: 240 },
+        now,
+      );
 
       expect(change.job).toMatchObject({
         status: 'ASSIGNED',
@@ -419,22 +423,25 @@ describe.each([
       });
       expect(change.job.offers).toEqual([]);
       expect(types(change.events)).toEqual(['dispatch.courier-assigned.v2']);
-      expect(change.events[0]?.payload).toMatchObject({ method: 'direct', previousCourierId: null });
+      expect(change.events[0]?.payload).toMatchObject({
+        method: 'direct',
+        previousCourierId: null,
+      });
     });
 
     it('never assigns directly over offers out, a manual-only job or an excluded courier', () => {
-      expect(codeOf(() => assignDirectly(offered(1), { courierId: courierId(4), vehicle: 'car' }, now))).toBe(
-        'dispatch.wave-not-due',
-      );
+      expect(
+        codeOf(() => assignDirectly(offered(1), { courierId: courierId(4), vehicle: 'car' }, now)),
+      ).toBe('dispatch.wave-not-due');
       const manual = setManualOnly(due(), true, now).job;
-      expect(codeOf(() => assignDirectly(manual, { courierId: courierId(4), vehicle: 'car' }, now))).toBe(
-        'dispatch.manual-only',
-      );
+      expect(
+        codeOf(() => assignDirectly(manual, { courierId: courierId(4), vehicle: 'car' }, now)),
+      ).toBe('dispatch.manual-only');
       const direct = assignDirectly(due(), { courierId: courierId(4), vehicle: 'car' }, now).job;
       const declined = declineDirectAssignment(direct, courierId(4), 'vehicle-problem', now).job;
-      expect(codeOf(() => assignDirectly(declined, { courierId: courierId(4), vehicle: 'car' }, now))).toBe(
-        'dispatch.courier-excluded',
-      );
+      expect(
+        codeOf(() => assignDirectly(declined, { courierId: courierId(4), vehicle: 'car' }, now)),
+      ).toBe('dispatch.courier-excluded');
     });
 
     it('lets the employee decline with a reason, and names them on the next assignment', () => {
@@ -457,7 +464,9 @@ describe.each([
 
       const next = sendWave(declined.job, candidates(5), later, settings, nextOfferId).job;
       const accepted = answerOffer(next, offerTo(next, 5), courierId(5), 'accept', later);
-      expect(accepted.events.find((e) => e.type === 'dispatch.courier-assigned.v2')?.payload).toMatchObject({
+      expect(
+        accepted.events.find((e) => e.type === 'dispatch.courier-assigned.v2')?.payload,
+      ).toMatchObject({
         previousCourierId: courierId(4),
       });
       expect(accepted.job.releasedCourierId).toBeUndefined();
@@ -465,7 +474,9 @@ describe.each([
 
     it('refuses a decline from anyone but the directly assigned courier', () => {
       const direct = assignDirectly(due(), { courierId: courierId(4), vehicle: 'car' }, now).job;
-      expect(codeOf(() => declineDirectAssignment(direct, courierId(5), 'other', now))).toBe('dispatch.not-direct');
+      expect(codeOf(() => declineDirectAssignment(direct, courierId(5), 'other', now))).toBe(
+        'dispatch.not-direct',
+      );
       const viaOffer = recordAssignment(due(), courierId(6), now).job;
       expect(codeOf(() => declineDirectAssignment(viaOffer, courierId(6), 'other', now))).toBe(
         'dispatch.not-direct',
@@ -484,10 +495,14 @@ describe.each([
 
     it('drops an assisted suggestion when a wave goes out, and keeps a shadow one', () => {
       const assisted = { ...holdWithSuggestion(due(), suggestion(3)), nextActionAt: now };
-      expect(sendWave(assisted, candidates(1), now, settings, nextOfferId).job.suggestion).toBeUndefined();
+      expect(
+        sendWave(assisted, candidates(1), now, settings, nextOfferId).job.suggestion,
+      ).toBeUndefined();
 
       const shadow = withShadow(due(), suggestion(3, 'shadow'));
-      expect(sendWave(shadow, candidates(1), now, settings, nextOfferId).job.suggestion?.kind).toBe('shadow');
+      expect(sendWave(shadow, candidates(1), now, settings, nextOfferId).job.suggestion?.kind).toBe(
+        'shadow',
+      );
       expect(withShadow(due(), undefined).suggestion).toBeUndefined();
     });
 

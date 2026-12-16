@@ -289,7 +289,12 @@ export interface PickupTravelTimes {
     source: 'osrm' | 'google',
   ): Promise<readonly (number | null)[] | undefined>;
   /** The straight-line estimate, in seconds (always answers). */
-  straightSeconds(market: MarketContext, from: GeoPoint, to: GeoPoint, vehicle: VehicleType): number;
+  straightSeconds(
+    market: MarketContext,
+    from: GeoPoint,
+    to: GeoPoint,
+    vehicle: VehicleType,
+  ): number;
 }
 export const PICKUP_TRAVEL_TIMES = Symbol('PickupTravelTimes');
 
@@ -314,7 +319,10 @@ export interface CourierHoldRepository {
   /** Of these couriers, those held. */
   held(market: MarketContext, courierIds: readonly string[]): Promise<ReadonlySet<string>>;
   /** Every held courier, at most `limit`. */
-  list(market: MarketContext, limit: number): Promise<{ courierId: string; setAt: Temporal.Instant }[]>;
+  list(
+    market: MarketContext,
+    limit: number,
+  ): Promise<{ courierId: string; setAt: Temporal.Instant }[]>;
   /** Holds or releases; answers whether anything changed. */
   set(
     market: MarketContext,

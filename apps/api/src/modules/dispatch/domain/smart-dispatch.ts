@@ -59,7 +59,11 @@ export interface SmartSettings {
     readonly maxMinutes: { readonly chilled: number; readonly frozen: number };
   };
   readonly escalation: {
-    readonly radius: { readonly enabled: boolean; readonly fromRound: number; readonly factor: number };
+    readonly radius: {
+      readonly enabled: boolean;
+      readonly fromRound: number;
+      readonly factor: number;
+    };
     readonly wave: { readonly enabled: boolean; readonly fromRound: number; readonly size: number };
   };
   readonly areaModes: Readonly<Record<string, DispatchMode>>;
@@ -265,9 +269,7 @@ export function scoreCandidates(
     const eta = etaSeconds.get(candidate.courierId) ?? { seconds: 0, kind: 'straight' as const };
     const etaMinutes = eta.seconds / 60;
     const contractorPenalty =
-      options.preferEmployed && employeeHere && !candidate.employed
-        ? smart.employeeLeadMinutes
-        : 0;
+      options.preferEmployed && employeeHere && !candidate.employed ? smart.employeeLeadMinutes : 0;
     const idleHours = Math.max(
       0,
       options.now.since(candidate.idleSince).total({ unit: 'seconds' }) / 3600,
@@ -317,10 +319,9 @@ export function scoreCandidates(
  * The couriers whose road ETA is worth asking: the `topK` nearest by straight line (owner
  * decision 8, hybrid). The rest keep their straight-line estimate.
  */
-export function nearestForEta<T extends { readonly courierId: string; readonly distanceMetres: number }>(
-  candidates: readonly T[],
-  topK: number,
-): T[] {
+export function nearestForEta<
+  T extends { readonly courierId: string; readonly distanceMetres: number },
+>(candidates: readonly T[], topK: number): T[] {
   return [...candidates]
     .sort(
       (a, b) =>
@@ -369,4 +370,3 @@ export interface Suggestion {
   readonly actualCourierId?: Id<'Courier'> | null;
   readonly at: Temporal.Instant;
 }
-

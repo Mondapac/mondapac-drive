@@ -386,7 +386,10 @@ export class PrismaDispatchJobRepository implements DispatchJobRepository {
       status: { in: OPEN_STATUSES },
       nextActionAt: { lte: toDate(now) },
     };
-    const read = (where: typeof base & { temperature?: { in: string[] } | { equals: string } }, take: number) =>
+    const read = (
+      where: typeof base & { temperature?: { in: string[] } | { equals: string } },
+      take: number,
+    ) =>
       tx.dispatchJob.findMany({
         where,
         orderBy: [{ nextActionAt: 'asc' }, { id: 'asc' }],
@@ -394,7 +397,10 @@ export class PrismaDispatchJobRepository implements DispatchJobRepository {
         select: { id: true },
       });
     // Cold chain first (handoff 80): chilled and frozen jobs, then the rest.
-    const cold = options.coldFirst === true ? await read({ ...base, temperature: { in: [...COLD] } }, limit) : [];
+    const cold =
+      options.coldFirst === true
+        ? await read({ ...base, temperature: { in: [...COLD] } }, limit)
+        : [];
     const rest =
       cold.length >= limit
         ? []

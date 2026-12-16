@@ -530,7 +530,10 @@ export function assignDirectly(
     throw new DispatchDomainError('dispatch.wave-not-due', 'Offers are out on this job');
   }
   if (couriersNotToOffer(job).has(candidate.courierId)) {
-    throw new DispatchDomainError('dispatch.courier-excluded', 'The courier declined this delivery');
+    throw new DispatchDomainError(
+      'dispatch.courier-excluded',
+      'The courier declined this delivery',
+    );
   }
   const version = job.version + 1;
   const assignment: Assignment = {
@@ -614,7 +617,11 @@ export function withShadow(job: DispatchJob, suggestion: Suggestion | undefined)
  * parked once it opens. Given back, a parked job's next wave is due now. A manual decision
  * always wins: the sweep never touches a "manual only" job.
  */
-export function setManualOnly(job: DispatchJob, manualOnly: boolean, now: Temporal.Instant): JobChange {
+export function setManualOnly(
+  job: DispatchJob,
+  manualOnly: boolean,
+  now: Temporal.Instant,
+): JobChange {
   if (!isOpen(job) && job.status !== 'EXHAUSTED') {
     throw new DispatchDomainError('dispatch.not-open', `The job is ${job.status}`);
   }

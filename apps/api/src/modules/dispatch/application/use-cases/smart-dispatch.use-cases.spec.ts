@@ -179,8 +179,18 @@ describe.each([
   type Setup = ReturnType<typeof setUp>;
 
   /** Courier n, n * 500 m from the pickup, located so straight-line ETA follows distance. */
-  function put(t: Setup, n: number, overrides: Parameters<typeof courier>[1] = {}, metres = n * 500) {
-    t.couriers.put(market, courier(n, overrides), metres, geoPoint(-27.47 + metres / 111_000, 153.02));
+  function put(
+    t: Setup,
+    n: number,
+    overrides: Parameters<typeof courier>[1] = {},
+    metres = n * 500,
+  ) {
+    t.couriers.put(
+      market,
+      courier(n, overrides),
+      metres,
+      geoPoint(-27.47 + metres / 111_000, 153.02),
+    );
   }
   const book = (t: Setup) =>
     t.open.execute(system, { delivery: delivered(), deliveryId, deliveryVersion: 1 });
@@ -223,7 +233,11 @@ describe.each([
     });
 
     it('puts a nearby employee first with scoring on and employees preferred', async () => {
-      const t = setUp((s) => ({ ...s, preferEmployed: true, smart: { ...s.smart, scoring: 'on' } }));
+      const t = setUp((s) => ({
+        ...s,
+        preferEmployed: true,
+        smart: { ...s.smart, scoring: 'on' },
+      }));
       put(t, 1);
       put(t, 2, { employed: true });
       await book(t);
@@ -359,7 +373,10 @@ describe.each([
       expect((await jobOf(t)).suggestion).toBeUndefined();
 
       await sweep(t);
-      expect((await jobOf(t)).suggestion).toMatchObject({ kind: 'assisted', courierId: courierId(2) });
+      expect((await jobOf(t)).suggestion).toMatchObject({
+        kind: 'assisted',
+        courierId: courierId(2),
+      });
     });
   });
 
@@ -447,15 +464,17 @@ describe.each([
       expect(held.ok).toBe(true);
       await book(t);
       expect(await offeredTo(t)).not.toContain(courierId(1));
-      expect(t.audit.entries.map((e) => e.action)).toContain('dispatch.courier.manual-only-changed');
+      expect(t.audit.entries.map((e) => e.action)).toContain(
+        'dispatch.courier.manual-only-changed',
+      );
     });
 
     it('refuses these controls to a courier', async () => {
       const t = setUp();
       expect((await t.pause.execute(courierCall(1), { reason: 'x' })).ok).toBe(false);
-      expect((await t.manualOnly.execute(courierCall(1), { deliveryId, manualOnly: true })).ok).toBe(
-        false,
-      );
+      expect(
+        (await t.manualOnly.execute(courierCall(1), { deliveryId, manualOnly: true })).ok,
+      ).toBe(false);
     });
   });
 

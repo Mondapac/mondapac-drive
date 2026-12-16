@@ -24,7 +24,6 @@ import {
   RecordingOutbox,
   makeAdvancer,
   InMemoryPauses,
-  InMemoryHolds,
 } from '../../../../../test/support/dispatch-fakes';
 import {
   AU,

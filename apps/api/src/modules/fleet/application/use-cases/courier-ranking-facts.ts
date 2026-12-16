@@ -1,5 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { ok, type CallContext, type MarketContext, type Temporal } from '@mondapac-drive/shared-kernel';
+import {
+  ok,
+  type CallContext,
+  type MarketContext,
+  type Temporal,
+} from '@mondapac-drive/shared-kernel';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../../../platform/unit-of-work/unit-of-work';
 
 /** The most couriers one {@link CourierRankingFacts.factsOf} call reads. */
@@ -43,7 +48,11 @@ export class CourierRankingFacts {
   async factsOf(
     context: CallContext,
     accountIds: readonly string[],
-    since: { readonly history: Temporal.Instant; readonly today: Temporal.Instant; readonly now: Temporal.Instant },
+    since: {
+      readonly history: Temporal.Instant;
+      readonly today: Temporal.Instant;
+      readonly now: Temporal.Instant;
+    },
   ): Promise<ReadonlyMap<string, RankingFacts>> {
     const ids = [...new Set(accountIds)]
       .filter((id) => id.length > 0 && id.length <= 64)

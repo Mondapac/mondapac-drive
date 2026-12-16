@@ -449,11 +449,19 @@ export class InMemoryHolds implements CourierHoldRepository {
 
   list(_market: MarketContext, limit: number) {
     return Promise.resolve(
-      [...this.heldIds.entries()].slice(0, limit).map(([courierId, setAt]) => ({ courierId, setAt })),
+      [...this.heldIds.entries()]
+        .slice(0, limit)
+        .map(([courierId, setAt]) => ({ courierId, setAt })),
     );
   }
 
-  set(_market: MarketContext, courierId: Id<'Courier'>, held: boolean, _by: string, at: Temporal.Instant) {
+  set(
+    _market: MarketContext,
+    courierId: Id<'Courier'>,
+    held: boolean,
+    _by: string,
+    at: Temporal.Instant,
+  ) {
     const had = this.heldIds.has(courierId);
     if (held) this.heldIds.set(courierId, at);
     else this.heldIds.delete(courierId);
@@ -470,7 +478,7 @@ export class FakeCourierRanking implements CourierRanking {
       new Map(
         courierIds.flatMap((id) => {
           const known = this.facts.get(id);
-          return known === undefined ? [] : [[id as string, known] as const];
+          return known === undefined ? [] : [[id, known] as const];
         }),
       ),
     );
@@ -496,9 +504,7 @@ export class FakeTravelTimes implements PickupTravelTimes {
     this.asked.push({ source, origins: origins.length });
     if (this.down.has(source)) return Promise.resolve(undefined);
     const table = this.road.get(source);
-    return Promise.resolve(
-      origins.map((point) => table?.get(`${point.lat},${point.lng}`) ?? null),
-    );
+    return Promise.resolve(origins.map((point) => table?.get(`${point.lat},${point.lng}`) ?? null));
   }
 
   straightSeconds(_market: MarketContext, from: GeoPoint, to: GeoPoint) {

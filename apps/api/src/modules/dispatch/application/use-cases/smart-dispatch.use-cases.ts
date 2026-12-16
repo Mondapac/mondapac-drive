@@ -38,12 +38,7 @@ import {
   type DispatchPause,
 } from '../../domain/smart-dispatch';
 import { courierOf, isAdmin } from '../callers';
-import {
-  accessDenied,
-  jobNotFound,
-  refusingBrokenRules,
-  type DispatchFailure,
-} from '../failure';
+import { accessDenied, jobNotFound, refusingBrokenRules, type DispatchFailure } from '../failure';
 import type {
   CourierAccounts,
   CourierHoldRepository,
@@ -122,7 +117,8 @@ export class PauseAutomation extends UseCase<PauseAutomationInput, DispatchPause
     const reason = pauseReasonOf(input.reason);
     if (reason === undefined) return err(invalid('reason must be one line of 1 to 200 characters'));
     const area = input.serviceAreaCode ?? null;
-    if (area !== null && !AREA_CODE.test(area)) return err(invalid('serviceAreaCode is not a code'));
+    if (area !== null && !AREA_CODE.test(area))
+      return err(invalid('serviceAreaCode is not a code'));
     const now = this.deps.clock.now();
     let resumeAt: Temporal.Instant | null = null;
     if (input.resumeAt !== undefined && input.resumeAt !== null && input.resumeAt !== '') {
@@ -188,7 +184,10 @@ export class ResumeAutomation extends UseCase<
     input: { readonly pauseId: string },
   ): Promise<Result<DispatchPause, DispatchFailure>> {
     if (!isAdmin(context)) return err(accessDenied());
-    const notFound: DispatchFailure = { code: 'dispatch.pause-not-found', message: 'No such pause' };
+    const notFound: DispatchFailure = {
+      code: 'dispatch.pause-not-found',
+      message: 'No such pause',
+    };
     const id = parseId<'DispatchPause'>(input.pauseId);
     if (!id.ok) return err(notFound);
     const { market } = context;
@@ -334,7 +333,7 @@ export class SetCourierManualOnly extends UseCase<
           }),
         );
       }
-      return ok({ courierId: courierId.value as string, manualOnly: input.manualOnly });
+      return ok({ courierId: courierId.value, manualOnly: input.manualOnly });
     });
   }
 }
