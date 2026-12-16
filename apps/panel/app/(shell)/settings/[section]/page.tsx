@@ -14,6 +14,7 @@ import { requireSession } from '../../../../src/server/session.ts';
 import { ChangeAction } from '../../../../src/settings/change-actions.tsx';
 import { changedPaths, whoKey } from '../../../../src/settings/history.ts';
 import { fieldOf, isSettingPage } from '../../../../src/settings/pages.ts';
+import { SMART_IDS } from '../../../../src/settings/smart-state.ts';
 import { SettingsForm } from '../../../../src/settings/settings-form.tsx';
 import {
   MANAGE_KEY,
@@ -98,6 +99,8 @@ export default async function SettingsSectionPage({
   const postcodes = new Map(page.context.areas.map((area) => [area.code, area.postcodes]));
   const labelOf = (path: string) => {
     if (path === 'delivery.operatingHours') return t('settings.field.hours');
+    const smartId = SMART_IDS[path];
+    if (smartId !== undefined) return t(`settings.smart.label.${smartId}`);
     const spec = fieldOf(path, postcodes);
     return spec === null ? path : t(spec.labelKey, spec.labelValues);
   };

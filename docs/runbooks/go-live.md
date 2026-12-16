@@ -19,6 +19,7 @@ place. Those are marked **blocks start**.
 | `MIGRATION_DATABASE_URL` | The migration role, for `pnpm db:migrate` in the release job only | Kazem | Not in the api or worker env |
 | `DATABASE_POOL_MAX` | Pool size per process (default 10) | Kazem | |
 | `REDIS_URL` | Live courier positions, route cache | Kazem | **Must be `rediss://`** (TLS) in production |
+| `OSRM_URL` | Self-hosted OSRM for smart dispatch's road ETAs (`http://osrm:5000` in the one-VM stack) | Kazem | Prepare the data first (deploy.md "Road travel times (OSRM)"). Unset or down: straight-line ETAs, counted in `drive_dispatch_eta_fallback_total` |
 | `GOOGLE_MAPS_API_KEY` | Road routing, ETAs and geocoding for AU (`routing.google.apiKeyEnv`) | Owner (Google Cloud account) → Kazem | Restrict the key to the Routes and Geocoding APIs and the stack's egress IPs; set a daily quota. Unset: straight-line estimates |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Recipient SMS (tracking link, delivery PIN) | Owner (Twilio account, AU sender) → Kazem | Both or neither. Unset: SMS are retried, then dead-lettered |
 | `NOTIFICATIONS_WEBHOOK_KEY` | Root key for every merchant webhook signing secret (base64, 32+ random bytes) | Kazem generates | **Blocks start.** Rotating it changes every merchant's secret |

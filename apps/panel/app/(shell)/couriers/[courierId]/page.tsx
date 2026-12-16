@@ -1,6 +1,7 @@
 import { Badge, BackLink, EmptyState, LoadError, Tabs } from '@mondapac-drive/ui';
 import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { HoldToggle } from '../../../../src/couriers/hold-toggle.tsx';
 import { RowTagBadge } from '../../../../src/couriers/row-tag-badge.tsx';
 import {
   CourierWeek,
@@ -17,6 +18,8 @@ import {
   type CourierPerformance,
   type ShiftPlanWeek,
 } from '../../../../src/couriers/types.ts';
+import { DISPATCH_PERMISSION } from '../../../../src/deliveries/dispatch-job.ts';
+import type { BoardAnswer } from '../../../../src/dispatch-board/model.ts';
 import { DeliveriesTable } from '../../../../src/deliveries/deliveries-table.tsx';
 import { namesFor } from '../../../../src/deliveries/names.ts';
 import { CourierView, StandingActions } from '../../../../src/fleet/courier-view.tsx';
@@ -121,6 +124,15 @@ export default async function CourierProfilePage({
     );
   }
   const courier = courierResult.body;
+  // Whether automatic dispatch is kept off this courier: read from the dispatch board, which lists
+  // the held couriers (no other source). Without the board the toggle is left out, not guessed.
+  const canHold = keys.has(DISPATCH_PERMISSION.jobAssign) && keys.has(DISPATCH_PERMISSION.jobView);
+  const board = canHold ? await serverGet<BoardAnswer>('dispatch/admin/board') : null;
+  if (board?.kind === 'signed-out') redirect('/session-ended');
+  const held =
+    board?.kind === 'ok'
+      ? (board.body.heldCouriers ?? []).some((item) => item.courierId === courier.accountId)
+      : null;
   const name =
     names.couriers.get(courier.accountId) ?? t('fleet.courier.title', { id: shortId(courierId) });
   const href = (id: ProfileTab, extra = '') =>
@@ -314,6 +326,14 @@ export default async function CourierProfilePage({
             ) : null}
           </div>
         </div>
+        {held === null || (courier.status !== 'active' && !held) ? null : (
+          <HoldToggle
+            key={String(held)}
+            courierId={courier.accountId}
+            held={held}
+            csrfToken={csrfToken}
+          />
+        )}
         <div className="mb-4">
           <Tabs
             label={t('courier-profile.tabs-label')}

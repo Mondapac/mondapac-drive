@@ -88,6 +88,7 @@
     "arrivedAtDropoff": "I have arrived at drop-off",
     "deliver": "Complete delivery",
     "reportFailure": "Can't deliver",
+    "declineDirect": "Can't take this delivery",
     "notes": "Notes: {{notes}}",
     "finished": "This delivery is finished.",
     "backHome": "Back to home",
@@ -133,6 +134,18 @@
       "other": "Other"
     },
     "chooseReason": "Choose a reason."
+  },
+  "decline": {
+    "title": "Why can't you take this delivery?",
+    "hint": "Dispatch gives it to another courier. You can decline only before pickup.",
+    "submit": "Decline delivery",
+    "reasons": {
+      "vehicle-problem": "Problem with my vehicle",
+      "safety-concern": "Safety concern",
+      "on-break": "I'm on a break",
+      "cannot-carry": "I can't carry these goods",
+      "other": "Other reason"
+    }
   },
   "earnings": {
     "title": "Earnings",
@@ -196,7 +209,9 @@
     "noProfile": "Your courier profile is not set up yet. Contact support.",
     "notEligible": "Your account cannot take shifts right now. Contact support.",
     "generic": "Something went wrong. Try again.",
-    "pinNeedsSignal": "No signal. The PIN is checked online: try again when you have signal, or take a photo instead, which is sent later."
+    "pinNeedsSignal": "No signal. The PIN is checked online: try again when you have signal, or take a photo instead, which is sent later.",
+    "assignmentGone": "This delivery is no longer yours to decline. Check with dispatch.",
+    "declineReasonRejected": "That reason can't be used here. Choose another."
   },
   "onboarding": {
     "title": "Set up your courier account",

@@ -1028,7 +1028,10 @@
         "cancelled": "This delivery was cancelled.",
         "not-exhausted": "Couriers are still being offered this delivery. Reload to see its status.",
         "conflict": "Someone changed this delivery's dispatch at the same time. Reload and try again.",
-        "not-found": "This delivery has no dispatch job yet. Reload in a moment."
+        "not-found": "This delivery has no dispatch job yet. Reload in a moment.",
+        "suggestion-stale": "The suggestion changed; look again.",
+        "pause-not-found": "This pause no longer exists. The board shows what is paused now.",
+        "pause-ended": "This pause has already ended."
       },
       "credit": {
         "no-cold-chain-fee": "This delivery paid no cold-chain fee.",
@@ -2923,7 +2926,9 @@
         "courier-rules": "Vehicle types and documents",
         "surcharges": "Surcharges",
         "weather": "Bad weather",
-        "sign-in": "Sign-in and security"
+        "sign-in": "Sign-in and security",
+        "smart-dispatch": "Smart dispatch",
+        "dispatch-pay-boost": "Pay boost and paid routing"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -2940,7 +2945,9 @@
         "courier-rules": "Which vehicles couriers may register and the documents they must provide",
         "surcharges": "Peak hours, bad weather and public holiday surcharges",
         "weather": "Switch the bad weather surcharge on or off",
-        "sign-in": "How long an admin session lasts; two-step sign-in is always on"
+        "sign-in": "How long an admin session lasts; two-step sign-in is always on",
+        "smart-dispatch": "Which courier gets a delivery: features, weights, travel time estimates, cold chain, and the mode per area and time",
+        "dispatch-pay-boost": "A bonus added to an offer nobody accepts, and the travel-time source that may use paid Google routing (both need a second admin)"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -2957,7 +2964,9 @@
         "courier-rules": "vehicle types documents licence registration insurance police check vetting onboarding",
         "surcharges": "peak, weather, holiday, extra charge",
         "weather": "rain, storm, surcharge",
-        "sign-in": "session, timeout, security, sign out"
+        "sign-in": "session, timeout, security, sign out",
+        "smart-dispatch": "smart dispatch scoring shadow assisted automatic manual eta employee fairness idle escalation decline mode area time window",
+        "dispatch-pay-boost": "pay boost bonus offer round percent cap incentive eta travel time google osrm routing cost"
       }
     },
     "optional": "optional",
@@ -3101,7 +3110,10 @@
       "weather-switch": "Bad weather surcharge",
       "sessions": "Admin sessions",
       "area-week": "Hours in {area}",
-      "area-closed-dates": "Closed dates in {area}"
+      "area-closed-dates": "Closed dates in {area}",
+      "smart-features": "Features",
+      "smart-weights": "Weights",
+      "boost": "Pay boost"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3153,7 +3165,19 @@
       "weather-active": "Bad weather surcharge is on",
       "prefer-employed": "Prefer employed couriers on shift",
       "admin-idle": "Sign out after this long idle",
-      "admin-lifetime": "Longest admin session"
+      "admin-lifetime": "Longest admin session",
+      "smart-scoring": "Rank couriers by cost",
+      "smart-employee-direct": "Give employees on shift the delivery directly",
+      "smart-employee-lead": "Employee lead",
+      "smart-idle-per-hour": "Idle bonus per hour",
+      "smart-idle-max": "Idle bonus, most",
+      "smart-fairness-per-delivery": "Fairness bonus per delivery",
+      "smart-fairness-max": "Fairness bonus, most",
+      "smart-reliability-max": "Reliability, most",
+      "boost-enabled": "Pay boost is on",
+      "boost-from-round": "Start the boost from round",
+      "boost-percent": "Boost (percent of the pay)",
+      "boost-cap": "Boost, most per delivery"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3204,7 +3228,19 @@
       "weather-active": "Turn on in a storm or heavy rain. New quotes add the bad weather surcharge set on the Surcharges page until it is turned off. Every change is recorded.",
       "prefer-employed": "Offers go first to employed couriers on shift within the search radius, then to the others, nearest first.",
       "admin-idle": "At most the Market default. New sessions only.",
-      "admin-lifetime": "At most the Market default. New sessions only."
+      "admin-lifetime": "At most the Market default. New sessions only.",
+      "smart-scoring": "Picks the courier with the lowest cost (minutes of travel, adjusted by the weights below) instead of the nearest. Off: not used. Shadow: computed and shown on the dispatch board, but it acts on nothing. On: used for real.",
+      "smart-employee-direct": "Assigns a delivery straight to an employee on shift, with no offer to accept first. The employee can decline with a reason. Off: not used. Shadow: computed and shown on the dispatch board, but it acts on nothing. On: used for real.",
+      "smart-employee-lead": "Minutes a gig courier must be closer than an employee to win the delivery. Works together with Prefer employed couriers in Dispatch rules.",
+      "smart-idle-per-hour": "Minutes taken off a courier's cost for each hour they have been waiting for work.",
+      "smart-idle-max": "The most minutes the idle bonus can take off.",
+      "smart-fairness-per-delivery": "Minutes taken off for each delivery a courier is below the average of the couriers considered today.",
+      "smart-fairness-max": "The most minutes the fairness bonus can take off.",
+      "smart-reliability-max": "Minutes added, at most, for a courier who accepts few offers and is rarely on time. It only changes the order and never blocks anyone.",
+      "boost-enabled": "When on, offers accepted from the configured round pay the boost on top of the earning. Changing it needs two admins.",
+      "boost-from-round": "Offers from this round on carry the boost.",
+      "boost-percent": "A whole number from 1 to 100.",
+      "boost-cap": "Never more than this per delivery."
     },
     "day": {
       "mon": "Monday",
@@ -3262,7 +3298,18 @@
     "choice": {
       "dispatch-mode": {
         "automatic": "Automatic: offers go to nearby couriers",
+        "assisted": "Assisted: suggest, a dispatcher confirms",
         "manual": "Manual: a dispatcher assigns every delivery"
+      },
+      "smart-scoring": {
+        "off": "Off",
+        "shadow": "Shadow (compare only)",
+        "on": "On"
+      },
+      "smart-employee-direct": {
+        "off": "Off",
+        "shadow": "Shadow (compare only)",
+        "on": "On"
       }
     },
     "windows": {
@@ -3329,6 +3376,115 @@
       "help": "Dates in the Market time zone when the holiday surcharge applies. To close the service on a date, use Operating hours.",
       "add": "Add a holiday",
       "error": "Each holiday needs a date and a name, each date once."
+    },
+    "smart": {
+      "stacking": "Stacking several on-demand orders on one courier will be a setting here in a later phase.",
+      "boost-paid": {
+        "title": "How the pay boost is paid",
+        "body": "A boost is paid on top of the courier's earning for offers accepted from the configured round on. It is a percent of that earning, never more than the cap, and the offer shows it. Employees given jobs directly get no boost."
+      },
+      "label": {
+        "eta": "Travel time",
+        "cold-chain": "Cold chain",
+        "escalation": "When nobody accepts",
+        "reasons": "Employee declines",
+        "area-modes": "Mode per area",
+        "windows": "Mode by time"
+      },
+      "error": {
+        "eta": "Travel time needs a source, couriers to rank from 1 to 25, Google couriers from 0 to 10 and a monthly cap from 0 to 1,000,000.",
+        "cold-chain": "Enter whole minutes from 0 to 600 for chilled and frozen.",
+        "escalation": "Each step needs a start round from 2 to 50; the radius factor is from 1 to 3 and the extra couriers from 1 to 20.",
+        "reasons": "Keep at least one reason an employee can give.",
+        "area-modes": "Choose a mode for each area, or leave it following the Market.",
+        "windows": "Each time rule needs at least one day, a start before its end, a mode and each area once (at most 20)."
+      },
+      "mode": {
+        "automatic": "Automatic",
+        "assisted": "Assisted",
+        "manual": "Manual"
+      },
+      "eta": {
+        "title": "Travel time",
+        "help": "How far each courier is from the pickup, in minutes. Straight line is free and rough. OSRM is a road estimate from our own server and is free. Google is the most accurate but paid, so a monthly cap limits it. Hybrid ranks by straight line first, then asks Google about the closest few.",
+        "source": "Estimate from",
+        "source-name": {
+          "straight": "Straight line",
+          "osrm": "OSRM (own server)",
+          "hybrid": "Hybrid: OSRM, then Google for the closest",
+          "google": "Google"
+        },
+        "source-help": {
+          "straight": "Free. Ignores roads, so it can be far off.",
+          "osrm": "Free. A road estimate from our own server.",
+          "hybrid": "Free for most couriers; Google is paid for the closest few, up to the monthly cap.",
+          "google": "Paid, up to the monthly cap. After the cap, OSRM or straight line is used."
+        },
+        "top-k": "Couriers ranked by road time",
+        "top-k-help": "The nearest couriers by straight line that get a road estimate (1 to 25).",
+        "google-top": "Couriers Google ranks again",
+        "google-top-help": "Of those, how many Google checks again. Used by Hybrid (0 to 10).",
+        "google-cap": "Google requests per month",
+        "google-cap-help": "The most Google estimates used in a calendar month. After that the free sources are used. 0 turns Google off."
+      },
+      "cold": {
+        "title": "Cold chain",
+        "help": "How chilled and frozen deliveries are treated.",
+        "priority": "Handle chilled and frozen first",
+        "priority-help": "Chilled and frozen deliveries are offered before the others.",
+        "chilled": "Longest chilled delivery (minutes)",
+        "frozen": "Longest frozen delivery (minutes)",
+        "max-help": "Most minutes from the courier to the pickup plus the trip. 0 means no limit."
+      },
+      "escalation": {
+        "title": "When nobody accepts",
+        "help": "Steps taken as rounds of offers pass without an acceptance. Each step has its own switch; a dispatcher can always assign by hand.",
+        "radius": "Widen the search",
+        "radius-on": "Search further away",
+        "radius-help": "From the chosen round, the search radius grows.",
+        "radius-round": "Start from round",
+        "radius-factor": "Radius grows by (times)",
+        "radius-factor-help": "A number from 1 to 3, like 1.5.",
+        "wave": "Offer to more couriers",
+        "wave-on": "Offer to more couriers at once",
+        "wave-help": "From the chosen round, more couriers get the offer at the same time.",
+        "wave-round": "Start from round",
+        "wave-size": "Couriers offered at once",
+        "wave-size-help": "From 1 to 20."
+      },
+      "reasons": {
+        "title": "Employee declines",
+        "help": "The reasons an employee can give when they decline a delivery given to them directly. Keep at least one.",
+        "name": {
+          "vehicle-problem": "Vehicle problem",
+          "safety-concern": "Safety concern",
+          "on-break": "On a break",
+          "cannot-carry": "Cannot carry it",
+          "other": "Other"
+        }
+      },
+      "area-modes": {
+        "title": "Mode per area",
+        "help": "Each area follows the Market's dispatch mode unless you give it its own. Automatic: offers go out. Assisted: the smart pick is suggested and a dispatcher confirms. Manual: a dispatcher assigns every delivery.",
+        "area": "Mode in {area}",
+        "follow": "Follow the Market",
+        "none": "The Market has no service areas."
+      },
+      "windows": {
+        "title": "Mode by time",
+        "help": "Change the mode at set times, for example Assisted at peak hours. Times are in the Market time zone. The first rule that matches wins, so keep them in the order you want.",
+        "none": "No time rules: the area and Market modes always apply.",
+        "days": "Days of rule {position}",
+        "start": "Rule {position} starts",
+        "end": "Rule {position} ends",
+        "mode": "Mode of rule {position}",
+        "choose-mode": "Choose a mode",
+        "areas": "Areas of rule {position}",
+        "areas-help": "Tick none for the whole Market.",
+        "remove": "Remove",
+        "remove-name": "Remove rule {position}",
+        "add": "Add a time rule"
+      }
     }
   },
   "security": {
@@ -3698,6 +3854,12 @@
     "payouts": {
       "lines": "Payout lines",
       "full": "Open the full payouts page"
+    },
+    "hold": {
+      "label": "Keep out of automatic dispatch",
+      "help": "The smart dispatcher never offers or assigns this courier a delivery. A dispatcher can still assign them by hand.",
+      "on-done": "This courier is kept out of automatic dispatch.",
+      "off-done": "This courier is back in automatic dispatch."
     }
   },
   "shift-plans": {
@@ -3901,6 +4063,95 @@
       "send": "Send note",
       "sent": "Note sent to {name}.",
       "text": "#{number}: {note}"
+    },
+    "assisted": {
+      "title": "Assisted dispatch is on",
+      "body": "The smart pick is suggested for each delivery and waits for a dispatcher to confirm it. Nothing is offered or assigned until you do.",
+      "suggested": "Suggested courier",
+      "summary": "{vehicle}, about {minutes} min from the pickup. {action}",
+      "action": {
+        "offer": "Confirming sends them the offer.",
+        "direct": "Confirming assigns them directly."
+      },
+      "confirm": "Confirm",
+      "confirm-name": "Confirm {name} for delivery {number}",
+      "another": "Choose another",
+      "confirmed": "{name} confirmed for delivery {number}."
+    },
+    "shadow": {
+      "line": "Smart pick (shadow): {name}, {action}; offered first: {actual}.",
+      "action": {
+        "offer": "would have offered first",
+        "direct": "would have assigned directly"
+      },
+      "nobody": "nobody yet"
+    },
+    "why": {
+      "summary": "Why this courier",
+      "eta": "Travel to pickup ({kind})",
+      "eta-kind": {
+        "straight": "straight line",
+        "osrm": "OSRM road estimate",
+        "google": "Google road estimate"
+      },
+      "contractor": "Added for a gig courier when an employee is near",
+      "idle": "Idle bonus",
+      "fairness": "Fairness bonus",
+      "reliability": "Reliability",
+      "total": "Total cost",
+      "minutes": "{value} min",
+      "lower-wins": "The lowest total wins."
+    },
+    "mode": {
+      "chip": "{mode}: {cause}",
+      "name": {
+        "automatic": "Automatic",
+        "assisted": "Assisted",
+        "manual": "Manual"
+      },
+      "cause": {
+        "market": "Market setting",
+        "area": "area rule",
+        "window": "time rule",
+        "pause": "paused",
+        "delivery": "this delivery"
+      },
+      "parked": "Waiting for a dispatcher."
+    },
+    "manual-only": {
+      "badge": "Manual only",
+      "label": "Manual only",
+      "help": "Automatic dispatch never offers or assigns this delivery. Offers already out are withdrawn. You can still assign a courier yourself.",
+      "on-done": "Delivery {number} is manual only.",
+      "off-done": "Delivery {number} is back in automatic dispatch."
+    },
+    "pause": {
+      "button": "Pause automatic dispatch",
+      "title": "Pause automatic dispatch",
+      "help": "While paused, due deliveries wait in Unassigned for a dispatcher. Offers already out run their course. You can assign by hand at any time.",
+      "scope": "What to pause",
+      "scope-market": "The whole Market",
+      "scope-area": "Only {area}",
+      "reason-label": "Reason",
+      "reason-help": "One short line. It is shown to every dispatcher and recorded.",
+      "reason-required": "Enter a reason.",
+      "resume-label": "Resume by itself",
+      "resume-help": "You can always resume sooner from the banner.",
+      "resume-never": "Not until I resume it",
+      "resume-after": "After {minutes, plural, one {# minute} other {# minutes}}",
+      "keep": "Keep running",
+      "action": "Pause",
+      "done": "Automatic dispatch is paused.",
+      "resumed": "Automatic dispatch resumed.",
+      "list": "Pauses of automatic dispatch",
+      "market": "Automatic dispatch is paused for the whole Market",
+      "area": "Automatic dispatch is paused in {area}",
+      "reason": "Reason: {reason}.",
+      "since": "Paused at {time}.",
+      "until-resumed": "It stays paused until someone resumes it.",
+      "auto": "It resumes by itself at {time}.",
+      "resume": "Resume",
+      "resume-name": "Resume automatic dispatch for {scope}"
     }
   },
   "reports": {
@@ -4034,6 +4285,7 @@
       "round-1": "Accepted in round 1",
       "round-2": "Accepted in round 2",
       "round-3-plus": "Accepted in round 3 or later",
+      "direct": "Given directly to an employee",
       "manual": "Assigned by a dispatcher",
       "no-courier": "No courier found yet"
     },

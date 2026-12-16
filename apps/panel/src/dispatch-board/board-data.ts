@@ -3,7 +3,13 @@ import { serverGet, type ServerGet } from '../server/server-fetch.ts';
 import type { Delivery, DeliveryPage, DeliverySummary, GeoPoint } from '../ops/types.ts';
 import { UUID } from '../ops/types.ts';
 import { roundPoint } from '../live-map/model.ts';
-import { BOARD_DELIVERY_STATUSES, boardRows, type BoardAnswer, type BoardRow } from './model.ts';
+import {
+  BOARD_DELIVERY_STATUSES,
+  boardRows,
+  type BoardAnswer,
+  type BoardPause,
+  type BoardRow,
+} from './model.ts';
 
 /** Pages of 100 deliveries the board reads at most on one refresh. */
 const MAX_PAGES = 3;
@@ -73,6 +79,7 @@ export type BoardRead =
       readonly kind: 'ok';
       readonly rows: readonly BoardRow[];
       readonly settings: BoardAnswer['settings'];
+      readonly pauses: readonly BoardPause[];
       readonly truncated: boolean;
     }
   | Exclude<ServerGet<never>, { kind: 'ok' }>;
@@ -90,6 +97,7 @@ export async function readBoard(): Promise<BoardRead> {
     kind: 'ok',
     rows: boardRows(deliveries.body, board.body, points),
     settings: board.body.settings,
+    pauses: board.body.pauses ?? [],
     truncated: board.body.truncated || deliveries.body.length >= MAX_PAGES * 100,
   };
 }

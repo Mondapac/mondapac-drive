@@ -1,0 +1,144 @@
+import type {
+  CallContext,
+  GeoPoint,
+  Id,
+  MarketContext,
+  MarketId,
+  Temporal,
+} from '@mondapac-drive/shared-kernel';
+import type { MarketRegistry } from '../../../platform/market-config/market-registry';
+import type { MetricsRegistry } from '../../../platform/metrics/metrics-registry';
+import type { TravelTimeMatrix } from '../../../platform/routing';
+import type { CourierRankingFacts } from '../../fleet';
+import type {
+  CourierRanking,
+  CourierRankingFacts as RankingFactsOfCourier,
+  PickupTravelTimes,
+  SmartDispatchMetrics,
+} from '../application/ports';
+import type { VehicleType } from '../domain/courier';
+
+/** {@link CourierRanking} over fleet's `CourierRankingFacts`, asked as the calling system. */
+export class FleetCourierRanking implements CourierRanking {
+  constructor(private readonly fleet: CourierRankingFacts) {}
+
+  async factsOf(
+    context: CallContext,
+    courierIds: readonly Id<'Courier'>[],
+    since: {
+      readonly history: Temporal.Instant;
+      readonly today: Temporal.Instant;
+      readonly now: Temporal.Instant;
+    },
+  ): Promise<ReadonlyMap<string, RankingFactsOfCourier>> {
+    return this.fleet.factsOf(context, courierIds, since);
+  }
+}
+
+/**
+ * {@link PickupTravelTimes} over platform routing's travel-time matrix, with the Market's monthly
+ * Google cap (`dispatch.smart.eta.googleMonthlyCap`, read per call: a change applies at once).
+ */
+export class RoutingPickupTravelTimes implements PickupTravelTimes {
+  constructor(
+    private readonly matrix: TravelTimeMatrix,
+    private readonly markets: MarketRegistry,
+  ) {}
+
+  secondsTo(
+    market: MarketContext,
+    origins: readonly GeoPoint[],
+    destination: GeoPoint,
+    vehicle: VehicleType,
+    source: 'osrm' | 'google',
+  ) {
+    const monthlyCap = this.markets.get(market.marketId).dispatch.smart.eta.googleMonthlyCap;
+    return this.matrix.secondsTo(market, origins, destination, vehicle, source, { monthlyCap });
+  }
+
+  straightSeconds(market: MarketContext, from: GeoPoint, to: GeoPoint, vehicle: VehicleType) {
+    return this.matrix.straightSeconds(market, from, to, vehicle);
+  }
+}
+
+/** Seconds buckets for accept time and ETA error. */
+const SECONDS_BUCKETS = [15, 30, 60, 120, 300, 600, 1200];
+
+/** {@link SmartDispatchMetrics} on the platform registry (handoff 58): labels are short codes. */
+export class RegistrySmartDispatchMetrics implements SmartDispatchMetrics {
+  readonly #shadow;
+  readonly #eta;
+  readonly #fallback;
+  readonly #accept;
+  readonly #etaError;
+  readonly #ended;
+  readonly #assigned;
+
+  constructor(registry: MetricsRegistry) {
+    this.#shadow = registry.counter(
+      'drive_dispatch_shadow_total',
+      'Smart dispatch choices in shadow compared with what dispatch did',
+      ['market', 'feature', 'agreed'],
+    );
+    this.#eta = registry.counter(
+      'drive_dispatch_eta_source_total',
+      'Smart dispatch choices by the source of their ETA',
+      ['market', 'source'],
+    );
+    this.#fallback = registry.counter(
+      'drive_dispatch_eta_fallback_total',
+      'Road ETA failures that fell back to the straight line',
+      ['market', 'source'],
+    );
+    this.#accept = registry.histogram(
+      'drive_dispatch_time_to_accept_seconds',
+      'Seconds from an offer to its accept',
+      ['market'],
+      SECONDS_BUCKETS,
+    );
+    this.#etaError = registry.histogram(
+      'drive_dispatch_pickup_eta_error_seconds',
+      'Assignment-to-pickup seconds minus the ETA dispatch expected (0 when early)',
+      ['market'],
+      SECONDS_BUCKETS,
+    );
+    this.#ended = registry.counter(
+      'drive_dispatch_jobs_ended_total',
+      'Dispatch jobs assigned or exhausted',
+      ['market', 'outcome'],
+    );
+    this.#assigned = registry.counter(
+      'drive_dispatch_assignments_total',
+      'Assignments by method and whether the courier is an employee',
+      ['market', 'employed', 'method'],
+    );
+  }
+
+  shadowCompared(marketId: MarketId, feature: 'scoring' | 'direct', agreed: boolean): void {
+    this.#shadow.inc({ market: marketId, feature, agreed: String(agreed) });
+  }
+
+  etaSource(marketId: MarketId, kind: 'straight' | 'osrm' | 'google'): void {
+    this.#eta.inc({ market: marketId, source: kind });
+  }
+
+  etaFallback(marketId: MarketId, source: 'osrm' | 'google'): void {
+    this.#fallback.inc({ market: marketId, source });
+  }
+
+  timeToAccept(marketId: MarketId, seconds: number): void {
+    this.#accept.observe({ market: marketId }, Math.max(0, seconds));
+  }
+
+  pickupEtaError(marketId: MarketId, seconds: number): void {
+    this.#etaError.observe({ market: marketId }, Math.max(0, seconds));
+  }
+
+  jobEnded(marketId: MarketId, outcome: 'assigned' | 'exhausted'): void {
+    this.#ended.inc({ market: marketId, outcome });
+  }
+
+  assignedTo(marketId: MarketId, employed: boolean, method: 'offer' | 'direct' | 'manual'): void {
+    this.#assigned.inc({ market: marketId, employed: String(employed), method });
+  }
+}

@@ -225,6 +225,39 @@
     }
   },
   {
+    "action": "dispatch.automation.paused",
+    "targetType": "dispatch.pause",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "resumeAt": "optional(instant)",
+      "scope": "enumOf(market|area)"
+    }
+  },
+  {
+    "action": "dispatch.automation.resumed",
+    "targetType": "dispatch.pause",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "scope": "enumOf(market|area)"
+    },
+    "after": null
+  },
+  {
+    "action": "dispatch.courier.manual-only-changed",
+    "targetType": "dispatch.courier",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "manualOnly": "boolean"
+    },
+    "after": {
+      "manualOnly": "boolean"
+    }
+  },
+  {
     "action": "dispatch.job.courier-assigned",
     "targetType": "dispatch.job",
     "targetId": "id",
@@ -240,6 +273,33 @@
     }
   },
   {
+    "action": "dispatch.job.direct-declined",
+    "targetType": "dispatch.job",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "status": "enumOf(waiting|offering|assigned|exhausted|collected|cancelled)"
+    },
+    "after": {
+      "reason": "enumOf(vehicle-problem|safety-concern|on-break|cannot-carry|other)",
+      "status": "enumOf(waiting|offering|assigned|exhausted|collected|cancelled)"
+    }
+  },
+  {
+    "action": "dispatch.job.manual-only-changed",
+    "targetType": "dispatch.job",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "manualOnly": "boolean",
+      "status": "enumOf(waiting|offering|assigned|exhausted|collected|cancelled)"
+    },
+    "after": {
+      "manualOnly": "boolean",
+      "status": "enumOf(waiting|offering|assigned|exhausted|collected|cancelled)"
+    }
+  },
+  {
     "action": "dispatch.job.offering-restarted",
     "targetType": "dispatch.job",
     "targetId": "id",
@@ -248,6 +308,20 @@
       "status": "enumOf(waiting|offering|assigned|exhausted|collected|cancelled)"
     },
     "after": {
+      "status": "enumOf(waiting|offering|assigned|exhausted|collected|cancelled)"
+    }
+  },
+  {
+    "action": "dispatch.job.suggestion-confirmed",
+    "targetType": "dispatch.job",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "status": "enumOf(waiting|offering|assigned|exhausted|collected|cancelled)"
+    },
+    "after": {
+      "action": "enumOf(offer|direct)",
+      "courierId": "id",
       "status": "enumOf(waiting|offering|assigned|exhausted|collected|cancelled)"
     }
   },
@@ -887,7 +961,7 @@
     "after": {
       "effectiveFrom": "instant",
       "proposedBy": "id",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valuesDigest": "listOf(integer, max 8)"
     }
@@ -901,7 +975,7 @@
     "after": {
       "effectiveFrom": "instant",
       "resetToDefaults": "boolean",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valueCount": "integer",
       "valuesDigest": "listOf(integer, max 8)"

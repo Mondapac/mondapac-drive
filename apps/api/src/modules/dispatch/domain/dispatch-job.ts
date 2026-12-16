@@ -9,6 +9,7 @@ import type { VehicleType } from './courier';
 import type { DispatchSettings } from './dispatch-settings';
 import { DispatchDomainError } from './errors';
 import {
+  ASSIGNMENT_DECLINED,
   COURIER_ASSIGNED,
   JOB_EXHAUSTED,
   OFFER_ACCEPTED,
@@ -18,6 +19,7 @@ import {
   OFFER_WITHDRAWN,
 } from './events/dispatch-events';
 import type { DispatchRequirements, RankedCandidate } from './matching';
+import type { DeclineReason, Suggestion } from './smart-dispatch';
 
 /**
  * A dispatch job's lifecycle. A scheduled delivery's job WAITs until it opens; OFFERING sends
@@ -39,7 +41,8 @@ export type JobStatus = (typeof JOB_STATUSES)[number];
 export const OFFER_STATUSES = ['PENDING', 'ACCEPTED', 'DECLINED', 'EXPIRED', 'WITHDRAWN'] as const;
 export type OfferStatus = (typeof OFFER_STATUSES)[number];
 
-export const ASSIGNMENT_METHODS = ['offer', 'manual'] as const;
+/** `direct`: an employee in shift given the job without an offer (handoff 80, owner decision 6). */
+export const ASSIGNMENT_METHODS = ['offer', 'manual', 'direct'] as const;
 export type AssignmentMethod = (typeof ASSIGNMENT_METHODS)[number];
 
 export interface Offer {
@@ -51,6 +54,16 @@ export interface Offer {
   readonly expiresAt: Temporal.Instant;
   readonly status: OfferStatus;
   readonly answeredAt?: Temporal.Instant;
+  /** The courier's ETA to the pickup when the offer went out (smart dispatch), in seconds. */
+  readonly etaSeconds?: number;
+  /** A pay boost on this offer (handoff 80, owner decision 9): percent of the earning, capped. */
+  readonly payBoost?: PayBoost;
+}
+
+/** A pay boost: `percent` of the courier's earning, at most `capMinor` in the Market's currency. */
+export interface PayBoost {
+  readonly percent: number;
+  readonly capMinor: number;
 }
 
 export interface Assignment {
@@ -58,6 +71,10 @@ export interface Assignment {
   readonly vehicle: VehicleType;
   readonly method: AssignmentMethod;
   readonly at: Temporal.Instant;
+  /** The ETA to the pickup dispatch expected (smart dispatch), for the ETA error metric. */
+  readonly etaSeconds?: number;
+  /** The pay boost the accepted offer carried. */
+  readonly payBoost?: PayBoost;
 }
 
 /**
@@ -119,6 +136,22 @@ export interface DispatchJob {
   readonly assignment?: Assignment;
   /** Couriers never offered this delivery again: they dropped it. */
   readonly excludedCourierIds: readonly Id<'Courier'>[];
+  /**
+   * A dispatcher marked the delivery "manual only" (handoff 80): the sweep never offers it or
+   * assigns it until a dispatcher gives it back to automatic dispatch.
+   */
+  readonly manualOnly?: boolean;
+  /**
+   * The smart dispatcher's choice: a suggestion waiting for a dispatcher's confirm (assisted
+   * mode) or a choice shown only (shadow). Dropped once a courier has the job.
+   */
+  readonly suggestion?: Suggestion;
+  /**
+   * The employee who declined a direct assignment, until the next assignment: that assignment
+   * names them as the courier it replaces, so the delivery never keeps them (events arrive in
+   * no order).
+   */
+  readonly releasedCourierId?: Id<'Courier'>;
   /**
    * The delivery's aggregate version of the last delivery event dispatch followed. Events come
    * at least once and in no order: one at or below it is stale and changes nothing.
@@ -323,6 +356,7 @@ export function sendWave(
   now: Temporal.Instant,
   settings: Pick<DispatchSettings, 'waveSize' | 'offerTimeoutSeconds' | 'maxRounds'>,
   nextOfferId: () => Id<'DispatchOffer'>,
+  payBoost: PayBoost | null = null,
 ): JobChange {
   if (job.status !== 'OFFERING') {
     throw new DispatchDomainError('dispatch.not-offering', `The job is ${job.status}`);
@@ -347,10 +381,12 @@ export function sendWave(
     sentAt: now,
     expiresAt,
     status: 'PENDING',
+    ...(candidate.etaSeconds === undefined ? {} : { etaSeconds: candidate.etaSeconds }),
+    ...(payBoost === null ? {} : { payBoost }),
   }));
   return {
     job: {
-      ...job,
+      ...withoutAssisted(job),
       round,
       offers: [...job.offers, ...sent],
       nextActionAt: expiresAt,
@@ -431,9 +467,16 @@ export function answerOffer(
     events.push(offerEvent(OFFER_WITHDRAWN, job, o, now));
     return { ...o, status: 'WITHDRAWN' as const, answeredAt: now };
   });
-  const assignment: Assignment = { courierId, vehicle: offer.vehicle, method: 'offer', at: now };
+  const assignment: Assignment = {
+    courierId,
+    vehicle: offer.vehicle,
+    method: 'offer',
+    at: now,
+    ...(offer.etaSeconds === undefined ? {} : { etaSeconds: offer.etaSeconds }),
+    ...(offer.payBoost === undefined ? {} : { payBoost: offer.payBoost }),
+  };
   events.push(assignedEvent(job, assignment, version, undefined));
-  const rest = closed(job);
+  const rest = withoutReleased(closed(job));
   return { job: { ...rest, status: 'ASSIGNED', offers, assignment, version }, events };
 }
 
@@ -463,8 +506,137 @@ export function assignManually(
   const { offers, events } = withdrawPending(job, now);
   const assignment: Assignment = { courierId, vehicle, method: 'manual', at: now };
   events.push(assignedEvent(job, assignment, version, job.assignment?.courierId));
-  const rest = closed(job);
+  const rest = withoutReleased(closed(job));
   return { job: { ...rest, status: 'ASSIGNED', offers, assignment, version }, events };
+}
+
+/**
+ * Smart dispatch gives the job to an employee in shift without an offer (owner decision 6): the
+ * job must be offering with no offer out and not "manual only". The employee may decline with a
+ * reason ({@link declineDirectAssignment}).
+ */
+export function assignDirectly(
+  job: DispatchJob,
+  candidate: Pick<RankedCandidate, 'courierId' | 'vehicle' | 'etaSeconds'>,
+  now: Temporal.Instant,
+): JobChange {
+  if (job.status !== 'OFFERING') {
+    throw new DispatchDomainError('dispatch.not-offering', `The job is ${job.status}`);
+  }
+  if (job.manualOnly === true) {
+    throw new DispatchDomainError('dispatch.manual-only', 'The delivery is for a dispatcher only');
+  }
+  if (pendingOffers(job).length > 0) {
+    throw new DispatchDomainError('dispatch.wave-not-due', 'Offers are out on this job');
+  }
+  if (couriersNotToOffer(job).has(candidate.courierId)) {
+    throw new DispatchDomainError(
+      'dispatch.courier-excluded',
+      'The courier declined this delivery',
+    );
+  }
+  const version = job.version + 1;
+  const assignment: Assignment = {
+    courierId: candidate.courierId,
+    vehicle: candidate.vehicle,
+    method: 'direct',
+    at: now,
+    ...(candidate.etaSeconds === undefined ? {} : { etaSeconds: candidate.etaSeconds }),
+  };
+  const events = [assignedEvent(job, assignment, version, undefined)];
+  const rest = withoutReleased(closed(job));
+  return {
+    job: { ...rest, status: 'ASSIGNED', round: job.round + 1, assignment, version },
+    events,
+  };
+}
+
+/**
+ * An employee declines a direct assignment with one of the Market's reasons, before pickup:
+ * offering starts again at once with fresh rounds (the sweep reads the stops for the wave), and
+ * they are not offered it again. The next assignment names them as the courier it replaces.
+ */
+export function declineDirectAssignment(
+  job: DispatchJob,
+  courierId: Id<'Courier'>,
+  reason: DeclineReason,
+  now: Temporal.Instant,
+): JobChange {
+  if (
+    job.status !== 'ASSIGNED' ||
+    job.assignment?.courierId !== courierId ||
+    job.assignment.method !== 'direct'
+  ) {
+    throw new DispatchDomainError(
+      'dispatch.not-direct',
+      'Only a courier given the delivery directly may decline it',
+    );
+  }
+  const { assignment, ...rest } = job;
+  void assignment;
+  const version = job.version + 1;
+  return {
+    job: {
+      ...rest,
+      status: 'OFFERING',
+      round: 0,
+      nextActionAt: now,
+      excludedCourierIds: [...job.excludedCourierIds, courierId],
+      releasedCourierId: courierId,
+      version,
+    },
+    events: [
+      ASSIGNMENT_DECLINED.record({
+        aggregateId: job.id,
+        aggregateVersion: version,
+        occurredAt: now,
+        payload: { deliveryId: job.deliveryId, courierId, reason },
+      }),
+    ],
+  };
+}
+
+/**
+ * Assisted mode (owner decision 1): instead of the wave that is due, the job waits for a
+ * dispatcher with the smart dispatcher's suggestion. Like a parked job: no offer and no next
+ * action, so the sweep leaves it alone until confirmed, changed or the mode changes.
+ */
+export function holdWithSuggestion(job: DispatchJob, suggestion: Suggestion): DispatchJob {
+  return { ...holdForDispatcher(job), suggestion };
+}
+
+/** The job with a shadow choice to show on the board; it acts on nothing. */
+export function withShadow(job: DispatchJob, suggestion: Suggestion | undefined): DispatchJob {
+  if (suggestion === undefined) return job;
+  return { ...job, suggestion };
+}
+
+/**
+ * A dispatcher marks a delivery "manual only" or gives it back (handoff 80). Marked, offers out
+ * are withdrawn and the job is parked for a dispatcher; a scheduled job keeps waiting and is
+ * parked once it opens. Given back, a parked job's next wave is due now. A manual decision
+ * always wins: the sweep never touches a "manual only" job.
+ */
+export function setManualOnly(
+  job: DispatchJob,
+  manualOnly: boolean,
+  now: Temporal.Instant,
+): JobChange {
+  if (!isOpen(job) && job.status !== 'EXHAUSTED') {
+    throw new DispatchDomainError('dispatch.not-open', `The job is ${job.status}`);
+  }
+  if ((job.manualOnly === true) === manualOnly) return { job, events: [] };
+  const version = job.version + 1;
+  if (!manualOnly) {
+    const { manualOnly: dropped, ...rest } = job;
+    void dropped;
+    const resumed = rest.status === 'OFFERING' ? resumeOffering(rest, now) : rest;
+    return { job: { ...resumed, version }, events: [] };
+  }
+  if (job.status !== 'OFFERING') return { job: { ...job, manualOnly: true, version }, events: [] };
+  const { offers, events } = withdrawPending(job, now);
+  const parked = holdForDispatcher({ ...withoutAssisted(job), offers });
+  return { job: { ...parked, manualOnly: true, version }, events };
 }
 
 /**
@@ -531,7 +703,7 @@ export function recordAssignment(
   const { offers, events } = withdrawPending(job, now);
   const vehicle = job.assignment?.vehicle ?? job.requirements.minimumVehicle;
   const assignment: Assignment = { courierId, vehicle, method: 'manual', at: now };
-  const rest = closed(job);
+  const rest = withoutReleased(closed(job));
   return {
     job: { ...rest, status: 'ASSIGNED', offers, assignment, version: job.version + 1 },
     events,
@@ -662,11 +834,29 @@ function settled(job: DispatchJob): Omit<DispatchJob, 'nextActionAt'> {
 /** The job done with offering for good: no next action, and no addresses or plan kept. */
 function closed(
   job: DispatchJob,
-): Omit<DispatchJob, 'nextActionAt' | 'stops' | 'plan' | 'routeId'> {
-  const { stops, plan, routeId, ...rest } = settled(job);
+): Omit<DispatchJob, 'nextActionAt' | 'stops' | 'plan' | 'routeId' | 'suggestion'> {
+  const { stops, plan, routeId, suggestion, ...rest } = settled(job);
   void stops;
   void plan;
   void routeId;
+  void suggestion;
+  return rest;
+}
+
+/** The job without an assisted suggestion (a shadow choice stays for the board). */
+function withoutAssisted(job: DispatchJob): DispatchJob {
+  if (job.suggestion?.kind !== 'assisted') return job;
+  const { suggestion, ...rest } = job;
+  void suggestion;
+  return rest;
+}
+
+/** The job without the declined employee: a new courier has it now. */
+function withoutReleased<T extends { readonly releasedCourierId?: Id<'Courier'> }>(
+  job: T,
+): Omit<T, 'releasedCourierId'> {
+  const { releasedCourierId, ...rest } = job;
+  void releasedCourierId;
   return rest;
 }
 
@@ -716,7 +906,9 @@ function assignedEvent(
       courierId: assignment.courierId,
       vehicle: assignment.vehicle,
       method: assignment.method,
-      previousCourierId: previousCourierId ?? null,
+      previousCourierId: previousCourierId ?? job.releasedCourierId ?? null,
+      boostPercent: assignment.payBoost?.percent ?? null,
+      boostCapMinor: assignment.payBoost?.capMinor ?? null,
     },
   });
 }

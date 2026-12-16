@@ -12,6 +12,12 @@ export class ConfigDispatchSettingsProvider implements DispatchSettingsProvider 
 
   /** Read per use: the rules in force, with an admin's changes made at run time (package 69). */
   get(marketId: MarketId): DispatchSettings {
-    return Object.freeze({ marketId, ...this.markets.get(marketId).dispatch });
+    const market = this.markets.get(marketId);
+    return Object.freeze({
+      marketId,
+      ...market.dispatch,
+      timeZone: market.timezone,
+      averageSpeedKmh: market.dispatch.planner.averageSpeedKmh,
+    });
   }
 }

@@ -8,6 +8,8 @@ import {
   signInInput,
   type CourierSettings,
   type CourierStatus,
+  DIRECT_DECLINE_REASONS,
+  type DirectDeclineReason,
   type EarningsBalance,
   type EarningsSummary,
   type Job,
@@ -110,6 +112,9 @@ export function createMockCourierApi(options: MockOptions) {
   const pings: LocationPing[] = [];
   const events: { deliveryId: string; event: JobEvent }[] = [];
   const pinAttempts = new Map<string, number>();
+  /** Deliveries dispatch gave directly, with the Market's reasons to decline each. */
+  const direct = new Map<string, readonly DirectDeclineReason[]>();
+  const declines: { deliveryId: string; reason: DirectDeclineReason }[] = [];
   let earnedToday = 0n;
   let deliveriesToday = 0;
   const rules =
@@ -314,6 +319,45 @@ export function createMockCourierApi(options: MockOptions) {
     declineOffer(offerId) {
       requireSession();
       if (pending?.id === offerId) pending = null;
+      return Promise.resolve();
+    },
+    directAssignment(deliveryId) {
+      requireSession();
+      const job = jobs.get(deliveryId);
+      if (!job || job.courierId !== 'mock-courier-1') {
+        return Promise.reject(new ApiError(404, 'dispatch.not-found'));
+      }
+      // As dispatch: direct only until the goods are collected.
+      const reasons = direct.get(deliveryId);
+      const open =
+        reasons !== undefined && (job.status === 'ASSIGNED' || job.status === 'AT_PICKUP');
+      return Promise.resolve({
+        deliveryId,
+        direct: open,
+        declineReasons: open ? [...reasons] : [],
+      });
+    },
+    declineDirectAssignment(deliveryId, reason) {
+      requireSession();
+      const job = jobs.get(deliveryId);
+      const reasons = direct.get(deliveryId);
+      if (
+        !job ||
+        reasons === undefined ||
+        (job.status !== 'ASSIGNED' && job.status !== 'AT_PICKUP')
+      ) {
+        return Promise.reject(new ApiError(404, 'dispatch.not-found'));
+      }
+      if (!reasons.includes(reason)) {
+        return Promise.reject(new ApiError(400, 'validation.failed'));
+      }
+      // The delivery goes back to dispatch: it is no longer this courier's.
+      jobs.delete(deliveryId);
+      direct.delete(deliveryId);
+      declines.push({ deliveryId, reason });
+      if (status.activeDeliveryId === deliveryId) {
+        status = { shift: 'online', activeDeliveryId: null, forcedOffline: null };
+      }
       return Promise.resolve();
     },
     job(deliveryId) {
@@ -580,6 +624,20 @@ export function createMockCourierApi(options: MockOptions) {
     sendMessage: (message: CourierMessage) => {
       messages = [message, ...messages];
     },
+    /**
+     * Dispatch gives the courier its next delivery directly (no offer), as smart dispatch does
+     * for an employee in shift; returns the delivery id.
+     */
+    assignDirectly: (reasons: readonly DirectDeclineReason[] = DIRECT_DECLINE_REASONS): string => {
+      const deliveryId = nextOffer().deliveryId;
+      const job = jobs.get(deliveryId)!;
+      jobs.set(deliveryId, { ...job, courierId: 'mock-courier-1' });
+      direct.set(deliveryId, reasons);
+      status = { shift: 'on_delivery', activeDeliveryId: deliveryId, forcedOffline: null };
+      return deliveryId;
+    },
+    /** The direct assignments the courier declined, in order. */
+    declines: () => declines,
     /** Dispatch sets the courier offline with a reason. */
     forceOffline: (reason: string, at: string) => {
       status = { ...status, shift: 'offline', forcedOffline: { reason, at } };

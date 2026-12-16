@@ -1,4 +1,4 @@
-import { FORCE_OFFLINE_REASONS } from '../src/api/schemas';
+import { DIRECT_DECLINE_REASONS, FORCE_OFFLINE_REASONS } from '../src/api/schemas';
 import en from '../src/i18n/en.json';
 import { setLocaleForTesting, t } from '../src/i18n';
 import {
@@ -113,6 +113,15 @@ describe('copy of the shifts, messages and forced-offline work', () => {
   it('names a reason for every forced-offline code of the contract', () => {
     for (const reason of FORCE_OFFLINE_REASONS) {
       expect(leaves(en).has(`forcedOffline.reasons.${reason}`)).toBe(true);
+    }
+  });
+
+  it('names every reason to decline a direct assignment, in every language', () => {
+    for (const locale of LOCALES) {
+      const found = leaves({ ...en, ...locale.messages });
+      for (const reason of DIRECT_DECLINE_REASONS) {
+        expect(found.get(`decline.reasons.${reason}`)).toBeTruthy();
+      }
     }
   });
 });

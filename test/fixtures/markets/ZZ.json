@@ -277,7 +277,51 @@
       "averageSpeedKmh": 35,
       "roadFactor": 1.4
     },
-    "preferEmployed": false
+    "preferEmployed": false,
+    "smart": {
+      "scoring": "on",
+      "employeeLeadMinutes": 5,
+      "idleMinutesPerHour": 3,
+      "idleMaxMinutes": 5,
+      "fairnessMinutesPerDelivery": 1,
+      "fairnessMaxMinutes": 4,
+      "reliabilityMaxMinutes": 2,
+      "eta": {
+        "source": "straight",
+        "topK": 5,
+        "googleTop": 2,
+        "googleMonthlyCap": 100
+      },
+      "employeeDirect": "on",
+      "declineReasons": ["vehicle-problem", "other"],
+      "coldChain": {
+        "priority": true,
+        "maxMinutes": {
+          "chilled": 40,
+          "frozen": 30
+        }
+      },
+      "escalation": {
+        "radius": {
+          "enabled": true,
+          "fromRound": 2,
+          "factor": 2
+        },
+        "wave": {
+          "enabled": true,
+          "fromRound": 3,
+          "size": 4
+        }
+      },
+      "areaModes": {},
+      "windows": [],
+      "payBoost": {
+        "enabled": true,
+        "fromRound": 2,
+        "percent": 20,
+        "capMinor": 300
+      }
+    }
   },
   "notifications": {
     "webhooks": {

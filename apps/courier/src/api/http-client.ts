@@ -15,6 +15,7 @@ import {
   courierSettings,
   courierStatus,
   currentOffer,
+  directAssignment,
   earningsBalance,
   earningsSummary,
   job,
@@ -62,6 +63,8 @@ export const ROUTES = {
   route: '/dispatch/courier/route',
   acceptOffer: (id: string) => `/dispatch/courier/offers/${segment(id)}/accept`,
   declineOffer: (id: string) => `/dispatch/courier/offers/${segment(id)}/decline`,
+  assignment: (id: string) => `/dispatch/courier/assignments/${segment(id)}`,
+  declineAssignment: (id: string) => `/dispatch/courier/assignments/${segment(id)}/decline`,
   delivery: (id: string) => `/delivery/courier/deliveries/${segment(id)}`,
   deliveryEvents: (id: string) => `/delivery/courier/deliveries/${segment(id)}/events`,
   proofPhotos: (id: string) => `/delivery/courier/deliveries/${segment(id)}/proof-photos`,
@@ -217,6 +220,13 @@ export function createHttpCourierApi(options: Options): CourierApi {
       return accepted;
     },
     declineOffer: (offerId) => call('POST', () => ROUTES.declineOffer(offerId), null, {}),
+    directAssignment: (deliveryId) =>
+      call('GET', () => ROUTES.assignment(deliveryId), directAssignment),
+    declineDirectAssignment: async (deliveryId, reason) => {
+      await call('POST', () => ROUTES.declineAssignment(deliveryId), null, { reason });
+      // The delivery is no longer the courier's: the device copy of the active job goes too.
+      if (activeJob?.current() === deliveryId) await activeJob.forget();
+    },
     job: (deliveryId) =>
       followJob(deliveryId, () => call('GET', () => ROUTES.delivery(deliveryId), job)),
     recordEvent: (deliveryId, event) =>

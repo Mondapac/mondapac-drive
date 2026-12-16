@@ -272,4 +272,139 @@ describe('DispatchBoard (handoff 63)', () => {
     expect(screen.queryByText('Nearest suitable couriers to pickup')).toBeNull();
     expect(call).not.toHaveBeenCalled();
   });
+
+  describe('smart dispatch (package 80)', () => {
+    const cost = {
+      etaMinutes: 6.5,
+      etaKind: 'osrm' as const,
+      contractorPenalty: 0,
+      idleBonus: 2,
+      fairnessBonus: 1,
+      reliability: 0.5,
+      total: 4,
+    };
+    const smartRow = (kind: 'assisted' | 'shadow', over: Partial<BoardRow['job'] & object> = {}) =>
+      row(2, {
+        job: {
+          ...row(2).job!,
+          status: 'WAITING',
+          mode: kind === 'assisted' ? 'assisted' : 'automatic',
+          modeCause: kind === 'assisted' ? 'area' : 'market',
+          manualOnly: false,
+          parked: false,
+          suggestion: {
+            kind,
+            courierId: ANA,
+            vehicle: 'car',
+            action: 'offer',
+            etaSeconds: 390,
+            cost,
+            actualCourierId: kind === 'shadow' ? BEN : null,
+            at: NOW,
+          },
+          ...over,
+        },
+      });
+
+    it('shows the assisted suggestion with its breakdown and confirms it', async () => {
+      show({ rows: [smartRow('assisted')] });
+      expect(screen.getAllByText('Assisted: area rule').length).toBeGreaterThan(0);
+      expect(screen.getByRole('heading', { name: 'Suggested courier' })).toBeTruthy();
+      expect(screen.getByText('Why this courier')).toBeTruthy();
+      expect(screen.getByText('Idle bonus')).toBeTruthy();
+      expect(screen.getByText('-2 min')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /^Confirm Ana Courier/ }));
+      await waitFor(() =>
+        expect(call).toHaveBeenCalledWith(
+          'POST',
+          `dispatch/admin/deliveries/${id(2)}/confirm-suggestion`,
+          { courierId: ANA },
+          'csrf',
+        ),
+      );
+      expect(router.refresh).toHaveBeenCalled();
+    });
+
+    it('says the suggestion changed when the API answers stale', async () => {
+      show({ rows: [smartRow('assisted')] });
+      call.mockImplementation((_method, path) =>
+        Promise.resolve(
+          path.endsWith('/confirm-suggestion')
+            ? {
+                ok: false as const,
+                failure: { status: 409, code: 'dispatch.suggestion-stale', message: 'x' },
+              }
+            : { ok: true as const, status: 200, body: { couriers: [] } },
+        ),
+      );
+      fireEvent.click(screen.getByRole('button', { name: /^Confirm Ana Courier/ }));
+      expect(await screen.findByText('The suggestion changed; look again.')).toBeTruthy();
+    });
+
+    it('shows a shadow pick as a muted line, never a confirm button', () => {
+      show({ rows: [smartRow('shadow')] });
+      expect(
+        screen.getByText(
+          'Smart pick (shadow): Ana Courier, would have offered first; offered first: Ben Courier.',
+        ),
+      ).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /^Confirm/ })).toBeNull();
+    });
+
+    it('marks a delivery manual only from its detail', async () => {
+      show({ rows: [smartRow('shadow')] });
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Manual only' }));
+      await waitFor(() =>
+        expect(call).toHaveBeenCalledWith(
+          'POST',
+          `dispatch/admin/deliveries/${id(2)}/manual-only`,
+          { manualOnly: true },
+          'csrf',
+        ),
+      );
+    });
+
+    it('pauses the Market with a reason and resumes a pause in force', async () => {
+      show({
+        rows: [smartRow('shadow')],
+        pauses: [
+          {
+            id: 'p1',
+            serviceAreaCode: 'area-1',
+            reason: 'Storm',
+            pausedAt: NOW,
+            resumeAt: null,
+          },
+        ],
+      });
+      expect(screen.getByText('Automatic dispatch is paused in area-1')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Resume automatic dispatch for area-1' }));
+      await waitFor(() =>
+        expect(call).toHaveBeenCalledWith('POST', 'dispatch/admin/pauses/p1/resume', {}, 'csrf'),
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Pause automatic dispatch' }));
+      const dialog = screen.getByRole('dialog', { name: 'Pause automatic dispatch', hidden: true });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Pause', hidden: true }));
+      expect(within(dialog).getByText('Enter a reason.')).toBeTruthy();
+      fireEvent.change(within(dialog).getByLabelText('Reason'), {
+        target: { value: ' Heavy  rain ' },
+      });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Pause', hidden: true }));
+      await waitFor(() =>
+        expect(call).toHaveBeenCalledWith(
+          'POST',
+          'dispatch/admin/pauses',
+          { serviceAreaCode: null, reason: 'Heavy rain', resumeAt: null },
+          'csrf',
+        ),
+      );
+    });
+
+    it('hides the pause and manual only controls without the assign key', () => {
+      show({ rows: [smartRow('assisted')], can: { assign: false, cancel: false } });
+      expect(screen.queryByRole('button', { name: 'Pause automatic dispatch' })).toBeNull();
+      expect(screen.queryByRole('checkbox', { name: 'Manual only' })).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Confirm/ })).toBeNull();
+    });
+  });
 });

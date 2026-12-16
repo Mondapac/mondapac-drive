@@ -33,7 +33,10 @@ import type { JobAdvancer } from '../job-advancer';
 import type { DeliveryFacts, DispatchJobRepository, DispatchSettingsProvider } from '../ports';
 import { stopsOf } from '../offer-stops';
 
-/** The reason delivery gives a step back to DISPATCHING that is half of a reassignment. */
+/**
+ * The reason delivery gives a step back to DISPATCHING that is half of a reassignment, or that
+ * follows an employee's declined direct assignment (dispatch already offers it again).
+ */
 export const REASSIGNMENT_REASON = 'courier-reassigned';
 
 export interface FollowDeliveryStatusInput {

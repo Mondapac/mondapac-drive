@@ -32,17 +32,22 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'rate-card',
   'surcharges',
   'dispatch-rules',
+  'smart-dispatch',
   'scheduling',
   'service-level',
   'planner',
   'weather',
   'courier-pay',
+  'dispatch-pay-boost',
   'courier-rules',
 ];
 
 export function isSettingPage(value: string): value is SettingSection {
   return (SETTING_PAGES as readonly string[]).includes(value);
 }
+
+/** The states of a smart dispatch feature (off, shadow: computed and shown only, on). */
+const FEATURE_STATES = ['off', 'shadow', 'on'] as const;
 
 const field = (path: string, unit: Unit, id: string): FieldSpec => ({
   path,
@@ -70,7 +75,7 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('identity.sessions.admin.absoluteLifetimeMinutes', 'minutes', 'admin-lifetime'),
     {
       ...field('dispatch.mode', 'choice', 'dispatch-mode'),
-      choices: ['automatic', 'manual'],
+      choices: ['automatic', 'assisted', 'manual'],
     },
     field('dispatch.offerTimeoutSeconds', 'seconds', 'offer-timeout'),
     field('dispatch.waveSize', 'count', 'wave-size'),
@@ -89,6 +94,24 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('notifications.sms.templates.on_the_way', 'text', 'sms-on-the-way'),
     field('notifications.sms.templates.delivered', 'text', 'sms-delivered'),
     field('notifications.sms.templates.failed', 'text', 'sms-failed'),
+    {
+      ...field('dispatch.smart.scoring', 'choice', 'smart-scoring'),
+      choices: FEATURE_STATES,
+    },
+    {
+      ...field('dispatch.smart.employeeDirect', 'choice', 'smart-employee-direct'),
+      choices: FEATURE_STATES,
+    },
+    field('dispatch.smart.employeeLeadMinutes', 'minutes', 'smart-employee-lead'),
+    field('dispatch.smart.idleMinutesPerHour', 'minutes', 'smart-idle-per-hour'),
+    field('dispatch.smart.idleMaxMinutes', 'minutes', 'smart-idle-max'),
+    field('dispatch.smart.fairnessMinutesPerDelivery', 'minutes', 'smart-fairness-per-delivery'),
+    field('dispatch.smart.fairnessMaxMinutes', 'minutes', 'smart-fairness-max'),
+    field('dispatch.smart.reliabilityMaxMinutes', 'minutes', 'smart-reliability-max'),
+    field('dispatch.smart.payBoost.enabled', 'toggle', 'boost-enabled'),
+    field('dispatch.smart.payBoost.fromRound', 'count', 'boost-from-round'),
+    field('dispatch.smart.payBoost.percent', 'count', 'boost-percent'),
+    field('dispatch.smart.payBoost.capMinor', 'money', 'boost-cap'),
     field('dispatch.planner.cutOffMinutes', 'minutes', 'cut-off'),
     field('dispatch.planner.maxStopsPerRoute', 'count', 'max-stops'),
     field('dispatch.planner.serviceMinutesPerStop', 'minutes', 'service-minutes'),
@@ -210,6 +233,23 @@ export function cardsOf(
         ...card('matching', named('dispatch.searchRadiusMetres', 'dispatch.candidateLimit')),
         ...card('timing', named('dispatch.scheduledLeadMinutes', 'dispatch.onDemandTargetMinutes')),
       ];
+    case 'smart-dispatch':
+      return [
+        ...card('smart-features', named('dispatch.smart.scoring', 'dispatch.smart.employeeDirect')),
+        ...card(
+          'smart-weights',
+          named(
+            'dispatch.smart.employeeLeadMinutes',
+            'dispatch.smart.idleMinutesPerHour',
+            'dispatch.smart.idleMaxMinutes',
+            'dispatch.smart.fairnessMinutesPerDelivery',
+            'dispatch.smart.fairnessMaxMinutes',
+            'dispatch.smart.reliabilityMaxMinutes',
+          ),
+        ),
+      ];
+    case 'dispatch-pay-boost':
+      return card('boost', fields);
     case 'service-level':
       return [
         ...card('promise', named('delivery.promise.onDemandMinutes')),

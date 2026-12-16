@@ -39,7 +39,7 @@ export interface RecordedEarning {
 /**
  * Records what a courier earned for a delivered delivery, once per delivery: the delivery record
  * for reporting (every courier) and, for a contractor, the earning in the ledger with the tax on
- * it. Called by the subscriber of delivery's DELIVERED status change; a repeated event changes
+ * it and the boost of the courier's own assignment. Called by the subscriber of delivery's DELIVERED status change; a repeated event changes
  * nothing. Fleet (the payee) and delivery (vehicle, distance, temperature) are read before the
  * unit opens. Waiting time is not reported by delivery yet, so none is paid. Rule `system`.
  */
@@ -87,21 +87,24 @@ export class RecordDeliveryEarning extends UseCase<
     const id = ids.next<'LedgerEntry'>();
 
     return refusingBrokenRules(async () => {
-      const earning = earningFor(settings, payee.engagement, delivery);
       const now = clock.now();
-      const entry =
-        earning.total.amount > 0n
-          ? earningEntry({
-              id,
-              courierId: delivery.courierId,
-              deliveryId: delivery.deliveryId,
-              amount: earning.total,
-              tax: payTaxOn(settings, payee, 'service', earning.total),
-              occurredAt: delivery.deliveredAt,
-              recordedAt: now,
-            })
-          : undefined;
       const work = async (): Promise<Result<RecordedEarning, PayoutsFailure>> => {
+        // The boost the delivering courier's own assignment carried: a courier reassigned away
+        // gets nothing from a boost on someone else's assignment (the key has the courier).
+        const boost = await ledger.boostOf(market, delivery.deliveryId, delivery.courierId);
+        const earning = earningFor(settings, payee.engagement, delivery, boost);
+        const entry =
+          earning.total.amount > 0n
+            ? earningEntry({
+                id,
+                courierId: delivery.courierId,
+                deliveryId: delivery.deliveryId,
+                amount: earning.total,
+                tax: payTaxOn(settings, payee, 'service', earning.total),
+                occurredAt: delivery.deliveredAt,
+                recordedAt: now,
+              })
+            : undefined;
         const recorded = await ledger.recordDelivery(market, {
           delivery,
           engagement: payee.engagement,

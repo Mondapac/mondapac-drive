@@ -93,18 +93,20 @@ export class ViewCurrentOffer extends UseCase<
           tripDistanceMetres: stops.tripDistanceMetres,
           temperature: job.requirements.temperature,
           vehicle: job.requirements.minimumVehicle,
+          payBoost: offer.payBoost,
         },
       ];
     });
     open.sort((a, b) => Temporal.Instant.compare(a.expiresAt, b.expiresAt));
     const first = open[0];
     if (first === undefined) return ok(null);
-    const { vehicle, ...offer } = first;
+    const { vehicle, payBoost, ...offer } = first;
     const pay = await earnings.forOffer(context, {
       deliveryId: offer.deliveryId,
       vehicle,
       distanceMetres: offer.tripDistanceMetres,
       temperature: offer.temperature,
+      ...(payBoost === undefined ? {} : { payBoost }),
     });
     return ok({ ...offer, earnings: pay });
   }

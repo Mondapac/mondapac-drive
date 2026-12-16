@@ -20,6 +20,36 @@ export const BOARD_DELIVERY_STATUSES = [
   'RETURNING',
 ] as const satisfies readonly DeliveryStatus[];
 
+export type DispatchMode = 'automatic' | 'assisted' | 'manual';
+/** Why a job runs in its mode: the Market's setting, an area rule, a time rule, a pause or the delivery. */
+export type ModeCause = 'market' | 'area' | 'window' | 'pause' | 'delivery';
+export type FeatureState = 'off' | 'shadow' | 'on';
+export type EtaKind = 'straight' | 'osrm' | 'google';
+
+/** The terms of a candidate's cost in minutes (lower wins); bonuses are taken off. */
+export interface SuggestionCost {
+  readonly etaMinutes: number;
+  readonly etaKind: EtaKind;
+  readonly contractorPenalty: number;
+  readonly idleBonus: number;
+  readonly fairnessBonus: number;
+  readonly reliability: number;
+  readonly total: number;
+}
+
+/** The smart dispatcher's pick for a job: in assisted mode a suggestion to confirm, in shadow a comparison. */
+export interface JobSuggestion {
+  readonly kind: 'assisted' | 'shadow';
+  readonly courierId: string;
+  readonly vehicle: Vehicle;
+  readonly action: 'offer' | 'direct';
+  readonly etaSeconds: number;
+  readonly cost: SuggestionCost;
+  /** Shadow only: who the current rules offered first (null: nobody yet). */
+  readonly actualCourierId: string | null;
+  readonly at: string;
+}
+
 /** One open job as `GET dispatch/admin/board` answers it. */
 export interface BoardJob {
   readonly deliveryId: string;
@@ -35,6 +65,24 @@ export interface BoardJob {
     readonly method: 'offer' | 'manual';
     readonly at: string;
   } | null;
+  /** The fields below are absent from an API older than package 80. */
+  readonly serviceAreaCode?: string;
+  readonly manualOnly?: boolean;
+  /** Waiting for a dispatcher: automatic dispatch is paused, manual or switched off for it. */
+  readonly parked?: boolean;
+  readonly mode?: DispatchMode;
+  readonly modeCause?: ModeCause;
+  readonly suggestion?: JobSuggestion | null;
+}
+
+/** A pause of automatic dispatch in force. */
+export interface BoardPause {
+  readonly id: string;
+  /** Null: the whole Market. */
+  readonly serviceAreaCode: string | null;
+  readonly reason: string;
+  readonly pausedAt: string;
+  readonly resumeAt: string | null;
 }
 
 export interface BoardSettings {
@@ -42,13 +90,18 @@ export interface BoardSettings {
   readonly maxRounds: number;
   readonly onDemandTargetMinutes: number;
   /** Manual: no offers go out, every delivery waits for a dispatcher (absent from an older API). */
-  readonly mode?: 'automatic' | 'manual';
+  readonly mode?: DispatchMode;
+  readonly scoring?: FeatureState;
+  readonly employeeDirect?: FeatureState;
 }
 
 export interface BoardAnswer {
   readonly settings: BoardSettings;
   readonly jobs: readonly BoardJob[];
   readonly truncated: boolean;
+  readonly pauses?: readonly BoardPause[];
+  /** Couriers kept out of automatic dispatch (account ids). */
+  readonly heldCouriers?: readonly { readonly courierId: string; readonly setAt: string }[];
 }
 
 /** A courier suggested for one delivery (`GET dispatch/admin/deliveries/:id/couriers`). */
@@ -235,4 +288,68 @@ export function boardRows(
       flag: delivery.exception ?? null,
     };
   });
+}
+
+/** The mode a job runs in and why; null for a row without a job or from an older API. */
+export function modeOf(
+  row: Pick<BoardRow, 'job'>,
+): { mode: DispatchMode; cause: ModeCause } | null {
+  const job = row.job;
+  if (job?.mode === undefined || job.modeCause === undefined) return null;
+  return { mode: job.mode, cause: job.modeCause };
+}
+
+/** The chip shows unless the job simply follows an automatic Market (nothing to explain). */
+export function showsModeChip(row: Pick<BoardRow, 'job'>): boolean {
+  const mode = modeOf(row);
+  return mode !== null && !(mode.mode === 'automatic' && mode.cause === 'market');
+}
+
+/** An assisted suggestion a dispatcher can confirm: no courier holds the delivery yet. */
+export function confirmableSuggestion(
+  row: Pick<BoardRow, 'job' | 'courierId'>,
+): JobSuggestion | null {
+  const suggestion = row.job?.suggestion ?? null;
+  if (suggestion === null || suggestion.kind !== 'assisted' || row.courierId !== null) return null;
+  return suggestion;
+}
+
+/** A shadow pick, shown beside what the current rules did. */
+export function shadowSuggestion(row: Pick<BoardRow, 'job'>): JobSuggestion | null {
+  const suggestion = row.job?.suggestion ?? null;
+  return suggestion !== null && suggestion.kind === 'shadow' ? suggestion : null;
+}
+
+/** The terms of a cost as signed minutes, in reading order (bonuses are taken off the total). */
+export function costLines(cost: SuggestionCost): readonly {
+  readonly term: 'eta' | 'contractor' | 'idle' | 'fairness' | 'reliability' | 'total';
+  readonly minutes: number;
+}[] {
+  return [
+    { term: 'eta', minutes: cost.etaMinutes },
+    { term: 'contractor', minutes: cost.contractorPenalty },
+    { term: 'idle', minutes: -cost.idleBonus },
+    { term: 'fairness', minutes: -cost.fairnessBonus },
+    { term: 'reliability', minutes: cost.reliability },
+    { term: 'total', minutes: cost.total },
+  ];
+}
+
+/** The instant an automatic resume is set for, `minutes` after `nowMs`; null for no auto-resume. */
+export function resumeAtOf(nowMs: number, minutes: number | null): string | null {
+  return minutes === null ? null : new Date(nowMs + minutes * 60_000).toISOString();
+}
+
+/** The service areas a pause may name: those the Market lists, else those the board's rows show. */
+export function pauseAreas(
+  listed: readonly string[],
+  rows: readonly Pick<BoardRow, 'serviceAreaCode'>[],
+  pauses: readonly Pick<BoardPause, 'serviceAreaCode'>[],
+): readonly string[] {
+  const codes = [
+    ...listed,
+    ...rows.map((row) => row.serviceAreaCode),
+    ...pauses.flatMap((pause) => (pause.serviceAreaCode === null ? [] : [pause.serviceAreaCode])),
+  ];
+  return [...new Set(codes)].sort();
 }

@@ -22,6 +22,8 @@ import {
   InMemoryDispatchJobs,
   RecordingAudit,
   RecordingOutbox,
+  makeAdvancer,
+  InMemoryPauses,
 } from '../../../../../test/support/dispatch-fakes';
 import {
   AU,
@@ -33,7 +35,7 @@ import {
 import { expectSystemOnly, openGate } from '../../../../../test/support/system-only-denial';
 import type { EventDelivery } from '../../../../platform/events/event-delivery';
 import { pendingOffers } from '../../domain/dispatch-job';
-import { JobAdvancer } from '../job-advancer';
+
 import { AdvanceDispatchJobs } from './advance-dispatch-jobs.use-case';
 import { AnswerOffer } from './answer-offer.use-case';
 import { AssignCourier } from './assign-courier.use-case';
@@ -97,7 +99,7 @@ describe.each([
     const accounts = new FakeCourierAccounts();
     const earnings = new FakeOfferEarnings();
     const ids = new SequenceIdGenerator(clock);
-    const advancer = new JobAdvancer(
+    const advancer = makeAdvancer(
       jobs,
       modeSettings,
       couriers,
@@ -133,6 +135,7 @@ describe.each([
         clock,
         advancer,
         settings: modeSettings,
+        pauses: new InMemoryPauses(),
       }),
       follow: new FollowDeliveryStatus(gate, {
         jobs,
@@ -405,7 +408,7 @@ describe.each([
       const job = await jobOf(t);
       expect(job.assignment).toMatchObject({ courierId: courierId(1), method: 'offer' });
       expect(job.stops).toBeUndefined();
-      expect(t.outbox.types()).toContain('dispatch.courier-assigned.v1');
+      expect(t.outbox.types()).toContain('dispatch.courier-assigned.v2');
     });
 
     it("refuses another courier's offer as if it did not exist, and changes nothing", async () => {
@@ -488,7 +491,7 @@ describe.each([
       });
       expect(t.outbox.take()).toEqual([
         ...Array.from({ length: settings.waveSize }, () => 'dispatch.offer-withdrawn.v1'),
-        'dispatch.courier-assigned.v1',
+        'dispatch.courier-assigned.v2',
       ]);
       expect(t.audit.entries).toMatchObject([
         {

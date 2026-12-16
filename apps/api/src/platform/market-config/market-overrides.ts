@@ -24,6 +24,8 @@ export const SETTING_SECTIONS = [
   'surcharges',
   'weather',
   'sign-in',
+  'smart-dispatch',
+  'dispatch-pay-boost',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -35,6 +37,7 @@ export const PRICE_SECTIONS: ReadonlySet<SettingSection> = new Set([
   'rate-card',
   'courier-pay',
   'surcharges',
+  'dispatch-pay-boost',
 ]);
 
 /**
@@ -93,6 +96,16 @@ const DISPATCH_LEAVES = [
   'onDemandTargetMinutes',
 ] as const;
 
+/** The smart dispatcher's weights (handoff 80), in minutes of ETA. */
+const SMART_INTEGERS = [
+  'employeeLeadMinutes',
+  'idleMinutesPerHour',
+  'idleMaxMinutes',
+  'fairnessMinutesPerDelivery',
+  'fairnessMaxMinutes',
+  'reliabilityMaxMinutes',
+] as const;
+
 const PLANNER_INTEGERS = ['cutOffMinutes', 'maxStopsPerRoute', 'serviceMinutesPerStop'] as const;
 const PLANNER_NUMBERS = ['averageSpeedKmh', 'roadFactor'] as const;
 
@@ -144,6 +157,27 @@ export function leavesOf(
         { path: 'dispatch.mode', kind: 'text' },
         { path: 'dispatch.preferEmployed', kind: 'boolean' },
         ...DISPATCH_LEAVES.map((leaf) => integer(`dispatch.${leaf}`)),
+      ];
+    case 'smart-dispatch':
+      return [
+        { path: 'dispatch.smart.scoring', kind: 'text' },
+        { path: 'dispatch.smart.employeeDirect', kind: 'text' },
+        ...SMART_INTEGERS.map((leaf) => integer(`dispatch.smart.${leaf}`)),
+        { path: 'dispatch.smart.declineReasons', kind: 'list' },
+        { path: 'dispatch.smart.coldChain', kind: 'json' },
+        { path: 'dispatch.smart.escalation', kind: 'json' },
+        { path: 'dispatch.smart.areaModes', kind: 'json' },
+        { path: 'dispatch.smart.windows', kind: 'list' },
+      ];
+    // Paid routing sits with the pay boost: both cost money, so a second admin approves
+    // (Hassan M2, package 80).
+    case 'dispatch-pay-boost':
+      return [
+        { path: 'dispatch.smart.eta', kind: 'json' },
+        { path: 'dispatch.smart.payBoost.enabled', kind: 'boolean' },
+        integer('dispatch.smart.payBoost.fromRound'),
+        integer('dispatch.smart.payBoost.percent'),
+        integer('dispatch.smart.payBoost.capMinor'),
       ];
     case 'planner':
       return [

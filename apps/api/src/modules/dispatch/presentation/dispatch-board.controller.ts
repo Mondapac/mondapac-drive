@@ -39,6 +39,24 @@ const boardJobBody = (job: BoardJob) => ({
           method: job.assignment.method,
           at: job.assignment.at.toString(),
         },
+  serviceAreaCode: job.serviceAreaCode,
+  manualOnly: job.manualOnly,
+  parked: job.parked,
+  mode: job.mode.mode,
+  modeCause: job.mode.cause,
+  suggestion:
+    job.suggestion === null
+      ? null
+      : {
+          kind: job.suggestion.kind,
+          courierId: job.suggestion.courierId,
+          vehicle: job.suggestion.vehicle,
+          action: job.suggestion.action,
+          etaSeconds: job.suggestion.etaSeconds,
+          cost: job.suggestion.cost,
+          actualCourierId: job.suggestion.actualCourierId ?? null,
+          at: job.suggestion.at.toString(),
+        },
 });
 
 const suggestionBody = (suggestion: CourierSuggestion) => ({
@@ -73,7 +91,10 @@ export class DispatchBoardController {
       'Jobs WAITING, OFFERING, ASSIGNED or EXHAUSTED, oldest first, at most 500 (`truncated` ' +
       'when there are more): status, round, the offers still out (courier and expiry), the ' +
       'assignment and the pickup point (4 decimals); never a drop-off or an address. Also the ' +
-      "Market's `settings`: offer timeout, rounds and the on-demand due time in minutes.",
+      "Market's `settings`: offer timeout, rounds, the on-demand due time in minutes, the " +
+      'default mode and the smart features. Each job names its mode now and why (`modeCause`: ' +
+      'market, area, window, pause or delivery), and the smart choice with its cost terms in ' +
+      'minutes. `pauses` in force and `heldCouriers` (kept out of automatic dispatch).',
   })
   async board(@Call() context: CallContext) {
     const board = answer(await this.viewBoard.execute(context, {}));
@@ -81,6 +102,17 @@ export class DispatchBoardController {
       settings: board.settings,
       jobs: board.jobs.map(boardJobBody),
       truncated: board.truncated,
+      pauses: board.pauses.map((pause) => ({
+        id: pause.id,
+        serviceAreaCode: pause.serviceAreaCode,
+        reason: pause.reason,
+        pausedAt: pause.pausedAt.toString(),
+        resumeAt: pause.resumeAt?.toString() ?? null,
+      })),
+      heldCouriers: board.heldCouriers.map((held) => ({
+        courierId: held.courierId,
+        setAt: held.setAt.toString(),
+      })),
     };
   }
 

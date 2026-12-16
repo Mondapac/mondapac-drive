@@ -4,7 +4,7 @@ import {
   testAuthenticatedActor,
   testCallContext,
 } from '@mondapac-drive/shared-kernel/testing';
-import { JobAdvancer } from '../../src/modules/dispatch/application/job-advancer';
+
 import { AdvanceDispatchJobs } from '../../src/modules/dispatch/application/use-cases/advance-dispatch-jobs.use-case';
 import { AnswerOffer } from '../../src/modules/dispatch/application/use-cases/answer-offer.use-case';
 import {
@@ -21,7 +21,7 @@ import {
 } from '../../src/modules/dispatch/domain/dispatch-job';
 import { DISPATCH_EVENTS } from '../../src/modules/dispatch/domain/events/dispatch-events';
 import { InMemoryCouriers } from '../support/dispatch-couriers';
-import { FakeDeliveryFacts } from '../support/dispatch-fakes';
+import { FakeDeliveryFacts, InMemoryPauses, makeAdvancer } from '../support/dispatch-fakes';
 import { PrismaDispatchJobRepository } from '../../src/modules/dispatch/infrastructure/prisma-dispatch-job.repository';
 import { EventCatalogue } from '../../src/platform/events/event-catalogue';
 import { NO_PERMISSION_KEYS } from '../../src/platform/events/outbox-writer';
@@ -270,9 +270,11 @@ describe('dispatch repository (database integration)', () => {
         NO_PERMISSION_KEYS,
       ).forModule('dispatch');
       const couriers = new InMemoryCouriers();
-      couriers.put(market, courier(1), 400);
-      couriers.put(market, courier(2), 800);
-      const advancer = new JobAdvancer(
+      // Enough couriers no other test of this file offers to: the sweep also advances the due
+      // jobs other tests left, and the busy guard (handoff 80) skips a courier holding a pending
+      // offer or an assigned job.
+      for (let n = 201; n <= 240; n += 1) couriers.put(market, courier(n), 400 * (n - 200));
+      const advancer = makeAdvancer(
         repository,
         dispatchSettings,
         couriers,
@@ -290,6 +292,7 @@ describe('dispatch repository (database integration)', () => {
         clock,
         advancer,
         settings: dispatchSettings,
+        pauses: new InMemoryPauses(),
       });
       const answer = new AnswerOffer(gate, {
         jobs: repository,
@@ -333,7 +336,7 @@ describe('dispatch repository (database integration)', () => {
       expect(types[0]).toBe('dispatch.offer-sent.v1');
       expect(types).toContain('dispatch.offer-expired.v1');
       expect(types).toContain('dispatch.offer-accepted.v1');
-      expect(types).toContain('dispatch.courier-assigned.v1');
+      expect(types).toContain('dispatch.courier-assigned.v2');
     });
   });
 });

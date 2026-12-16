@@ -175,6 +175,71 @@ Run it daily from root's cron, keep 14 days, and copy only the encrypted files o
 storage of package 53). Test a restore into a scratch database once before the pilot starts.
 `*.dump` is ignored by git and by the image build, in case one lands in the checkout anyway.
 
+## Road travel times (OSRM)
+
+Smart dispatch (handoff 80) ranks couriers by road travel time. The stack serves it itself, at no
+per-call cost: the `osrm` service of compose.yaml (the official
+`ghcr.io/project-osrm/osrm-backend` image, pinned to `v26.11.0-debian` and its digest; car
+profile, MLD) on the internal `routing` network, which only the api and the worker join. No port
+is published. The api and worker find it through `OSRM_URL=http://osrm:5000` in `drive.env`. CI
+never needs it: the tests use a fake.
+
+**Data.** Geofabrik has no Queensland extract; the smallest official one that covers it is
+`australia-oceania/australia-latest.osm.pbf` (all of Australia). Prepare it once before the first
+`up`, from `deploy/` on the VM:
+
+```sh
+sudo scripts/osrm-prepare.sh           # download, MD5 check, osrm-extract/-partition/-customize
+cd compose && docker compose --env-file stack.env up -d osrm   # or `restart osrm` after a refresh
+docker compose --env-file stack.env ps osrm                    # "healthy" once the graph is loaded
+```
+
+The script keeps the download in `/var/lib/mondapac-drive/osrm` (override with `OSRM_WORK_DIR`),
+builds into the `mondapac-drive-osrm-data` volume beside the graph being served, and switches
+`current` to the new build only when every step has passed, so a failed run changes nothing. Run
+again with the same extract, it does nothing. If you change the image tag in compose.yaml, set the
+same one in the script (`OSRM_IMAGE`) and rebuild: the files must come from the same OSRM version.
+
+**Sizes (estimates).** The Australia extract is 938 MB (Geofabrik's
+[Australia and Oceania page](https://download.geofabrik.de/australia-oceania.html), 2026-12-16).
+OSRM's [Disk and Memory Requirements](https://github.com/Project-OSRM/osrm-backend/wiki/Disk-and-Memory-Requirements)
+page gives only the planet (61 GiB extract, OSRM 5.26: 415 GiB of disk during the car extract,
+about 300 GB of finished files, about 123 GiB of RAM to serve) and says the sizes scale roughly
+linearly. Scaled to 938 MB (about 1.5 % of the planet), that is an estimate of:
+
+| | Australia, car, MLD (estimate) |
+| --- | --- |
+| Download | ~1 GB |
+| Disk while `osrm-extract` runs | ~6-7 GB |
+| Finished graph | ~4-5 GB (twice that while a refresh keeps the previous build) |
+| RAM to serve | ~2 GB; served with `--mmap`, the container is limited to 2.5 GB |
+| RAM while preparing | not published; plan 6-8 GB (our assumption, check on the first run) |
+
+So keep about 15 GB of free disk. The 4 GB VM of "First deploy" is too small for both: move the
+VM to 8 GB (about USD 24 more a month at the providers of option A), or prepare the graph on a
+bigger machine with the same script and copy the volume's contents across. Measure the real sizes
+on the first run (`docker system df -v`, `docker stats osrm`) and correct this table.
+
+**Monthly refresh.** Geofabrik updates the extract daily; roads change slowly, so refresh once a
+month, at a quiet hour: run `sudo scripts/osrm-prepare.sh`, then `docker compose --env-file
+stack.env restart osrm` (the restart takes about a minute, during which dispatch falls back as
+below). A root cron entry for the first Sunday of the month is enough.
+
+**When OSRM is down** (stopped, not prepared, unhealthy, or slower than the Market's timeout):
+nothing fails. Dispatch keeps the straight-line ETA for each call that fails, logs
+`routing.osrm-failed` and counts it in `drive_dispatch_eta_fallback_total{source="osrm"}`; after
+repeated failures the Market's circuit breaker stops asking OSRM for a while.
+`drive_dispatch_eta_source_total` shows the share of choices made on the straight line. The api
+logs `routing.osrm-missing` at start when `OSRM_URL` is unset. (A bicycle always keeps the
+straight line: OSRM serves the car profile only.) Check with `docker compose --env-file stack.env ps osrm` and `logs osrm`,
+then restart it or run the prepare script again.
+
+**Google is the paid exception.** With the Market's `dispatch.smart.eta.source` at `hybrid`,
+Google's route matrix (`GOOGLE_MAPS_API_KEY`) is asked only for the best 3 candidates
+(`googleTop`) and only under the Market's monthly cap of elements (`googleMonthlyCap`, counted
+per api process); over the cap, or without a key, OSRM's times stand. OSRM does the rest of the
+ranking.
+
 ## Rotate secrets
 
 Edit the env file, then recreate only the services that read it

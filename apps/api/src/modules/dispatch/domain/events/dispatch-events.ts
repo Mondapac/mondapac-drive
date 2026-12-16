@@ -1,5 +1,6 @@
 import { defineEvent, eventField } from '@mondapac-drive/shared-kernel';
 import { VEHICLE_TYPES } from '../courier';
+import { DECLINE_REASONS } from '../smart-dispatch';
 
 // The dispatch module's events (platform persistence design 5.3). An offer is its own aggregate
 // (version 1 when sent, 2 when it is answered, expires or is withdrawn), so that one wave can
@@ -42,8 +43,43 @@ export const OFFER_WITHDRAWN = defineEvent({
   payload: { jobId: eventField.id(), deliveryId: eventField.id(), courierId: eventField.id() },
 });
 
-/** A courier has the delivery: by accepting an offer, or assigned by a dispatcher. */
+/**
+ * A courier has the delivery: by accepting an offer, assigned by a dispatcher, or given directly
+ * to an employee in shift (`direct`, handoff 80). An accepted offer with a pay boost names it.
+ */
 export const COURIER_ASSIGNED = defineEvent({
+  type: 'dispatch.courier-assigned.v2',
+  aggregateType: 'dispatch-job',
+  payload: {
+    deliveryId: eventField.id(),
+    courierId: eventField.id(),
+    vehicle: eventField.enumOf(VEHICLE_TYPES),
+    method: eventField.enumOf(['offer', 'manual', 'direct'] as const),
+    previousCourierId: eventField.optional(eventField.id()),
+    boostPercent: eventField.optional(eventField.integer()),
+    boostCapMinor: eventField.optional(eventField.integer()),
+  },
+});
+
+/**
+ * An employee declined a direct assignment with a reason (handoff 80): the delivery goes back to
+ * dispatching and dispatch looks for another courier.
+ */
+export const ASSIGNMENT_DECLINED = defineEvent({
+  type: 'dispatch.assignment-declined.v1',
+  aggregateType: 'dispatch-job',
+  payload: {
+    deliveryId: eventField.id(),
+    courierId: eventField.id(),
+    reason: eventField.enumOf(DECLINE_REASONS),
+  },
+});
+
+/**
+ * Superseded by v2 (smart dispatch, handoff 80): no longer published, still registered so that
+ * events written before the upgrade are delivered (Hassan M1, package 80). Remove a release later.
+ */
+export const COURIER_ASSIGNED_V1 = defineEvent({
   type: 'dispatch.courier-assigned.v1',
   aggregateType: 'dispatch-job',
   payload: {
@@ -79,6 +115,8 @@ export const DISPATCH_EVENTS = [
   OFFER_EXPIRED,
   OFFER_WITHDRAWN,
   COURIER_ASSIGNED,
+  COURIER_ASSIGNED_V1,
+  ASSIGNMENT_DECLINED,
   JOB_EXHAUSTED,
   ROUTE_RELEASED,
 ] as const;

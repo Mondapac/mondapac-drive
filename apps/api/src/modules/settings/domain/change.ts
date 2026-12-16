@@ -21,6 +21,8 @@ export const SETTING_SECTIONS = [
   'surcharges',
   'weather',
   'sign-in',
+  'smart-dispatch',
+  'dispatch-pay-boost',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -32,12 +34,23 @@ export const SETTING_CATEGORIES = ['pricing', 'dispatch', 'operations'] as const
 export type SettingCategory = (typeof SETTING_CATEGORIES)[number];
 
 export function categoryOf(section: SettingSection): SettingCategory {
-  if (section === 'rate-card' || section === 'courier-pay' || section === 'surcharges') {
+  if (
+    section === 'rate-card' ||
+    section === 'courier-pay' ||
+    section === 'surcharges' ||
+    section === 'dispatch-pay-boost'
+  ) {
     return 'pricing';
   }
   // The bad-weather switch is the dispatcher's (owner decision 2026-12-16): one person turns it
   // on in a storm, audited; its share stays a price (surcharges).
-  if (section === 'dispatch-rules' || section === 'planner' || section === 'weather') {
+  // Smart dispatch's switches and weights: one admin, audited (owner decision, handoff 80).
+  if (
+    section === 'dispatch-rules' ||
+    section === 'planner' ||
+    section === 'weather' ||
+    section === 'smart-dispatch'
+  ) {
     return 'dispatch';
   }
   // Sign-in (admin session times) is the Platform Administrator's operations key, and a second
@@ -49,7 +62,8 @@ export function categoryOf(section: SettingSection): SettingCategory {
  * A change that waits for a second admin: the rate card (what merchants pay), the courier pay
  * rules (what couriers earn; owner decision 2026-12-13), the courier rules (vehicle types and
  * required documents: a change can relax courier vetting) and the texts sent
- * to recipients under Drive's sender name (a phishing text must not go out on one admin's word).
+ * to recipients under Drive's sender name (a phishing text must not go out on one admin's word),
+ * and the dispatch pay boost (what couriers earn; owner decision 9, handoff 80).
  * Every other change applies as proposed.
  */
 export function needsApproval(section: SettingSection): boolean {
@@ -59,7 +73,8 @@ export function needsApproval(section: SettingSection): boolean {
     section === 'courier-rules' ||
     section === 'recipient-texts' ||
     section === 'surcharges' ||
-    section === 'sign-in'
+    section === 'sign-in' ||
+    section === 'dispatch-pay-boost'
   );
 }
 

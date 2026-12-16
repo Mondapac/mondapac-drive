@@ -86,7 +86,9 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'billing.cancellation-fee',
       'billing.credit',
       'billing.delivery-fee',
+      'delivery.assignment-declined',
       'delivery.courier-assigned',
+      'delivery.courier-assigned-v1',
       'delivery.dispatch-exhausted',
       'dispatch.cancel-job',
       'dispatch.follow-delivery-status',
@@ -116,8 +118,10 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'notifications.password-changed-sessions',
       'notifications.route-push',
       'notifications.signed-out-sessions',
+      'payouts.assignment-boost',
       'payouts.delivery-earning',
       'reporting.record-courier-assigned',
+      'reporting.record-courier-assigned-v1',
       'reporting.record-courier-cost',
       'reporting.record-delivery-booked',
       'reporting.record-delivery-cancelled',
@@ -188,9 +192,17 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
     expect(subscriptions.subscribersOf('identity.second-factor-changed.v1')).toEqual([
       'identity.second-factor-mail',
     ]);
-    expect(subscriptions.subscribersOf('dispatch.courier-assigned.v1')).toEqual([
+    expect(subscriptions.subscribersOf('dispatch.courier-assigned.v2')).toEqual([
       'delivery.courier-assigned',
+      'payouts.assignment-boost',
       'reporting.record-courier-assigned',
+    ]);
+    expect(subscriptions.subscribersOf('dispatch.assignment-declined.v1')).toEqual([
+      'delivery.assignment-declined',
+    ]);
+    expect(subscriptions.subscribersOf('dispatch.courier-assigned.v1')).toEqual([
+      'delivery.courier-assigned-v1',
+      'reporting.record-courier-assigned-v1',
     ]);
     expect(subscriptions.subscribersOf('dispatch.job-exhausted.v1')).toEqual([
       'delivery.dispatch-exhausted',

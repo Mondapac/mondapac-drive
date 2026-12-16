@@ -176,35 +176,47 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     // The dispatch module: a job keeps its delivery and requirements, an offer only gets its
     // answer; the outbox envelope is append-only (20261025070000). The offer's stops, the
     // followed delivery version and an early opening change too (20261026020000); the stops are
-    // suburbs and postcodes, not addresses (20261027020000).
+    // suburbs and postcodes, not addresses (20261027020000). Smart dispatch (20261216100000)
+    // adds manual-only, the suggestion, the declined employee, the ETA and the pay boost.
     'dispatch.jobs': {
       table: ['INSERT', 'SELECT'],
       columnUpdate: [
         'assigned_at',
         'assigned_courier_id',
+        'assigned_eta_seconds',
         'assigned_vehicle',
         'assignment_method',
+        'boost_cap_minor',
+        'boost_percent',
         'delivery_version',
         'dropoff_lat',
         'dropoff_lng',
         'dropoff_postcode',
         'dropoff_suburb',
         'excluded_courier_ids',
+        'manual_only',
         'next_action_at',
         'opens_at',
         'pickup_postcode',
         'pickup_suburb',
         'plan_dropoff_lat',
         'plan_dropoff_lng',
+        'released_courier_id',
         'round',
         'route_id',
         'status',
+        'suggestion',
+        'suggestion_kind',
         'trip_distance_metres',
         'version',
         'window_end',
         'window_start',
       ],
     },
+    // 20261216100000 (package 80): pauses of automatic dispatch end (never deleted); a courier
+    // held out of automatic dispatch is a row that a dispatcher adds and removes.
+    'dispatch.pauses': { table: ['INSERT', 'SELECT'], columnUpdate: ['ended_at', 'ended_by'] },
+    'dispatch.courier_holds': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     // 20261213050000 (package 65): a planned route changes its vehicle, courier and state; a
     // stop its order, state and (once done) its cleared drop-off point. DELETE for a deleted or
     // dissolved planned route and a stop moved off it.
@@ -390,6 +402,8 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
       columnUpdate: ['payouts_enabled', 'provider_state_at', 'updated_at'],
     },
     'payouts.provider_events': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    // 20261216100300: the pay boost an assignment carried, append-only.
+    'payouts.assignment_boosts': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     // 20261026040000 (handoff 24): the payouts outbox and inbox, as every module's.
     'payouts.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
     // 20261027050000 (handoff 35): DELETE for platform.inbox-retention.

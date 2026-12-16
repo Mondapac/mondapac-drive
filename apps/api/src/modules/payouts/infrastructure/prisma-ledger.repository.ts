@@ -8,7 +8,12 @@ import {
 } from '@mondapac-drive/shared-kernel';
 import type { Prisma } from '../../../generated/prisma/client';
 import type { PrismaService } from '../../../platform/persistence/prisma.service';
-import type { CourierDeliveryRecord, LedgerRepository } from '../application/ports';
+import type {
+  AssignmentBoostRecord,
+  CourierDeliveryRecord,
+  LedgerRepository,
+} from '../application/ports';
+import type { PayBoost } from '../domain/earnings';
 import type {
   AdjustmentReason,
   Balance,
@@ -178,6 +183,38 @@ export class PrismaLedgerRepository implements LedgerRepository {
     return money(row.earningAmount, row.currency);
   }
 
+  async recordBoost(market: MarketContext, record: AssignmentBoostRecord): Promise<boolean> {
+    const created = await this.prisma.tx(market).payoutsAssignmentBoost.createMany({
+      data: [
+        {
+          marketId: market.marketId,
+          tenantId: market.tenantId,
+          deliveryId: record.deliveryId,
+          courierId: record.courierId,
+          percent: record.boost.percent,
+          capMinor: BigInt(record.boost.capMinor),
+          currency: record.currency,
+          recordedAt: toDate(record.recordedAt),
+        },
+      ],
+      skipDuplicates: true,
+    });
+    return created.count === 1;
+  }
+
+  async boostOf(
+    market: MarketContext,
+    deliveryId: string,
+    courierId: string,
+  ): Promise<PayBoost | null> {
+    const row = await this.prisma.tx(market).payoutsAssignmentBoost.findFirst({
+      where: { marketId: market.marketId, tenantId: market.tenantId, deliveryId, courierId },
+      select: { percent: true, capMinor: true },
+    });
+    if (row === null) return null;
+    return { percent: row.percent, capMinor: Number(row.capMinor) };
+  }
+
   async recordDelivery(market: MarketContext, record: CourierDeliveryRecord): Promise<boolean> {
     const { delivery, earning } = record;
     const text = (value: { readonly amount: bigint }) => value.amount.toString();
@@ -198,6 +235,7 @@ export class PrismaLedgerRepository implements LedgerRepository {
             distance: text(earning.distance),
             coldChain: text(earning.coldChain),
             waiting: text(earning.waiting),
+            boost: text(earning.boost),
           } satisfies Prisma.InputJsonObject,
           earningAmount: earning.total.amount,
           currency: earning.total.currency,

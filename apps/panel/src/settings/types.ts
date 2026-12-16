@@ -13,6 +13,8 @@ export type SettingSection =
   | 'courier-rules'
   | 'surcharges'
   | 'weather'
+  | 'smart-dispatch'
+  | 'dispatch-pay-boost'
   | 'sign-in';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';

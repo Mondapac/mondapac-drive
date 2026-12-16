@@ -33,6 +33,8 @@ export interface AvailableCourier {
 export interface NearbyCourier {
   readonly courierId: Id<'Courier'>;
   readonly distanceMetres: number;
+  /** The last live position, for a road ETA (smart dispatch). */
+  readonly point?: GeoPoint;
 }
 
 /** A courier who may be offered the delivery, in offer order. */
@@ -40,6 +42,8 @@ export interface RankedCandidate {
   readonly courierId: Id<'Courier'>;
   readonly vehicle: VehicleType;
   readonly distanceMetres: number;
+  /** The ETA to the pickup, when smart dispatch ranked the courier. */
+  readonly etaSeconds?: number;
 }
 
 /** Whether a courier's vehicle, equipment and service areas fit the delivery. */

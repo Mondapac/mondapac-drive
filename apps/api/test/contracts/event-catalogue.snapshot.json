@@ -136,6 +136,28 @@
     }
   },
   {
+    "type": "dispatch.courier-assigned.v2",
+    "aggregateType": "dispatch-job",
+    "fields": {
+      "deliveryId": "id",
+      "courierId": "id",
+      "vehicle": "enumOf(bicycle|motorbike|car|van)",
+      "method": "enumOf(offer|manual|direct)",
+      "previousCourierId": "optional(id)",
+      "boostPercent": "optional(integer)",
+      "boostCapMinor": "optional(integer)"
+    }
+  },
+  {
+    "type": "dispatch.assignment-declined.v1",
+    "aggregateType": "dispatch-job",
+    "fields": {
+      "deliveryId": "id",
+      "courierId": "id",
+      "reason": "enumOf(vehicle-problem|safety-concern|on-break|cannot-carry|other)"
+    }
+  },
+  {
     "type": "dispatch.job-exhausted.v1",
     "aggregateType": "dispatch-job",
     "fields": {

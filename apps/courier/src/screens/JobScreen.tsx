@@ -2,12 +2,19 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../api/client';
-import type { CourierSettings, FailureReason, Job, Stop } from '../api/schemas';
+import type {
+  CourierSettings,
+  DirectDeclineReason,
+  FailureReason,
+  Job,
+  Stop,
+} from '../api/schemas';
 import { checkReading, needsColdChain } from '../domain/cold-chain';
-import { canReportFailure, currentStop, nextStep } from '../domain/job-flow';
+import { canDeclineDirect, canReportFailure, currentStop, nextStep } from '../domain/job-flow';
 import { directionsUrl, webDirectionsUrl } from '../domain/navigation';
 import { ColdStrip } from '../components/ColdStrip';
 import { LiveMap } from '../map/LiveMap';
+import { DeclineDirectForm } from '../components/DeclineDirectForm';
 import { FailureForm } from '../components/FailureForm';
 import { ProofOfDelivery, proofReady, type ProofDraft } from '../components/ProofOfDelivery';
 import { TemperatureEntry } from '../components/TemperatureEntry';
@@ -76,6 +83,7 @@ function JobSteps({
   const [reading, setReading] = useState('');
   const [proof, setProof] = useState<ProofDraft>({ kind: 'pin', pin: '' });
   const [failing, setFailing] = useState<{ reason?: FailureReason } | null>(null);
+  const [declining, setDeclining] = useState(false);
   const [pinLocked, setPinLocked] = useState(false);
   // The last box reading this phone recorded for the job, shown in the cold-chain strip.
   const [lastReading, setLastReading] = useState<number | null>(null);
@@ -223,13 +231,40 @@ function JobSteps({
     },
   });
 
+  // A delivery dispatch gave directly may be declined before pickup (employees, handoff 80).
+  // Not while updates wait for signal: the server may already be past pickup.
+  const mayDecline = canDeclineDirect(status) && waiting.length === 0;
+  const assignment = useQuery({
+    queryKey: queryKeys.assignment(job.id),
+    queryFn: () => api.directAssignment(job.id),
+    enabled: mayDecline,
+  });
+  const declineReasons =
+    mayDecline && assignment.data?.direct ? assignment.data.declineReasons : [];
+  const decline = useMutation({
+    mutationFn: (reason: DirectDeclineReason) => api.declineDirectAssignment(job.id, reason),
+    onSuccess: () => {
+      // The delivery went back to dispatch: leave it as a finished one is left, for home.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.status });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.route });
+      onDone();
+    },
+    onError: (failure) => {
+      // No longer direct (picked up, or dispatch took it back): the job shows where it stands.
+      if (failure instanceof ApiError && failure.code === 'dispatch.not-found') {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.job(job.id) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.assignment(job.id) });
+      }
+    },
+  });
+
   const step = nextStep(status);
   const stopKind = currentStop(status);
   const stop = stopKind === 'pickup' ? job.pickup : stopKind === 'dropoff' ? job.dropoff : null;
   const check = checkReading(job.parcel.temperature, reading, settings.coldChain);
   const readingOk = check.kind === 'ok' || check.kind === 'not-required';
   const temperatureCelsius = check.kind === 'ok' ? check.reading : undefined;
-  const busy = record.isPending || deliver.isPending;
+  const busy = record.isPending || deliver.isPending || decline.isPending;
   const error = record.error ?? deliver.error ?? refused;
   const waitingNotice =
     waiting.length > 0 ? (
@@ -266,60 +301,76 @@ function JobSteps({
 
   const cold = needsColdChain(job.parcel.temperature) ? job.parcel.temperature : null;
   const slideId = 'job-slide';
-  const footer = failing ? null : (
-    <>
-      {step === 'arrive_at_pickup' && (
-        <SlideToConfirm
-          label={t('job.arrivedAtPickup')}
-          busy={busy}
-          testID={slideId}
-          onConfirm={() => record.mutate({ type: 'arrived_at_pickup' })}
-        />
-      )}
-      {step === 'pick_up' && (
-        <SlideToConfirm
-          label={t('job.pickedUp')}
-          busy={busy}
-          testID={slideId}
-          disabled={!readingOk}
-          onConfirm={() =>
-            record.mutate({
-              type: 'picked_up',
-              ...(temperatureCelsius === undefined ? {} : { temperatureCelsius }),
-            })
-          }
-        />
-      )}
-      {step === 'arrive_at_dropoff' && (
-        <SlideToConfirm
-          label={t('job.arrivedAtDropoff')}
-          busy={busy}
-          testID={slideId}
-          onConfirm={() => record.mutate({ type: 'arrived_at_dropoff' })}
-        />
-      )}
-      {step === 'deliver' && (
-        // The PIN or photo is the confirmation here, so a plain button completes the delivery.
-        <Button
-          label={t('job.deliver')}
-          busy={busy}
-          testID="job-deliver"
-          disabled={!readingOk || !proofReady(proof)}
-          onPress={() => deliver.mutate(temperatureCelsius)}
-        />
-      )}
-      {canReportFailure(status) && (
-        <Button
-          label={t('job.reportFailure')}
-          variant="quiet"
-          size="small"
-          disabled={busy}
-          testID="job-report-failure"
-          onPress={() => setFailing(check.kind === 'breach' ? { reason: 'cold_chain_breach' } : {})}
-        />
-      )}
-    </>
-  );
+  const footer =
+    failing || declining ? null : (
+      <>
+        {step === 'arrive_at_pickup' && (
+          <SlideToConfirm
+            label={t('job.arrivedAtPickup')}
+            busy={busy}
+            testID={slideId}
+            onConfirm={() => record.mutate({ type: 'arrived_at_pickup' })}
+          />
+        )}
+        {step === 'pick_up' && (
+          <SlideToConfirm
+            label={t('job.pickedUp')}
+            busy={busy}
+            testID={slideId}
+            disabled={!readingOk}
+            onConfirm={() =>
+              record.mutate({
+                type: 'picked_up',
+                ...(temperatureCelsius === undefined ? {} : { temperatureCelsius }),
+              })
+            }
+          />
+        )}
+        {step === 'arrive_at_dropoff' && (
+          <SlideToConfirm
+            label={t('job.arrivedAtDropoff')}
+            busy={busy}
+            testID={slideId}
+            onConfirm={() => record.mutate({ type: 'arrived_at_dropoff' })}
+          />
+        )}
+        {step === 'deliver' && (
+          // The PIN or photo is the confirmation here, so a plain button completes the delivery.
+          <Button
+            label={t('job.deliver')}
+            busy={busy}
+            testID="job-deliver"
+            disabled={!readingOk || !proofReady(proof)}
+            onPress={() => deliver.mutate(temperatureCelsius)}
+          />
+        )}
+        {canReportFailure(status) && (
+          <Button
+            label={t('job.reportFailure')}
+            variant="quiet"
+            size="small"
+            disabled={busy}
+            testID="job-report-failure"
+            onPress={() =>
+              setFailing(check.kind === 'breach' ? { reason: 'cold_chain_breach' } : {})
+            }
+          />
+        )}
+        {declineReasons.length > 0 && (
+          <Button
+            label={t('job.declineDirect')}
+            variant="quiet"
+            size="small"
+            disabled={busy}
+            testID="job-decline"
+            onPress={() => {
+              decline.reset();
+              setDeclining(true);
+            }}
+          />
+        )}
+      </>
+    );
 
   return (
     <Screen
@@ -357,7 +408,15 @@ function JobSteps({
       {waitingNotice}
       {error && <Notice tone="danger" text={errorMessage(error)} />}
 
-      {failing ? (
+      {declining && declineReasons.length > 0 ? (
+        <DeclineDirectForm
+          reasons={declineReasons}
+          busy={decline.isPending}
+          error={decline.error}
+          onCancel={() => setDeclining(false)}
+          onSubmit={(reason) => decline.mutate(reason)}
+        />
+      ) : failing ? (
         <FailureForm
           initialReason={failing.reason}
           busy={busy}

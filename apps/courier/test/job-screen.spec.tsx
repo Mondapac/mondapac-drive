@@ -1,12 +1,13 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Camera from 'expo-camera';
 import * as FileSystem from 'expo-file-system';
 import { ImageManipulator } from 'expo-image-manipulator';
 import { Linking } from 'react-native';
+import { ApiError } from '../src/api/client';
 import { MOCK_PIN_ATTEMPTS } from '../src/api/mock/mock-client';
 import { JobScreen } from '../src/screens/JobScreen';
 import { MARKETS } from './markets';
-import { acceptNextOffer, createHarness, renderWith, slide } from './render';
+import { acceptNextOffer, createHarness, renderWith, slide, type Harness } from './render';
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 const typeInto = (label: string, value: string) =>
@@ -196,6 +197,85 @@ describe.each(MARKETS)('active job in $marketId', (settings) => {
     await press('Customer PIN');
     expect(deviceFiles.size).toBe(0);
   });
+});
+
+describe.each(MARKETS)('a delivery dispatch gave directly in $marketId', (settings) => {
+  const DECLINE = "Can't take this delivery";
+
+  async function openDirect(reasons?: Parameters<Harness['mock']['inspect']['assignDirectly']>[0]) {
+    const harness = await createHarness({ settings });
+    await harness.api.setShift('online');
+    const deliveryId = harness.mock.inspect.assignDirectly(reasons);
+    const onDone = jest.fn();
+    await renderWith(harness, <JobScreen deliveryId={deliveryId} onDone={onDone} />);
+    await screen.findByText('Head to pickup');
+    await screen.findByTestId('job-decline');
+    return { harness, deliveryId, onDone };
+  }
+
+  it("declines before pickup with one of the Market's reasons and leaves the job", async () => {
+    const { harness, deliveryId, onDone } = await openDirect(['vehicle-problem', 'on-break']);
+    await press(DECLINE);
+    await screen.findByText("Why can't you take this delivery?");
+    expect(screen.getByTestId('job-decline-reason-vehicle-problem')).toBeOnTheScreen();
+    expect(screen.queryByTestId('job-decline-reason-safety-concern')).toBeNull();
+    // No reason yet, no decline; and the pickup slide is gone while the form is open.
+    expect(screen.getByTestId('job-decline-submit')).toBeDisabled();
+    expect(screen.queryByTestId('job-slide')).toBeNull();
+
+    await press("I'm on a break");
+    await press('Decline delivery');
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(harness.mock.inspect.declines()).toEqual([{ deliveryId, reason: 'on-break' }]);
+    expect((await harness.api.status()).activeDeliveryId).toBeNull();
+  });
+
+  it('can still decline at pickup, and puts the form away on cancel', async () => {
+    await openDirect();
+    await slide('I have arrived at pickup');
+    await screen.findByText('At pickup');
+    await press(DECLINE);
+    await press('Cancel');
+    expect(screen.queryByText("Why can't you take this delivery?")).toBeNull();
+    expect(screen.getByTestId('job-decline')).toBeOnTheScreen();
+  });
+
+  it('offers no decline once the goods are picked up', async () => {
+    const { harness, deliveryId } = await openDirect();
+    await harness.api.recordEvent(deliveryId, { type: 'arrived_at_pickup' });
+    await harness.api.recordEvent(deliveryId, {
+      type: 'picked_up',
+      temperatureCelsius: settings.coldChain.chilled.maxCelsius,
+    });
+    await screen.unmount();
+    await renderWith(harness, <JobScreen deliveryId={deliveryId} onDone={jest.fn()} />);
+    await screen.findByText('Head to drop-off');
+    expect(screen.queryByTestId('job-decline')).toBeNull();
+  });
+
+  it('shows the refusal and stays on the job when the decline fails', async () => {
+    const { harness, onDone } = await openDirect();
+    jest
+      .spyOn(harness.api, 'declineDirectAssignment')
+      .mockRejectedValueOnce(new ApiError(404, 'dispatch.not-found'))
+      .mockRejectedValueOnce(new ApiError(400, 'validation.failed'));
+    await press(DECLINE);
+    await press('Safety concern');
+    await press('Decline delivery');
+    await screen.findByText('This delivery is no longer yours to decline. Check with dispatch.');
+    await press('Decline delivery');
+    await screen.findByText("That reason can't be used here. Choose another.");
+    expect(onDone).not.toHaveBeenCalled();
+  });
+});
+
+it('offers no decline for a delivery the courier accepted from an offer', async () => {
+  const harness = await createHarness();
+  const deliveryId = await acceptNextOffer(harness);
+  await renderWith(harness, <JobScreen deliveryId={deliveryId} onDone={jest.fn()} />);
+  await screen.findByText('Head to pickup');
+  await waitFor(() => expect(screen.getByTestId('job-slide')).toBeOnTheScreen());
+  expect(screen.queryByTestId('job-decline')).toBeNull();
 });
 
 it('opens the device map app at the next stop', async () => {

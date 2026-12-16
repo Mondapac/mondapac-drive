@@ -60,6 +60,7 @@ import { MAX_TRANSFER_ATTEMPTS } from '../../src/modules/payouts/domain/payout-r
 import { latestCutoff } from '../../src/modules/payouts/domain/payout-schedule';
 import { InMemoryPayeeDirectory } from '../../src/modules/payouts/infrastructure/in-memory-payee-directory';
 import { StripeWebhookVerifier } from '../../src/modules/payouts/infrastructure/stripe-webhook-verifier';
+import { ASSIGNMENT_BOOST_SUBSCRIBER } from '../../src/modules/payouts/presentation/subscribers/assignment-boost.subscriptions';
 import { DELIVERY_EARNING_SUBSCRIBER } from '../../src/modules/payouts/presentation/subscribers/delivery-earning.subscriptions';
 import { AUTHORISATION_CHECK, type AuthorisationCheck } from '../../src/platform/authz';
 import { CLOCK } from '../../src/platform/clock/clock.module';
@@ -513,6 +514,88 @@ describe('courier pay and payouts (database integration)', () => {
       await expect(deliver(statusChanged('delivered', newId()))).rejects.toThrow(
         `${DELIVERY_EARNING_SUBSCRIBER} refused: payouts.unknown-courier`,
       );
+    });
+
+    it('pays the boost of the assignment the courier delivered, once, as the offer quoted it', async () => {
+      const w = world(code, index + 24);
+      const boosted = w.courier({ taxRegistered: false });
+      const reassigned = w.courier({ taxRegistered: false });
+      const fact = w.delivered(boosted);
+      const registry = app.get(SubscriptionRegistry);
+      const subscriber = registry.get(ASSIGNMENT_BOOST_SUBSCRIBER)!;
+      const boost = { percent: 20, capMinor: 300 };
+      const assigned = (courier: string, withBoost: typeof boost | null) => ({
+        eventId: newId(),
+        type: 'dispatch.courier-assigned.v2',
+        occurredAt: fact.deliveredAt,
+        market: w.market,
+        aggregateType: 'dispatch-job',
+        aggregateId: newId(),
+        aggregateVersion: 2,
+        correlationId: w.system().correlationId,
+        causationId: null,
+        payload: {
+          deliveryId: fact.deliveryId,
+          courierId: courier,
+          vehicle: 'van',
+          method: 'offer',
+          previousCourierId: null,
+          boostPercent: withBoost?.percent ?? null,
+          boostCapMinor: withBoost?.capMinor ?? null,
+        },
+      });
+      const deliver = async (event: ReturnType<typeof assigned>, attempt = 1) => {
+        const issued = issueDelivery(
+          { eventId: event.eventId as Id<'event'>, subscriber: subscriber.name, attempt },
+          w.market,
+          () => clock.now(),
+        );
+        await subscriber.handle(
+          event,
+          issued,
+          w.system() as Parameters<typeof subscriber.handle>[2],
+        );
+        return deliverySettled(issued);
+      };
+      const rows = async () =>
+        (
+          await sql.query<{ courier_id: string; percent: number; cap_minor: string }>(
+            'SELECT courier_id, percent, cap_minor FROM payouts.assignment_boosts WHERE delivery_id = $1',
+            [fact.deliveryId],
+          )
+        ).rows;
+
+      expect(subscriber.event.type).toBe('dispatch.courier-assigned.v2');
+      // A courier reassigned away held the boosted assignment first; the other took it over, boost-free.
+      expect(await deliver(assigned(reassigned, boost))).toBe(true);
+      expect(await deliver(assigned(boosted, null))).toBe(true);
+      expect(await rows()).toEqual([{ courier_id: reassigned, percent: 20, cap_minor: '300' }]);
+      expect(await deliver(assigned(boosted, boost))).toBe(true);
+      await deliver(assigned(boosted, boost), 2);
+      expect((await rows()).length).toBe(2);
+
+      const quoted = await use(EarningsQuote).forOffer(w.person('courier', boosted), {
+        deliveryId: fact.deliveryId,
+        ...facts.get(fact.deliveryId)!,
+        payBoost: boost,
+      });
+      const plain = await use(EarningsQuote).forOffer(w.person('courier', boosted), {
+        deliveryId: fact.deliveryId,
+        ...facts.get(fact.deliveryId)!,
+      });
+      const recorded = await w.earn(fact);
+
+      expect(recorded.ok && recorded.value.earning!.boost.amount).toBeGreaterThan(0n);
+      expect(await w.balanceOf(boosted)).toEqual(quoted);
+      expect(quoted!.amount).toBeGreaterThan(plain!.amount);
+      // The courier delivering a delivery boosted for someone else gets no boost.
+      const other = w.courier({ taxRegistered: false });
+      const otherFact = { ...fact, courierId: other };
+      const none = await w.earn({ ...otherFact });
+      expect(none.ok && none.value.recorded).toBe(false); // the delivery is recorded once
+      const second = w.delivered(reassigned);
+      const unboosted = await w.earn(second);
+      expect(unboosted.ok && unboosted.value.earning!.boost.amount).toBe(0n);
     });
 
     it('pays a closed period once: one line per courier, one transfer per line, balance to zero', async () => {

@@ -9,7 +9,7 @@ import type { VehicleType } from '../../domain/vehicle';
 import { saveChange, type DeliveryAccessDependencies } from '../deliveries';
 import { refusingBrokenRules, type DeliveryFailure } from '../failure';
 
-/** One delivery of `dispatch.courier-assigned.v1`. */
+/** One delivery of `dispatch.courier-assigned.v2`. */
 export interface RecordDispatchAssignmentInput {
   readonly delivery: EventDelivery;
   readonly deliveryId: Id<'Delivery'>;
@@ -191,6 +191,83 @@ export class RecordDispatchExhausted extends UseCase<
       : { code: 'already-handled' };
     this.#logger.log({
       msg: `delivery.dispatch-exhausted.${outcome.code}`,
+      deliveryId: input.deliveryId,
+      eventId: input.delivery.eventId,
+      marketId: market.marketId,
+      correlationId: context.correlationId,
+    });
+    return ok(outcome);
+  }
+}
+
+/** One delivery of `dispatch.assignment-declined.v1`. */
+export interface RecordDispatchDeclineInput {
+  readonly delivery: EventDelivery;
+  readonly deliveryId: Id<'Delivery'>;
+  /** The employee who declined: dispatch's courier ids are identity account ids. */
+  readonly courierId: Id;
+}
+
+/**
+ * An employee declined a delivery dispatch gave them directly (handoff 80; rule `system`, from
+ * the subscription `delivery.assignment-declined`): while the delivery is ASSIGNED or AT_PICKUP
+ * with that courier, `courier_unassigned` with the code `courier-reassigned` takes it back to
+ * DISPATCHING, so the courier no longer sees its stop contacts. Dispatch already offers it again
+ * (and, like the first half of any reassignment, ignores this step back). The decline's reason
+ * stays in dispatch's audit and event.
+ * When another courier has it by now (events arrive in no order), nothing is recorded.
+ */
+export class RecordDispatchDecline extends UseCase<
+  RecordDispatchDeclineInput,
+  DispatchLinkOutcome,
+  DeliveryFailure
+> {
+  static override readonly access: AccessDeclaration = {
+    name: 'delivery.record-dispatch-decline',
+    rule: { kind: 'system' },
+  };
+
+  readonly #logger = new Logger('RecordDispatchDecline');
+
+  constructor(
+    gate: UseCaseGate,
+    private readonly deps: DeliveryAccessDependencies,
+  ) {
+    super(gate);
+  }
+
+  protected async handle(
+    context: CallContext,
+    input: RecordDispatchDeclineInput,
+  ): Promise<Result<DispatchLinkOutcome, DeliveryFailure>> {
+    if (context.actor.kind !== 'system') return err(SYSTEM_ONLY);
+    const { market } = context;
+    const settings = this.deps.markets.get(market.marketId);
+    const handled = await this.deps.unitOfWork.runOnce(market, input.delivery, () =>
+      refusingBrokenRules(async (): Promise<Result<DispatchLinkOutcome, DeliveryFailure>> => {
+        const delivery = await this.deps.deliveries.findById(market, input.deliveryId);
+        if (delivery === undefined) return ok({ code: 'skipped', reason: 'delivery.missing' });
+        const holds =
+          (delivery.status === 'ASSIGNED' || delivery.status === 'AT_PICKUP') &&
+          delivery.courierId === input.courierId;
+        if (!holds) return ok({ code: 'skipped', reason: 'delivery.moved-on' });
+        const next = applyDeliveryEvent(
+          delivery,
+          { type: 'courier_unassigned', reasonCode: 'courier-reassigned' },
+          this.deps.clock.now(),
+          settings,
+        );
+        await saveChange(this.deps, context, delivery, next, input.delivery.eventId);
+        return ok({ code: 'recorded' });
+      }),
+    );
+    if (!handled.ok) return handled;
+    const outcome: DispatchLinkOutcome = handled.value.handled
+      ? handled.value.value
+      : { code: 'already-handled' };
+    this.#logger.log({
+      msg: `delivery.dispatch-decline.${outcome.code}`,
+      ...(outcome.code === 'skipped' ? { reason: outcome.reason } : {}),
       deliveryId: input.deliveryId,
       eventId: input.delivery.eventId,
       marketId: market.marketId,

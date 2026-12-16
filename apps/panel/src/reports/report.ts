@@ -121,6 +121,7 @@ export const DISPATCH_OUTCOMES = [
   'round-1',
   'round-2',
   'round-3-plus',
+  'direct',
   'manual',
   'no-courier',
 ] as const;

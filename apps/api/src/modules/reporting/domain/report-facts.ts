@@ -83,7 +83,7 @@ export interface DispatchFact {
   readonly rounds: number;
   /** The round of the offer the courier who carries it accepted; null when assigned by hand. */
   readonly acceptedRound: number | null;
-  readonly assignMethod: 'offer' | 'manual' | null;
+  readonly assignMethod: 'offer' | 'manual' | 'direct' | null;
   /** Every round went unanswered at least once. */
   readonly exhausted: boolean;
 }
@@ -133,13 +133,14 @@ export function withOfferSent(
 }
 
 /**
- * A courier was assigned: by an accepted offer (of the latest round seen) or by a dispatcher. A
- * later assignment (a reassignment) replaces an earlier one.
+ * A courier was assigned: by an accepted offer (of the latest round seen), by a dispatcher, or
+ * directly to an employee by smart dispatch. A later assignment (a reassignment) replaces an
+ * earlier one.
  */
 export function withAssignment(
   current: DispatchFact | undefined,
   deliveryId: string,
-  method: 'offer' | 'manual',
+  method: 'offer' | 'manual' | 'direct',
 ): DispatchFact {
   const fact = current ?? emptyDispatch(deliveryId);
   return {
