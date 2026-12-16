@@ -277,6 +277,7 @@ describe('billing settlement (database integration)', () => {
         ['delivery-fee', 5],
         ['cancellation-fee', 1],
         ['credit', 1],
+        ['waiting-fee', 0],
       ]);
       expect(detail.reconciliation).toMatchObject({
         reportedCount: 2,
