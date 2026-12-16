@@ -15,6 +15,8 @@ import { panelHostFor } from '../../../src/server/bff.ts';
 import { panelConfig } from '../../../src/server/config.ts';
 import { mapConfig } from '../../../src/server/map-config.ts';
 import { baseMapFor } from '../../../src/server/map-data.ts';
+import { serverGet } from '../../../src/server/server-fetch.ts';
+import type { SectionPage } from '../../../src/settings/types.ts';
 import { requireSession } from '../../../src/server/session.ts';
 
 export const dynamic = 'force-dynamic';
@@ -49,10 +51,14 @@ export default async function DispatchBoardPage() {
   const host = panelHostFor(panelConfig(), (await headers()).get('host'));
   const map = mapConfig();
   const center = host === undefined ? undefined : map.centers[host.marketId];
-  const [read, names, fleet] = await Promise.all([
+  const [read, names, fleet, areaPage] = await Promise.all([
     readBoard(),
     namesFor(keys),
     keys.has('fleet.courier.message') ? readFleetSample() : Promise.resolve(null),
+    // The Market's areas for pausing one area; without the settings view key the board's rows do.
+    keys.has('settings.market.view')
+      ? serverGet<SectionPage>('settings/admin/sections/service-areas')
+      : Promise.resolve(null),
   ]);
   // A note to the assigned courier goes out as a fleet message, which takes the fleet id.
   const fleetIds = Object.fromEntries(
@@ -72,6 +78,10 @@ export default async function DispatchBoardPage() {
             rows={read.rows}
             settings={read.settings}
             truncated={read.truncated}
+            pauses={read.pauses}
+            areas={
+              areaPage?.kind === 'ok' ? areaPage.body.context.areas.map((area) => area.code) : []
+            }
             readAt={new Date().toISOString()}
             map={
               keys.has(PERMISSION.mapView) && center !== undefined

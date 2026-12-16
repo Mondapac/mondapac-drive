@@ -34,6 +34,22 @@ import {
   courierRulesValue,
   type CourierRules,
 } from './courier-rules-editor.tsx';
+import {
+  AreaModesEditor,
+  ColdChainEditor,
+  DeclineReasonsEditor,
+  EscalationEditor,
+  EtaEditor,
+  ModeWindowsEditor,
+} from './smart-editors.tsx';
+import {
+  SMART_IDS,
+  SMART_PATHS,
+  sameValue,
+  smartFrom,
+  smartValue,
+  type SmartState,
+} from './smart-state.ts';
 import { cardsOf, type FieldSpec } from './pages.ts';
 import { QuotePreview } from './quote-preview.tsx';
 import type { SectionPage, SettingChange } from './types.ts';
@@ -114,6 +130,10 @@ export function SettingsForm({
       ...courierRulesFrom({ vehicleTypes: typesLeaf?.value }, null).vehicleTypes,
     ]),
   ];
+  const smartLeaves = page.leaves.filter((leaf) => leaf.path in SMART_IDS);
+  const smartOf = (pick: 'value' | 'defaultValue'): SmartState =>
+    smartFrom((path) => leafOf(path)?.[pick]);
+  const areaCodes = page.context.areas.map((area) => area.code);
   const boundariesOf = (pick: 'value' | 'defaultValue'): Boundaries =>
     Object.fromEntries(
       boundaryLeaves.map((leaf) => [
@@ -148,6 +168,7 @@ export function SettingsForm({
   );
   const [areaHours, setAreaHours] = useState<AreaHours>(() => areaHoursOf('value'));
   const [rules, setRules] = useState<CourierRules>(() => rulesOf('value'));
+  const [smart, setSmart] = useState<SmartState>(() => smartOf('value'));
   const [when, setWhen] = useState<When>('now');
   const [picked, setPicked] = useState(tomorrowLocal);
   const [note, setNote] = useState('');
@@ -168,7 +189,11 @@ export function SettingsForm({
     );
   const rulesDirty =
     rulesLeaves && !same(courierRulesValue(rules), courierRulesValue(rulesOf('value')));
+  const smartDirty = smartLeaves.some(
+    (leaf) => !sameValue(smartValue(smart, leaf.path), leaf.value),
+  );
   const dirty =
+    smartDirty ||
     specs.some((spec) => shown[spec.path] !== initial[spec.path]) ||
     hoursDirty ||
     windowsDirty ||
@@ -183,6 +208,7 @@ export function SettingsForm({
     setWindows(windowsFrom(windowsLeaf?.value));
     setBoundaries(boundariesOf('value'));
     setRules(rulesOf('value'));
+    setSmart(smartOf('value'));
     setPeak(peakWindowsFrom(peakLeaf?.value));
     setHolidays(holidaysFrom(holidaysLeaf?.value));
     setAreaHours(areaHoursOf('value'));
@@ -204,6 +230,7 @@ export function SettingsForm({
     setWindows(windowsFrom(windowsLeaf?.defaultValue));
     setBoundaries(boundariesOf('defaultValue'));
     setRules(rulesOf('defaultValue'));
+    setSmart(smartOf('defaultValue'));
     setPeak(peakWindowsFrom(peakLeaf?.defaultValue));
     setHolidays(holidaysFrom(holidaysLeaf?.defaultValue));
     setAreaHours(areaHoursOf('defaultValue'));
@@ -264,6 +291,11 @@ export function SettingsForm({
           values[DOCUMENTS_PATH] = value.documents;
         }
       }
+    }
+    for (const leaf of smartLeaves) {
+      const value = smartValue(smart, leaf.path);
+      if (value === undefined) bad[leaf.path] = t(`settings.smart.error.${SMART_IDS[leaf.path]}`);
+      else if (!sameValue(value, leaf.defaultValue)) values[leaf.path] = value;
     }
     setWrong(bad);
     if (Object.keys(bad).length > 0) return;
@@ -330,7 +362,7 @@ export function SettingsForm({
           label={label}
           help={help}
           checked={shown[spec.path] === true}
-          disabled={locked}
+          disabled={locked || spec.locked === true}
           onChange={(event) => setShown({ ...shown, [spec.path]: event.target.checked })}
         />
       );
@@ -405,6 +437,13 @@ export function SettingsForm({
 
   return (
     <form id={formId} method="post" noValidate onSubmit={(event) => void submit(event)}>
+      {page.section === 'dispatch-pay-boost' ? (
+        <div className="mb-4">
+          <Banner tone="info" title={t('settings.smart.boost-locked.title')}>
+            {t('settings.smart.boost-locked.body')}
+          </Banner>
+        </div>
+      ) : null}
       {problem === null ? null : (
         <div className="mb-4">
           <Banner tone="critical" title={problem}>
@@ -469,6 +508,59 @@ export function SettingsForm({
               error={wrong[WINDOWS_PATH]}
             />
           )}
+          {smartLeaves.some((leaf) => leaf.path === SMART_PATHS.eta) ? (
+            <EtaEditor
+              value={smart.eta}
+              onChange={(eta) => setSmart({ ...smart, eta })}
+              disabled={locked}
+              error={wrong[SMART_PATHS.eta]}
+            />
+          ) : null}
+          {smartLeaves.some((leaf) => leaf.path === SMART_PATHS.coldChain) ? (
+            <ColdChainEditor
+              value={smart.cold}
+              onChange={(cold) => setSmart({ ...smart, cold })}
+              disabled={locked}
+              error={wrong[SMART_PATHS.coldChain]}
+            />
+          ) : null}
+          {smartLeaves.some((leaf) => leaf.path === SMART_PATHS.escalation) ? (
+            <EscalationEditor
+              value={smart.escalation}
+              onChange={(escalation) => setSmart({ ...smart, escalation })}
+              disabled={locked}
+              error={wrong[SMART_PATHS.escalation]}
+            />
+          ) : null}
+          {smartLeaves.some((leaf) => leaf.path === SMART_PATHS.declineReasons) ? (
+            <DeclineReasonsEditor
+              value={smart.reasons}
+              onChange={(reasons) => setSmart({ ...smart, reasons })}
+              disabled={locked}
+              error={wrong[SMART_PATHS.declineReasons]}
+            />
+          ) : null}
+          {smartLeaves.some((leaf) => leaf.path === SMART_PATHS.areaModes) ? (
+            <AreaModesEditor
+              value={smart.areaModes}
+              onChange={(areaModes) => setSmart({ ...smart, areaModes })}
+              disabled={locked}
+              error={wrong[SMART_PATHS.areaModes]}
+              areas={areaCodes}
+            />
+          ) : null}
+          {smartLeaves.some((leaf) => leaf.path === SMART_PATHS.windows) ? (
+            <ModeWindowsEditor
+              value={smart.windows}
+              onChange={(windows) => setSmart({ ...smart, windows })}
+              disabled={locked}
+              error={wrong[SMART_PATHS.windows]}
+              areas={areaCodes}
+            />
+          ) : null}
+          {page.section === 'smart-dispatch' ? (
+            <p className="text-sm text-fg-muted">{t('settings.smart.stacking')}</p>
+          ) : null}
           {rulesLeaves ? (
             <CourierRulesEditor
               value={rules}

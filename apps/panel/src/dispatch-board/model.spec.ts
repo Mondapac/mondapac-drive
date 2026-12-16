@@ -4,14 +4,21 @@ import type { DeliverySummary } from '../ops/types.ts';
 import {
   bestSuggestion,
   boardRows,
+  confirmableSuggestion,
+  costLines,
   courierStates,
   dueAtOf,
   exceptionOf,
   minutesLeft,
+  modeOf,
   newExceptions,
+  pauseAreas,
   queueCounts,
   queueOf,
   queueRows,
+  resumeAtOf,
+  shadowSuggestion,
+  showsModeChip,
   stepSelection,
   type BoardAnswer,
   type BoardJob,
@@ -218,5 +225,84 @@ describe('board helpers', () => {
       ])?.courierId,
     ).toBe('b');
     expect(bestSuggestion([])).toBeNull();
+  });
+});
+
+describe('smart dispatch on the board (package 80)', () => {
+  const cost = {
+    etaMinutes: 6.5,
+    etaKind: 'osrm' as const,
+    contractorPenalty: 8,
+    idleBonus: 2,
+    fairnessBonus: 1,
+    reliability: 0.5,
+    total: 12,
+  };
+  const withJob = (over: Record<string, unknown>, courierId: string | null = null) =>
+    ({
+      courierId,
+      job: {
+        deliveryId: 'd',
+        status: 'WAITING',
+        round: 0,
+        opensAt: 'x',
+        temperature: 'ambient',
+        pickup: { lat: 0, lng: 0 },
+        pendingOffers: [],
+        assignment: null,
+        ...over,
+      },
+    }) as never;
+
+  it('names a job mode and shows its chip unless it plainly follows an automatic Market', () => {
+    expect(modeOf(withJob({ mode: 'manual', modeCause: 'pause' }))).toEqual({
+      mode: 'manual',
+      cause: 'pause',
+    });
+    expect(modeOf(withJob({}))).toBeNull();
+    expect(showsModeChip(withJob({ mode: 'automatic', modeCause: 'market' }))).toBe(false);
+    expect(showsModeChip(withJob({ mode: 'automatic', modeCause: 'window' }))).toBe(true);
+    expect(showsModeChip(withJob({}))).toBe(false);
+  });
+
+  it('confirms only an assisted suggestion of a delivery nobody holds, and keeps shadow apart', () => {
+    const pick = (kind: 'assisted' | 'shadow') => ({ kind, courierId: 'c', cost });
+    expect(confirmableSuggestion(withJob({ suggestion: pick('assisted') }))).not.toBeNull();
+    expect(confirmableSuggestion(withJob({ suggestion: pick('assisted') }, 'c2'))).toBeNull();
+    expect(confirmableSuggestion(withJob({ suggestion: pick('shadow') }))).toBeNull();
+    expect(confirmableSuggestion(withJob({ suggestion: null }))).toBeNull();
+    expect(shadowSuggestion(withJob({ suggestion: pick('shadow') }))).not.toBeNull();
+    expect(shadowSuggestion(withJob({ suggestion: pick('assisted') }))).toBeNull();
+  });
+
+  it('lists the cost terms in minutes with the bonuses taken off', () => {
+    const lines = costLines(cost);
+    expect(lines.map((line) => line.term)).toEqual([
+      'eta',
+      'contractor',
+      'idle',
+      'fairness',
+      'reliability',
+      'total',
+    ]);
+    expect(lines.map((line) => line.minutes)).toEqual([6.5, 8, -2, -1, 0.5, 12]);
+    expect(lines.reduce((sum, line) => (line.term === 'total' ? sum : sum + line.minutes), 0)).toBe(
+      cost.total,
+    );
+  });
+
+  it('sets an automatic resume as an instant, or none', () => {
+    expect(resumeAtOf(Date.parse('2026-12-16T00:00:00Z'), 90)).toBe('2026-12-16T01:30:00.000Z');
+    expect(resumeAtOf(0, null)).toBeNull();
+  });
+
+  it('offers the Market areas, then any area the board or a pause names, once and sorted', () => {
+    expect(
+      pauseAreas(
+        ['south'],
+        [{ serviceAreaCode: 'north' }, { serviceAreaCode: 'south' }],
+        [{ serviceAreaCode: null }, { serviceAreaCode: 'east' }],
+      ),
+    ).toEqual(['east', 'north', 'south']);
   });
 });

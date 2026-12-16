@@ -2,6 +2,8 @@ import type {
   CourierSession,
   CourierSettings,
   CourierStatus,
+  DirectAssignment,
+  DirectDeclineReason,
   EarningsBalance,
   EarningsSummary,
   FailureReason,
@@ -63,6 +65,16 @@ export interface CourierApi {
   currentOffer(): Promise<Offer | null>;
   acceptOffer(offerId: string): Promise<{ deliveryId: string }>;
   declineOffer(offerId: string): Promise<void>;
+  /**
+   * Whether dispatch gave the courier this delivery directly, and the reasons to decline it
+   * (handoff 80). 404 `dispatch.not-found` when the delivery is not the courier's.
+   */
+  directAssignment(deliveryId: string): Promise<DirectAssignment>;
+  /**
+   * Declines a direct assignment before pickup (employees): the delivery leaves the courier and
+   * goes back to dispatch. Refusals: 400 `validation.failed`, 404 `dispatch.not-found`.
+   */
+  declineDirectAssignment(deliveryId: string, reason: DirectDeclineReason): Promise<void>;
   job(deliveryId: string): Promise<Job>;
   recordEvent(deliveryId: string, event: JobEvent): Promise<Job>;
   uploadProofPhoto(deliveryId: string, photo: PhotoFile): Promise<{ photoRef: string }>;

@@ -122,6 +122,37 @@ export type Offer = z.infer<typeof offer>;
 
 export const currentOffer = z.object({ offer: offer.nullable() });
 
+/**
+ * The reasons an employee may give to decline a delivery dispatch gave them directly (handoff 80,
+ * dispatch domain `DECLINE_REASONS`). The Market picks which of them the app offers.
+ */
+export const DIRECT_DECLINE_REASONS = [
+  'vehicle-problem',
+  'safety-concern',
+  'on-break',
+  'cannot-carry',
+  'other',
+] as const;
+export type DirectDeclineReason = (typeof DIRECT_DECLINE_REASONS)[number];
+
+/**
+ * `GET /dispatch/courier/assignments/:deliveryId`: whether dispatch gave the courier this delivery
+ * directly (no offer), and the Market's reasons to decline it. `direct` is true only before pickup.
+ * A reason the app does not know is dropped, so a code added on the server never fails the call.
+ */
+export const directAssignment = z.object({
+  deliveryId: z.string().min(1),
+  direct: z.boolean(),
+  declineReasons: z
+    .array(z.string())
+    .transform((reasons) =>
+      reasons.filter((reason): reason is DirectDeclineReason =>
+        (DIRECT_DECLINE_REASONS as readonly string[]).includes(reason),
+      ),
+    ),
+});
+export type DirectAssignment = z.infer<typeof directAssignment>;
+
 export const offerAccepted = z.object({ deliveryId: z.string().min(1) });
 
 const stop = z.object({

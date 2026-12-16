@@ -330,6 +330,61 @@ describe('the accepted delivery while fleet reports none', () => {
   });
 });
 
+describe('direct assignments (handoff 80)', () => {
+  it('reads whether a delivery came directly and keeps only the reasons the app knows', async () => {
+    const { api, fetch } = setup({
+      body: {
+        deliveryId: 'd-1',
+        direct: true,
+        declineReasons: ['vehicle-problem', 'added-later', 'other'],
+      },
+    });
+    await expect(api.directAssignment('d-1')).resolves.toEqual({
+      deliveryId: 'd-1',
+      direct: true,
+      declineReasons: ['vehicle-problem', 'other'],
+    });
+    const [url, init] = fetch.mock.calls[0]!;
+    expect(url).toBe('https://api.example.test/dispatch/courier/assignments/d-1');
+    expect(init.method).toBe('GET');
+  });
+
+  it('declines with the reason, then forgets the delivery kept on the device', async () => {
+    let stored: string | null = 'd-1';
+    const forget = jest.fn(() => {
+      stored = null;
+      return Promise.resolve();
+    });
+    const fetch = jest.fn<Promise<Response>, [string, RequestInit]>(() =>
+      Promise.resolve(new Response(null, { status: 204 })),
+    );
+    const api = createHttpCourierApi({
+      baseUrl: 'https://api.example.test',
+      session: { current: () => session },
+      marketId: 'ZZ',
+      fetch,
+      activeJob: { current: () => stored, remember: () => Promise.resolve(), forget },
+    });
+    await api.declineDirectAssignment('d-1', 'on-break');
+    const [url, init] = fetch.mock.calls[0]!;
+    expect(url).toBe('https://api.example.test/dispatch/courier/assignments/d-1/decline');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body as string)).toEqual({ reason: 'on-break' });
+    expect(forget).toHaveBeenCalled();
+  });
+
+  it('turns a refused decline into its code and keeps the delivery', async () => {
+    const { api } = setup({ status: 404, body: { code: 'dispatch.not-found' } });
+    await expect(api.declineDirectAssignment('d-1', 'other')).rejects.toMatchObject({
+      status: 404,
+      code: 'dispatch.not-found',
+    });
+    await expect(api.declineDirectAssignment('../x', 'other')).rejects.toMatchObject({
+      code: 'id.invalid',
+    });
+  });
+});
+
 describe('payouts balance', () => {
   const body = {
     balance: {

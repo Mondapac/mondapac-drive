@@ -25,6 +25,14 @@ export function nextStep(status: DeliveryStatus): CourierStep {
   return STEP[status];
 }
 
+/**
+ * A delivery dispatch gave directly may be declined until the goods are collected (dispatch's
+ * job is ASSIGNED until pickup); the API decides whether it was direct.
+ */
+export function canDeclineDirect(status: DeliveryStatus): boolean {
+  return status === 'ASSIGNED' || status === 'AT_PICKUP';
+}
+
 /** A failed delivery can be reported once the goods are on board (the API's delivery_failed). */
 export function canReportFailure(status: DeliveryStatus): boolean {
   return status === 'PICKED_UP' || status === 'AT_DROPOFF';

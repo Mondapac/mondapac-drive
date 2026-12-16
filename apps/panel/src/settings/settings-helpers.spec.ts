@@ -196,13 +196,13 @@ describe('follow-up pages (planner, courier pay, dispatch mode, boundaries)', ()
     expect(t(cards[0]!.titleKey, cards[0]!.titleValues)).toBe('Pay with a car');
   });
 
-  it('puts the dispatch mode first and offers its two choices', () => {
+  it('puts the dispatch mode first and offers its three choices', () => {
     const cards = cardsOf('dispatch-rules', [
       leaf('dispatch.mode', 'automatic'),
       leaf('dispatch.waveSize', 1),
     ]);
     expect(cards.map((card) => card.id)).toEqual(['mode', 'offers']);
-    expect(cards[0]!.fields[0]!.choices).toEqual(['automatic', 'manual']);
+    expect(cards[0]!.fields[0]!.choices).toEqual(['automatic', 'assisted', 'manual']);
     expect(displayOf('choice', 'manual', 'AUD')).toBe('manual');
     expect(valueOf('choice', 'manual', 'AUD')).toBe('manual');
   });
@@ -259,6 +259,61 @@ describe('follow-up pages (planner, courier pay, dispatch mode, boundaries)', ()
   });
 });
 
+describe('smart dispatch and pay boost pages', () => {
+  it('lays out features and weights, and the boost as one locked-off card', () => {
+    const cards = cardsOf('smart-dispatch', [
+      leaf('dispatch.smart.scoring', 'shadow'),
+      leaf('dispatch.smart.employeeDirect', 'off'),
+      leaf('dispatch.smart.employeeLeadMinutes', 8),
+      leaf('dispatch.smart.reliabilityMaxMinutes', 2),
+      leaf('dispatch.smart.eta', { source: 'hybrid' }),
+    ]);
+    expect(cards.map((card) => card.id)).toEqual(['smart-features', 'smart-weights']);
+    expect(cards[0]!.fields.map((spec) => spec.choices)).toEqual([
+      ['off', 'shadow', 'on'],
+      ['off', 'shadow', 'on'],
+    ]);
+    expect(t('settings.choice.smart-scoring.shadow')).toBe('Shadow (compare only)');
+    expect(t('settings.choice.dispatch-mode.assisted')).toContain('Assisted');
+    const boost = cardsOf('dispatch-pay-boost', [
+      leaf('dispatch.smart.payBoost.enabled', false),
+      leaf('dispatch.smart.payBoost.capMinor', 500),
+    ]);
+    expect(boost.map((card) => card.id)).toEqual(['boost']);
+    expect(boost[0]!.fields[0]!.locked).toBe(true);
+    expect(boost[0]!.fields[1]!.unit).toBe('money');
+  });
+
+  it('names every field, card and help of both pages', () => {
+    for (const section of ['smart-dispatch', 'dispatch-pay-boost'] as const) {
+      const paths = [
+        'dispatch.smart.scoring',
+        'dispatch.smart.employeeDirect',
+        'dispatch.smart.employeeLeadMinutes',
+        'dispatch.smart.idleMinutesPerHour',
+        'dispatch.smart.idleMaxMinutes',
+        'dispatch.smart.fairnessMinutesPerDelivery',
+        'dispatch.smart.fairnessMaxMinutes',
+        'dispatch.smart.reliabilityMaxMinutes',
+        'dispatch.smart.payBoost.enabled',
+        'dispatch.smart.payBoost.fromRound',
+        'dispatch.smart.payBoost.percent',
+        'dispatch.smart.payBoost.capMinor',
+      ];
+      for (const card of cardsOf(
+        section,
+        paths.map((path) => leaf(path, 1)),
+      )) {
+        expect(t(card.titleKey, card.titleValues)).not.toContain('settings.');
+        for (const spec of card.fields) {
+          expect(t(spec.labelKey)).not.toContain('settings.');
+          expect(t(spec.helpKey as string)).not.toContain('settings.');
+        }
+      }
+    }
+  });
+});
+
 describe('operating hours', () => {
   it('reads null as always open and writes it back as null', () => {
     const state = hoursFrom(null);
@@ -307,6 +362,7 @@ describe('settings menu', () => {
     expect(links.map((item) => item.link.id)).toEqual(SETTING_PAGES);
     expect(links.filter((item) => !item.viewOnly).map((item) => item.link.id)).toEqual([
       'dispatch-rules',
+      'smart-dispatch',
       'scheduling',
       'service-level',
       'planner',

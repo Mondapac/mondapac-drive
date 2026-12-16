@@ -152,6 +152,8 @@ Stable `testID`s (Android `resource-id`) for the emulator walk (`release/ui-walk
 `location-permission-screen`, `location-agree`, `location-decline`,
 `location-background-continue`, `location-open-settings`, `earnings-screen`, `earnings-back`,
 `job-screen`, `job-slide` (+ `-knob`), `job-deliver`, `job-report-failure`, `job-back-home`,
+`job-decline`, `job-decline-reason-<reason>` (such as `job-decline-reason-on-break`),
+`job-decline-submit`, `job-decline-cancel`,
 `outbox-send-now`, `home-shifts`, `home-messages` (+ `-badge` when unread), `home-shift-today`,
 `home-forced-offline`, `shifts-screen`, `shifts-back`, `messages-screen`, `messages-back`. Rename one only together with the walk.
 
@@ -168,6 +170,13 @@ Stable `testID`s (Android `resource-id`) for the emulator walk (`release/ui-walk
   session's, so no ping carries a courier id).
 - Dispatch: `GET /dispatch/courier/offers/current`, `POST …/:id/accept` (`{ deliveryId }`) and
   `…/:id/decline` (204). Before accept an offer names only the suburb and postcode of each stop (`{ suburb | null, postcode, point }`, Security L3) and `earnings: Money | null` (an estimate before waiting time, shown as "about"; null for an employee, a courier with no payee profile or a vehicle without a rate, shown as "pay unavailable", never zero). The drop-off point is snapped to a grid and is never used to navigate. The full address comes with the job after accept.
+
+- Direct assignments (handoff 80): dispatch may give an employee in shift a delivery directly,
+  with no offer. Before pickup the job screen asks `GET /dispatch/courier/assignments/:id`
+  (`{ deliveryId, direct, declineReasons }`; 404 `dispatch.not-found` when not the courier's) and,
+  when `direct`, offers "Can't take this delivery" with the Market's reasons (a reason the app has
+  no label for is not shown). `POST …/:id/decline { reason }` (204; 400 `validation.failed`, 404
+  `dispatch.not-found`) sends the delivery back to dispatch: the app forgets it and goes home.
 
 - Fleet: `GET /fleet/courier/me` (`{ shift, activeDeliveryId, … }`; 404 `fleet.courier.not-found`
   before an operator sets up the profile), `PUT …/me/shift { state }` (409

@@ -141,6 +141,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.dispatch.manage'],
       },
+      // The smart dispatcher's features, weights and per-area modes: one dispatcher, audited.
+      {
+        id: 'smart-dispatch',
+        labelKey: 'settings.hub.link.smart-dispatch',
+        keywordsKey: 'settings.hub.words.smart-dispatch',
+        descriptionKey: 'settings.hub.about.smart-dispatch',
+        href: '/settings/smart-dispatch',
+        view: ['settings.market.view'],
+        manage: ['settings.dispatch.manage'],
+      },
       {
         id: 'scheduling',
         labelKey: 'settings.hub.link.scheduling',
@@ -192,6 +202,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         keywordsKey: 'settings.hub.words.courier-pay',
         descriptionKey: 'settings.hub.about.courier-pay',
         href: '/settings/courier-pay',
+        view: ['settings.market.view'],
+        manage: ['settings.pricing.propose'],
+      },
+      // The automatic pay boost for offers nobody takes: money, so two admins.
+      {
+        id: 'dispatch-pay-boost',
+        labelKey: 'settings.hub.link.dispatch-pay-boost',
+        keywordsKey: 'settings.hub.words.dispatch-pay-boost',
+        descriptionKey: 'settings.hub.about.dispatch-pay-boost',
+        href: '/settings/dispatch-pay-boost',
         view: ['settings.market.view'],
         manage: ['settings.pricing.propose'],
       },

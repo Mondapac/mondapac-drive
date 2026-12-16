@@ -248,6 +248,7 @@ export const queryKeys = {
   offer: ['offer'] as const,
   route: ['route'] as const,
   job: (id: string) => ['job', id] as const,
+  assignment: (id: string) => ['assignment', id] as const,
   earnings: ['earnings'] as const,
   profile: ['profile'] as const,
   onboardingRules: ['onboarding-rules'] as const,

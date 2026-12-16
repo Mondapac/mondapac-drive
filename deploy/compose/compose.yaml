@@ -16,7 +16,8 @@
 # Networks: `edge` carries public traffic from Caddy to the api, panel and track. `bff` holds only
 # the panel, the track page and the api: the api trusts their signed client addresses from their
 # two fixed addresses alone (TRUSTED_BFF_CIDRS), and they reach the api there as `api-bff`. `data` holds
-# the api, worker, migrate job and the optional database and Redis.
+# the api, worker, migrate job and the optional database and Redis. `routing` (internal, no way out)
+# holds only the api, the worker and OSRM.
 #
 # Follow-ups (Hassan L6): pin third-party images by digest, add memory and pid limits once the
 # pilot's load is known, and harden the optional postgres and redis containers further.
@@ -91,6 +92,7 @@ services:
       bff:
         aliases: [api-bff]
       data: {}
+      routing: {}
 
   worker:
     <<: *hardening
@@ -105,7 +107,7 @@ services:
     healthcheck:
       disable: true
     stop_grace_period: 30s
-    networks: [data]
+    networks: [data, routing]
 
   panel:
     <<: *hardening
@@ -157,6 +159,50 @@ services:
       # (Hassan S59-05); never the edge range.
       bff:
         ipv4_address: 172.30.1.3
+
+  # Road travel times for smart dispatch (handoff 80): OSRM's car profile, MLD, over the Geofabrik
+  # Australia extract (the smallest official one that covers Queensland). The api and worker reach
+  # it as OSRM_URL=http://osrm:5000 on the internal `routing` network; no port is published. The
+  # data is prepared once, and refreshed monthly, by deploy/scripts/osrm-prepare.sh into the
+  # `osrm-data` volume (runbook deploy.md "Road travel times (OSRM)"). Down or not prepared:
+  # dispatch falls back to straight-line ETAs (drive_dispatch_eta_fallback_total).
+  osrm:
+    <<: *hardening
+    # Pinned by tag and digest (Hassan L6); the upstream image's own `latest` on 2026-12-16.
+    image: ghcr.io/project-osrm/osrm-backend:v26.11.0-debian@sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b
+    user: '65534:65534'
+    command:
+      - osrm-routed
+      - --algorithm=mld
+      # Serves the files from the page cache rather than copying them onto the heap, so the
+      # memory limit below holds the working set, not the whole graph.
+      - --mmap
+      - --ip=0.0.0.0
+      - --port=5000
+      - --max-table-size=100
+      - /data/current/australia-latest.osrm
+    volumes:
+      - osrm-data:/data:ro
+    # The graph of the Australia extract is about 2 GB (an estimate, runbook); raise both with it.
+    mem_limit: 2560m
+    memswap_limit: 2560m
+    pids_limit: 256
+    healthcheck:
+      # The image has no curl or wget: any HTTP answer from osrm-routed means the data is loaded
+      # (it opens its port only after that).
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/5000 &&
+          printf 'GET /health HTTP/1.0\r\n\r\n' >&3 &&
+          head -c 8 <&3 | grep -q '^HTTP/1'
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+    networks: [routing]
 
   # The release job: run it before every `up` that brings a new tag. It reads only
   # MIGRATION_DATABASE_URL (migrate.env); the api and worker never see that URL.
@@ -236,9 +282,17 @@ networks:
     ipam:
       config:
         - subnet: 172.30.2.0/24
+  routing:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.3.0/24
 
 volumes:
   caddy-data:
   caddy-config:
   postgres-data:
   redis-data:
+  # Fixed name, so deploy/scripts/osrm-prepare.sh finds it whatever the Compose project is called.
+  osrm-data:
+    name: mondapac-drive-osrm-data

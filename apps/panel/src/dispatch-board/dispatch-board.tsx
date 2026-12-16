@@ -5,6 +5,7 @@ import {
   Banner,
   Button,
   Card,
+  CheckboxRow,
   Dialog,
   Select,
   Tabs,
@@ -15,7 +16,7 @@ import {
 } from '@mondapac-drive/ui';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { callApi } from '../api/client.ts';
 import type { BaseMap } from '../live-map/base-style.ts';
 import { MapCanvas, type CourierTone } from '../live-map/map-canvas.tsx';
@@ -31,18 +32,27 @@ import {
   bestSuggestion,
   canAssign,
   canRedispatch,
+  confirmableSuggestion,
+  costLines,
   courierStates,
   exceptionOf,
   liveOffers,
   minutesLeft,
+  modeOf,
   newExceptions,
+  pauseAreas,
   queueCounts,
   queueOf,
   queueRows,
+  resumeAtOf,
+  shadowSuggestion,
+  showsModeChip,
   stepSelection,
+  type BoardPause,
   type BoardRow,
   type BoardSettings,
   type CourierSuggestion,
+  type JobSuggestion,
   type Queue,
 } from './model.ts';
 
@@ -56,6 +66,10 @@ export interface DispatchBoardProps {
   readonly rows: readonly BoardRow[];
   readonly settings: BoardSettings;
   readonly truncated: boolean;
+  /** Pauses of automatic dispatch in force (absent from an older API: none). */
+  readonly pauses?: readonly BoardPause[];
+  /** The Market's service area codes, for pausing one area; else the areas the rows show. */
+  readonly areas?: readonly string[];
   /** When the page server read the rows (ISO), the clock until the browser's own ticks. */
   readonly readAt: string;
   /** Null without `tracking.map.view` or a map center for the Market. */
@@ -83,6 +97,9 @@ const EXCEPTION_TONE: Readonly<Record<string, BadgeTone>> = {
   failed: 'critical',
   late: 'attention',
 };
+
+/** Statuses after the parcel is collected: "manual only" no longer matters. */
+const PICKED_UP_STATES: ReadonlySet<string> = new Set(['PICKED_UP', 'AT_DROPOFF', 'RETURNING']);
 
 /** Whether a key press belongs to a form field or an open dialog, not to the board. */
 function typing(target: EventTarget | null): boolean {
@@ -113,6 +130,8 @@ export function DispatchBoard({
   rows,
   settings,
   truncated,
+  pauses = [],
+  areas = [],
   readAt,
   map,
   courierNames,
@@ -148,6 +167,12 @@ export function DispatchBoard({
   const [unread, setUnread] = useState(0);
   const [note, setNote] = useState('');
   const [sound, setSound] = useState(false);
+  const [pausing, setPausing] = useState(false);
+  const [pauseScope, setPauseScope] = useState('');
+  const [pauseReason, setPauseReason] = useState('');
+  const [pauseFor, setPauseFor] = useState('');
+  const [pauseError, setPauseError] = useState<string | undefined>(undefined);
+  const suggestionsRef = useRef<HTMLElement | null>(null);
   const chime = useRef<Chime | null>(null);
   const known = useRef<ReadonlySet<string> | null>(null);
 
@@ -313,6 +338,103 @@ export function DispatchBoard({
     router.refresh();
   }
 
+  async function confirm(row: BoardRow, suggestion: JobSuggestion): Promise<void> {
+    if (busy) return;
+    setBusy(true);
+    setProblem(null);
+    const result = await callApi(
+      'POST',
+      `dispatch/admin/deliveries/${row.id}/confirm-suggestion`,
+      { courierId: suggestion.courierId },
+      csrfToken,
+    );
+    setBusy(false);
+    if (!result.ok) {
+      setProblem(messageFor(root, result.failure.code, 'deliveries'));
+      router.refresh();
+      return;
+    }
+    notify({
+      tone: 'success',
+      text: t('assisted.confirmed', {
+        number: shortId(row.id),
+        name: nameOf(suggestion.courierId),
+      }),
+    });
+    router.refresh();
+  }
+
+  async function setManualOnly(row: BoardRow, manualOnly: boolean): Promise<void> {
+    if (busy) return;
+    setBusy(true);
+    setProblem(null);
+    const result = await callApi(
+      'POST',
+      `dispatch/admin/deliveries/${row.id}/manual-only`,
+      { manualOnly },
+      csrfToken,
+    );
+    setBusy(false);
+    if (!result.ok) {
+      setProblem(messageFor(root, result.failure.code, 'deliveries'));
+      return;
+    }
+    notify({
+      tone: 'success',
+      text: t(manualOnly ? 'manual-only.on-done' : 'manual-only.off-done', {
+        number: shortId(row.id),
+      }),
+    });
+    router.refresh();
+  }
+
+  async function pause(): Promise<void> {
+    if (busy) return;
+    const reason = pauseReason.trim().replace(/\s+/gu, ' ');
+    if (reason === '') {
+      setPauseError(t('pause.reason-required'));
+      return;
+    }
+    setBusy(true);
+    setPauseError(undefined);
+    const result = await callApi(
+      'POST',
+      'dispatch/admin/pauses',
+      {
+        serviceAreaCode: pauseScope === '' ? null : pauseScope,
+        reason,
+        resumeAt: resumeAtOf(Date.now(), pauseFor === '' ? null : Number(pauseFor)),
+      },
+      csrfToken,
+    );
+    setBusy(false);
+    if (!result.ok) {
+      setPauseError(messageFor(root, result.failure.code, 'deliveries'));
+      return;
+    }
+    setPausing(false);
+    setPauseReason('');
+    setPauseFor('');
+    setPauseScope('');
+    notify({ tone: 'success', text: t('pause.done') });
+    router.refresh();
+  }
+
+  async function resume(item: BoardPause): Promise<void> {
+    if (busy) return;
+    setBusy(true);
+    setProblem(null);
+    const result = await callApi('POST', `dispatch/admin/pauses/${item.id}/resume`, {}, csrfToken);
+    setBusy(false);
+    if (!result.ok) {
+      setProblem(messageFor(root, result.failure.code, 'deliveries'));
+      router.refresh();
+      return;
+    }
+    notify({ tone: 'success', text: t('pause.resumed') });
+    router.refresh();
+  }
+
   /** Runs one command per ticked row in turn; the notice says how many went through. */
   async function bulk(
     action: 'redispatch' | 'assign',
@@ -405,6 +527,14 @@ export function DispatchBoard({
   const km = (metres: number) =>
     t('distance', { km: format.number(metres / 1000, { maximumFractionDigits: 1 }) });
 
+  const modeChip = (row: BoardRow): string => {
+    const mode = modeOf(row);
+    return mode === null
+      ? ''
+      : t('mode.chip', { mode: t(`mode.name.${mode.mode}`), cause: t(`mode.cause.${mode.cause}`) });
+  };
+  const areaChoices = pauseAreas(areas, rows, pauses);
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -414,6 +544,11 @@ export function DispatchBoard({
           {unread > 0 ? (
             <Button variant="secondary" onClick={() => chooseQueue('exceptions')}>
               {t('alerts.new', { count: unread })}
+            </Button>
+          ) : null}
+          {can.assign ? (
+            <Button variant="secondary" onClick={() => setPausing(true)}>
+              {t('pause.button')}
             </Button>
           ) : null}
           <Button variant="secondary" aria-pressed={sound} onClick={() => void toggleSound()}>
@@ -435,6 +570,55 @@ export function DispatchBoard({
           {t('manual.body')}
         </Banner>
       ) : null}
+      {settings.mode === 'assisted' ? (
+        <Banner tone="info" title={t('assisted.title')}>
+          {t('assisted.body')}
+        </Banner>
+      ) : null}
+      {pauses.length === 0 ? null : (
+        <section className="flex flex-col gap-2" aria-label={t('pause.list')}>
+          {pauses.map((item) => (
+            <Banner
+              key={item.id}
+              tone="attention"
+              title={
+                item.serviceAreaCode === null
+                  ? t('pause.market')
+                  : t('pause.area', { area: item.serviceAreaCode })
+              }
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p>
+                  {t('pause.reason', { reason: item.reason })}{' '}
+                  {t('pause.since', {
+                    time: format.dateTime(new Date(item.pausedAt), { timeStyle: 'short' }),
+                  })}{' '}
+                  {item.resumeAt === null
+                    ? t('pause.until-resumed')
+                    : t('pause.auto', {
+                        time: format.dateTime(new Date(item.resumeAt), { timeStyle: 'short' }),
+                      })}
+                </p>
+                {can.assign ? (
+                  <Button
+                    variant="secondary"
+                    loading={busy}
+                    onClick={() => void resume(item)}
+                    aria-label={t('pause.resume-name', {
+                      scope:
+                        item.serviceAreaCode === null
+                          ? t('pause.scope-market')
+                          : item.serviceAreaCode,
+                    })}
+                  >
+                    {t('pause.resume')}
+                  </Button>
+                ) : null}
+              </div>
+            </Banner>
+          ))}
+        </section>
+      )}
       {truncated ? <Banner tone="attention">{t('truncated')}</Banner> : null}
       <Tabs
         label={t('queues')}
@@ -546,6 +730,16 @@ export function DispatchBoard({
                           ) : null}
                         </span>
                       ) : null}
+                      {showsModeChip(row) || row.job?.manualOnly === true ? (
+                        <span className="flex flex-wrap items-center gap-1">
+                          {showsModeChip(row) ? (
+                            <Badge tone="neutral">{modeChip(row)}</Badge>
+                          ) : null}
+                          {row.job?.manualOnly === true ? (
+                            <Badge tone="attention">{t('manual-only.badge')}</Badge>
+                          ) : null}
+                        </span>
+                      ) : null}
                       <span className="truncate text-sm text-fg-muted" title={row.reference}>
                         {t('route', {
                           merchant: merchantNames[row.merchantId] ?? shortId(row.merchantId),
@@ -630,6 +824,65 @@ export function DispatchBoard({
       </div>
       <p className="text-sm text-fg-muted">{t('keys')}</p>
       <Dialog
+        open={pausing}
+        title={t('pause.title')}
+        onClose={() => setPausing(false)}
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setPausing(false)}>
+              {t('pause.keep')}
+            </Button>
+            <Button loading={busy} onClick={() => void pause()}>
+              {t('pause.action')}
+            </Button>
+          </>
+        }
+      >
+        <form
+          method="post"
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void pause();
+          }}
+        >
+          <p className="text-fg-muted">{t('pause.help')}</p>
+          <Select
+            label={t('pause.scope')}
+            value={pauseScope}
+            onChange={(event) => setPauseScope(event.target.value)}
+            options={[
+              { value: '', label: t('pause.scope-market') },
+              ...areaChoices.map((code) => ({
+                value: code,
+                label: t('pause.scope-area', { area: code }),
+              })),
+            ]}
+          />
+          <TextField
+            label={t('pause.reason-label')}
+            help={t('pause.reason-help')}
+            maxLength={200}
+            value={pauseReason}
+            error={pauseError}
+            onChange={(event) => setPauseReason(event.target.value)}
+          />
+          <Select
+            label={t('pause.resume-label')}
+            help={t('pause.resume-help')}
+            value={pauseFor}
+            onChange={(event) => setPauseFor(event.target.value)}
+            options={[
+              { value: '', label: t('pause.resume-never') },
+              ...[30, 60, 120, 240, 480, 1440].map((minutes) => ({
+                value: String(minutes),
+                label: t('pause.resume-after', { minutes }),
+              })),
+            ]}
+          />
+        </form>
+      </Dialog>
+      <Dialog
         open={bulkAssign}
         title={t('bulk.assign-title', { count: assignable.length })}
         onClose={() => setBulkAssign(false)}
@@ -666,6 +919,39 @@ export function DispatchBoard({
     </div>
   );
 
+  /** "Why this courier": the terms of the cost in minutes, lower wins. */
+  function breakdown(pick: JobSuggestion) {
+    const cost = pick.cost;
+    return (
+      <details className="text-sm">
+        <summary className="min-h-8 cursor-pointer font-medium">{t('why.summary')}</summary>
+        <dl className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1">
+          {costLines(cost).map((line) => (
+            <Fragment key={line.term}>
+              <dt className="text-fg-muted">
+                {line.term === 'eta'
+                  ? t('why.eta', { kind: t(`why.eta-kind.${cost.etaKind}`) })
+                  : t(`why.${line.term}`)}
+              </dt>
+              <dd
+                className={`text-end tabular-nums ${line.term === 'total' ? 'font-semibold' : ''}`}
+              >
+                {t('why.minutes', {
+                  value: format.number(line.minutes, {
+                    maximumFractionDigits: 1,
+                    signDisplay:
+                      line.term === 'eta' || line.term === 'total' ? 'auto' : 'exceptZero',
+                  }),
+                })}
+              </dd>
+            </Fragment>
+          ))}
+        </dl>
+        <p className="mt-1 text-fg-muted">{t('why.lower-wins')}</p>
+      </details>
+    );
+  }
+
   function detail() {
     if (selected === null) return null;
     const row = selected;
@@ -673,6 +959,8 @@ export function DispatchBoard({
     const offers = liveOffers(row, now);
     const list = suggestions?.deliveryId === row.id ? suggestions.list : null;
     const number = shortId(row.id);
+    const confirmable = confirmableSuggestion(row);
+    const shadow = shadowSuggestion(row);
     return (
       <Card title={t('detail.title', { number })}>
         <p className="flex flex-wrap gap-2">
@@ -712,8 +1000,86 @@ export function DispatchBoard({
                 : t('detail.no-courier')}
           </dd>
         </dl>
+        {modeOf(row) === null ? null : (
+          <p className="flex flex-wrap items-center gap-2 text-sm">
+            <Badge tone="neutral">{modeChip(row)}</Badge>
+            {row.job?.parked === true ? (
+              <span className="text-fg-muted">{t('mode.parked')}</span>
+            ) : null}
+          </p>
+        )}
+        {confirmable === null ? null : (
+          <section
+            className="flex flex-col gap-2 rounded-md border border-line p-3"
+            aria-label={t('assisted.suggested')}
+          >
+            <h3 className="font-semibold">{t('assisted.suggested')}</h3>
+            <p>
+              <span className="font-medium">{nameOf(confirmable.courierId)}</span>
+              {', '}
+              {t('assisted.summary', {
+                vehicle: root(`deliveries.vehicle.${confirmable.vehicle}`),
+                minutes: format.number(Math.max(1, Math.round(confirmable.etaSeconds / 60))),
+                action: t(`assisted.action.${confirmable.action}`),
+              })}
+            </p>
+            {breakdown(confirmable)}
+            {can.assign ? (
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  loading={busy}
+                  aria-label={t('assisted.confirm-name', {
+                    name: nameOf(confirmable.courierId),
+                    number,
+                  })}
+                  onClick={() => void confirm(row, confirmable)}
+                >
+                  {t('assisted.confirm')}
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    suggestionsRef.current?.scrollIntoView({ block: 'nearest' });
+                    suggestionsRef.current?.focus();
+                  }}
+                >
+                  {t('assisted.another')}
+                </Button>
+              </div>
+            ) : null}
+          </section>
+        )}
+        {shadow === null ? null : (
+          <div className="flex flex-col gap-1 text-sm text-fg-muted">
+            <p>
+              {t('shadow.line', {
+                name: nameOf(shadow.courierId),
+                action: t(`shadow.action.${shadow.action}`),
+                actual:
+                  shadow.actualCourierId === null
+                    ? t('shadow.nobody')
+                    : nameOf(shadow.actualCourierId),
+              })}
+            </p>
+            {breakdown(shadow)}
+          </div>
+        )}
+        {can.assign && row.job !== null && !PICKED_UP_STATES.has(row.status) ? (
+          <CheckboxRow
+            label={t('manual-only.label')}
+            help={t('manual-only.help')}
+            checked={row.job.manualOnly === true}
+            disabled={busy}
+            onChange={(event) => void setManualOnly(row, event.target.checked)}
+          />
+        ) : null}
         {can.assign && canAssign(row) ? (
-          <section className="flex flex-col gap-2" aria-label={t('suggest.title')}>
+          <section
+            ref={suggestionsRef}
+            tabIndex={-1}
+            className="flex flex-col gap-2"
+            aria-label={t('suggest.title')}
+          >
             <h3 className="font-semibold">{t('suggest.title')}</h3>
             {list === null ? (
               <p className="text-fg-muted">{t('suggest.loading')}</p>
