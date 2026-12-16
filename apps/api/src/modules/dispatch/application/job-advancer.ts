@@ -49,7 +49,14 @@ import {
   type DispatchSettingsProvider,
   type SmartDispatchMetrics,
 } from './ports';
-import { asCandidate, SmartRanking, smartWanted, type Ranking } from './smart-ranking';
+import {
+  asCandidate,
+  candidateIds,
+  SmartRanking,
+  smartWanted,
+  withoutCouriers,
+  type Ranking,
+} from './smart-ranking';
 
 /** What advancing one job did. */
 export type Advanced = 'unchanged' | 'advanced' | 'stale';
@@ -164,7 +171,7 @@ export class JobAdvancer {
         } else if (swept.waveDue && ranking !== undefined && ready.stops !== undefined) {
           const decided = this.decide(
             ready,
-            ranking,
+            await this.stillFree(market, ranking, now),
             mode === 'assisted' ? 'assisted' : 'automatic',
             settings,
             now,
@@ -187,6 +194,23 @@ export class JobAdvancer {
       if (error instanceof StaleAggregateError) return 'stale';
       throw error;
     }
+  }
+
+  /**
+   * The ranking less the couriers who became busy since it was read (Hassan L1, package 81).
+   * Inside the unit: the candidates are locked first, so a unit that offers or assigns one of
+   * them elsewhere has committed (and is seen here) or waits until this unit ends.
+   */
+  private async stillFree(
+    market: CallContext['market'],
+    ranking: Ranking,
+    now: Temporal.Instant,
+  ): Promise<Ranking> {
+    const ids = candidateIds(ranking);
+    if (ids.length === 0) return ranking;
+    await this.jobs.lockCouriers(market, ids);
+    const busy = await this.jobs.busyCouriers(market, ids, now);
+    return busy.size === 0 ? ranking : withoutCouriers(ranking, busy);
   }
 
   /** What a due wave becomes in this mode. */
@@ -267,6 +291,7 @@ export class JobAdvancer {
       courierId: pick.courierId,
       vehicle: pick.vehicle,
       action: settings.smart.employeeDirect !== 'off' && pick.employed ? 'direct' : 'offer',
+      employed: pick.employed,
       etaSeconds: pick.etaSeconds,
       cost: pick.cost,
       at: now,

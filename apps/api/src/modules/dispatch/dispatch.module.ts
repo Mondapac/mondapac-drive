@@ -34,6 +34,7 @@ import {
 } from './presentation/smart-dispatch.controller';
 import {
   COURIER_ACCOUNTS,
+  COURIER_EMPLOYMENT,
   COURIER_AVAILABILITY,
   COURIER_PROXIMITY,
   DELIVERY_FACTS,
@@ -47,6 +48,7 @@ import {
   type CourierHoldRepository,
   type DispatchPauseRepository,
   type CourierAccounts,
+  type CourierEmployment,
   type CourierAvailability,
   type CourierProximity,
   type DeliveryFacts,
@@ -175,6 +177,7 @@ const plannerUseCases = [
         COURIER_HOLDS,
         DISPATCH_SETTINGS,
         COURIER_ACCOUNTS,
+        COURIER_EMPLOYMENT,
         OUTBOX_WRITER,
         AUDIT_WRITER,
         UNIT_OF_WORK,
@@ -187,6 +190,7 @@ const plannerUseCases = [
         holds: CourierHoldRepository,
         settings: DispatchSettingsProvider,
         couriers: CourierAccounts,
+        employment: CourierEmployment,
         outbox: OutboxWriter,
         audit: AuditWriter,
         unitOfWork: UnitOfWork,
@@ -198,6 +202,7 @@ const plannerUseCases = [
         holds,
         settings,
         couriers,
+        employment,
         outbox,
         audit,
         unitOfWork,
@@ -284,6 +289,7 @@ const plannerUseCases = [
         JobAdvancer,
         DISPATCH_SETTINGS,
         DISPATCH_PAUSES,
+        AUDIT_WRITER,
       ],
       useFactory: (
         gate: UseCaseGate,
@@ -293,7 +299,17 @@ const plannerUseCases = [
         advancer: JobAdvancer,
         settings: DispatchSettingsProvider,
         pauses: DispatchPauseRepository,
-      ) => new AdvanceDispatchJobs(gate, { jobs, unitOfWork, clock, advancer, settings, pauses }),
+        audit: AuditWriter,
+      ) =>
+        new AdvanceDispatchJobs(gate, {
+          jobs,
+          unitOfWork,
+          clock,
+          advancer,
+          settings,
+          pauses,
+          audit,
+        }),
     },
     {
       provide: FollowDeliveryStatus,

@@ -506,3 +506,44 @@ describe.each([
     expect(registry.get(market).delivery.areaHours).toEqual({});
   });
 });
+
+// Package 81 (Hassan L4): the cold-chain limit moved from smart-dispatch (one admin) to
+// cold-chain-dispatch (two admins).
+describe.each([
+  ['AU', AU],
+  ['ZZ', ZZ],
+])('the cold-chain dispatch section in %s', (_code, market) => {
+  const cold = { priority: true, maxMinutes: { chilled: 30, frozen: 20 } };
+
+  it('holds the cold-chain limit, which smart-dispatch no longer does', () => {
+    const { registry } = setup();
+    const defaults = registry.defaults(market);
+    const paths = (section: Parameters<typeof leavesOf>[0]) =>
+      leavesOf(section, defaults, []).map((leaf) => leaf.path);
+    expect(paths('cold-chain-dispatch')).toEqual(['dispatch.smart.coldChain']);
+    expect(paths('smart-dispatch')).not.toContain('dispatch.smart.coldChain');
+    expect(
+      checkLeaves('smart-dispatch', { 'dispatch.smart.coldChain': cold }, defaults, []),
+    ).toEqual(['dispatch.smart.coldChain: not a setting of smart-dispatch']);
+  });
+
+  it('applies a change of the new section', () => {
+    const { registry, overrides } = setup();
+    overrides.set(market, [entry('cold-chain-dispatch', { 'dispatch.smart.coldChain': cold })]);
+    expect(registry.get(market).dispatch.smart.coldChain).toEqual(cold);
+  });
+
+  it('applies a stored smart-dispatch change without the leaf it no longer holds', () => {
+    const { registry, overrides } = setup();
+    const before = registry.defaults(market).dispatch.smart;
+    overrides.set(market, [
+      entry('smart-dispatch', {
+        'dispatch.smart.employeeLeadMinutes': before.employeeLeadMinutes + 1,
+        'dispatch.smart.coldChain': cold,
+      }),
+    ]);
+    const smart = registry.get(market).dispatch.smart;
+    expect(smart.employeeLeadMinutes).toBe(before.employeeLeadMinutes + 1);
+    expect(smart.coldChain).toEqual(before.coldChain);
+  });
+});

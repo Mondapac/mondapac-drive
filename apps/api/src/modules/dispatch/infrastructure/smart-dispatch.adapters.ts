@@ -1,19 +1,23 @@
-import type {
-  CallContext,
-  GeoPoint,
-  Id,
-  MarketContext,
-  MarketId,
-  Temporal,
+import {
+  ok,
+  type CallContext,
+  type Clock,
+  type GeoPoint,
+  type Id,
+  type MarketContext,
+  type MarketId,
+  type Temporal,
 } from '@mondapac-drive/shared-kernel';
 import type { MarketRegistry } from '../../../platform/market-config/market-registry';
 import type { MetricsRegistry } from '../../../platform/metrics/metrics-registry';
 import type { TravelTimeMatrix } from '../../../platform/routing';
+import type { UnitOfWork } from '../../../platform/unit-of-work/unit-of-work';
 import type { CourierRankingFacts } from '../../fleet';
 import type {
   CourierRanking,
   CourierRankingFacts as RankingFactsOfCourier,
   PickupTravelTimes,
+  RoutingUsageRepository,
   SmartDispatchMetrics,
 } from '../application/ports';
 import type { VehicleType } from '../domain/courier';
@@ -37,12 +41,18 @@ export class FleetCourierRanking implements CourierRanking {
 
 /**
  * {@link PickupTravelTimes} over platform routing's travel-time matrix, with the Market's monthly
- * Google cap (`dispatch.smart.eta.googleMonthlyCap`, read per call: a change applies at once).
+ * Google cap (`dispatch.smart.eta.googleMonthlyCap`, read per call: a change applies at once)
+ * counted in `dispatch.routing_usage` per calendar month (UTC), in its own small unit, so the
+ * cap holds across API processes and restarts (package 81). Over the cap, or when the count
+ * cannot be taken, Google is not asked and the ranking keeps its OSRM or straight-line ETA.
  */
 export class RoutingPickupTravelTimes implements PickupTravelTimes {
   constructor(
     private readonly matrix: TravelTimeMatrix,
     private readonly markets: MarketRegistry,
+    private readonly usage: RoutingUsageRepository,
+    private readonly unitOfWork: UnitOfWork,
+    private readonly clock: Clock,
   ) {}
 
   secondsTo(
@@ -52,13 +62,25 @@ export class RoutingPickupTravelTimes implements PickupTravelTimes {
     vehicle: VehicleType,
     source: 'osrm' | 'google',
   ) {
-    const monthlyCap = this.markets.get(market.marketId).dispatch.smart.eta.googleMonthlyCap;
-    return this.matrix.secondsTo(market, origins, destination, vehicle, source, { monthlyCap });
+    const cap = this.markets.get(market.marketId).dispatch.smart.eta.googleMonthlyCap;
+    const takeElements = async (elements: number): Promise<boolean> => {
+      const month = routingMonth(this.clock.now());
+      const taken = await this.unitOfWork.run(market, async () =>
+        ok(await this.usage.take(market, { month, provider: 'google', elements, cap })),
+      );
+      return taken.ok && taken.value;
+    };
+    return this.matrix.secondsTo(market, origins, destination, vehicle, source, { takeElements });
   }
 
   straightSeconds(market: MarketContext, from: GeoPoint, to: GeoPoint, vehicle: VehicleType) {
     return this.matrix.straightSeconds(market, from, to, vehicle);
   }
+}
+
+/** The calendar month (UTC) paid routing is counted in, as `YYYY-MM`. */
+export function routingMonth(now: Temporal.Instant): string {
+  return now.toString().slice(0, 7);
 }
 
 /** Seconds buckets for accept time and ETA error. */

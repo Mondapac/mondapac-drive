@@ -96,11 +96,14 @@ export const automationPausedAudit = defineAuditAction({
   },
 });
 
-/** A dispatcher resumed automatic dispatch. */
+/**
+ * Automatic dispatch resumed: a dispatcher ended the pause, or (actor system) the sweep ended it
+ * at its resume time (Hassan L5, package 81).
+ */
 export const automationResumedAudit = defineAuditAction({
   action: 'dispatch.automation.resumed',
   targetType: 'dispatch.pause',
-  actors: ['authenticated'],
+  actors: ['authenticated', 'system'],
   before: { scope: auditField.enumOf(MODE_SCOPES) },
 });
 

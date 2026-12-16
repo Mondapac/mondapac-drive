@@ -172,6 +172,9 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // Recipient texts also wait for a second admin (Hassan M3).
     'settings/admin/operations/changes/:id/approve',
     'settings/admin/operations/changes/:id/reject',
+    // The cold-chain limit of smart dispatch waits for a second admin (Hassan L4, package 81).
+    'settings/admin/dispatch/changes/:id/approve',
+    'settings/admin/dispatch/changes/:id/reject',
     // Drive delivery planner (handoff 65, dispatch.route.plan): choose a route's courier and
     // vehicle, release it to the courier, or delete a planned route.
     'dispatch/admin/planner/routes/:id/courier',

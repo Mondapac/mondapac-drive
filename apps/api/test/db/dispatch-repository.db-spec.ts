@@ -21,7 +21,12 @@ import {
 } from '../../src/modules/dispatch/domain/dispatch-job';
 import { DISPATCH_EVENTS } from '../../src/modules/dispatch/domain/events/dispatch-events';
 import { InMemoryCouriers } from '../support/dispatch-couriers';
-import { FakeDeliveryFacts, InMemoryPauses, makeAdvancer } from '../support/dispatch-fakes';
+import {
+  FakeDeliveryFacts,
+  InMemoryPauses,
+  makeAdvancer,
+  RecordingAudit,
+} from '../support/dispatch-fakes';
 import { PrismaDispatchJobRepository } from '../../src/modules/dispatch/infrastructure/prisma-dispatch-job.repository';
 import { EventCatalogue } from '../../src/platform/events/event-catalogue';
 import { NO_PERMISSION_KEYS } from '../../src/platform/events/outbox-writer';
@@ -293,6 +298,7 @@ describe('dispatch repository (database integration)', () => {
         advancer,
         settings: dispatchSettings,
         pauses: new InMemoryPauses(),
+        audit: new RecordingAudit(),
       });
       const answer = new AnswerOffer(gate, {
         jobs: repository,

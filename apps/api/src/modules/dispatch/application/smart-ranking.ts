@@ -1,5 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { ok, type CallContext, type Clock, type Temporal } from '@mondapac-drive/shared-kernel';
+import {
+  ok,
+  type CallContext,
+  type Clock,
+  type Id,
+  type Temporal,
+} from '@mondapac-drive/shared-kernel';
 import { CLOCK } from '../../../platform/clock/clock.module';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../../platform/unit-of-work/unit-of-work';
 import { couriersNotToOffer, type DispatchJob, type OfferStops } from '../domain/dispatch-job';
@@ -264,5 +270,26 @@ export function asCandidate(scored: ScoredCandidate): RankedCandidate {
     vehicle: scored.vehicle,
     distanceMetres: scored.distanceMetres,
     etaSeconds: scored.etaSeconds,
+  };
+}
+
+/** Every courier of a ranking (classic and smart), once, as the lock and the busy guard take them. */
+export function candidateIds(ranking: Ranking): Id<'Courier'>[] {
+  return [
+    ...new Set<Id<'Courier'>>([
+      ...ranking.classic.map((candidate) => candidate.courierId),
+      ...(ranking.smart ?? []).map((candidate) => candidate.courierId),
+    ]),
+  ];
+}
+
+/** The ranking without these couriers (busy since it was read), in the same order. */
+export function withoutCouriers(ranking: Ranking, out: ReadonlySet<string>): Ranking {
+  return {
+    ...ranking,
+    classic: ranking.classic.filter((candidate) => !out.has(candidate.courierId)),
+    ...(ranking.smart === undefined
+      ? {}
+      : { smart: ranking.smart.filter((candidate) => !out.has(candidate.courierId)) }),
   };
 }

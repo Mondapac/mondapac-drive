@@ -237,7 +237,9 @@ then restart it or run the prepare script again.
 **Google is the paid exception.** With the Market's `dispatch.smart.eta.source` at `hybrid`,
 Google's route matrix (`GOOGLE_MAPS_API_KEY`) is asked only for the best 3 candidates
 (`googleTop`) and only under the Market's monthly cap of elements (`googleMonthlyCap`, counted
-per api process); over the cap, or without a key, OSRM's times stand. OSRM does the rest of the
+per Market and calendar month (UTC) in `dispatch.routing_usage`, so it holds across api
+processes and restarts); over the cap, without a key, or when the count cannot be read, OSRM's
+times stand. `SELECT * FROM dispatch.routing_usage` shows the month's use. OSRM does the rest of the
 ranking.
 
 ## Rotate secrets

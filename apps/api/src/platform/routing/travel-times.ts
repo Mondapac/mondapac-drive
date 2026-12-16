@@ -16,8 +16,17 @@ export type TravelSource = 'osrm' | 'google';
 export const MAX_TRAVEL_ORIGINS = 25;
 
 /**
+ * What a paid source may use: `takeElements(n)` takes `n` elements of the caller's budget (the
+ * monthly cap, counted where it holds across processes) and answers whether it could. Without
+ * it a paid source is not asked at all.
+ */
+export interface TravelBudget {
+  readonly takeElements?: (count: number) => Promise<boolean>;
+}
+
+/**
  * Seconds from many origins to one destination. Never throws: a source that is unconfigured,
- * down, open-circuited or over its monthly cap answers undefined, and the caller keeps its
+ * down, open-circuited or over its budget answers undefined, and the caller keeps its
  * straight-line estimate.
  */
 export interface TravelTimeMatrix {
@@ -27,7 +36,7 @@ export interface TravelTimeMatrix {
     destination: GeoPoint,
     vehicle: RoutingVehicleType,
     source: TravelSource,
-    options?: { readonly monthlyCap?: number },
+    budget?: TravelBudget,
   ): Promise<readonly (number | null)[] | undefined>;
   /** The straight-line estimate of the Market's routing section, in seconds. */
   straightSeconds(
@@ -83,45 +92,22 @@ export class OsrmClient {
   }
 }
 
-/** Google elements used this calendar month (UTC), per Market, in this process. */
-class MonthlyCounter {
-  #month = '';
-  readonly #used = new Map<MarketId, number>();
-
-  constructor(private readonly clock: Clock) {}
-
-  /** Takes `count` elements when the cap allows; false leaves the count unchanged. */
-  take(marketId: MarketId, count: number, cap: number): boolean {
-    const month = this.clock.now().toString().slice(0, 7);
-    if (month !== this.#month) {
-      this.#month = month;
-      this.#used.clear();
-    }
-    const used = this.#used.get(marketId) ?? 0;
-    if (used + count > cap) return false;
-    this.#used.set(marketId, used + count);
-    return true;
-  }
-}
-
 /**
  * {@link TravelTimeMatrix} over OSRM (`OSRM_URL`, one for the deployment) and each Market's
  * Google client (its routing section and key). Each source has its own circuit breaker with the
- * Market's thresholds; the Google cap counts elements in this process (one API process on the
- * pilot VM; a restart starts the month's count again, so the cap is a guard, not a bill limit).
+ * Market's thresholds. Google is asked only when the caller's budget takes the call's elements
+ * (dispatch counts them in the database per Market and month, so the cap holds across API
+ * processes and restarts; package 81). A budget that refuses or fails costs nothing.
  */
 export class RoutingTravelTimes implements TravelTimeMatrix {
   readonly #logger = new Logger('TravelTimes');
   readonly #breakers = new Map<string, CircuitBreaker>();
-  readonly #google: MonthlyCounter;
 
   constructor(
     private readonly markets: ReadonlyMap<MarketId, MarketRouting>,
     private readonly osrm: OsrmClient | undefined,
     private readonly clock: Clock,
-  ) {
-    this.#google = new MonthlyCounter(clock);
-  }
+  ) {}
 
   straightSeconds(
     market: MarketContext,
@@ -140,7 +126,7 @@ export class RoutingTravelTimes implements TravelTimeMatrix {
     destination: GeoPoint,
     vehicle: RoutingVehicleType,
     source: TravelSource,
-    options: { readonly monthlyCap?: number } = {},
+    budget: TravelBudget = {},
   ): Promise<readonly (number | null)[] | undefined> {
     if (origins.length === 0) return [];
     if (origins.length > MAX_TRAVEL_ORIGINS) return undefined;
@@ -162,11 +148,8 @@ export class RoutingTravelTimes implements TravelTimeMatrix {
         );
     }
     if (!breaker.tryAcquire()) return undefined;
-    // Counted only for a call that goes out; over the cap, nothing is asked.
-    if (
-      source === 'google' &&
-      !this.#google.take(market.marketId, origins.length, options.monthlyCap ?? 0)
-    ) {
+    // Counted only for a call that goes out; over the cap, or with no budget, nothing is asked.
+    if (source === 'google' && !(await this.#took(budget, origins.length))) {
       breaker.recordNeutral();
       return undefined;
     }
@@ -183,6 +166,20 @@ export class RoutingTravelTimes implements TravelTimeMatrix {
         reason: error instanceof Error ? error.message.slice(0, 80) : 'unknown',
       });
       return undefined;
+    }
+  }
+
+  /** Whether the budget took the elements; a missing or failing budget takes nothing. */
+  async #took(budget: TravelBudget, count: number): Promise<boolean> {
+    if (budget.takeElements === undefined) return false;
+    try {
+      return await budget.takeElements(count);
+    } catch {
+      this.#logger.warn({
+        msg: 'paid routing budget unavailable: straight-line estimate',
+        code: 'routing.budget-failed',
+      });
+      return false;
     }
   }
 

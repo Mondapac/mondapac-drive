@@ -15,6 +15,7 @@ export type SettingSection =
   | 'weather'
   | 'smart-dispatch'
   | 'dispatch-pay-boost'
+  | 'cold-chain-dispatch'
   | 'sign-in';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';

@@ -1,6 +1,10 @@
 import { Temporal, type Id, type MarketContext } from '@mondapac-drive/shared-kernel';
 import type { PrismaService } from '../../../platform/persistence/prisma.service';
-import type { CourierHoldRepository, DispatchPauseRepository } from '../application/ports';
+import type {
+  CourierHoldRepository,
+  DispatchPauseRepository,
+  RoutingUsageRepository,
+} from '../application/ports';
 import type { DispatchPause } from '../domain/smart-dispatch';
 
 const toDate = (instant: Temporal.Instant): Date => new Date(instant.epochMilliseconds);
@@ -56,6 +60,25 @@ export class PrismaDispatchPauseRepository implements DispatchPauseRepository {
       },
       orderBy: [{ pausedAt: 'asc' }, { id: 'asc' }],
       take: MAX_OPEN_PAUSES,
+      select: SELECT_PAUSE,
+    });
+    return rows.map(readPause);
+  }
+
+  async lapsed(
+    market: MarketContext,
+    now: Temporal.Instant,
+    limit: number,
+  ): Promise<DispatchPause[]> {
+    const rows = await this.prisma.tx(market).dispatchPause.findMany({
+      where: {
+        marketId: market.marketId,
+        tenantId: market.tenantId,
+        endedAt: null,
+        resumeAt: { lte: toDate(now) },
+      },
+      orderBy: [{ resumeAt: 'asc' }, { id: 'asc' }],
+      take: Math.min(limit, MAX_OPEN_PAUSES),
       select: SELECT_PAUSE,
     });
     return rows.map(readPause);
@@ -143,5 +166,53 @@ export class PrismaCourierHoldRepository implements CourierHoldRepository {
       skipDuplicates: true,
     });
     return created.count > 0;
+  }
+}
+
+/**
+ * {@link RoutingUsageRepository} on `dispatch.routing_usage`. The cap is taken by one
+ * conditional `UPDATE ... SET elements = elements + n WHERE elements <= cap - n`: under READ
+ * COMMITTED a second writer waits for the first and re-checks the condition on the row it
+ * committed, so the count never passes the cap. A month's first call inserts the row (a racing
+ * insert is skipped, and the update is tried again on the row the other one made).
+ */
+export class PrismaRoutingUsageRepository implements RoutingUsageRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async take(
+    market: MarketContext,
+    usage: {
+      readonly month: string;
+      readonly provider: 'google';
+      readonly elements: number;
+      readonly cap: number;
+    },
+  ): Promise<boolean> {
+    const { month, provider, elements, cap } = usage;
+    if (!Number.isSafeInteger(elements) || elements < 1) return false;
+    if (!Number.isSafeInteger(cap) || elements > cap) return false;
+    const tx = this.prisma.tx(market);
+    const scope = { marketId: market.marketId, tenantId: market.tenantId, month, provider };
+    const add = () =>
+      tx.dispatchRoutingUsage.updateMany({
+        where: { ...scope, elements: { lte: cap - elements } },
+        data: { elements: { increment: elements } },
+      });
+    if ((await add()).count === 1) return true;
+    const created = await tx.dispatchRoutingUsage.createMany({
+      data: [{ ...scope, elements }],
+      skipDuplicates: true,
+    });
+    if (created.count === 1) return true;
+    // The row exists: over the cap, or made by a racing first call just now.
+    return (await add()).count === 1;
+  }
+
+  async used(market: MarketContext, month: string, provider: 'google'): Promise<number> {
+    const row = await this.prisma.tx(market).dispatchRoutingUsage.findFirst({
+      where: { marketId: market.marketId, tenantId: market.tenantId, month, provider },
+      select: { elements: true },
+    });
+    return row?.elements ?? 0;
   }
 }

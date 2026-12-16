@@ -1,7 +1,7 @@
-import { parseId, type CallContext } from '@mondapac-drive/shared-kernel';
+import { parseId, type CallContext, type Id } from '@mondapac-drive/shared-kernel';
 import type { MarketRegistry } from '../../../platform/market-config/market-registry';
 import type { AvailableFleetVehicle, FleetDirectory } from '../../fleet';
-import type { CourierAvailability } from '../application/ports';
+import type { CourierAvailability, CourierEmployment } from '../application/ports';
 import { isAtLeast, VEHICLE_TYPES } from '../domain/courier';
 import type { AvailableCourier, DispatchRequirements } from '../domain/matching';
 
@@ -66,5 +66,26 @@ export class FleetCourierAvailability implements CourierAvailability {
       });
     }
     return found;
+  }
+}
+
+/**
+ * {@link CourierEmployment} over fleet's payee facts (`FleetDirectory.payeeProfiles`): the
+ * employment type the courier has now, whatever their standing. A failed read answers
+ * undefined, so the caller refuses (fails closed).
+ */
+export class FleetCourierEmployment implements CourierEmployment {
+  constructor(private readonly fleet: FleetDirectory) {}
+
+  async employmentOf(
+    context: CallContext,
+    courierId: Id<'Courier'>,
+  ): Promise<'employee' | 'contractor' | undefined> {
+    try {
+      const [profile] = await this.fleet.payeeProfiles(context, [courierId]);
+      return profile?.courierId === courierId ? profile.employmentType : undefined;
+    } catch {
+      return undefined;
+    }
   }
 }

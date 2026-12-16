@@ -9,6 +9,7 @@ import {
 import { InMemoryCouriers } from '../../../../../test/support/dispatch-couriers';
 import {
   FakeCourierAccounts,
+  FakeCourierEmployment,
   FakeDeliveryFacts,
   FakeUnitOfWork,
   InMemoryDispatchJobs,
@@ -113,6 +114,7 @@ describe.each([
     const couriers = new InMemoryCouriers();
     const facts = new FakeDeliveryFacts();
     const accounts = new FakeCourierAccounts();
+    const employment = new FakeCourierEmployment();
     const ids = new SequenceIdGenerator(clock);
     const smart = smartFakes();
     const advancer = makeAdvancer(
@@ -134,6 +136,7 @@ describe.each([
       holds: smart.holds,
       settings,
       couriers: accounts,
+      employment,
       outbox,
       audit,
       unitOfWork,
@@ -147,6 +150,7 @@ describe.each([
       audit,
       couriers,
       accounts,
+      employment,
       smart,
       set: (next: (s: DispatchSettings) => DispatchSettings) => {
         current = next(current);
@@ -167,6 +171,7 @@ describe.each([
         advancer,
         settings,
         pauses: smart.pauses,
+        audit,
       }),
       answer: new AnswerOffer(gate, { jobs, outbox, unitOfWork, clock }),
       pause: new PauseAutomation(gate, deps),
@@ -435,6 +440,144 @@ describe.each([
     });
   });
 
+  describe('package 81 hardening', () => {
+    /** As if another unit had just committed: courier `n` holds a job (no async step). */
+    const makeBusy = (t: Setup, n: number) => {
+      const job = busyJob(courierId(n));
+      t.jobs.jobs.set(`${marketId}|${job.id}`, job);
+    };
+
+    it('locks the candidates and drops one who became busy since the ranking (Hassan L1)', async () => {
+      const t = setUp((s) => ({ ...s, waveSize: 2, smart: { ...s.smart, scoring: 'on' } }));
+      put(t, 1);
+      put(t, 2);
+      t.jobs.onLock = () => makeBusy(t, 1);
+      await book(t);
+
+      expect(t.jobs.locked[0]).toEqual(expect.arrayContaining([courierId(1), courierId(2)]));
+      expect(await offeredTo(t)).toEqual([courierId(2)]);
+    });
+
+    it('never gives a courier made busy in the race a direct assignment either', async () => {
+      const t = setUp((s) => ({
+        ...s,
+        preferEmployed: true,
+        smart: { ...s.smart, scoring: 'on', employeeDirect: 'on' },
+      }));
+      put(t, 1);
+      put(t, 2, { employed: true });
+      t.jobs.onLock = () => makeBusy(t, 2);
+      await book(t);
+
+      const job = await jobOf(t);
+      expect(job.status).toBe('OFFERING');
+      expect(await offeredTo(t)).toEqual([courierId(1)]);
+    });
+
+    it('locks the courier on confirm, and refuses when they became busy meanwhile', async () => {
+      const t = setUp((s) => ({ ...s, mode: 'assisted' }));
+      put(t, 1);
+      t.accounts.active.add(courierId(1));
+      await book(t);
+      t.jobs.locked.length = 0;
+      t.jobs.onLock = () => makeBusy(t, 1);
+
+      const confirmed = await t.confirm.execute(dispatcher, {
+        deliveryId,
+        courierId: courierId(1),
+      });
+      expect(t.jobs.locked).toEqual([[courierId(1)]]);
+      expect(!confirmed.ok && confirmed.error.code).toBe('dispatch.suggestion-stale');
+      expect((await jobOf(t)).suggestion).toBeUndefined();
+    });
+
+    it('refuses the confirm when the courier is no longer active, and drops the suggestion (L3)', async () => {
+      const t = setUp((s) => ({ ...s, mode: 'assisted' }));
+      put(t, 1);
+      t.accounts.active.add(courierId(1));
+      await book(t);
+      t.accounts.active.delete(courierId(1));
+
+      const confirmed = await t.confirm.execute(dispatcher, {
+        deliveryId,
+        courierId: courierId(1),
+      });
+      expect(!confirmed.ok && confirmed.error.code).toBe('dispatch.courier-not-active');
+      expect((await jobOf(t)).suggestion).toBeUndefined();
+      expect(await offeredTo(t)).toEqual([]);
+    });
+
+    it('refuses the confirm when a contractor became an employee (L3)', async () => {
+      const t = setUp((s) => ({ ...s, mode: 'assisted' }));
+      put(t, 1);
+      t.accounts.active.add(courierId(1));
+      await book(t);
+      expect((await jobOf(t)).suggestion).toMatchObject({ employed: false, action: 'offer' });
+      t.employment.types.set(courierId(1), 'employee');
+
+      const confirmed = await t.confirm.execute(dispatcher, {
+        deliveryId,
+        courierId: courierId(1),
+      });
+      expect(!confirmed.ok && confirmed.error.code).toBe('dispatch.courier-employment-changed');
+      expect((await jobOf(t)).suggestion).toBeUndefined();
+    });
+
+    it('refuses a direct assignment when the employee became a contractor (L3)', async () => {
+      const t = setUp((s) => ({
+        ...s,
+        mode: 'assisted',
+        preferEmployed: true,
+        smart: { ...s.smart, employeeDirect: 'on' },
+      }));
+      put(t, 1, { employed: true });
+      t.accounts.active.add(courierId(1));
+      t.employment.types.set(courierId(1), 'employee');
+      await book(t);
+      expect((await jobOf(t)).suggestion).toMatchObject({ employed: true, action: 'direct' });
+      t.employment.types.set(courierId(1), 'contractor');
+
+      const refused = await t.confirm.execute(dispatcher, {
+        deliveryId,
+        courierId: courierId(1),
+      });
+      expect(!refused.ok && refused.error.code).toBe('dispatch.courier-employment-changed');
+      expect((await jobOf(t)).status).not.toBe('ASSIGNED');
+
+      // Unknown to fleet (or fleet down): refused as not active, never assigned.
+      await sweep(t);
+      t.employment.types.set(courierId(1), undefined);
+      const unknown = await t.confirm.execute(dispatcher, {
+        deliveryId,
+        courierId: courierId(1),
+      });
+      expect(!unknown.ok && unknown.error.code).toBe('dispatch.courier-not-active');
+    });
+
+    it('confirms a direct assignment when the employment still holds', async () => {
+      const t = setUp((s) => ({
+        ...s,
+        mode: 'assisted',
+        preferEmployed: true,
+        smart: { ...s.smart, employeeDirect: 'on' },
+      }));
+      put(t, 1, { employed: true });
+      t.accounts.active.add(courierId(1));
+      t.employment.types.set(courierId(1), 'employee');
+      await book(t);
+
+      const confirmed = await t.confirm.execute(dispatcher, {
+        deliveryId,
+        courierId: courierId(1),
+      });
+      expect(confirmed.ok).toBe(true);
+      expect(await jobOf(t)).toMatchObject({
+        status: 'ASSIGNED',
+        assignment: { courierId: courierId(1), method: 'direct' },
+      });
+    });
+  });
+
   describe('manual control', () => {
     it('parks every job of a paused Market until a dispatcher resumes it', async () => {
       const t = setUp();
@@ -473,19 +616,31 @@ describe.each([
       expect(far.ok).toBe(false);
     });
 
-    it('ends a pause by itself at its resume time', async () => {
+    it('ends a pause by itself at its resume time, audited as the system once (Hassan L5)', async () => {
       const t = setUp();
       put(t, 1);
+      const resumeAt = start.add({ minutes: 10 });
       await t.pause.execute(dispatcher, {
         reason: 'Lunch rush check',
-        resumeAt: start.add({ minutes: 10 }).toString(),
+        resumeAt: resumeAt.toString(),
       });
       await book(t);
       expect(await offeredTo(t)).toEqual([]);
+      await sweep(t);
+      expect(t.smart.pauses.pauses[0]!.endedAt).toBeNull();
 
       later(t, 10 * 60);
       await sweep(t);
       expect(await offeredTo(t)).toEqual([courierId(1)]);
+      expect(t.smart.pauses.pauses[0]!.endedAt).toEqual(resumeAt);
+      later(t, 60);
+      await sweep(t);
+      const resumed = t.audit.entries.filter((e) => e.action === 'dispatch.automation.resumed');
+      expect(resumed).toHaveLength(1);
+      expect(resumed[0]).toMatchObject({
+        targetId: t.smart.pauses.pauses[0]!.id,
+        before: { scope: 'market' },
+      });
     });
 
     it('takes a delivery out of automatic dispatch and gives it back', async () => {

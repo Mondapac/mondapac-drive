@@ -151,6 +151,17 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.dispatch.manage'],
       },
+      // The cold-chain limit of smart dispatch: a dispatcher proposes, a second admin approves
+      // (Hassan L4, package 81).
+      {
+        id: 'cold-chain-dispatch',
+        labelKey: 'settings.hub.link.cold-chain-dispatch',
+        keywordsKey: 'settings.hub.words.cold-chain-dispatch',
+        descriptionKey: 'settings.hub.about.cold-chain-dispatch',
+        href: '/settings/cold-chain-dispatch',
+        view: ['settings.market.view'],
+        manage: ['settings.dispatch.manage'],
+      },
       {
         id: 'scheduling',
         labelKey: 'settings.hub.link.scheduling',

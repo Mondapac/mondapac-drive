@@ -20,4 +20,4 @@ export type { RoutingVehicleType } from './routing-config';
 export { RoutingModule } from './routing.module';
 // Travel times to one point for dispatch's ranking (handoff 80): OSRM and Google, capped.
 export { TRAVEL_TIME_MATRIX, MAX_TRAVEL_ORIGINS } from './travel-times';
-export type { TravelSource, TravelTimeMatrix } from './travel-times';
+export type { TravelBudget, TravelSource, TravelTimeMatrix } from './travel-times';

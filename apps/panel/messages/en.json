@@ -1030,6 +1030,7 @@
         "conflict": "Someone changed this delivery's dispatch at the same time. Reload and try again.",
         "not-found": "This delivery has no dispatch job yet. Reload in a moment.",
         "suggestion-stale": "The suggestion changed; look again.",
+        "courier-employment-changed": "This courier's employment type changed since the suggestion; look again.",
         "pause-not-found": "This pause no longer exists. The board shows what is paused now.",
         "pause-ended": "This pause has already ended."
       },
@@ -2928,7 +2929,8 @@
         "weather": "Bad weather",
         "sign-in": "Sign-in and security",
         "smart-dispatch": "Smart dispatch",
-        "dispatch-pay-boost": "Pay boost and paid routing"
+        "dispatch-pay-boost": "Pay boost and paid routing",
+        "cold-chain-dispatch": "Cold chain dispatch"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -2946,8 +2948,9 @@
         "surcharges": "Peak hours, bad weather and public holiday surcharges",
         "weather": "Switch the bad weather surcharge on or off",
         "sign-in": "How long an admin session lasts; two-step sign-in is always on",
-        "smart-dispatch": "Which courier gets a delivery: features, weights, travel time estimates, cold chain, and the mode per area and time",
-        "dispatch-pay-boost": "A bonus added to an offer nobody accepts, and the travel-time source that may use paid Google routing (both need a second admin)"
+        "smart-dispatch": "Which courier gets a delivery: features, weights, travel time estimates, and the mode per area and time",
+        "dispatch-pay-boost": "A bonus added to an offer nobody accepts, and the travel-time source that may use paid Google routing (both need a second admin)",
+        "cold-chain-dispatch": "The longest a chilled or frozen delivery may take from courier to door, and whether cold jobs go first (needs a second admin)"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -2966,7 +2969,8 @@
         "weather": "rain, storm, surcharge",
         "sign-in": "session, timeout, security, sign out",
         "smart-dispatch": "smart dispatch scoring shadow assisted automatic manual eta employee fairness idle escalation decline mode area time window",
-        "dispatch-pay-boost": "pay boost bonus offer round percent cap incentive eta travel time google osrm routing cost"
+        "dispatch-pay-boost": "pay boost bonus offer round percent cap incentive eta travel time google osrm routing cost",
+        "cold-chain-dispatch": "cold chain chilled frozen food safety minutes limit priority dispatch"
       }
     },
     "optional": "optional",

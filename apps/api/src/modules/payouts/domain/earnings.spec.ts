@@ -1,6 +1,11 @@
 import { Temporal } from '@mondapac-drive/shared-kernel';
 import { AU, payoutMarkets, ZZ } from '../../../../test/support/payouts-markets';
-import { earningFor, paidWaitingMinutes, type CompletedDelivery } from './earnings';
+import {
+  boostForDelivery,
+  earningFor,
+  paidWaitingMinutes,
+  type CompletedDelivery,
+} from './earnings';
 import { PayoutsDomainError } from './errors';
 
 const at = (minutes: number) => Temporal.Instant.from('2026-11-02T00:00:00Z').add({ minutes });
@@ -169,5 +174,46 @@ describe('paidWaitingMinutes', () => {
     expect(() => paidWaitingMinutes(au, delivery({ pickedUpAt: at(-1) }))).toThrow(
       expect.objectContaining({ code: 'earnings.invalid-timeline' }) as Error,
     );
+  });
+});
+
+describe.each(['AU', 'ZZ'])('boostForDelivery in %s (Hassan L2, package 81)', () => {
+  const when = (minute: number) =>
+    Temporal.Instant.from('2026-12-16T01:00:00Z').add({ minutes: minute });
+  const boost = (percent: number) => ({ percent, capMinor: 500 });
+  const assignment = (
+    courierId: string,
+    percent: number | null,
+    minute: number,
+    assignmentVersion = minute,
+  ) => ({
+    courierId,
+    boost: percent === null ? null : boost(percent),
+    assignedAt: when(minute),
+    assignmentVersion,
+  });
+
+  it('pays the latest assignment’s boost to its courier', () => {
+    expect(boostForDelivery([assignment('a', 20, 1)], 'a')).toEqual(boost(20));
+    expect(boostForDelivery([], 'a')).toBeNull();
+  });
+
+  it('pays nothing to a courier reassigned away, or given back without a boost', () => {
+    const away = [assignment('a', 20, 1), assignment('b', null, 2)];
+    expect(boostForDelivery(away, 'a')).toBeNull();
+    expect(boostForDelivery(away, 'b')).toBeNull();
+    expect(boostForDelivery([...away, assignment('a', null, 3)], 'a')).toBeNull();
+  });
+
+  it('never stacks two boosts: the latest decides, whatever order they were recorded in', () => {
+    const twice = [assignment('a', 50, 5), assignment('a', 10, 2)];
+    expect(boostForDelivery(twice, 'a')).toEqual(boost(50));
+    expect(boostForDelivery([...twice].reverse(), 'a')).toEqual(boost(50));
+  });
+
+  it('orders two assignments of one instant by the job version', () => {
+    const same = [assignment('a', 30, 1, 4), assignment('b', 40, 1, 3)];
+    expect(boostForDelivery(same, 'a')).toEqual(boost(30));
+    expect(boostForDelivery(same, 'b')).toBeNull();
   });
 });

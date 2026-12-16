@@ -80,6 +80,9 @@ export class AssignCourier extends UseCase<AssignCourierInput, DispatchJob, Disp
       refusingBrokenRules(async () => {
         const job = await jobs.findByDelivery(market, deliveryId.value);
         if (job === undefined) return err(jobNotFound());
+        // A dispatcher's choice wins (owner rule) and is not refused for a busy courier, but it
+        // takes the courier's lock (Hassan L1): the sweep's busy guard then sees it.
+        await jobs.lockCouriers(market, [courierId.value]);
         const change = assignManually(job, courierId.value, input.vehicle, clock.now());
         await jobs.update(market, change.job);
         await outbox.append(context, change.events);

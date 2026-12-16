@@ -3,8 +3,10 @@ import { Prisma } from '../../generated/prisma/client';
 import { NamedStatementRefusedError } from '../unit-of-work/errors';
 import {
   isApprovedStatement,
+  lockCouriersStatement,
   lockStockItemsStatement,
   lockTimeoutStatement,
+  MAX_LOCKED_COURIERS,
   MAX_LOCKED_STOCK_ITEMS,
   runNamedStatement,
   type RawRunner,
@@ -275,3 +277,51 @@ describe.each(['AU', 'ZZ'] as const)(
     });
   },
 );
+
+describe.each(['AU', 'ZZ'] as const)('dispatch.lock-couriers in market %s', (code) => {
+  const market = testMarketContext(code, 'mondapac');
+  const otherCode = code === 'AU' ? 'ZZ' : 'AU';
+
+  it('binds the unit’s Market and tenant first, then the distinct ids, and answers the locked', async () => {
+    const { runner, seen } = runnerAnswering([{ courier_id: ID(1) }, { courier_id: ID(2) }]);
+
+    const rows = await runNamedStatement(runner, market, 'dispatch.lock-couriers', {
+      courierIds: [ID(2), ID(1), ID(2)],
+    });
+
+    expect(rows).toEqual([{ courierId: ID(1) }, { courierId: ID(2) }]);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.values).toEqual([market.marketId, market.tenantId, [ID(2), ID(1)]]);
+    expect(seen[0]!.sql).toContain('pg_advisory_xact_lock');
+    expect(seen[0]!.sql).toContain('ORDER BY');
+    expect(isApprovedStatement({ operation: '$queryRaw', args: seen[0] }, market)).toBe(true);
+  });
+
+  it.each([
+    ['ids-empty', []],
+    ['ids-malformed', ['not-a-uuid']],
+    ['ids-malformed', [42]],
+    ['ids-too-many', Array.from({ length: MAX_LOCKED_COURIERS + 1 }, (_, n) => ID(n + 1))],
+  ])('refuses %s', async (reason, courierIds) => {
+    const { runner, seen } = runnerAnswering([]);
+    await expect(
+      runNamedStatement(runner, market, 'dispatch.lock-couriers', {
+        courierIds: courierIds as string[],
+      }),
+    ).rejects.toEqual(new NamedStatementRefusedError('dispatch.lock-couriers', reason as never));
+    expect(seen).toHaveLength(0);
+  });
+
+  it('is recognised only with the unit’s Market and tenant, unaltered', () => {
+    const lock = (marketId: string, tenantId: string) =>
+      lockCouriersStatement({ marketId, tenantId } as never, [ID(1)]);
+    const own = lock(market.marketId, market.tenantId);
+    expect(isApprovedStatement({ operation: '$queryRaw', args: own }, market)).toBe(true);
+    expect(isApprovedStatement({ operation: '$executeRaw', args: own }, market)).toBe(false);
+    for (const forged of [lock(otherCode, market.tenantId), lock(market.marketId, 'other')]) {
+      expect(isApprovedStatement({ operation: '$queryRaw', args: forged }, market)).toBe(false);
+    }
+    const altered = Prisma.raw(own.sql.replace('pg_advisory_xact_lock', 'pg_advisory_lock'));
+    expect(isApprovedStatement({ operation: '$queryRaw', args: altered }, market)).toBe(false);
+  });
+});

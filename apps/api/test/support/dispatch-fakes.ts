@@ -19,6 +19,7 @@ import type {
   CourierProximity,
   DispatchSettingsProvider,
   CourierAccounts,
+  CourierEmployment,
   CourierHoldRepository,
   CourierRanking,
   CourierRankingFacts,
@@ -156,6 +157,17 @@ export class InMemoryDispatchJobs implements DispatchJobRepository {
     return Promise.resolve(busy as ReadonlySet<string>);
   }
 
+  /** Each `lockCouriers` call's ids, in order. */
+  readonly locked: string[][] = [];
+  /** Runs when a lock is taken: a test changes the jobs here, as a racing unit would have. */
+  onLock: ((courierIds: readonly string[]) => void) | undefined;
+
+  lockCouriers(_market: MarketContext, courierIds: readonly string[]) {
+    this.locked.push([...courierIds]);
+    this.onLock?.(courierIds);
+    return Promise.resolve();
+  }
+
   async insert(market: MarketContext, job: DispatchJob) {
     if (await this.findByDelivery(market, job.deliveryId)) return false;
     this.jobs.set(this.key(market, job.id), job);
@@ -277,6 +289,15 @@ export class FakeCourierAccounts implements CourierAccounts {
 
   isActive(_context: CallContext, accountId: string) {
     return Promise.resolve(this.denied ? undefined : this.active.has(accountId));
+  }
+}
+
+/** Fleet's employment type of each courier: contractor unless the test lists them otherwise. */
+export class FakeCourierEmployment implements CourierEmployment {
+  readonly types = new Map<string, 'employee' | 'contractor' | undefined>();
+
+  employmentOf(_context: CallContext, courierId: Id<'Courier'>) {
+    return Promise.resolve(this.types.has(courierId) ? this.types.get(courierId) : 'contractor');
   }
 }
 
@@ -418,6 +439,19 @@ export class InMemoryPauses implements DispatchPauseRepository {
   active(market: MarketContext, now: Temporal.Instant) {
     void market;
     return Promise.resolve(this.pauses.filter((pause) => pauseHolds(pause, now)));
+  }
+
+  lapsed(_market: MarketContext, now: Temporal.Instant, limit: number) {
+    return Promise.resolve(
+      this.pauses
+        .filter(
+          (pause) =>
+            pause.endedAt === null &&
+            pause.resumeAt !== null &&
+            pause.resumeAt.epochMilliseconds <= now.epochMilliseconds,
+        )
+        .slice(0, limit),
+    );
   }
 
   findById(_market: MarketContext, id: Id<'DispatchPause'>) {

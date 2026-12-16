@@ -27,14 +27,18 @@ export interface CourierDeliveryRecord {
   readonly recordedAt: Temporal.Instant;
 }
 
-/** The pay boost of one assignment, as dispatch's courier-assigned event reported it. */
+/** One assignment and the pay boost it carried, as dispatch's courier-assigned event reported it. */
 export interface AssignmentBoostRecord {
   readonly deliveryId: string;
   readonly courierId: string;
-  readonly boost: PayBoost;
+  /** Null: the assignment carried no boost (still recorded: it may be the latest). */
+  readonly boost: PayBoost | null;
   /** ISO 4217 code: the Market's settlement currency, the unit of `boost.capMinor`. */
   readonly currency: string;
   readonly recordedAt: Temporal.Instant;
+  /** The event's instant and the dispatch job's version on it: which assignment is the latest. */
+  readonly assignedAt: Temporal.Instant;
+  readonly assignmentVersion: number;
 }
 
 /**
@@ -62,9 +66,12 @@ export interface LedgerRepository {
    * not included; undefined until the delivery is recorded.
    */
   deliveryEarning(market: MarketContext, deliveryId: string): Promise<Money | undefined>;
-  /** Remembers the pay boost an assignment carried, once; false when it was already recorded. */
+  /** Remembers an assignment and its pay boost, once; false when it was already recorded. */
   recordBoost(market: MarketContext, record: AssignmentBoostRecord): Promise<boolean>;
-  /** The boost the courier's assignment of a delivery carried, or null when it had none. */
+  /**
+   * The boost the delivering courier is paid for a delivery: that of the delivery's latest
+   * assignment when it is this courier's, else null (`boostForDelivery`, Hassan L2).
+   */
   boostOf(market: MarketContext, deliveryId: string, courierId: string): Promise<PayBoost | null>;
   /** Records a delivery once; false, and nothing written, when it was already recorded. */
   recordDelivery(market: MarketContext, record: CourierDeliveryRecord): Promise<boolean>;

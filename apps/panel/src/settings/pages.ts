@@ -33,6 +33,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'surcharges',
   'dispatch-rules',
   'smart-dispatch',
+  'cold-chain-dispatch',
   'scheduling',
   'service-level',
   'planner',
@@ -250,6 +251,9 @@ export function cardsOf(
       ];
     case 'dispatch-pay-boost':
       return card('boost', fields);
+    // One structured leaf, shown by the cold-chain editor (settings-form).
+    case 'cold-chain-dispatch':
+      return [];
     case 'service-level':
       return [
         ...card('promise', named('delivery.promise.onDemandMinutes')),

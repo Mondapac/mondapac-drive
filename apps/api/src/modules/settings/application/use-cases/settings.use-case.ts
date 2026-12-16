@@ -388,10 +388,10 @@ export interface DecideChangeInput {
   readonly changeId: string;
   readonly note?: unknown;
   /**
-   * Approve and reject only: the route's category, `pricing` (rate card) or `operations`
-   * (recipient texts). Absent means pricing.
+   * Approve and reject only: the route's category, `pricing` (rate card), `operations`
+   * (recipient texts) or `dispatch` (the cold-chain limit, package 81). Absent means pricing.
    */
-  readonly category?: 'pricing' | 'operations';
+  readonly category?: 'pricing' | 'operations' | 'dispatch';
 }
 
 type Decision = 'approve' | 'reject' | 'withdraw';

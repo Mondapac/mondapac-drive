@@ -283,6 +283,14 @@ describe('smart dispatch and pay boost pages', () => {
     expect(boost[0]!.fields[1]!.unit).toBe('money');
   });
 
+  it('gives the cold-chain limit its own page: no cards, the cold-chain editor only', () => {
+    expect(SETTING_PAGES).toContain('cold-chain-dispatch');
+    expect(cardsOf('cold-chain-dispatch', [leaf('dispatch.smart.coldChain', {})])).toEqual([]);
+    expect(t('settings.hub.link.cold-chain-dispatch')).toBe('Cold chain dispatch');
+    expect(t('settings.hub.about.cold-chain-dispatch')).toContain('second admin');
+    expect(t('errors.dispatch.courier-employment-changed')).toContain('employment');
+  });
+
   it('names every field, card and help of both pages', () => {
     for (const section of ['smart-dispatch', 'dispatch-pay-boost'] as const) {
       const paths = [
@@ -362,6 +370,7 @@ describe('settings menu', () => {
     expect(links.filter((item) => !item.viewOnly).map((item) => item.link.id)).toEqual([
       'dispatch-rules',
       'smart-dispatch',
+      'cold-chain-dispatch',
       'scheduling',
       'service-level',
       'planner',
