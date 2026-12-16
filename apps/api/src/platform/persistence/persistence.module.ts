@@ -1,4 +1,6 @@
 import { Global, Module, type FactoryProvider } from '@nestjs/common';
+import { AI_USAGE_STORE, type AiUsageStore } from '../ai/usage/ai-usage-store';
+import { PrismaAiUsageStore } from './ai-usage/prisma-ai-usage-store';
 import type { Clock, IdGenerator } from '@mondapac-drive/shared-kernel';
 import { MODEL_MAP } from '../../generated/model-map';
 import { AuditActionCatalogue } from '../audit/audit-action-catalogue';
@@ -280,6 +282,15 @@ export class PersistenceModule {
    * `SubjectKeysModule`: the store is not exported, so no module can read wrapped keys past
    * the service.
    */
+  /** The AI Gateway's usage and budget store (handoff 84), bound by `AiModule` only. */
+  static aiUsageStore(): FactoryProvider<AiUsageStore> {
+    return {
+      provide: AI_USAGE_STORE,
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) => new PrismaAiUsageStore(prisma),
+    };
+  }
+
   static subjectKeyStore(): FactoryProvider<SubjectKeyStore> {
     return {
       provide: SUBJECT_KEY_STORE,

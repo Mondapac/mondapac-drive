@@ -651,3 +651,52 @@ describe.each([
     expect(smart.coldChain).toEqual(before.coldChain);
   });
 });
+
+// AI gateway lite (package 84): the Market's AI switches, caps and models, on both Markets.
+describe.each([
+  ['AU', AU],
+  ['ZZ', ZZ],
+])('the AI section in %s', (_code, market) => {
+  it('switches a capability on, sets the caps and picks a catalogue model', () => {
+    const { registry, overrides } = setup();
+    overrides.set(market, [
+      entry('ai', {
+        'ai.capabilities': { 'reporting.ops-summary': true },
+        'ai.caps.marketDayMicroUsd': 2_000_000,
+        'ai.caps.marketMonthMicroUsd': 30_000_000,
+        'ai.caps.capabilityDayMicroUsd': { 'reporting.ops-summary': 500_000 },
+        'ai.models.write': ['claude-haiku-5-5'],
+      }),
+    ]);
+    const { ai } = registry.get(market);
+    expect(ai.capabilities).toEqual({ 'reporting.ops-summary': true });
+    expect(ai.caps).toEqual({
+      marketDayMicroUsd: 2_000_000,
+      marketMonthMicroUsd: 30_000_000,
+      capabilityDayMicroUsd: { 'reporting.ops-summary': 500_000 },
+    });
+    expect(ai.models.write).toEqual(['claude-haiku-5-5']);
+    // The residency of the Market file is not a setting.
+    expect(ai.routing).toEqual(registry.defaults(market).ai.routing);
+  });
+
+  it('applies the emergency stop', () => {
+    const { registry, overrides } = setup();
+    overrides.set(market, [entry('ai', { 'ai.stopped': true })]);
+    expect(registry.get(market).ai.stopped).toBe(true);
+  });
+
+  it('refuses a model outside the catalogue, a negative cap and the residency leaf', () => {
+    const { registry, overrides } = setup();
+    const defaults = registry.defaults(market);
+    expect(checkLeaves('ai', { 'ai.models.write': ['gpt-x'] }, defaults, [])).toEqual([
+      'ai.models.write: must name models of the approved catalogue',
+    ]);
+    expect(
+      overrides.preview(market, defaults, 'ai', { 'ai.caps.marketDayMicroUsd': -1 }, []),
+    ).not.toEqual([]);
+    expect(checkLeaves('ai', { 'ai.routing.regions': ['us-east-1'] }, defaults, [])).toEqual([
+      'ai.routing.regions: not a setting of ai',
+    ]);
+  });
+});

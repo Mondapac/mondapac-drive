@@ -238,6 +238,23 @@ export const settingsGroups: readonly SettingsGroup[] = [
       },
     ],
   },
+  // AI gateway lite (handoff 84): off by default; one senior admin, audited.
+  {
+    id: 'ai',
+    labelKey: 'settings.hub.group.ai',
+    icon: 'shield-check',
+    links: [
+      {
+        id: 'ai',
+        labelKey: 'settings.hub.link.ai',
+        keywordsKey: 'settings.hub.words.ai',
+        descriptionKey: 'settings.hub.about.ai',
+        href: '/settings/ai',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
+    ],
+  },
 ];
 
 /** Every key that opens a settings page: the sidebar's Settings item shows with any one. */

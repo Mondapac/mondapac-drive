@@ -4,6 +4,7 @@ import type { MarketId } from '@mondapac-drive/shared-kernel';
 import { z } from 'zod';
 import { parseClientAddressTrust, type ClientAddressTrust } from '../http/client-address-trust';
 import { parseEdgeTrust, type EdgeTrust } from '../http/edge-address';
+import { parseAiModels, type AiModelsConfig } from './ai-models';
 import { parsePaymentProvider, type PaymentProviderConfig } from './payment-provider';
 
 // apps/api/{src|dist}/platform/config -> repository root
@@ -157,6 +158,11 @@ export interface AppConfig {
    * `METRICS_PORT` is unset: then no metrics server starts (`platform/metrics/`).
    */
   readonly metrics: { readonly port: number; readonly host: string } | null;
+  /**
+   * The AI model routes' keys and the kill switch (`AI_ANTHROPIC_API_KEY`, `AI_BEDROCK_API_KEY`,
+   * `AI_KILL_SWITCH`; handoff 84). Keys print as a marker only; read by platform/ai alone.
+   */
+  readonly aiModels: AiModelsConfig;
 }
 
 /** The log levels a worker may run at: every one that still writes info lines. */
@@ -230,6 +236,8 @@ export function loadAppConfig(env: Record<string, string | undefined>): AppConfi
     env.NODE_ENV,
   );
   issues.push(...paymentProvider.issues);
+  const aiModels = parseAiModels(env);
+  issues.push(...aiModels.issues);
   if (!parsed.success || issues.length > 0) {
     throw new InvalidConfigError(issues);
   }
@@ -259,5 +267,6 @@ export function loadAppConfig(env: Record<string, string | undefined>): AppConfi
       parsed.data.METRICS_PORT === undefined
         ? null
         : Object.freeze({ port: parsed.data.METRICS_PORT, host: parsed.data.METRICS_HOST }),
+    aiModels: aiModels.config,
   });
 }

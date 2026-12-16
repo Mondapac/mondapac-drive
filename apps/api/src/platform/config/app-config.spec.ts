@@ -32,6 +32,26 @@ describe('loadAppConfig', () => {
       redisUrl: null,
       paymentProvider: null,
       metrics: null,
+      aiModels: { killSwitch: false, anthropicApiKey: null, bedrockApiKey: null },
+    });
+  });
+
+  describe('the AI model keys (handoff 84)', () => {
+    it('keeps the keys as secrets and never echoes a bad one', () => {
+      const config = loadAppConfig({
+        HOSTED_MARKETS: 'AU',
+        AI_ANTHROPIC_API_KEY: 'sk-ant-test-0123456789abcdef',
+        AI_KILL_SWITCH: 'true',
+      });
+      expect(config.aiModels.killSwitch).toBe(true);
+      expect(config.aiModels.anthropicApiKey?.reveal()).toBe('sk-ant-test-0123456789abcdef');
+      expect(JSON.stringify(config.aiModels)).not.toContain('sk-ant-test');
+      expect(() => loadAppConfig({ HOSTED_MARKETS: 'AU', AI_BEDROCK_API_KEY: 'short!' })).toThrow(
+        /AI_BEDROCK_API_KEY: must be/,
+      );
+      expect(() =>
+        loadAppConfig({ HOSTED_MARKETS: 'AU', AI_BEDROCK_API_KEY: 'short!' }),
+      ).not.toThrow(/short!/);
     });
   });
 

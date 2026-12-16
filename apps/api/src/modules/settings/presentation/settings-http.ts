@@ -20,6 +20,7 @@ const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'settings.effective-in-past': 422,
   'settings.effective-too-far': 422,
   'access.unavailable': 503,
+  'settings.ai-status-unavailable': 503,
 });
 
 interface Refusal {

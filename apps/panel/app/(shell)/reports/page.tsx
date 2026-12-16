@@ -17,6 +17,8 @@ import {
   OnTimeChart,
   RankedBars,
 } from '../../../src/dashboard/dashboard-charts.tsx';
+import { AiSuggestion } from '../../../src/ai/ai-suggestion.tsx';
+import { aiAvailable } from '../../../src/ai/load.ts';
 import { NoAccess } from '../../../src/ops/no-access.tsx';
 import { HourChart } from '../../../src/reports/report-charts.tsx';
 import { loadReport, REPORT_EXPORT, REPORT_VIEW } from '../../../src/reports/load.ts';
@@ -327,7 +329,11 @@ export default async function ReportsPage({
   const locale = await getLocale();
   const filter = parseReportFilter(await searchParams);
   const problem = periodProblem(filter);
-  const loaded = problem === null ? await loadReport(keys, filter) : null;
+  const [loaded, aiSummary] = await Promise.all([
+    problem === null ? loadReport(keys, filter) : Promise.resolve(null),
+    // Handoff 84: the AI summary's button shows only while the API offers it.
+    problem === null ? aiAvailable('reporting/admin/report/ai-summary/status') : false,
+  ]);
   if (loaded?.kind === 'signed-out') redirect('/session-ended');
   const data = loaded?.kind === 'ok' ? loaded.value : null;
   const zone = data?.timezone;
@@ -366,6 +372,18 @@ export default async function ReportsPage({
               </h2>
               <KpiStrip cards={kpiCards(data, t, locale)} />
             </section>
+            {aiSummary ? (
+              <AiSuggestion
+                kind="report-summary"
+                path="reporting/admin/report/ai-summary"
+                body={{
+                  range: filter.range,
+                  ...(filter.range === 'custom' ? { from: filter.from, to: filter.to } : {}),
+                  ...(filter.area === null ? {} : { area: filter.area }),
+                }}
+                csrfToken={session.csrfToken}
+              />
+            ) : null}
 
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
               <DashboardCard

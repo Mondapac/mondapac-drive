@@ -3,6 +3,7 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import type { DestinationStream } from 'pino';
 import { CORE_MODULES } from './modules';
 import { IdentityModule } from './modules/identity';
+import { AiModule } from './platform/ai/ai.module';
 import { AuditModule } from './platform/audit/audit.module';
 import { AuthzModule } from './platform/authz/authz.module';
 import { ActorGuard } from './platform/call-context/actor.guard';
@@ -84,6 +85,8 @@ export class AppModule {
         WorkerModule,
         HealthModule,
         RoutingModule,
+        // Handoff 84: the AI gateway (lite); every capability off until an admin turns it on.
+        AiModule,
         ...CORE_MODULES,
       ],
       providers: [

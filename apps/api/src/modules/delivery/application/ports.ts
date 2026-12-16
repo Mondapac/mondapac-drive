@@ -334,3 +334,20 @@ export interface MapLines {
   ): Promise<MapLine>;
 }
 export const DELIVERY_MAP_LINES = Symbol('DeliveryMapLines');
+
+/**
+ * An AI suggestion (handoff 84): text a model wrote, labelled as such, or why none is offered.
+ * The answer never changes a record or triggers anything.
+ */
+export type AiSuggestion =
+  | { readonly ok: true; readonly text: string; readonly model: string }
+  | { readonly ok: false; readonly reason: 'not-available' | 'failed' };
+
+/** The delivery module's AI capability (bound in infrastructure/delivery-ai.ts). */
+export interface DelayExplainer {
+  /** Whether the explanation may be offered to this caller now. Never throws. */
+  available(context: CallContext): Promise<boolean>;
+  /** One explanation of the input (an allow-listed timeline). Never throws. */
+  explain(context: CallContext, input: string): Promise<AiSuggestion>;
+}
+export const DELAY_EXPLAINER = Symbol('DELAY_EXPLAINER');

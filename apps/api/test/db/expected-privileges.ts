@@ -63,6 +63,15 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
       table: ['DELETE', 'INSERT', 'SELECT', 'UPDATE'],
       columnUpdate: [],
     },
+    // 20261217030000 (handoff 84): the AI gateway's usage record. Calls are inserted and purged,
+    // never changed; counters are created, moved (held and spent only) and purged; reservations
+    // are created and deleted.
+    'platform.ai_calls': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    'platform.ai_budget_counters': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['held_micro_usd', 'spent_micro_usd'],
+    },
+    'platform.ai_budget_reservations': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     // docs/design/data/identity.md section 7 (slice 3; PM3): the envelope copy is immutable to
     // the application; DELETE arrives with the prune job.
     'platform.event_delivery': {

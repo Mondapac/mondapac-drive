@@ -11,6 +11,7 @@ import { SettingsShell } from '../../../../src/server/settings-shell.tsx';
 import type { BoundaryMap } from '../../../../src/settings/boundary-editor.tsx';
 import { serverGet } from '../../../../src/server/server-fetch.ts';
 import { requireSession } from '../../../../src/server/session.ts';
+import { AiStatusCard, type AiStatus } from '../../../../src/settings/ai-status.tsx';
 import { ChangeAction } from '../../../../src/settings/change-actions.tsx';
 import { changedPaths, whoKey } from '../../../../src/settings/history.ts';
 import { fieldOf, isSettingPage } from '../../../../src/settings/pages.ts';
@@ -26,6 +27,13 @@ import {
 } from '../../../../src/settings/types.ts';
 import { tomorrowIn } from '../../../../src/settings/when.ts';
 import { formatInstant } from '../../../../src/shared/format.ts';
+
+/** The history's names of Settings > AI's structured leaves (handoff 84). */
+const AI_LABELS: Readonly<Record<string, string>> = {
+  'ai.capabilities': 'capabilities',
+  'ai.caps.capabilityDayMicroUsd': 'capability-day',
+  'ai.models.write': 'models',
+};
 
 const STATUS_TONE: Readonly<Record<ChangeStatus, BadgeTone>> = {
   pending: 'attention',
@@ -96,11 +104,19 @@ export default async function SettingsSectionPage({
       boundaryMap = { baseMap, center, zoom: setup.zoom };
     }
   }
+  // Settings > AI (handoff 84): the gateway's state beside the form; a failed read shows as such.
+  let aiStatus: AiStatus | null = null;
+  if (page.section === 'ai') {
+    const read = await serverGet<AiStatus>('settings/admin/ai/status');
+    aiStatus = read.kind === 'ok' ? read.body : null;
+  }
   const base = `settings/admin/${page.category}/changes`;
   const postcodes = new Map(page.context.areas.map((area) => [area.code, area.postcodes]));
   const labelOf = (path: string) => {
     if (path === 'delivery.operatingHours') return t('settings.field.hours');
     if (path === TRANSLATIONS_PATH) return t('settings.sms-translations.title');
+    const aiId = AI_LABELS[path];
+    if (aiId !== undefined) return t(`settings.ai.label.${aiId}`);
     const smartId = SMART_IDS[path];
     if (smartId !== undefined) return t(`settings.smart.label.${smartId}`);
     const spec = fieldOf(path, postcodes);
@@ -212,8 +228,15 @@ export default async function SettingsSectionPage({
         </div>
       )}
 
+      {page.section === 'ai' ? (
+        <div className="mb-4">
+          <AiStatusCard status={aiStatus} />
+        </div>
+      ) : null}
+
       <SettingsForm
         page={page}
+        aiFamilies={aiStatus?.models.map((model) => model.family) ?? []}
         canEdit={canEdit}
         csrfToken={session.csrfToken}
         tomorrowLocal={tomorrowIn(zone, new Date())}

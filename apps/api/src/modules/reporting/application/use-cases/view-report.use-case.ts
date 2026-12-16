@@ -137,7 +137,7 @@ async function readRows(
   return rows;
 }
 
-async function buildReport(
+export async function buildReport(
   context: CallContext,
   query: ReportQuery,
   deps: ViewReportDependencies,

@@ -1,4 +1,4 @@
-import { Controller, Get, HttpException, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpException, Post, Query, Res } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Temporal, type CallContext, type Result } from '@mondapac-drive/shared-kernel';
 import type { Response } from 'express';
@@ -18,6 +18,11 @@ import {
   type ReportExport,
   type ReportQuery,
 } from '../application/use-cases/view-report.use-case';
+import {
+  ReportSummaryAvailability,
+  SummariseReport,
+  type ReportSummary,
+} from '../application/use-cases/summarise-report.use-case';
 import { REPORT_RANGES, type ReportPeriod } from '../domain/report';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -149,6 +154,9 @@ export function presentExport(answer: ReportExport) {
   };
 }
 
+/** The AI summary's refusals: off (the page hides the button) or a failed model call. */
+const AI_STATUS: Readonly<Record<string, number>> = { 'ai.not-available': 503, 'ai.failed': 502 };
+
 function answer<T, R>(
   result: Result<T, { readonly code: string }>,
   res: Response,
@@ -158,6 +166,7 @@ function answer<T, R>(
   if (result.ok) return present(result.value);
   const status =
     (ACCESS_DENIED_STATUS as Readonly<Record<string, number>>)[result.error.code] ??
+    AI_STATUS[result.error.code] ??
     (result.error.code.startsWith('report.period') ? 400 : 422);
   throw new HttpException({ statusCode: status, code: result.error.code }, status);
 }
@@ -175,7 +184,39 @@ export class AdminReportController {
     private readonly viewReportWithMoney: ViewReportWithMoney,
     private readonly exportReport: ExportReport,
     private readonly exportReportWithMoney: ExportReportWithMoney,
+    private readonly summaryAvailability: ReportSummaryAvailability,
+    private readonly summariseReport: SummariseReport,
   ) {}
+
+  @Get('report/ai-summary/status')
+  @ReadsSession()
+  @ApiOperation({
+    summary: "Whether the report's AI summary may be offered now (handoff 84)",
+    description: 'False while the capability is off, has no usable model or its cap is full.',
+  })
+  async summaryStatus(@Call() context: CallContext, @Res({ passthrough: true }) res: Response) {
+    return answer(await this.summaryAvailability.execute(context, {}), res, (value) => value);
+  }
+
+  @Post('report/ai-summary')
+  @HttpCode(200)
+  @ReadsSession()
+  @ApiOperation({
+    summary: 'An AI suggestion: a short summary of the report period (handoff 84)',
+    description:
+      'The body is the report query (range, from, to, area). Only aggregated counts, rates, ' +
+      'minutes and reason codes go to the model: no money, seller, courier or recipient. The ' +
+      'answer is a labelled suggestion, never stored, and changes nothing. 503 ai.not-available ' +
+      'when the capability is off, has no model or its cap is full; 502 ai.failed on a failure.',
+  })
+  async summary(
+    @Call() context: CallContext,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.summariseReport.execute(context, parseReportQuery(body ?? {}));
+    return answer(result, res, (value: ReportSummary) => ({ ...value, label: 'ai-suggestion' }));
+  }
 
   @Get('report')
   @ReadsSession()

@@ -47,8 +47,10 @@ const MARKET_EXEMPTION_IMPORTERS = [
 const MODEL_ENTRY_ALLOW_LIST = [
   '^src/platform/ai/',
   '^src/app\\.module\\.ts$',
-  '^src/modules/assistant/infrastructure/gateway-assistant-runtime\\.ts$',
-  '^src/modules/assistant/infrastructure/assistant-providers\\.ts$',
+  // Handoff 84 (Drive ADR-0002): the two approved capabilities' adapters and the settings read.
+  '^src/modules/reporting/infrastructure/reporting-ai\\.ts$',
+  '^src/modules/delivery/infrastructure/delivery-ai\\.ts$',
+  '^src/modules/settings/infrastructure/settings-ai\\.ts$',
 ];
 
 /** @type {import('dependency-cruiser').IConfiguration} */
@@ -329,8 +331,23 @@ module.exports = {
       from: { pathNot: MODEL_ENTRY_ALLOW_LIST },
       to: {
         path: '^src/platform/ai/',
-        pathNot: '^src/platform/ai/model-provider\\.ts$',
+        // Types and data that carry no call: the request shape, a capability's spec, the route
+        // catalogue (the settings check of a model name) and the usage store port (persistence).
+        pathNot:
+          '^src/platform/ai/(?:model-provider|capability|usage/ai-usage-store|catalogue/[a-z-]+)\\.ts$',
       },
+    },
+    {
+      name: 'deterministic-paths-never-reach-ai',
+      comment:
+        'Drive ADR-0002 decision 2: dispatch, payouts, billing, fleet, tracking, identity, agents, ' +
+        "notifications and delivery's domain stay deterministic: they import nothing of " +
+        'platform/ai, not even its types.',
+      severity: 'error',
+      from: {
+        path: '^src/modules/(?:dispatch|payouts|billing|fleet|tracking|identity|agents|notifications)/|^src/modules/delivery/domain/',
+      },
+      to: { path: '^src/platform/ai/' },
     },
     {
       name: 'model-provider-sdks-only-in-platform-ai',

@@ -4,6 +4,8 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { adminNames } from '../../../../src/agents/reads.ts';
 import { ColdChainChart } from '../../../../src/deliveries/cold-chain-chart.tsx';
 import { DeliveryActions } from '../../../../src/deliveries/delivery-actions.tsx';
+import { AiSuggestion } from '../../../../src/ai/ai-suggestion.tsx';
+import { aiAvailable } from '../../../../src/ai/load.ts';
 import { DeliveryDetail } from '../../../../src/deliveries/delivery-detail.tsx';
 import {
   CopyTrackingLink,
@@ -56,13 +58,15 @@ export default async function DeliveryPage({
       </AdminShell>
     );
   }
-  const [result, names, jobRead, admins] = await Promise.all([
+  const [result, names, jobRead, admins, aiExplain] = await Promise.all([
     serverGet<DeliveryDetailBody>(`delivery/admin/deliveries/${deliveryId}`),
     namesFor(keys),
     keys.has(DISPATCH_PERMISSION.jobView)
       ? serverGet<DispatchJob>(`dispatch/admin/deliveries/${deliveryId}`)
       : Promise.resolve(null),
     adminNames(keys),
+    // Handoff 84: "why is this delivery late" shows only while the API offers it.
+    aiAvailable('delivery/admin/ai/delay-explanation/status'),
   ]);
   if (result.kind === 'signed-out') redirect('/session-ended');
   if (result.kind === 'not-found') notFound();
@@ -198,6 +202,14 @@ export default async function DeliveryPage({
               canCancel={keys.has(PERMISSION.deliveryCancel)}
               csrfToken={session.csrfToken}
             />
+            {aiExplain ? (
+              <AiSuggestion
+                kind="delay-explanation"
+                path={`delivery/admin/deliveries/${delivery.id}/ai/delay-explanation`}
+                body={{}}
+                csrfToken={session.csrfToken}
+              />
+            ) : null}
             {keys.has(OPERATIONS_PERMISSION.smsResend) ? (
               <Card title={t('deliveries.sms.title')}>
                 <div className="flex flex-col items-start gap-3">

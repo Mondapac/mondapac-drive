@@ -204,3 +204,70 @@ model RateLimitCounter {
   @@map("rate_limit_counters")
   @@schema("platform")
 }
+
+/// One model call of the AI Gateway (handoff 84; lite copy of the marketplace's platform.ai_calls):
+/// which capability, model and route attempt, its tokens, cost, latency and outcome. No text, no
+/// person, IP or record id. Inserted by the settle and purged after 90 days, never changed.
+/// Written only through platform/persistence/ai-usage/.
+model AiCall {
+  /// The gateway's call id (UUIDv7), also the id of the call's budget reservation.
+  id           String   @id @db.Uuid
+  marketId     String   @map("market_id") @db.VarChar(8)
+  tenantId     String   @map("tenant_id")
+  occurredAt   DateTime @map("occurred_at") @db.Timestamptz(6)
+  /// The Market day the call was counted on.
+  day          DateTime @db.Date
+  capability   String   @db.VarChar(100)
+  provider     String   @db.VarChar(40)
+  model        String   @db.VarChar(200)
+  attempt      Int      @db.SmallInt
+  inputTokens  Int      @map("input_tokens")
+  outputTokens Int      @map("output_tokens")
+  costMicroUsd BigInt   @map("cost_micro_usd")
+  latencyMs    Int      @map("latency_ms")
+  /// ok | timeout | unavailable | rate-limited | rejected (CHECK).
+  outcome      String   @db.VarChar(20)
+
+  @@index([marketId, occurredAt, id], map: "ai_calls_market_id_occurred_at_id_idx")
+  @@map("ai_calls")
+  @@schema("platform")
+}
+
+/// The AI budget counters (handoff 84): per Market, a day or month and a scope (the Market or a
+/// capability), what is held (reserved plus settled) and what is settled. A reservation holds its
+/// estimate only while held stays within the cap (a conditional UPDATE). Kept 25 months.
+model AiBudgetCounter {
+  marketId      String   @map("market_id") @db.VarChar(8)
+  tenantId      String   @map("tenant_id")
+  /// day | month (CHECK); a month starts on its first day.
+  period        String   @db.VarChar(5)
+  periodStart   DateTime @map("period_start") @db.Date
+  /// market | capability (CHECK).
+  scope         String   @db.VarChar(10)
+  /// The capability id; '' for the Market.
+  scopeKey      String   @map("scope_key") @db.VarChar(100)
+  heldMicroUsd  BigInt   @default(0) @map("held_micro_usd")
+  spentMicroUsd BigInt   @default(0) @map("spent_micro_usd")
+
+  @@id([marketId, periodStart, period, scope, scopeKey], map: "ai_budget_counters_pkey")
+  @@map("ai_budget_counters")
+  @@schema("platform")
+}
+
+/// A budget reservation of one model call attempt (handoff 84): held before the call, deleted
+/// by its settle or, once expired, by the sweeper, which counts its estimate as spent.
+model AiBudgetReservation {
+  /// The call id.
+  id               String   @id @db.Uuid
+  marketId         String   @map("market_id") @db.VarChar(8)
+  tenantId         String   @map("tenant_id")
+  day              DateTime @db.Date
+  capability       String   @db.VarChar(100)
+  estimateMicroUsd BigInt   @map("estimate_micro_usd")
+  createdAt        DateTime @map("created_at") @db.Timestamptz(6)
+  expiresAt        DateTime @map("expires_at") @db.Timestamptz(6)
+
+  @@index([marketId, expiresAt, id], map: "ai_budget_reservations_market_id_expires_at_id_idx")
+  @@map("ai_budget_reservations")
+  @@schema("platform")
+}

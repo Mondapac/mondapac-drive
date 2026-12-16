@@ -76,6 +76,9 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     'dispatch/admin/planner/auto-plan',
     'dispatch/admin/planner/routes',
     'dispatch/admin/planner/move',
+    // AI gateway lite (handoff 84): the report's AI summary on a click (reporting.report.view,
+    // admins). A labelled suggestion: never stored, changes nothing.
+    'reporting/admin/report/ai-summary',
   ]),
 };
 
@@ -158,6 +161,9 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'delivery/admin/deliveries/:id/credit-requests',
     'tracking/admin/deliveries/:id/link',
     'notifications/admin/deliveries/:id/recipient-sms/resend',
+    // AI gateway lite (handoff 84): "why is this delivery late" on a click
+    // (delivery.delivery.view, admins). A labelled suggestion: never stored, changes nothing.
+    'delivery/admin/deliveries/:id/ai/delay-explanation',
     // Drive settlement (package 67): issue a statement (billing.statement.issue, protected,
     // audited; the body carries the expected version).
     'billing/admin/statements/:id/issue',
