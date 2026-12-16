@@ -270,8 +270,10 @@ describe('dispatch repository (database integration)', () => {
         NO_PERMISSION_KEYS,
       ).forModule('dispatch');
       const couriers = new InMemoryCouriers();
-      couriers.put(market, courier(1), 400);
-      couriers.put(market, courier(2), 800);
+      // Enough couriers no other test of this file offers to: the sweep also advances the due
+      // jobs other tests left, and the busy guard (handoff 80) skips a courier holding a pending
+      // offer or an assigned job.
+      for (let n = 201; n <= 240; n += 1) couriers.put(market, courier(n), 400 * (n - 200));
       const advancer = makeAdvancer(
         repository,
         dispatchSettings,

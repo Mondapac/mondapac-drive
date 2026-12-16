@@ -313,6 +313,8 @@ describe('dispatch API (database integration)', () => {
         maxRounds: settings.maxRounds,
         onDemandTargetMinutes: settings.onDemandTargetMinutes,
         mode: settings.mode,
+        scoring: settings.smart.scoring,
+        employeeDirect: settings.smart.employeeDirect,
       });
       const row = body.jobs.find((entry) => entry.deliveryId === job.deliveryId);
       expect(row).toEqual({
@@ -327,6 +329,12 @@ describe('dispatch API (database integration)', () => {
           expiresAt: offer.expiresAt.toString(),
         })),
         assignment: null,
+        serviceAreaCode: 'area-1',
+        manualOnly: false,
+        parked: false,
+        mode: 'automatic',
+        modeCause: 'market',
+        suggestion: null,
       });
       // No suburb, postcode or drop-off point of any job leaves through the board.
       expect(JSON.stringify(body)).not.toContain('Pickup Vale');
@@ -335,11 +343,17 @@ describe('dispatch API (database integration)', () => {
         expect(Object.keys(entry).sort()).toEqual([
           'assignment',
           'deliveryId',
+          'manualOnly',
+          'mode',
+          'modeCause',
           'opensAt',
+          'parked',
           'pendingOffers',
           'pickup',
           'round',
+          'serviceAreaCode',
           'status',
+          'suggestion',
           'temperature',
         ]);
       }
