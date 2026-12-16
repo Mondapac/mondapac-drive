@@ -10,12 +10,14 @@ import { CLOCK } from '../../../platform/clock/clock.module';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../../platform/unit-of-work/unit-of-work';
 import { couriersNotToOffer, type DispatchJob, type OfferStops } from '../domain/dispatch-job';
 import type { DispatchSettings } from '../domain/dispatch-settings';
+import { straightLineMetres } from '../domain/route-planning';
 import {
   rankCandidates,
   type AvailableCourier,
   type NearbyCourier,
   type RankedCandidate,
 } from '../domain/matching';
+import { busyCandidate, type BusyCandidate, type CarriedJob } from '../domain/busy-couriers';
 import {
   escalationFor,
   nearestForEta,
@@ -30,13 +32,16 @@ import {
   COURIER_HOLDS,
   COURIER_PROXIMITY,
   COURIER_RANKING,
+  DELIVERY_FACTS,
   DISPATCH_JOB_REPOSITORY,
   PICKUP_TRAVEL_TIMES,
   SMART_DISPATCH_METRICS,
   type CourierAvailability,
+  type CourierCommitments,
   type CourierHoldRepository,
   type CourierProximity,
   type CourierRanking,
+  type DeliveryFacts,
   type DispatchJobRepository,
   type PickupTravelTimes,
   type SmartDispatchMetrics,
@@ -55,11 +60,36 @@ export interface Ranking {
   readonly waveSize: number;
   /** The search radius this round used (escalation). */
   readonly searchRadiusMetres: number;
+  /**
+   * The couriers of the smart order who carry a job now, and why they may take this one
+   * (handoff 82: about to finish, or a second job from the same pickup).
+   */
+  readonly busy?: ReadonlyMap<string, BusyCandidate>;
 }
+
+/** Delivery statuses of a job a courier carries: before and after the pickup. */
+const BEFORE_PICKUP: readonly string[] = ['ASSIGNED', 'AT_PICKUP'];
+const AFTER_PICKUP: readonly string[] = ['PICKED_UP', 'AT_DROPOFF'];
 
 /** Whether any smart feature computes a choice (on or in shadow). */
 export function smartWanted(settings: DispatchSettings): boolean {
-  return settings.smart.scoring !== 'off' || settings.smart.employeeDirect !== 'off';
+  const smart = settings.smart;
+  return (
+    smart.scoring !== 'off' ||
+    smart.employeeDirect !== 'off' ||
+    smart.batch.state !== 'off' ||
+    smart.soonFree.state !== 'off' ||
+    (smart.stacking.state !== 'off' && smart.stacking.maxOrders > 1)
+  );
+}
+
+/** Whether busy couriers are weighed (soon free or stacking, on or in shadow). */
+export function busyWanted(settings: DispatchSettings): boolean {
+  const smart = settings.smart;
+  return (
+    smart.soonFree.state !== 'off' ||
+    (smart.stacking.state !== 'off' && smart.stacking.maxOrders > 1)
+  );
 }
 
 /**
@@ -83,6 +113,7 @@ export class SmartRanking {
     @Inject(SMART_DISPATCH_METRICS) private readonly metrics: SmartDispatchMetrics,
     @Inject(UNIT_OF_WORK) private readonly unitOfWork: UnitOfWork,
     @Inject(CLOCK) private readonly clock: Clock,
+    @Inject(DELIVERY_FACTS) private readonly facts: DeliveryFacts,
   ) {}
 
   async rank(
@@ -96,8 +127,13 @@ export class SmartRanking {
     const needs = job.requirements;
     const now = this.clock.now();
     const { searchRadiusMetres, waveSize } = escalationFor(job.round + 1, settings, settings.smart);
-    const [available, nearby] = await Promise.all([
-      this.availability.findEligibleCouriers(context, needs),
+    const withBusy = options.smart && busyWanted(settings);
+    const [everyone, nearby] = await Promise.all([
+      this.availability.findEligibleCouriers(
+        context,
+        needs,
+        withBusy ? { includeBusy: true } : undefined,
+      ),
       this.proximity.nearestCouriers(context, needs.pickup, {
         radiusMetres: searchRadiusMetres,
         // Over-fetched: positions of couriers who are busy or of another service area may come
@@ -105,29 +141,156 @@ export class SmartRanking {
         limit: settings.candidateLimit * 3,
       }),
     ]);
+    const available = everyone.filter((courier) => courier.busy !== true);
+    const carrying = everyone.filter((courier) => courier.busy === true);
     const ids = available.map((courier) => courier.courierId);
+    const carryingIds = carrying.map((courier) => courier.courierId);
     const blocked = await this.unitOfWork.run(
       market,
       async () => {
-        const [busy, held] = await Promise.all([
+        const [busy, held, committed] = await Promise.all([
           this.jobs.busyCouriers(market, ids, now),
-          this.holds.held(market, ids),
+          this.holds.held(market, [...ids, ...carryingIds]),
+          this.jobs.commitments(market, carryingIds, now),
         ]);
-        return ok(new Set<string>([...busy, ...held]));
+        return ok({ blocked: new Set<string>([...busy, ...held]), committed });
       },
       { readOnly: true },
     );
     // A failed read must not offer a busy or held courier: nobody this wave.
     if (!blocked.ok) return { classic: [], waveSize, searchRadiusMetres };
-    const exclude = new Set<string>([...couriersNotToOffer(job), ...blocked.value]);
+    const exclude = new Set<string>([...couriersNotToOffer(job), ...blocked.value.blocked]);
     const classic = rankCandidates(needs, available, nearby, {
       searchRadiusMetres,
       exclude,
       preferEmployed: settings.preferEmployed,
     }).slice(0, settings.candidateLimit);
-    if (!options.smart || classic.length === 0) return { classic, waveSize, searchRadiusMetres };
-    const smart = await this.score(context, job, settings, stops, classic, available, nearby, now);
-    return { classic, smart, waveSize, searchRadiusMetres };
+    const busy = withBusy
+      ? await this.busyCandidates(context, job, settings, carrying, nearby, {
+          exclude,
+          committed: blocked.value.committed,
+          searchRadiusMetres,
+        })
+      : new Map<string, { readonly ranked: RankedCandidate; readonly why: BusyCandidate }>();
+    if (!options.smart || classic.length + busy.size === 0) {
+      return { classic, waveSize, searchRadiusMetres };
+    }
+    const smart = await this.score(
+      context,
+      job,
+      settings,
+      stops,
+      [...classic, ...[...busy.values()].map((entry) => entry.ranked)],
+      everyone,
+      nearby,
+      now,
+      busy,
+    );
+    return {
+      classic,
+      smart,
+      waveSize,
+      searchRadiusMetres,
+      ...(busy.size === 0
+        ? {}
+        : { busy: new Map([...busy].map(([courierId, entry]) => [courierId, entry.why])) }),
+    };
+  }
+
+  /**
+   * The couriers who carry a job and may still take this one (handoff 82): near the pickup by
+   * their live position, able to carry the parcel, not held, not asked already, on no released
+   * route, and either about to finish (soon free) or not yet at their first pickup's door with
+   * the new pickup at the same place (stacked). At most the Market's candidate limit, nearest
+   * first. Delivery is asked as the system for the jobs they carry (points only, no address).
+   */
+  private async busyCandidates(
+    context: CallContext,
+    job: DispatchJob,
+    settings: DispatchSettings,
+    carrying: readonly AvailableCourier[],
+    nearby: readonly NearbyCourier[],
+    known: {
+      readonly exclude: ReadonlySet<string>;
+      readonly committed: CourierCommitments;
+      readonly searchRadiusMetres: number;
+    },
+  ): Promise<Map<string, { readonly ranked: RankedCandidate; readonly why: BusyCandidate }>> {
+    const found = new Map<string, { ranked: RankedCandidate; why: BusyCandidate }>();
+    if (carrying.length === 0) return found;
+    const { market } = context;
+    const smart = settings.smart;
+    const me = await this.facts.forDispatch(context, job.deliveryId);
+    if (me === undefined) return found;
+    const byId = new Map(carrying.map((courier) => [courier.courierId as string, courier]));
+    const positions = new Map<string, NearbyCourier>();
+    for (const near of nearby) {
+      if (!byId.has(near.courierId) || near.point === undefined) continue;
+      if (near.distanceMetres > known.searchRadiusMetres) continue;
+      const seen = positions.get(near.courierId);
+      if (seen === undefined || near.distanceMetres < seen.distanceMetres) {
+        positions.set(near.courierId, near);
+      }
+    }
+    const nearest = [...positions.values()]
+      .filter((near) => {
+        if (known.exclude.has(near.courierId) || known.committed.offered.has(near.courierId)) {
+          return false;
+        }
+        const carried = known.committed.assigned.get(near.courierId);
+        return carried !== undefined && !carried.onRoute && carried.deliveryIds.length > 0;
+      })
+      .sort(
+        (a, b) =>
+          a.distanceMetres - b.distanceMetres ||
+          (a.courierId < b.courierId ? -1 : a.courierId > b.courierId ? 1 : 0),
+      )
+      .slice(0, settings.candidateLimit);
+    for (const near of nearest) {
+      const courier = byId.get(near.courierId);
+      const carried = known.committed.assigned.get(near.courierId);
+      if (courier === undefined || carried === undefined || near.point === undefined) continue;
+      const jobs: CarriedJob[] = [];
+      for (const deliveryId of carried.deliveryIds) {
+        const delivery = await this.facts.forDispatch(context, deliveryId);
+        if (delivery === undefined) break;
+        const before = BEFORE_PICKUP.includes(delivery.status);
+        if (!before && !AFTER_PICKUP.includes(delivery.status)) break;
+        jobs.push({
+          deliveryId,
+          pickedUp: !before,
+          onDemand: delivery.window === undefined,
+          pickup: delivery.pickup.point,
+          dropoff: delivery.dropoff.point,
+          temperature: delivery.temperature,
+        });
+      }
+      // A job dispatch could not read, or one in a state other than carrying: leave them out.
+      if (jobs.length !== carried.deliveryIds.length) continue;
+      const vehicle = courier.vehicle.type;
+      const why = busyCandidate({
+        position: near.point,
+        jobs,
+        pickup: job.requirements.pickup,
+        newOnDemand: me.window === undefined,
+        soonFree: smart.soonFree,
+        stacking: smart.stacking,
+        serviceSeconds: settings.serviceMinutesPerStop * 60,
+        seconds: (from, to) => this.travel.straightSeconds(market, from, to, vehicle),
+        metres: straightLineMetres,
+      });
+      if (why === undefined) continue;
+      found.set(near.courierId, {
+        ranked: {
+          courierId: courier.courierId,
+          vehicle,
+          distanceMetres: near.distanceMetres,
+          etaSeconds: why.etaSeconds,
+        },
+        why,
+      });
+    }
+    return found;
   }
 
   private async score(
@@ -139,6 +302,7 @@ export class SmartRanking {
     available: readonly AvailableCourier[],
     nearby: readonly NearbyCourier[],
     now: Temporal.Instant,
+    busy: ReadonlyMap<string, { readonly why: BusyCandidate }> = new Map(),
   ): Promise<ScoredCandidate[]> {
     const smart = settings.smart;
     const byId = new Map(available.map((courier) => [courier.courierId as string, courier]));
@@ -165,13 +329,23 @@ export class SmartRanking {
         employed: courier?.employed === true,
         distanceMetres: candidate.distanceMetres,
         ...(point === undefined ? {} : { point }),
-        idleSince: courier?.idleSince ?? now,
+        // A courier who carries a job is not idle: no idle bonus.
+        idleSince: busy.has(candidate.courierId) ? now : (courier?.idleSince ?? now),
         acceptanceRate: known?.acceptanceRate ?? null,
         onTimeRate: known?.onTimeRate ?? null,
         deliveredToday: known?.deliveredToday ?? 0,
       };
     });
-    const etas = await this.etas(context, job, settings, candidates);
+    const etas = await this.etas(
+      context,
+      job,
+      settings,
+      candidates.filter((candidate) => !busy.has(candidate.courierId)),
+    );
+    // A busy courier's ETA counts the job they carry first (straight-line estimate).
+    for (const [courierId, entry] of busy) {
+      etas.set(courierId, { seconds: entry.why.etaSeconds, kind: 'straight' });
+    }
     // Cold chain: drop a courier who cannot reach the pickup and the drop-off in time.
     const tripMetres = stops?.tripDistanceMetres ?? job.stops?.tripDistanceMetres ?? 0;
     const tripSeconds = tripMetres / (settings.averageSpeedKmh / 3.6);

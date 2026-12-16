@@ -7,6 +7,7 @@ import {
   type Clock,
   type Id,
   type IdGenerator,
+  type MarketContext,
   type Result,
 } from '@mondapac-drive/shared-kernel';
 import type { AuditWriter } from '../../../../platform/audit/audit-writer';
@@ -38,6 +39,8 @@ import {
   type DispatchPause,
 } from '../../domain/smart-dispatch';
 import { courierOf, isAdmin } from '../callers';
+import type { BusyKind } from '../../domain/busy-couriers';
+import type { DispatchSettings } from '../../domain/dispatch-settings';
 import { accessDenied, jobNotFound, refusingBrokenRules, type DispatchFailure } from '../failure';
 import type {
   CourierAccounts,
@@ -431,7 +434,9 @@ export class ConfirmSuggestion extends UseCase<
         // courier has committed by now, or waits for this unit.
         await jobs.lockCouriers(market, [courierId.value]);
         const [busy, held] = await Promise.all([
-          jobs.busyCouriers(market, [courierId.value], now),
+          suggestion.busy === undefined
+            ? jobs.busyCouriers(market, [courierId.value], now)
+            : stillCarrying(jobs, market, courierId.value, suggestion.busy.kind, rules, now),
           holds.held(market, [courierId.value]),
         ]);
         // A suggestion made before package 81 knows the employment only from a direct action.
@@ -621,4 +626,29 @@ export class ViewDirectAssignment extends UseCase<
       declineReasons: direct ? this.deps.settings.get(market.marketId).smart.declineReasons : [],
     });
   }
+}
+
+/**
+ * The busy guard for a suggested courier who carries a job (handoff 82): still a candidate while
+ * they hold no offer, are on no released route, and carry one job (about to finish) or fewer
+ * than the Market's stacking limit (stacked). Answers the courier as busy otherwise.
+ */
+async function stillCarrying(
+  jobs: DispatchJobRepository,
+  market: MarketContext,
+  courierId: Id<'Courier'>,
+  kind: BusyKind,
+  rules: DispatchSettings,
+  now: Temporal.Instant,
+): Promise<ReadonlySet<string>> {
+  const committed = await jobs.commitments(market, [courierId], now);
+  const carried = committed.assigned.get(courierId);
+  const fits =
+    !committed.offered.has(courierId) &&
+    carried !== undefined &&
+    !carried.onRoute &&
+    (kind === 'stacked'
+      ? carried.deliveryIds.length < rules.smart.stacking.maxOrders
+      : carried.deliveryIds.length === 1);
+  return fits ? new Set() : new Set([courierId]);
 }

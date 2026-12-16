@@ -112,6 +112,25 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('dispatch.smart.fairnessMinutesPerDelivery', 'minutes', 'smart-fairness-per-delivery'),
     field('dispatch.smart.fairnessMaxMinutes', 'minutes', 'smart-fairness-max'),
     field('dispatch.smart.reliabilityMaxMinutes', 'minutes', 'smart-reliability-max'),
+    {
+      ...field('dispatch.smart.batch.state', 'choice', 'smart-batch'),
+      choices: FEATURE_STATES,
+    },
+    field('dispatch.smart.batch.intervalSeconds', 'seconds', 'smart-batch-interval'),
+    field('dispatch.smart.batch.maxJobs', 'count', 'smart-batch-max-jobs'),
+    {
+      ...field('dispatch.smart.soonFree.state', 'choice', 'smart-soon-free'),
+      choices: FEATURE_STATES,
+    },
+    field('dispatch.smart.soonFree.withinMinutes', 'minutes', 'smart-soon-free-within'),
+    {
+      ...field('dispatch.smart.stacking.state', 'choice', 'smart-stacking'),
+      choices: FEATURE_STATES,
+    },
+    field('dispatch.smart.stacking.maxOrders', 'count', 'smart-stacking-max-orders'),
+    field('dispatch.smart.stacking.pickupRadiusMetres', 'metres', 'smart-stacking-radius'),
+    field('dispatch.smart.stacking.detourMaxMinutes', 'minutes', 'smart-stacking-detour'),
+    field('dispatch.smart.stacking.pickupExtraMinutes', 'minutes', 'smart-stacking-pickup-extra'),
     field('dispatch.smart.payBoost.enabled', 'toggle', 'boost-enabled'),
     field('dispatch.smart.payBoost.fromRound', 'count', 'boost-from-round'),
     field('dispatch.smart.payBoost.percent', 'count', 'boost-percent'),
@@ -255,6 +274,9 @@ export function cardsOf(
             'dispatch.smart.reliabilityMaxMinutes',
           ),
         ),
+        ...card('smart-batch', having('dispatch.smart.batch.')),
+        ...card('smart-soon-free', having('dispatch.smart.soonFree.')),
+        ...card('smart-stacking', having('dispatch.smart.stacking.')),
       ];
     case 'dispatch-pay-boost':
       return card('boost', fields);

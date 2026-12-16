@@ -935,6 +935,43 @@ const smartSchema = z.strictObject({
       capMinor: z.number().int().min(0).max(100_000).default(500),
     })
     .default({ enabled: false, fromRound: 3, percent: 10, capMinor: 500 }),
+  /**
+   * Batch matching (handoff 82): every `intervalSeconds` the due automatic jobs are matched to
+   * couriers together (lowest total cost), at most `maxJobs` per batch. Starts in shadow.
+   */
+  batch: z
+    .strictObject({
+      state: z.enum(FEATURE_STATES).default('shadow'),
+      intervalSeconds: z.number().int().min(5).max(120).default(15),
+      maxJobs: z.number().int().min(2).max(200).default(50),
+    })
+    .default({ state: 'shadow', intervalSeconds: 15, maxJobs: 50 }),
+  /** Couriers whose only job is picked up and ends within `withinMinutes` (handoff 82). */
+  soonFree: z
+    .strictObject({
+      state: z.enum(FEATURE_STATES).default('shadow'),
+      withinMinutes: z.number().int().min(1).max(30).default(8),
+    })
+    .default({ state: 'shadow', withinMinutes: 8 }),
+  /**
+   * Stacking (owner decision 11): a second on-demand job from the same or a nearby pickup, the
+   * first drop-off delayed by at most `detourMaxMinutes`. At most `maxOrders` jobs together.
+   */
+  stacking: z
+    .strictObject({
+      state: z.enum(FEATURE_STATES).default('shadow'),
+      maxOrders: z.number().int().min(1).max(3).default(2),
+      pickupRadiusMetres: z.number().int().min(0).max(2000).default(300),
+      detourMaxMinutes: z.number().int().min(0).max(30).default(10),
+      pickupExtraMinutes: z.number().int().min(0).max(15).default(3),
+    })
+    .default({
+      state: 'shadow',
+      maxOrders: 2,
+      pickupRadiusMetres: 300,
+      detourMaxMinutes: 10,
+      pickupExtraMinutes: 3,
+    }),
 });
 
 export type SmartDispatchConfig = z.infer<typeof smartSchema>;

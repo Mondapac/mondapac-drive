@@ -351,6 +351,29 @@ describe('DispatchBoard (handoff 63)', () => {
       expect(screen.queryByRole('button', { name: /^Confirm/ })).toBeNull();
     });
 
+    it('says when the pick carries a delivery now, and what batch matching chose (handoff 82)', () => {
+      const shadow = smartRow('shadow').job!.suggestion!;
+      show({
+        rows: [
+          smartRow('shadow', {
+            suggestion: {
+              ...shadow,
+              busy: { kind: 'stacked', detourSeconds: 240 },
+              batchCourierId: BEN,
+            },
+          }),
+        ],
+      });
+      expect(
+        screen.getByText(
+          'Carries a delivery from the same pickup now: this would be a second order, about 4 min later for the first.',
+        ),
+      ).toBeTruthy();
+      expect(
+        screen.getByText('Batch matching would give this delivery to Ben Courier.'),
+      ).toBeTruthy();
+    });
+
     it('marks a delivery manual only from its detail', async () => {
       show({ rows: [smartRow('shadow')] });
       fireEvent.click(screen.getByRole('checkbox', { name: 'Manual only' }));

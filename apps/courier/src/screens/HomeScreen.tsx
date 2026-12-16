@@ -108,6 +108,9 @@ export function HomeScreen({
     ? shiftOn(plan.data, dateIn(clock.now(), plan.data.timeZone))
     : null;
   const online = status.data?.shift === 'online';
+  // On a delivery the courier may still get an offer (handoff 82): a second order from the same
+  // pickup, or the next one near the drop-off.
+  const working = online || status.data?.shift === 'on_delivery';
   const activeDeliveryId = status.data?.activeDeliveryId ?? null;
 
   const { registered } = useOfferPush(push, api, session !== null, () => {
@@ -118,7 +121,9 @@ export function HomeScreen({
   const offer = useQuery({
     queryKey: queryKeys.offer,
     queryFn: () => api.currentOffer(),
-    enabled: online && !activeDeliveryId,
+    // While carrying a delivery too: dispatch may offer a second job from the same pickup, or
+    // the next job near the drop-off (handoff 82).
+    enabled: working,
     // Pushes bring offers in at once; polling stays as the fallback.
     refetchInterval: registered ? OFFER_POLL_PUSH_MS : OFFER_POLL_MS,
   });
@@ -180,7 +185,28 @@ export function HomeScreen({
   const error = shift.error ?? respond.error ?? status.error;
   const today = earnings.data && settings ? earnings.data : null;
   // An offer's stops are areas (suburb and postcode), shown as pins until the courier decides.
-  const shown = online && !activeDeliveryId ? offer.data : null;
+  const shown = working ? offer.data : null;
+  // The other deliveries carried now (stacking), each opened on its own.
+  const alsoCarrying = (status.data?.openDeliveryIds ?? []).filter((id) => id !== activeDeliveryId);
+  const offerCard =
+    working && offer.data && settings ? (
+      <>
+        {activeDeliveryId && (
+          <View testID="home-offer-with-job">
+            <Notice tone="info" text={t('home.offerWithJob')} />
+          </View>
+        )}
+        <OfferCard
+          offer={offer.data}
+          settings={settings}
+          clock={clock}
+          busy={respond.isPending}
+          onAccept={() => respond.mutate({ id: offer.data!.id, accept: true })}
+          onDecline={() => respond.mutate({ id: offer.data!.id, accept: false })}
+          onExpired={() => void queryClient.invalidateQueries({ queryKey: queryKeys.offer })}
+        />
+      </>
+    ) : null;
   const offerStops: MapStop[] = shown
     ? [
         {
@@ -370,21 +396,18 @@ export function HomeScreen({
           testID="home-active-job"
           onPress={() => onOpenJob(activeDeliveryId)}
         />
-      ) : activeDeliveryId ? null : (
-        online &&
-        offer.data &&
-        settings && (
-          <OfferCard
-            offer={offer.data}
-            settings={settings}
-            clock={clock}
-            busy={respond.isPending}
-            onAccept={() => respond.mutate({ id: offer.data!.id, accept: true })}
-            onDecline={() => respond.mutate({ id: offer.data!.id, accept: false })}
-            onExpired={() => void queryClient.invalidateQueries({ queryKey: queryKeys.offer })}
+      ) : null}
+      {!inRoute &&
+        alsoCarrying.map((id, index) => (
+          <Button
+            key={id}
+            label={t('home.alsoCarrying', { position: index + 2 })}
+            variant="secondary"
+            testID={`home-also-carrying-${index + 2}`}
+            onPress={() => onOpenJob(id)}
           />
-        )
-      )}
+        ))}
+      {offerCard}
     </Screen>
   );
 }

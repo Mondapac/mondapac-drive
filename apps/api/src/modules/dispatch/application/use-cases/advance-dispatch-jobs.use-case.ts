@@ -4,13 +4,15 @@ import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../p
 import type { UnitOfWork } from '../../../../platform/unit-of-work/unit-of-work';
 import { isSystem } from '../callers';
 import { accessDenied, type DispatchFailure } from '../failure';
-import type { JobAdvancer } from '../job-advancer';
+import { actingSmart, type JobAdvancer, type PlannedAdvance } from '../job-advancer';
+import { batchAssign, batchDue } from '../../domain/batch-matching';
 import { automationResumedAudit } from '../../domain/audit-actions';
 import { effectiveMode } from '../../domain/smart-dispatch';
 import type {
   DispatchJobRepository,
   DispatchPauseRepository,
   DispatchSettingsProvider,
+  SmartDispatchMetrics,
 } from '../ports';
 
 /** The most jobs one sweep advances for a Market; the rest wait for the next tick. */
@@ -24,6 +26,12 @@ export interface AdvanceDispatchJobsDependencies {
   readonly settings: DispatchSettingsProvider;
   readonly pauses: DispatchPauseRepository;
   readonly audit: AuditWriter;
+  readonly metrics?: SmartDispatchMetrics;
+  /**
+   * When each Market's last batch ran (epoch ms), per process (handoff 82). One API process
+   * runs the sweep (the scheduler's run-once lock), so one clock per process is enough.
+   */
+  readonly batchRuns?: Map<string, number>;
 }
 
 /** The most lapsed pauses one sweep ends; the rest end at the next tick. */
@@ -35,6 +43,10 @@ export const LAPSED_PAUSES_BATCH = 50;
  * job whose next action is due is advanced in its own unit. Offer timeouts run here, never on a
  * timer in the domain. Safe to run twice and concurrently: a pause is ended (and audited) once,
  * and a job changed meanwhile is skipped as stale. Rule `system`.
+ *
+ * Batch matching (handoff 82, `dispatch.smart.batch`): every `intervalSeconds` the due jobs are
+ * ranked first and matched to couriers together; `on` puts each job's batch courier first,
+ * `shadow` only records the choice. With batch `on`, a wave due between batches waits.
  */
 export class AdvanceDispatchJobs extends UseCase<
   Record<string, never>,
@@ -45,6 +57,8 @@ export class AdvanceDispatchJobs extends UseCase<
     name: 'dispatch.advance-dispatch-jobs',
     rule: { kind: 'system' },
   };
+
+  private readonly batchRuns = new Map<string, number>();
 
   constructor(
     gate: UseCaseGate,
@@ -57,7 +71,7 @@ export class AdvanceDispatchJobs extends UseCase<
     context: CallContext,
   ): Promise<Result<{ readonly advanced: number }, DispatchFailure>> {
     if (!isSystem(context)) return err(accessDenied());
-    const { jobs, unitOfWork, clock, advancer, settings, pauses, audit } = this.deps;
+    const { jobs, unitOfWork, clock, advancer, settings, pauses, audit, metrics } = this.deps;
     const { market } = context;
     const rules = settings.get(market.marketId);
     const now = clock.now();
@@ -111,8 +125,62 @@ export class AdvanceDispatchJobs extends UseCase<
     );
     let advanced = 0;
     if (!due.ok) return ok({ advanced });
+    const { batch } = rules.smart;
+    const runs = this.deps.batchRuns ?? this.batchRuns;
+    const tick =
+      batch.state !== 'off' &&
+      batchDue(runs.get(market.marketId), now.epochMilliseconds, batch.intervalSeconds);
+    if (!tick) {
+      // Batch matching on: a due wave waits for the next batch; the rest runs now.
+      const holdWave = batch.state === 'on';
+      for (const id of due.value.ids) {
+        const outcome = await advancer.advance(context, id, {
+          pauses: due.value.active,
+          holdWave,
+        });
+        if (outcome === 'advanced') advanced += 1;
+      }
+      return ok({ advanced });
+    }
+    runs.set(market.marketId, now.epochMilliseconds);
+    // The batch: every due job read and ranked first, then one assignment over all of them
+    // (lowest total cost), then each job saved in its own unit with its courier first.
+    const planned: PlannedAdvance[] = [];
     for (const id of due.value.ids) {
-      const outcome = await advancer.advance(context, id, { pauses: due.value.active });
+      const plan = await advancer.plan(context, id, {
+        pauses: due.value.active,
+        holdWave: false,
+      });
+      if (plan !== 'unchanged') planned.push(plan);
+    }
+    const batchJobs = planned.flatMap((plan) => {
+      if (plan.mode !== 'automatic' || plan.ranking === undefined) return [];
+      const acting = actingSmart(plan.ranking, rules);
+      if (acting === undefined || acting.length === 0) return [];
+      return [
+        {
+          jobId: plan.jobId,
+          candidates: acting.map((candidate) => ({
+            courierId: candidate.courierId,
+            cost: candidate.cost.total,
+          })),
+        },
+      ];
+    });
+    const picks = batchAssign(batchJobs, { maxJobs: batch.maxJobs });
+    if (batchJobs.length > 0) metrics?.batchRun(market.marketId, batchJobs.length, picks.size);
+    const state = batch.state === 'on' ? 'on' : 'shadow';
+    for (const plan of planned) {
+      const inBatch = batchJobs.some((job) => job.jobId === plan.jobId);
+      const pick = picks.get(plan.jobId);
+      const taken = new Set<string>(
+        [...picks].filter(([jobId]) => jobId !== plan.jobId).map(([, courierId]) => courierId),
+      );
+      const outcome = await advancer.commit(
+        context,
+        plan,
+        inBatch ? { state, taken, ...(pick === undefined ? {} : { pick }) } : undefined,
+      );
       if (outcome === 'advanced') advanced += 1;
     }
     return ok({ advanced });

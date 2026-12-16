@@ -1,4 +1,5 @@
 import { Temporal, type GeoPoint, type Id } from '@mondapac-drive/shared-kernel';
+import type { BusyKind, SoonFreeSettings, StackingSettings } from './busy-couriers';
 import type { Temperature, VehicleType } from './courier';
 
 // Smart dispatch, phase 1 (handoff 80). Every rule here is a Market setting the admin turns on
@@ -74,6 +75,16 @@ export interface SmartSettings {
     readonly percent: number;
     readonly capMinor: number;
   };
+  /** Batch matching (handoff 82): all due jobs against all couriers every `intervalSeconds`. */
+  readonly batch: {
+    readonly state: FeatureState;
+    readonly intervalSeconds: number;
+    readonly maxJobs: number;
+  };
+  /** Couriers whose only job ends within `withinMinutes` are candidates (handoff 82). */
+  readonly soonFree: SoonFreeSettings;
+  /** A second on-demand job from the same or a nearby pickup (handoff 82). */
+  readonly stacking: StackingSettings;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -373,5 +384,12 @@ export interface Suggestion {
   readonly cost: CostBreakdown;
   /** The courier the classic distance ranking offered first (shadow), for the agreement metric. */
   readonly actualCourierId?: Id<'Courier'> | null;
+  /**
+   * The courier carries a job now (handoff 82): about to finish it (`soon-free`) or a second
+   * job from the same pickup (`stacked`), with the delay to the first drop-off.
+   */
+  readonly busy?: { readonly kind: BusyKind; readonly detourSeconds?: number };
+  /** The courier batch matching chose for the job (handoff 82), shown in shadow and on. */
+  readonly batchCourierId?: Id<'Courier'>;
   readonly at: Temporal.Instant;
 }

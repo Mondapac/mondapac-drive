@@ -50,6 +50,11 @@ export interface CourierState {
    * courier, never written with it: fleet's subscriber keeps it.
    */
   readonly activeDeliveryId?: Id<'Delivery'>;
+  /**
+   * Every delivery the courier carries now, the active one first (handoff 82: a courier may
+   * carry two on-demand jobs from one pickup, or take the next while finishing). Absent: none.
+   */
+  readonly openDeliveryIds?: readonly Id<'Delivery'>[];
   readonly vehicles: readonly Vehicle[];
   readonly documents: readonly CourierDocument[];
   readonly createdAt: Temporal.Instant;

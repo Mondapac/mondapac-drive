@@ -5,7 +5,7 @@ import type { CourierRepository } from '../application/ports';
 import type { CourierState } from '../domain/courier';
 import type { ForceOfflineReason } from '../domain/courier-state';
 import type { RosterPresence } from '../domain/roster-presence';
-import { activeDeliveryOf, type CourierJob } from '../domain/courier-job';
+import { activeDeliveryOf, openDeliveriesOf, type CourierJob } from '../domain/courier-job';
 import type { CourierStatus, EmploymentType } from '../domain/courier-status';
 import type {
   CourierDocument,
@@ -144,9 +144,9 @@ function readCourier(
   jobs: readonly CourierJob[],
   market: MarketContext,
 ): CourierState {
-  const activeDeliveryId = activeDeliveryOf(
-    jobs.filter((job) => job.courierAccountId === row.actorId),
-  );
+  const mine = jobs.filter((job) => job.courierAccountId === row.actorId);
+  const activeDeliveryId = activeDeliveryOf(mine);
+  const openDeliveryIds = openDeliveriesOf(mine);
   return {
     id: row.id as Id<'Courier'>,
     marketId: market.marketId,
@@ -167,6 +167,7 @@ function readCourier(
           },
         }),
     ...(activeDeliveryId === undefined ? {} : { activeDeliveryId }),
+    ...(openDeliveryIds.length === 0 ? {} : { openDeliveryIds }),
     vehicles: vehicles.filter((v) => v.courierId === row.id).map(readVehicle),
     documents: documents.filter((d) => d.courierId === row.id).map(readDocument),
     createdAt: toInstant(row.createdAt),
@@ -426,14 +427,18 @@ export class PrismaCourierRepository implements CourierRepository {
     return new Set(rows.map((row) => row.fileKey));
   }
 
-  async findOnlineInArea(market: MarketContext, serviceAreaCode: string) {
+  async findOnlineInArea(
+    market: MarketContext,
+    serviceAreaCode: string,
+    options?: { readonly withOnDelivery?: boolean },
+  ) {
     const rows = await this.prisma.tx(market).fleetCourier.findMany({
       where: {
         marketId: market.marketId,
         tenantId: market.tenantId,
         serviceAreaCode,
         status: 'active',
-        shift: 'online',
+        shift: options?.withOnDelivery === true ? { in: ['online', 'on_delivery'] } : 'online',
       },
       orderBy: { id: 'asc' },
       select: SELECT_COURIER,

@@ -333,6 +333,22 @@
         "fromRound": 3,
         "percent": 10,
         "capMinor": 500
+      },
+      "batch": {
+        "state": "shadow",
+        "intervalSeconds": 15,
+        "maxJobs": 50
+      },
+      "soonFree": {
+        "state": "shadow",
+        "withinMinutes": 8
+      },
+      "stacking": {
+        "state": "shadow",
+        "maxOrders": 2,
+        "pickupRadiusMetres": 300,
+        "detourMaxMinutes": 10,
+        "pickupExtraMinutes": 3
       }
     }
   },
@@ -359,7 +375,10 @@
       "trackingPageUrl": "https://track.mondapac.com.au/t/{token}",
       "language": "en",
       "translations": {},
-      "arriving": { "enabled": false, "radiusMetres": 500 }
+      "arriving": {
+        "enabled": false,
+        "radiusMetres": 500
+      }
     },
     "push": {
       "offerTitle": "New offer",

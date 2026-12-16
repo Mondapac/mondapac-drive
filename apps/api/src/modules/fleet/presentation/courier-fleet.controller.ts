@@ -88,9 +88,10 @@ export class CourierFleetController {
   @ApiOperation({
     summary: "The courier's shift and profile",
     description:
-      '`{ shift, activeDeliveryId, profile }`. `activeDeliveryId` is the delivery the courier ' +
-      "carries now, from delivery's events (assigned until delivered, returned, cancelled or " +
-      'unassigned), or null.',
+      '`{ shift, activeDeliveryId, openDeliveryIds, profile }`. `activeDeliveryId` is the delivery ' +
+      "the courier carries now, from delivery's events (assigned until delivered, returned, " +
+      'cancelled or unassigned), or null; `openDeliveryIds` every delivery they carry, the ' +
+      'active one first (two with stacking).',
   })
   async me(@Call() context: CallContext, @Res({ passthrough: true }) res: Response) {
     const courier = await answer(() => this.viewProfile.execute(context, {}));
@@ -98,6 +99,7 @@ export class CourierFleetController {
     return {
       shift: courier.shift,
       activeDeliveryId: courier.activeDeliveryId ?? null,
+      openDeliveryIds: courier.openDeliveryIds ?? [],
       forcedOffline: forcedOfflineBody(courier),
       profile: courierBody(courier),
     };

@@ -2,7 +2,7 @@ import { Prisma } from '../../../generated/prisma/client';
 import { geoPoint, Temporal, type Id, type MarketContext } from '@mondapac-drive/shared-kernel';
 import type { PrismaService } from '../../../platform/persistence/prisma.service';
 import { StaleAggregateError } from '../../../platform/unit-of-work/errors';
-import type { DispatchJobRepository } from '../application/ports';
+import type { CourierCommitments, DispatchJobRepository } from '../application/ports';
 import type { Temperature, VehicleType } from '../domain/courier';
 import type { Suggestion } from '../domain/smart-dispatch';
 import type {
@@ -488,6 +488,50 @@ export class PrismaDispatchJobRepository implements DispatchJobRepository {
       ...offers.map((offer) => offer.courierId),
       ...jobs.flatMap((job) => (job.assignedCourierId === null ? [] : [job.assignedCourierId])),
     ]);
+  }
+
+  async commitments(
+    market: MarketContext,
+    courierIds: readonly Id<'Courier'>[],
+    now: Temporal.Instant,
+  ): Promise<CourierCommitments> {
+    if (courierIds.length === 0) return { offered: new Set(), assigned: new Map() };
+    const tx = this.prisma.tx(market);
+    const scope = { marketId: market.marketId, tenantId: market.tenantId };
+    const ids = [...new Set(courierIds)];
+    const [offers, jobs, routes] = await Promise.all([
+      tx.dispatchOffer.findMany({
+        where: {
+          ...scope,
+          courierId: { in: ids },
+          status: 'PENDING',
+          expiresAt: { gt: toDate(now) },
+        },
+        select: { courierId: true },
+      }),
+      tx.dispatchJob.findMany({
+        where: { ...scope, status: 'ASSIGNED', assignedCourierId: { in: ids } },
+        select: { assignedCourierId: true, deliveryId: true, assignedAt: true, id: true },
+        orderBy: [{ assignedAt: 'asc' }, { id: 'asc' }],
+      }),
+      // A released or started route: its courier is on a planned trip, never stacked.
+      tx.dispatchRoute.findMany({
+        where: { ...scope, courierId: { in: ids }, status: { in: ['RELEASED', 'IN_PROGRESS'] } },
+        select: { courierId: true },
+      }),
+    ]);
+    const onRoute = new Set(routes.flatMap((route) => route.courierId ?? []));
+    const assigned = new Map<string, { deliveryIds: Id<'Delivery'>[]; onRoute: boolean }>();
+    for (const job of jobs) {
+      if (job.assignedCourierId === null) continue;
+      const known = assigned.get(job.assignedCourierId) ?? {
+        deliveryIds: [],
+        onRoute: onRoute.has(job.assignedCourierId),
+      };
+      known.deliveryIds.push(job.deliveryId as Id<'Delivery'>);
+      assigned.set(job.assignedCourierId, known);
+    }
+    return { offered: new Set(offers.map((offer) => offer.courierId)), assigned };
   }
 
   async lockCouriers(market: MarketContext, courierIds: readonly string[]): Promise<void> {
