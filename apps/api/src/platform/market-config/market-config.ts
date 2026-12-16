@@ -8,6 +8,7 @@ import { notificationsSchema } from './notifications-section';
 import { payoutsSchema } from './payouts-config';
 import { agentsSchema } from './agents-config';
 import { billingSchema } from './billing-config';
+import { aiSchema } from './ai-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 const TIME_ZONES = new Set(Intl.supportedValuesOf('timeZone'));
@@ -1129,6 +1130,12 @@ const marketSchema = z
     agents: agentsSchema,
     /** Settlement of delivery fees with the merchant (billing-config.ts). */
     billing: billingSchema,
+    /**
+     * AI as an assistive capability (handoff 84, ai-config.ts): data residency, emergency stop,
+     * switches, caps and models. Required, so every Market states where a model may process its
+     * data; the settings inside default to off and 0.
+     */
+    ai: aiSchema,
     events: eventsSchema,
   })
   .refine((market) => market.supportedLocales.includes(market.defaultLocale), {

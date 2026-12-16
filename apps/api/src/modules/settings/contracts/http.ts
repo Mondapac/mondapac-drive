@@ -17,7 +17,8 @@ export type SettingSection =
   | 'sign-in'
   | 'smart-dispatch'
   | 'dispatch-pay-boost'
-  | 'cold-chain-dispatch';
+  | 'cold-chain-dispatch'
+  | 'ai';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
 
@@ -83,4 +84,25 @@ export interface ProposeChangeBody {
 /** POST .../changes/:id/{approve|reject|withdraw} */
 export interface DecideChangeBody {
   readonly note?: string | null;
+}
+
+/** GET /settings/admin/ai/status (handoff 84): numbers and codes only, never a key. */
+export interface AiStatus {
+  readonly killSwitch: boolean;
+  readonly keys: Readonly<Record<string, boolean>>;
+  /** `problem`: not-checked, region, no-key, retired or unknown-model; null when callable. */
+  readonly models: readonly { readonly family: string; readonly problem: string | null }[];
+  readonly capabilities: readonly {
+    readonly id: string;
+    readonly dataCategories: readonly string[];
+    readonly on: boolean;
+    /** kill-switch, emergency-stop, off, no-route or over-budget; null when on. */
+    readonly reason: string | null;
+  }[];
+  /** US micro-dollars (1e-6 USD) held or spent today and this month, in the Market's zone. */
+  readonly spend: {
+    readonly marketDayMicroUsd: number;
+    readonly marketMonthMicroUsd: number;
+    readonly capabilityDayMicroUsd: Readonly<Record<string, number>>;
+  };
 }

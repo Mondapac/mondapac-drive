@@ -18,6 +18,7 @@ import {
   WithdrawOperationsChange,
   WithdrawPriceChange,
 } from '../application/use-cases/settings.use-case';
+import { ViewAiStatus } from '../application/use-cases/view-ai-status.use-case';
 import type * as Wire from '../contracts/http';
 import {
   answer,
@@ -52,6 +53,7 @@ export class AdminSettingsController {
     private readonly withdrawPrice: WithdrawPriceChange,
     private readonly withdrawDispatch: WithdrawDispatchChange,
     private readonly withdrawOperations: WithdrawOperationsChange,
+    private readonly viewAiStatus: ViewAiStatus,
   ) {}
 
   @Get('sections/:section')
@@ -62,6 +64,18 @@ export class AdminSettingsController {
     @Param('section') section: string,
   ): Promise<Wire.SectionPage> {
     return pageBody(answer(await this.viewSection.execute(context, { section })));
+  }
+
+  @Get('ai/status')
+  @ReadsSession()
+  @ApiOperation({
+    summary: 'Settings > AI: kill switch, keys set or not, model readiness, capabilities, spend',
+    description:
+      'Numbers and codes only (handoff 84): never a key, a prompt or an answer. Spend is in US ' +
+      'micro-dollars for the Market day and month (held reservations included).',
+  })
+  async aiStatus(@Call() context: CallContext): Promise<Wire.AiStatus> {
+    return answer(await this.viewAiStatus.execute(context, {}));
   }
 
   @Get('changes')

@@ -2911,7 +2911,8 @@
         "operations": "Operations",
         "pricing": "Pricing",
         "dispatch": "Dispatch",
-        "couriers": "Couriers"
+        "couriers": "Couriers",
+        "ai": "AI assistant"
       },
       "link": {
         "admins": "Admins",
@@ -2931,7 +2932,8 @@
         "sign-in": "Sign-in and security",
         "smart-dispatch": "Smart dispatch",
         "dispatch-pay-boost": "Pay boost and paid routing",
-        "cold-chain-dispatch": "Cold chain dispatch"
+        "cold-chain-dispatch": "Cold chain dispatch",
+        "ai": "AI suggestions"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -2951,7 +2953,8 @@
         "sign-in": "How long an admin session lasts; two-step sign-in is always on",
         "smart-dispatch": "Which courier gets a delivery: features, weights, travel time estimates, and the mode per area and time",
         "dispatch-pay-boost": "A bonus added to an offer nobody accepts, and the travel-time source that may use paid Google routing (both need a second admin)",
-        "cold-chain-dispatch": "The longest a chilled or frozen delivery may take from courier to door, and whether cold jobs go first (needs a second admin)"
+        "cold-chain-dispatch": "The longest a chilled or frozen delivery may take from courier to door, and whether cold jobs go first (needs a second admin)",
+        "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -2971,7 +2974,8 @@
         "sign-in": "session, timeout, security, sign out",
         "smart-dispatch": "smart dispatch scoring shadow assisted automatic manual eta employee fairness idle escalation decline mode area time window",
         "dispatch-pay-boost": "pay boost bonus offer round percent cap incentive eta travel time google osrm routing cost",
-        "cold-chain-dispatch": "cold chain chilled frozen food safety minutes limit priority dispatch"
+        "cold-chain-dispatch": "cold chain chilled frozen food safety minutes limit priority dispatch",
+        "ai": "ai, model, claude, summary, explanation, budget, cap, stop"
       }
     },
     "optional": "optional",
@@ -3072,7 +3076,8 @@
       "kmh": "km/h",
       "factor": "times",
       "choice": "choice",
-      "metres": "m"
+      "metres": "m",
+      "usd": "US$"
     },
     "unit-error": {
       "money": "Enter an amount, like 12.50.",
@@ -3088,7 +3093,8 @@
       "kmh": "Enter a speed in km/h, like 28 or 27.5.",
       "factor": "Enter a number like 1.3.",
       "choice": "Choose one.",
-      "metres": "Enter a whole number of metres, like 500."
+      "metres": "Enter a whole number of metres, like 500.",
+      "usd": "Enter an amount in US dollars, like 2.50."
     },
     "card": {
       "vehicle": "Vehicle: {vehicle}",
@@ -3123,7 +3129,11 @@
       "boost": "Pay boost",
       "auto-plan": "Auto-plan and manual changes",
       "road-lines": "Road lines on the maps",
-      "sms-arriving": "Courier arriving SMS"
+      "sms-arriving": "Courier arriving SMS",
+      "ai-stop": "Emergency stop",
+      "ai-caps": "Spend caps",
+      "ai-capabilities": "Suggestions",
+      "ai-models": "Models"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3194,7 +3204,10 @@
       "road-line-cache": "Keep a road line for",
       "sms-arriving": "Courier arriving",
       "sms-arriving-enabled": "Send the courier arriving SMS",
-      "sms-arriving-radius": "Distance from the drop-off"
+      "sms-arriving-radius": "Distance from the drop-off",
+      "ai-stopped": "Emergency stop",
+      "ai-market-day": "Market spend cap per day (US$)",
+      "ai-market-month": "Market spend cap per month (US$)"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3264,7 +3277,10 @@
       "road-line-cache": "How long a road line is reused for the same stops in the same order. 0 asks every time.",
       "sms-arriving": "Sent once, when the courier comes within the distance of the drop-off.",
       "sms-arriving-enabled": "One more SMS per delivery, so it costs more.",
-      "sms-arriving-radius": "In a straight line, from 100 to 5000 metres."
+      "sms-arriving-radius": "In a straight line, from 100 to 5000 metres.",
+      "ai-stopped": "Turns every AI suggestion off at once in this Market. Pages work as before.",
+      "ai-market-day": "The most AI may cost in this Market per day. 0 allows nothing.",
+      "ai-market-month": "The most AI may cost in this Market per calendar month. 0 allows nothing."
     },
     "day": {
       "mon": "Monday",
@@ -3523,6 +3539,66 @@
       "remove-name": "Remove language {language}",
       "add": "Add a language",
       "error": "Give each language a code like fa or pt-BR, once, and fill in every text."
+    },
+    "ai": {
+      "capability": {
+        "reporting.ops-summary": "Report summary",
+        "delivery.delay-explanation": "Why is this delivery late"
+      },
+      "about": {
+        "reporting.ops-summary": "A short summary of the report period. Sends report counts, rates and reason codes only: no money, seller, courier or recipient.",
+        "delivery.delay-explanation": "Explains which step of one delivery took longest. Sends statuses, minutes, suburbs and reason codes only: no name, phone, address or note."
+      },
+      "capabilities-help": "Each suggestion is off until you switch it on and give it a day cap. Admins only, on a click; the answer is labelled and never changes a record.",
+      "day-cap": "Spend cap per day (US$)",
+      "day-cap-help": "0 allows nothing.",
+      "models-help": "The models to try, in order: the next one is tried when one fails. Only models of the approved list that process data in the Market region can run.",
+      "model-first": "First model",
+      "model-next": "Fallback model {n}",
+      "model-none": "None",
+      "error": {
+        "models": "Choose each model once.",
+        "cap": "Enter each day cap in US dollars, like 0.50."
+      },
+      "label": {
+        "capabilities": "AI suggestions on or off",
+        "capability-day": "AI day caps per suggestion",
+        "models": "AI models"
+      },
+      "status": {
+        "title": "Current state",
+        "unavailable": "The AI state cannot be read now. AI suggestions are off while it cannot.",
+        "kill-switch": "The server kill switch is set: every AI suggestion is off.",
+        "keys": "Server keys",
+        "key-set": "set",
+        "key-missing": "not set",
+        "models": "Models in this Market",
+        "ready": "ready",
+        "capabilities": "Suggestions",
+        "on": "on",
+        "off": "off",
+        "spent-today": "{amount} today",
+        "spend": "Held or spent: {day} today, {month} this month.",
+        "data": "Only operational figures and timelines go to a model: never a name, phone, address, location, photo or money figure."
+      },
+      "route": {
+        "anthropic-api": "Anthropic API",
+        "bedrock-mantle": "Amazon Bedrock"
+      },
+      "problem": {
+        "not-checked": "data terms not recorded yet",
+        "region": "not processed in this Market region",
+        "no-key": "server key not set",
+        "retired": "retired",
+        "unknown-model": "unknown model"
+      },
+      "reason": {
+        "kill-switch": "kill switch",
+        "emergency-stop": "emergency stop",
+        "off": "off",
+        "no-route": "no usable model",
+        "over-budget": "cap reached"
+      }
     }
   },
   "security": {
@@ -4788,6 +4864,26 @@
       "out-of-use": "Out of use",
       "cold-yes": "With cold box",
       "cold-no": "Without cold box"
+    }
+  },
+  "ai": {
+    "report-summary": {
+      "title": "AI summary",
+      "help": "A short summary of this period from the figures above. Check it against the figures before acting.",
+      "button": "Summarise with AI"
+    },
+    "delay-explanation": {
+      "title": "Why is it late? (AI)",
+      "help": "An AI reading of this delivery timeline. It changes nothing; check it before acting.",
+      "button": "Explain with AI"
+    },
+    "asking": "Asking…",
+    "label": "AI suggestion",
+    "model": "Model: {model}",
+    "check": "A suggestion only, not stored. Check it before acting.",
+    "error": {
+      "not-available": "AI suggestions are not available now. Everything else works as before.",
+      "failed": "The AI could not answer now. Try again later."
     }
   }
 }

@@ -506,6 +506,13 @@
       "at-pickup": 5000
     }
   },
+  "ai": {
+    "routing": { "dataResidency": "in-market-region", "regions": ["ap-southeast-2"] },
+    "stopped": false,
+    "capabilities": {},
+    "caps": { "marketDayMicroUsd": 0, "marketMonthMicroUsd": 0, "capabilityDayMicroUsd": {} },
+    "models": { "write": [] }
+  },
   "events": {
     "inboxRetentionDays": 30
   }

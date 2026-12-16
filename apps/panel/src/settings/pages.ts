@@ -41,6 +41,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'courier-pay',
   'dispatch-pay-boost',
   'courier-rules',
+  'ai',
 ];
 
 export function isSettingPage(value: string): value is SettingSection {
@@ -131,6 +132,10 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('payouts.earnings.waiting.freeMinutes', 'minutes', 'waiting-free'),
     field('payouts.earnings.waiting.perMinute', 'money', 'waiting-per-minute'),
     field('payouts.earnings.waiting.maxPaidMinutes', 'minutes', 'waiting-max'),
+    // AI gateway lite (handoff 84): the emergency stop and the Market's caps in US dollars.
+    field('ai.stopped', 'toggle', 'ai-stopped'),
+    field('ai.caps.marketDayMicroUsd', 'usd', 'ai-market-day'),
+    field('ai.caps.marketMonthMicroUsd', 'usd', 'ai-market-month'),
   ].map((spec) => [spec.path, spec]),
 );
 
@@ -231,6 +236,12 @@ export function cardsOf(
       return card('weather-switch', fields);
     case 'sign-in':
       return card('sessions', fields);
+    // The capabilities, their caps and the models are the AI editor's (settings-form).
+    case 'ai':
+      return [
+        ...card('ai-stop', named('ai.stopped')),
+        ...card('ai-caps', named('ai.caps.marketDayMicroUsd', 'ai.caps.marketMonthMicroUsd')),
+      ];
     case 'dispatch-rules':
       return [
         ...card('mode', named('dispatch.mode', 'dispatch.preferEmployed')),

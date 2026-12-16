@@ -16,7 +16,9 @@ export type Unit =
   | 'factor'
   | 'text'
   | 'toggle'
-  | 'choice';
+  | 'choice'
+  /** US micro-dollars (the AI caps), shown as dollars. */
+  | 'usd';
 
 /** Digits after the decimal point of a currency (2 for AUD, 0 for JPY). */
 export function exponentOf(currency: string): number {
@@ -49,6 +51,7 @@ function placesOf(unit: Unit, currency: string): number {
   if (unit === 'km') return 3;
   if (unit === 'percent') return 2;
   if (unit === 'kmh' || unit === 'factor') return 2;
+  if (unit === 'usd') return 6;
   return 0;
 }
 
@@ -58,6 +61,8 @@ export function displayOf(unit: Unit, value: unknown, currency: string): string 
   if (unit === 'text' || unit === 'choice') return typeof value === 'string' ? value : '';
   if (typeof value !== 'number') return '';
   if (unit === 'percent' || unit === 'kmh' || unit === 'factor') return String(value);
+  // Dollars with the cents always, and more places only when the value has them.
+  if (unit === 'usd') return scaledText(value, 6).replace(/(\.\d\d\d*?)0+$/u, '$1');
   return scaledText(value, placesOf(unit, currency));
 }
 

@@ -24,6 +24,7 @@ import {
 } from './application/use-cases/settings.use-case';
 import { SETTINGS_PERMISSIONS } from './contracts/permissions';
 import { SETTINGS_AUDIT_ACTIONS } from './domain/audit-actions';
+import { settingsAiProviders } from './infrastructure/settings-ai';
 import { settingsProviders } from './infrastructure/settings-providers';
 import { AdminSettingsController } from './presentation/admin-settings.controller';
 
@@ -68,6 +69,7 @@ function useCase<U>(
     registerAuditActions('settings', SETTINGS_AUDIT_ACTIONS),
     PersistenceModule.auditWriterFor('settings'),
     ...settingsProviders,
+    ...settingsAiProviders,
     useCase(ViewSettingsSection),
     useCase(ListSettingChanges),
     useCase(ProposePriceChange),

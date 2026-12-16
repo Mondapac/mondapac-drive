@@ -59,6 +59,11 @@ Operations (Kazem, on the real stack):
 
 ## 3. Should be done in the first weeks of the pilot (not blocking)
 
+- [ ] **AI suggestions** (package 84, docs/adr/0002) ship off. To use them: record the Bedrock
+      Sydney rows' no-retention and no-training terms in the route catalogue (reviewer named), set
+      `AI_BEDROCK_API_KEY`, then an admin switches a suggestion on in Settings > AI with a model
+      and caps above 0.
+
 - [ ] Grafana Cloud account in an AU region and an alert contact (email or SMS).
 - [ ] Expo account for courier offer push (couriers poll every 5 s until then).
 - [ ] Apple and Google Play accounts for the courier app (APK side-loading works for a closed

@@ -487,6 +487,13 @@
       "at-pickup": 6000
     }
   },
+  "ai": {
+    "routing": { "dataResidency": "in-market-region", "regions": ["zz-test-1"] },
+    "stopped": false,
+    "capabilities": {},
+    "caps": { "marketDayMicroUsd": 0, "marketMonthMicroUsd": 0, "capabilityDayMicroUsd": {} },
+    "models": { "write": [] }
+  },
   "events": {
     "inboxRetentionDays": 14
   }

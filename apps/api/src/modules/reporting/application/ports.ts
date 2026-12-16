@@ -73,3 +73,20 @@ export interface CourierCosts {
   ): Promise<{ readonly amountMinor: number; readonly currency: string } | undefined>;
 }
 export const COURIER_COSTS = Symbol('CourierCosts');
+
+/**
+ * An AI suggestion (handoff 84): text a model wrote, labelled as such, or why none is offered.
+ * The answer never changes a record or triggers anything.
+ */
+export type AiSuggestion =
+  | { readonly ok: true; readonly text: string; readonly model: string }
+  | { readonly ok: false; readonly reason: 'not-available' | 'failed' };
+
+/** The reporting module's AI capability (bound in infrastructure/reporting-ai.ts). */
+export interface OpsSummaryWriter {
+  /** Whether the summary may be offered to this caller now. Never throws. */
+  available(context: CallContext): Promise<boolean>;
+  /** One summary of the input (allow-listed aggregates). Never throws. */
+  write(context: CallContext, input: string): Promise<AiSuggestion>;
+}
+export const OPS_SUMMARY_WRITER = Symbol('OPS_SUMMARY_WRITER');

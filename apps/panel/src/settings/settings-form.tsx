@@ -57,6 +57,8 @@ import {
   translationsValue,
   type TranslationRow,
 } from './sms-translations.ts';
+import { AiEditor } from './ai-editor.tsx';
+import { AI_PATHS, aiFrom, aiValue, type AiState } from './ai-state.ts';
 import { cardsOf, type FieldSpec } from './pages.ts';
 import { QuotePreview } from './quote-preview.tsx';
 import type { SectionPage, SettingChange } from './types.ts';
@@ -91,7 +93,10 @@ export function SettingsForm({
   csrfToken,
   tomorrowLocal,
   map = null,
+  aiFamilies = [],
 }: {
+  /** Settings > AI: the approved catalogue's model families. */
+  readonly aiFamilies?: readonly string[];
   /** The base map for drawing service area boundaries; null when the panel has none. */
   readonly map?: BoundaryMap | null;
   readonly page: SectionPage;
@@ -139,6 +144,9 @@ export function SettingsForm({
     ]),
   ];
   const smartLeaves = page.leaves.filter((leaf) => leaf.path in SMART_IDS);
+  const aiPaths: readonly string[] = Object.values(AI_PATHS);
+  const aiLeaves = page.leaves.filter((leaf) => aiPaths.includes(leaf.path));
+  const aiOf = (pick: 'value' | 'defaultValue'): AiState => aiFrom((path) => leafOf(path)?.[pick]);
   const smartOf = (pick: 'value' | 'defaultValue'): SmartState =>
     smartFrom((path) => leafOf(path)?.[pick]);
   const areaCodes = page.context.areas.map((area) => area.code);
@@ -180,6 +188,7 @@ export function SettingsForm({
   );
   const [rules, setRules] = useState<CourierRules>(() => rulesOf('value'));
   const [smart, setSmart] = useState<SmartState>(() => smartOf('value'));
+  const [ai, setAi] = useState<AiState>(() => aiOf('value'));
   const [when, setWhen] = useState<When>('now');
   const [picked, setPicked] = useState(tomorrowLocal);
   const [note, setNote] = useState('');
@@ -205,8 +214,12 @@ export function SettingsForm({
   const smartDirty = smartLeaves.some(
     (leaf) => !sameValue(smartValue(smart, leaf.path), leaf.value),
   );
+  const aiDirty = aiLeaves.some(
+    (leaf) => !same(aiValue(ai, leaf.path), aiValue(aiOf('value'), leaf.path)),
+  );
   const dirty =
     smartDirty ||
+    aiDirty ||
     specs.some((spec) => shown[spec.path] !== initial[spec.path]) ||
     hoursDirty ||
     windowsDirty ||
@@ -222,6 +235,7 @@ export function SettingsForm({
     setBoundaries(boundariesOf('value'));
     setRules(rulesOf('value'));
     setSmart(smartOf('value'));
+    setAi(aiOf('value'));
     setPeak(peakWindowsFrom(peakLeaf?.value));
     setHolidays(holidaysFrom(holidaysLeaf?.value));
     setAreaHours(areaHoursOf('value'));
@@ -245,6 +259,7 @@ export function SettingsForm({
     setBoundaries(boundariesOf('defaultValue'));
     setRules(rulesOf('defaultValue'));
     setSmart(smartOf('defaultValue'));
+    setAi(aiOf('defaultValue'));
     setPeak(peakWindowsFrom(peakLeaf?.defaultValue));
     setHolidays(holidaysFrom(holidaysLeaf?.defaultValue));
     setAreaHours(areaHoursOf('defaultValue'));
@@ -318,6 +333,13 @@ export function SettingsForm({
       const value = smartValue(smart, leaf.path);
       if (value === undefined) bad[leaf.path] = t(`settings.smart.error.${SMART_IDS[leaf.path]}`);
       else if (!sameValue(value, leaf.defaultValue)) values[leaf.path] = value;
+    }
+    for (const leaf of aiLeaves) {
+      const value = aiValue(ai, leaf.path);
+      const fallback = aiValue(aiOf('defaultValue'), leaf.path);
+      if (value === undefined)
+        bad[leaf.path] = t(`settings.ai.error.${leaf.path === AI_PATHS.models ? 'models' : 'cap'}`);
+      else if (!same(value, fallback)) values[leaf.path] = value;
     }
     setWrong(bad);
     if (Object.keys(bad).length > 0) return;
@@ -588,6 +610,18 @@ export function SettingsForm({
               areas={areaCodes}
             />
           ) : null}
+          {aiLeaves.length === 0 ? null : (
+            <AiEditor
+              value={ai}
+              onChange={setAi}
+              families={aiFamilies}
+              disabled={locked}
+              errors={{
+                capabilityDay: wrong[AI_PATHS.capabilityDay],
+                models: wrong[AI_PATHS.models],
+              }}
+            />
+          )}
           {page.section === 'smart-dispatch' ? (
             <p className="text-sm text-fg-muted">{t('settings.smart.stacking')}</p>
           ) : null}

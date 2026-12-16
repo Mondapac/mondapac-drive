@@ -34,8 +34,15 @@ import {
 import { AdminSellerController } from './presentation/seller.controller';
 import { overviewProviders } from './infrastructure/overview-providers';
 import { AdminDeliveryOverviewController } from './presentation/delivery-overview.controller';
+import { AdminDeliveryAiController } from './presentation/delivery-ai.controller';
+import {
+  DelayExplanationAvailability,
+  ExplainDelay,
+} from './application/use-cases/delay-explanation.use-case';
+import { deliveryAiProviders } from './infrastructure/delivery-ai';
 import {
   COURIER_ACCOUNTS,
+  DELAY_EXPLAINER,
   DELIVERY_ACTIVITY,
   DELIVERY_MAP_LINES,
   DELIVERY_REPOSITORY,
@@ -45,6 +52,7 @@ import {
   PROOF_PHOTOS,
   RECIPIENT_PINS,
   type CourierAccounts,
+  type DelayExplainer,
   type DeliveryActivityRepository,
   type MapLines,
   type DeliveryRepository,
@@ -235,6 +243,7 @@ function sellerUseCase<U>(
     CourierDeliveryController,
     AdminDeliveryController,
     AdminDeliveryOverviewController,
+    AdminDeliveryAiController,
     AdminSellerController,
   ],
   providers: [
@@ -334,6 +343,27 @@ function sellerUseCase<U>(
       ) => new ViewDeliveryOverview(gate, { overview, markets, unitOfWork, clock }),
     },
     deliveryUseCase(ViewDelivery),
+    // Handoff 84: "why is this delivery late" (off until an admin turns it on).
+    ...deliveryAiProviders,
+    {
+      provide: ExplainDelay,
+      inject: [...DELIVERY_DEPENDENCIES, DELAY_EXPLAINER],
+      useFactory: (
+        gate: UseCaseGate,
+        deliveries: DeliveryRepository,
+        markets: MarketSettingsProvider,
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+        outbox: OutboxWriter,
+        explainer: DelayExplainer,
+      ) => new ExplainDelay(gate, { deliveries, markets, unitOfWork, clock, outbox, explainer }),
+    },
+    {
+      provide: DelayExplanationAvailability,
+      inject: [USE_CASE_GATE, DELAY_EXPLAINER],
+      useFactory: (gate: UseCaseGate, explainer: DelayExplainer) =>
+        new DelayExplanationAvailability(gate, explainer),
+    },
     // Package 67: the sellers (pickup points) view and their ops profiles.
     sellerUseCase(ListSellers),
     sellerUseCase(ViewSeller),

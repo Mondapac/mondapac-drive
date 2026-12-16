@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Temporal, type Clock, type MarketId } from '@mondapac-drive/shared-kernel';
+import { AI_MODEL_FAMILIES } from '../ai/catalogue';
 import { checkMarketConfig, type MarketConfig } from './market-config';
 
 // Settings changed at run time (package 69): versioned per-Market values over the defaults of
@@ -27,6 +28,7 @@ export const SETTING_SECTIONS = [
   'smart-dispatch',
   'dispatch-pay-boost',
   'cold-chain-dispatch',
+  'ai',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -271,6 +273,17 @@ export function leavesOf(
         integer('notifications.sms.arriving.radiusMetres'),
         { path: 'notifications.sms.translations', kind: 'json' },
       ];
+    // The Market's AI settings (handoff 84): one senior admin, audited. Where a model may process
+    // the data (`ai.routing`) is file only.
+    case 'ai':
+      return [
+        { path: 'ai.stopped', kind: 'boolean' },
+        { path: 'ai.capabilities', kind: 'json' },
+        integer('ai.caps.marketDayMicroUsd'),
+        integer('ai.caps.marketMonthMicroUsd'),
+        { path: 'ai.caps.capabilityDayMicroUsd', kind: 'json' },
+        { path: 'ai.models.write', kind: 'list' },
+      ];
     case 'service-areas':
       return areas.flatMap((area) => [
         { path: `areas.${area.code}.deliveryEnabled`, kind: 'boolean' as const },
@@ -416,10 +429,24 @@ export function checkLeaves(
     else if (!kindHolds(kind, value)) issues.push(`${path}: must be ${kind}`);
   }
   if (section === 'sign-in') issues.push(...looserSessionIssues(values, config));
+  if (section === 'ai') issues.push(...aiModelIssues(values));
   if (section === 'courier-rules' && Array.isArray(values['fleet.documents'])) {
     issues.push(...mandatoryDocumentIssues(values['fleet.documents'], config));
   }
   return issues.slice(0, 20);
+}
+
+/**
+ * A model an admin names must be a family of the checked-in route catalogue (handoff 84): the
+ * panel never types a model id, and a family outside the catalogue would never route anyway.
+ */
+function aiModelIssues(values: Readonly<Record<string, unknown>>): string[] {
+  const list = values['ai.models.write'];
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((family) => typeof family !== 'string' || !AI_MODEL_FAMILIES.includes(family))
+    .slice(0, 3)
+    .map(() => 'ai.models.write: must name models of the approved catalogue');
 }
 
 /**
