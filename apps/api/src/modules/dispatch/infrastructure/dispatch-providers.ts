@@ -5,7 +5,12 @@ import { UNIT_OF_WORK, type UnitOfWork } from '../../../platform/unit-of-work/un
 import { MarketRegistry } from '../../../platform/market-config/market-registry';
 import { PrismaService } from '../../../platform/persistence/prisma.service';
 import { ServiceAreaDirectory } from '../../../platform/market-config/service-area-directory';
-import { PLANNER_READS, PLANNER_SETTINGS, ROUTE_REPOSITORY } from '../application/planner-ports';
+import {
+  MAP_LINES,
+  PLANNER_READS,
+  PLANNER_SETTINGS,
+  ROUTE_REPOSITORY,
+} from '../application/planner-ports';
 import { ConfigPlannerSettingsProvider } from './config-planner-settings.provider';
 import { PrismaPlannerReads, PrismaRouteRepository } from './prisma-route.repository';
 import {
@@ -28,7 +33,12 @@ import {
   type RoutingUsageRepository,
 } from '../application/ports';
 import { MetricsRegistry } from '../../../platform/metrics/metrics-registry';
-import { TRAVEL_TIME_MATRIX, type TravelTimeMatrix } from '../../../platform/routing';
+import {
+  ROAD_LINES,
+  TRAVEL_TIME_MATRIX,
+  type RoadLines,
+  type TravelTimeMatrix,
+} from '../../../platform/routing';
 import { CourierRankingFacts } from '../../fleet';
 import {
   FleetCourierRanking,
@@ -57,6 +67,8 @@ import { TrackingCourierProximity } from './tracking-courier-proximity';
 
 /** The implementations of the dispatch ports. Only infrastructure/ reaches the persistence internals. */
 export const dispatchProviders: Provider[] = [
+  // The planner map's road lines (package 81): platform routing's OSRM lines, as they are.
+  { provide: MAP_LINES, inject: [ROAD_LINES], useFactory: (lines: RoadLines) => lines },
   {
     provide: DISPATCH_JOB_REPOSITORY,
     inject: [PrismaService],

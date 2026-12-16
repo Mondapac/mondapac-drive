@@ -12,11 +12,15 @@ import { DispatchDomainError } from './errors';
 import {
   addStop,
   assignRouteCourier,
+  editedByHand,
   followStop,
+  isReplannable,
   planRoute,
   releaseRoute,
   removeStop,
   reportOf,
+  routePoints,
+  setRouteLock,
   type DispatchRoute,
 } from './route';
 import {
@@ -303,6 +307,80 @@ describe.each([
       expect(assigned.plan).toBeUndefined();
       expect(assigned.routeId).toBeUndefined();
       expect(refusal(() => holdForRoute(assigned, routeId))).toBe('route.not-plannable');
+    });
+  });
+  describe('locks from auto-plan (package 81)', () => {
+    const off = { ...settings, lockManualEdits: false };
+
+    it('a planned route starts unlocked unless made locked, and is re-plannable while so', () => {
+      const route = planned([parcel(1)]);
+      expect(route.locked).toBe(false);
+      expect(isReplannable(route)).toBe(true);
+      const made = planRoute(
+        {
+          id: routeId,
+          marketId,
+          serviceAreaCode: 'area-1',
+          date,
+          window: first,
+          vehicle: big,
+          parcels: [],
+          locked: true,
+        },
+        now,
+        settings,
+      );
+      expect(made.locked).toBe(true);
+      expect(isReplannable(made)).toBe(false);
+    });
+
+    it('a hand edit (add, remove, courier) locks the route when the Market says so', () => {
+      expect(addStop(planned([parcel(1)]), parcel(2), now, settings).locked).toBe(true);
+      expect(removeStop(planned([parcel(1)]), deliveryId(1), now, settings).locked).toBe(true);
+      expect(assignRouteCourier(planned([parcel(1)]), courier, big, now, settings).locked).toBe(
+        true,
+      );
+    });
+
+    it('with lockManualEdits off a hand edit leaves the lock as it was, never unlocking', () => {
+      expect(addStop(planned([parcel(1)]), parcel(2), now, off).locked).toBe(false);
+      const locked = setRouteLock(planned([parcel(1)]), true, now);
+      expect(removeStop(locked, deliveryId(1), now, off).locked).toBe(true);
+      expect(editedByHand(locked, off)).toBe(locked);
+    });
+
+    it('locks and unlocks explicitly, a new version only on a change', () => {
+      const route = planned([parcel(1)]);
+      const locked = setRouteLock(route, true, now);
+      expect(locked.locked).toBe(true);
+      expect(locked.version).toBe(route.version + 1);
+      expect(setRouteLock(locked, true, now)).toBe(locked);
+      const unlocked = setRouteLock(locked, false, now);
+      expect(unlocked.locked).toBe(false);
+      expect(isReplannable(unlocked)).toBe(true);
+    });
+
+    it('refuses a lock change after the cut-off or once released', () => {
+      const route = planned([parcel(1)]);
+      expect(refusal(() => setRouteLock(route, true, first.cutOffAt))).toBe('route.past-cut-off');
+      const released = releaseRoute(
+        assignRouteCourier(route, courier, big, now, settings),
+        first.cutOffAt,
+      );
+      expect(refusal(() => setRouteLock(released, false, now))).toBe('route.not-planned');
+      expect(isReplannable({ ...released, locked: false })).toBe(false);
+    });
+
+    it("draws a route through its visits' points in order, without forgotten drop-offs", () => {
+      const route = planned([parcel(1), parcel(2)]);
+      const points = routePoints(route);
+      expect(points).toHaveLength(4);
+      expect(points[0]).toEqual(parcel(1).pickup);
+      const done = {
+        ...route,
+        stops: route.stops.map((stop) => ({ ...stop, dropoff: null })),
+      };
+      expect(routePoints(done)).toHaveLength(2);
     });
   });
 });

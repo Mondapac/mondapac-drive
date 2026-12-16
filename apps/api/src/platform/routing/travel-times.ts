@@ -90,6 +90,32 @@ export class OsrmClient {
       clearTimeout(timer);
     }
   }
+
+  /**
+   * OSRM's `route` service through `points` in order (car profile, `geometries=geojson`,
+   * `overview=full`): the raw answer, parsed by the caller. `timeoutMs` overrides the client's.
+   * @throws Error on an outage, a timeout or a non-2xx answer.
+   */
+  async route(points: readonly GeoPoint[], timeoutMs = this.timeoutMs): Promise<unknown> {
+    const path = points.map((point) => `${point.lng.toFixed(6)},${point.lat.toFixed(6)}`).join(';');
+    const url =
+      `${this.baseUrl.replace(/\/+$/u, '')}/route/v1/driving/${path}` +
+      '?overview=full&geometries=geojson&steps=false&alternatives=false';
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await this.#fetch(url, {
+        method: 'GET',
+        headers: { accept: 'application/json' },
+        redirect: 'error',
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error(`osrm.status-${response.status}`);
+      return await response.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 }
 
 /**

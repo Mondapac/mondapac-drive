@@ -10,6 +10,7 @@ import {
   planRoute,
   releaseRoute,
   removeStop,
+  setRouteLock,
 } from '../../src/modules/dispatch/domain/route';
 import { windowsOn, type PlanParcel } from '../../src/modules/dispatch/domain/route-planning';
 import { PrismaDispatchJobRepository } from '../../src/modules/dispatch/infrastructure/prisma-dispatch-job.repository';
@@ -178,8 +179,12 @@ describe('dispatch routes (database integration)', () => {
         settings,
       );
       await inUnit(code, () => routes.insert(market, planned));
+      expect(planned.locked).toBe(false);
       const smaller = removeStop(planned, b.deliveryId, now, settings);
       await inUnit(code, () => routes.update(market, smaller));
+      // A hand edit locks the route (package 81): the lock is stored and read back.
+      const locked = await inUnit(code, () => routes.findById(market, planned.id), true);
+      expect(locked.ok && locked.value?.locked).toBe(settings.lockManualEdits);
       const stale = await inUnit(code, () => routes.update(market, smaller)).catch(
         (e: unknown) => e,
       );
@@ -217,7 +222,12 @@ describe('dispatch routes (database integration)', () => {
         settings,
       );
       await inUnit(code, () => routes.insert(market, empty));
-      await inUnit(code, () => routes.delete(market, empty));
+      // An explicit lock is stored and read back.
+      const lockedEmpty = setRouteLock(empty, true, now);
+      await inUnit(code, () => routes.update(market, lockedEmpty));
+      const lockRead = await inUnit(code, () => routes.findById(market, empty.id), true);
+      expect(lockRead.ok && lockRead.value?.locked).toBe(true);
+      await inUnit(code, () => routes.delete(market, lockedEmpty));
       const gone = await inUnit(code, () => routes.findById(market, empty.id), true);
       expect(gone.ok && gone.value).toBeUndefined();
       const due = await inUnit(

@@ -43,6 +43,8 @@ export interface Route {
   readonly vehicle: Vehicle;
   readonly courierId: string | null;
   readonly status: RouteStatus;
+  /** Kept out of auto-plan: locked by a dispatcher or changed by hand (package 81). */
+  readonly locked: boolean;
   readonly pastCutOff: boolean;
   readonly releasedAt: string | null;
   readonly stops: readonly RouteStop[];
@@ -247,4 +249,14 @@ export function kilograms(grams: number): number {
 /** A route's distance in kilometres, one decimal at most. */
 export function kilometres(metres: number): number {
   return Math.round(metres / 100) / 10;
+}
+
+/** The API path of a route's line on the map (along the roads, or straight). */
+export function linePath(routeId: string): string {
+  return `dispatch/admin/planner/routes/${routeId}/line`;
+}
+
+/** The API path that locks a route from auto-plan, or unlocks it. */
+export function lockPath(routeId: string): string {
+  return `dispatch/admin/planner/routes/${routeId}/lock`;
 }

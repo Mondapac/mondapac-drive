@@ -84,6 +84,8 @@ import { routeSubscriptions } from './presentation/subscribers/route.subscriptio
 import { settleCutOffRoutesJob } from './presentation/jobs/settle-cut-off-routes.job';
 import { CourierRouteController, PlannerController } from './presentation/planner.controller';
 import {
+  MAP_LINES,
+  type MapLines,
   PLANNER_READS,
   PLANNER_SETTINGS,
   ROUTE_REPOSITORY,
@@ -99,7 +101,10 @@ import {
   DeleteRoute,
   MoveStop,
   ReleaseRoute,
+  SetRouteLock,
   ViewPlannerDay,
+  ViewRouteLine,
+  type RouteLineDependencies,
 } from './application/use-cases/planner.use-case';
 import {
   FollowRouteStop,
@@ -137,6 +142,7 @@ const plannerUseCases = [
   AssignRouteCourier,
   ReleaseRoute,
   DeleteRoute,
+  SetRouteLock,
   FollowRouteStop,
   SettleCutOffRoutes,
   ViewMyRoute,
@@ -250,6 +256,16 @@ const plannerUseCases = [
       }),
     },
     ...plannerUseCases,
+    {
+      provide: ViewRouteLine,
+      inject: [USE_CASE_GATE, ROUTE_REPOSITORY, MAP_LINES, UNIT_OF_WORK],
+      useFactory: (
+        gate: UseCaseGate,
+        routes: RouteRepository,
+        lines: MapLines,
+        unitOfWork: UnitOfWork,
+      ) => new ViewRouteLine(gate, { routes, lines, unitOfWork } satisfies RouteLineDependencies),
+    },
     ...dispatchProviders,
     registerPermissions('dispatch', DISPATCH_PERMISSIONS),
     registerAuditActions('dispatch', DISPATCH_AUDIT_ACTIONS),

@@ -13,7 +13,9 @@ import {
   DeleteRoute,
   MoveStop,
   ReleaseRoute,
+  SetRouteLock,
   ViewPlannerDay,
+  ViewRouteLine,
   type PlannerDay,
   type RouteView,
 } from '../application/use-cases/planner.use-case';
@@ -27,6 +29,7 @@ import {
   moveStopBody,
   plannerDayQuery,
   routeCourierBody,
+  routeLockBody,
 } from './dispatch.schemas';
 
 /**
@@ -58,6 +61,7 @@ const routeBody = (view: RouteView) => {
     vehicle: route.vehicle,
     courierId: route.courierId ?? null,
     status: route.status,
+    locked: route.locked,
     pastCutOff,
     releasedAt: route.releasedAt?.toString() ?? null,
     stops: route.stops.map((stop) => ({
@@ -118,6 +122,8 @@ export class PlannerController {
     private readonly assignCourier: AssignRouteCourier,
     private readonly releaseRoute: ReleaseRoute,
     private readonly deleteRoute: DeleteRoute,
+    private readonly setLock: SetRouteLock,
+    private readonly viewLine: ViewRouteLine,
   ) {}
 
   @Get('day')
@@ -140,7 +146,10 @@ export class PlannerController {
   @ReadsSession()
   @ApiOperation({
     summary: "Plan a window's unplanned deliveries of one area into routes",
-    description: '409 `route.past-cut-off` after the cut-off. `unplaced`: no vehicle carries them.',
+    description:
+      'Re-plans the window: unlocked planned routes of the area are dissolved and planned again ' +
+      'with the unplanned deliveries; locked routes stay as they are (`kept` counts them). ' +
+      '409 `route.past-cut-off` after the cut-off. `unplaced`: no vehicle carries them.',
   })
   async autoPlan(@Call() context: CallContext, @Body() body: unknown) {
     const input = parsed(() => autoPlanBody.parse(body));
@@ -148,6 +157,7 @@ export class PlannerController {
     return {
       routes: result.routes.map(routeBody),
       unplaced: result.unplaced,
+      kept: result.kept,
     };
   }
 
@@ -204,6 +214,38 @@ export class PlannerController {
   ) {
     parsed(() => emptyBody.parse(body));
     return routeBody(answer(await this.releaseRoute.execute(context, { routeId })));
+  }
+
+  @Post('routes/:routeId/lock')
+  @HttpCode(200)
+  @ReadsSession()
+  @ApiOperation({
+    summary: 'Lock a planned route from auto-plan, or unlock it (audited)',
+    description:
+      'Body `{ locked }`. A locked route and its deliveries are left as they are by auto-plan. ' +
+      '409 `route.not-planned`, `route.past-cut-off`.',
+  })
+  async lock(
+    @Call() context: CallContext,
+    @Param('routeId') routeId: string,
+    @Body() body: unknown,
+  ) {
+    const { locked } = parsed(() => routeLockBody.parse(body));
+    return routeBody(answer(await this.setLock.execute(context, { routeId, locked })));
+  }
+
+  @Get('routes/:routeId/line')
+  @ReadsSession()
+  @ApiOperation({
+    summary: "The route's line on the map: its stops in visiting order, along the roads",
+    description:
+      '`source` is `road` (self-hosted OSRM, car-like vehicles, when the Market draws road ' +
+      'lines) or `straight` (the stops joined by straight lines: off, unavailable, a bicycle). ' +
+      '`points` have 4 decimals at most.',
+  })
+  async line(@Call() context: CallContext, @Param('routeId') routeId: string) {
+    const line = answer(await this.viewLine.execute(context, { routeId }));
+    return { source: line.source, points: line.points.map(point) };
   }
 
   @Post('routes/:routeId/delete')

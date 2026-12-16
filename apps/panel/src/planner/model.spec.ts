@@ -64,6 +64,7 @@ function route(n: number, stops: RouteStop[], over: Partial<Route> = {}): Route 
     vehicle: 'car',
     courierId: null,
     status: 'PLANNED',
+    locked: false,
     pastCutOff: false,
     releasedAt: null,
     stops,

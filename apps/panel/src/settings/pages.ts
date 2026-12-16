@@ -118,6 +118,10 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('dispatch.planner.serviceMinutesPerStop', 'minutes', 'service-minutes'),
     field('dispatch.planner.averageSpeedKmh', 'kmh', 'average-speed'),
     field('dispatch.planner.roadFactor', 'factor', 'road-factor'),
+    field('dispatch.planner.lockManualEdits', 'toggle', 'lock-manual-edits'),
+    field('dispatch.planner.roadLines', 'toggle', 'road-lines'),
+    field('dispatch.planner.roadLineTimeoutMs', 'count', 'road-line-timeout'),
+    field('dispatch.planner.roadLineCacheSeconds', 'seconds', 'road-line-cache'),
     field('payouts.earnings.coldChainBonus.ambient', 'money', 'bonus-ambient'),
     field('payouts.earnings.coldChainBonus.chilled', 'money', 'bonus-chilled'),
     field('payouts.earnings.coldChainBonus.frozen', 'money', 'bonus-frozen'),
@@ -278,6 +282,15 @@ export function cardsOf(
             'dispatch.planner.serviceMinutesPerStop',
             'dispatch.planner.averageSpeedKmh',
             'dispatch.planner.roadFactor',
+          ),
+        ),
+        ...card('auto-plan', named('dispatch.planner.lockManualEdits')),
+        ...card(
+          'road-lines',
+          named(
+            'dispatch.planner.roadLines',
+            'dispatch.planner.roadLineTimeoutMs',
+            'dispatch.planner.roadLineCacheSeconds',
           ),
         ),
       ];

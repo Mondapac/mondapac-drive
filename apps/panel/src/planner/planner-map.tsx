@@ -2,12 +2,47 @@
 
 import { Select } from '@mondapac-drive/ui';
 import { useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { callApi } from '../api/client.ts';
 import type { BaseMap } from '../live-map/base-style.ts';
 import { MapCanvas } from '../live-map/map-canvas.tsx';
-import type { MapDelivery } from '../live-map/model.ts';
+import { lineOf, type MapDelivery, type MapLine } from '../live-map/model.ts';
 import type { GeoPoint } from '../ops/types.ts';
-import { routeLine, type PlannerWindow } from './model.ts';
+import { linePath, routeLine, type PlannerWindow } from './model.ts';
+
+/**
+ * Each route's line from the API (package 81), asked once the map opens: along the roads where
+ * the Market draws them, else straight. A route whose line is not (yet) known joins its stops.
+ */
+function useRouteLines(window: PlannerWindow, open: boolean): ReadonlyMap<string, MapLine> {
+  const [lines, setLines] = useState<ReadonlyMap<string, MapLine>>(new Map());
+  // A route's stops and order are in its key: a change asks again.
+  const routesNow = useRef(window.routes);
+  routesNow.current = window.routes;
+  const keys = window.routes
+    .map((route) => `${route.id}:${route.visits.map((v) => v.deliveryId + v.kind).join(',')}`)
+    .join('|');
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void Promise.all(
+      routesNow.current.map(async (route) => {
+        const result = await callApi<unknown>('GET', linePath(route.id));
+        return [route.id, result.ok ? lineOf(result.body) : null] as const;
+      }),
+    ).then((answers) => {
+      if (cancelled) return;
+      const found = new Map<string, MapLine>();
+      for (const [id, line] of answers) if (line !== null) found.set(id, line);
+      setLines(found);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // `keys` stands for the routes' ids and visits.
+  }, [open, keys]);
+  return lines;
+}
 
 export interface PlannerMapConfig {
   readonly baseMap: BaseMap;
@@ -32,15 +67,17 @@ export function PlannerMap({
   const t = useTranslations('planner.map');
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState('');
+  const lines = useRouteLines(window, open);
   const routes = useMemo(
     () =>
       window.routes.map((route) => ({
         id: route.id,
-        points: routeLine(route),
+        points: lines.get(route.id)?.points ?? routeLine(route),
         selected: route.id === chosen,
       })),
-    [window.routes, chosen],
+    [window.routes, chosen, lines],
   );
+  const straight = [...lines.values()].some((line) => line.source === 'straight');
   const pins = useMemo<readonly MapDelivery[]>(
     () =>
       window.unplanned.map((parcel) => ({
@@ -98,6 +135,7 @@ export function PlannerMap({
             sizeClassName="h-[50vh] min-h-72"
           />
           <p className="text-sm text-fg-muted">{t('help')}</p>
+          {straight ? <p className="text-sm text-fg-muted">{t('straight')}</p> : null}
         </div>
       ) : null}
     </details>

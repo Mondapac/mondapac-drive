@@ -164,6 +164,8 @@ model DispatchRoute {
   vehicle         String    @db.VarChar(16)
   courierId       String?   @map("courier_id") @db.Uuid
   status          String    @db.VarChar(16)
+  /// Kept out of auto-plan: locked by a dispatcher, or changed by hand (package 81).
+  locked          Boolean   @default(false)
   createdAt       DateTime  @map("created_at") @db.Timestamptz(6)
   releasedAt      DateTime? @map("released_at") @db.Timestamptz(6)
   startedAt       DateTime? @map("started_at") @db.Timestamptz(6)

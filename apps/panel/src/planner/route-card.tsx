@@ -14,6 +14,7 @@ import {
   kilometres,
   loadPercent,
   loadTone,
+  lockPath,
   moveTargets,
   orderedStops,
   type PlannerWindow,
@@ -154,6 +155,9 @@ export function RouteCard({
           {route.pastCutOff || window.pastCutOff ? (
             <Badge tone="neutral">{t('route.locked')}</Badge>
           ) : null}
+          {route.locked && route.status === 'PLANNED' ? (
+            <Badge tone="info">{t('lock.badge')}</Badge>
+          ) : null}
           {route.releasedAt === null ? null : (
             <span className="text-sm text-fg-muted">
               {t('route.released', { time: time(route.releasedAt) })}
@@ -250,6 +254,16 @@ export function RouteCard({
               </Button>
             </div>
             <div className="flex flex-wrap gap-2">
+              <ActionButton
+                label={route.locked ? t('lock.unlock') : t('lock.lock')}
+                name={`${route.locked ? t('lock.unlock') : t('lock.lock')} ${title} ${position}`}
+                path={lockPath(route.id)}
+                body={{ locked: !route.locked }}
+                csrfToken={csrfToken}
+                done={route.locked ? t('lock.unlocked') : t('lock.locked')}
+                variant="secondary"
+                errorScope="planner"
+              />
               <ActionButton
                 label={t('release.button')}
                 name={`${t('release.button')} ${title} ${position}`}

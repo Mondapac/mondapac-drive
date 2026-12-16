@@ -127,7 +127,14 @@ const SMART_INTEGERS = [
   'reliabilityMaxMinutes',
 ] as const;
 
-const PLANNER_INTEGERS = ['cutOffMinutes', 'maxStopsPerRoute', 'serviceMinutesPerStop'] as const;
+const PLANNER_INTEGERS = [
+  'cutOffMinutes',
+  'maxStopsPerRoute',
+  'serviceMinutesPerStop',
+  'roadLineTimeoutMs',
+  'roadLineCacheSeconds',
+] as const;
+const PLANNER_BOOLEANS = ['lockManualEdits', 'roadLines'] as const;
 const PLANNER_NUMBERS = ['averageSpeedKmh', 'roadFactor'] as const;
 
 const SMS_KINDS = ['booked', 'on_the_way', 'delivered', 'failed'] as const;
@@ -210,6 +217,10 @@ export function leavesOf(
         ...PLANNER_NUMBERS.map((leaf) => ({
           path: `dispatch.planner.${leaf}`,
           kind: 'number' as const,
+        })),
+        ...PLANNER_BOOLEANS.map((leaf) => ({
+          path: `dispatch.planner.${leaf}`,
+          kind: 'boolean' as const,
         })),
       ];
     case 'courier-pay':

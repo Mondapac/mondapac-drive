@@ -21,3 +21,6 @@ export { RoutingModule } from './routing.module';
 // Travel times to one point for dispatch's ranking (handoff 80): OSRM and Google, capped.
 export { TRAVEL_TIME_MATRIX, MAX_TRAVEL_ORIGINS } from './travel-times';
 export type { TravelBudget, TravelSource, TravelTimeMatrix } from './travel-times';
+// Road lines for the panel's maps (package 81): OSRM's road geometry or the straight line.
+export { ROAD_LINES, MAX_ROAD_LINE_POINTS } from './road-lines';
+export type { LineSource, RoadLine, RoadLines } from './road-lines';

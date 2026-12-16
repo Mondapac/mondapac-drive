@@ -25,6 +25,7 @@ const SELECT_ROUTE = {
   vehicle: true,
   courierId: true,
   status: true,
+  locked: true,
   createdAt: true,
   releasedAt: true,
   startedAt: true,
@@ -62,6 +63,7 @@ interface RouteRow {
   readonly vehicle: string;
   readonly courierId: string | null;
   readonly status: string;
+  readonly locked: boolean;
   readonly createdAt: Date;
   readonly releasedAt: Date | null;
   readonly startedAt: Date | null;
@@ -133,6 +135,7 @@ function readRoute(
     vehicle: row.vehicle as VehicleType,
     ...(row.courierId === null ? {} : { courierId: row.courierId as Id<'Courier'> }),
     status: row.status as RouteStatus,
+    locked: row.locked,
     stops: stopRows.map((stop) => readStop(stop, row.serviceAreaCode)),
     visits,
     createdAt: toInstant(row.createdAt),
@@ -148,6 +151,7 @@ function changingColumns(route: DispatchRoute) {
     vehicle: route.vehicle,
     courierId: route.courierId ?? null,
     status: route.status,
+    locked: route.locked,
     releasedAt: route.releasedAt === undefined ? null : toDate(route.releasedAt),
     startedAt: route.startedAt === undefined ? null : toDate(route.startedAt),
     doneAt: route.doneAt === undefined ? null : toDate(route.doneAt),

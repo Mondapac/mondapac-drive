@@ -52,6 +52,7 @@ import {
   type DeliverySearchQuery,
 } from '../application/use-cases/admin-operations.use-case';
 import { BookDelivery } from '../application/use-cases/book-delivery.use-case';
+import { ViewDeliveryLine } from '../application/use-cases/delivery-line.use-case';
 import {
   ReportAssignmentEvent,
   ViewAssignment,
@@ -476,6 +477,7 @@ export class AdminDeliveryController {
     private readonly startReturn: StartReturn,
     private readonly bookAgain: BookDeliveryAgain,
     private readonly requestCredit: RequestDeliveryCredit,
+    private readonly viewLine: ViewDeliveryLine,
   ) {}
 
   @Get('deliveries')
@@ -541,6 +543,26 @@ export class AdminDeliveryController {
     const counts = answer(await this.countDeliveries.execute(context, searchOf(parsedQuery)));
     res.setHeader('Cache-Control', 'no-store');
     return counts;
+  }
+
+  @Get('deliveries/:id/line')
+  @ReadsSession()
+  @ApiOperation({
+    summary: "The delivery's line on the map: pickup to drop-off, along the roads",
+    description:
+      '`source` is `road` (self-hosted OSRM, a car-like vehicle, when the Market draws road ' +
+      'lines) or `straight` (off, unavailable, a bicycle). `points` have 4 decimals at most. ' +
+      'Not cached by the browser.',
+  })
+  async line(
+    @Call() context: CallContext,
+    @Param('id') id: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const deliveryId = deliveryIdOf(id);
+    const line = answer(await this.viewLine.execute(context, { deliveryId }));
+    res.setHeader('Cache-Control', 'no-store');
+    return { source: line.source, points: line.points };
   }
 
   @Get('deliveries/:id')

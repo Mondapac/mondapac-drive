@@ -37,6 +37,9 @@ export const moveStopBody = z.strictObject({
 /** Name a route's courier and the vehicle they drive. */
 export const routeCourierBody = assignBody;
 
+/** A dispatcher locks a planned route from auto-plan, or unlocks it (package 81). */
+export const routeLockBody = z.strictObject({ locked: z.boolean() });
+
 /** A dispatcher pauses automatic dispatch (handoff 80): the Market or one area, with a reason. */
 export const pauseBody = z.strictObject({
   serviceAreaCode: z.string().min(1).max(64).nullable().optional(),

@@ -2,6 +2,7 @@ import { geoPoint, Temporal, type Id } from '@mondapac-drive/shared-kernel';
 import { AU, markets, ZZ } from '../../../../test/support/delivery-markets';
 import {
   applyDeliveryEvent,
+  assignedVehicle,
   createDelivery,
   needsAttention,
   type DeliveryState,
@@ -173,5 +174,38 @@ describe('needs attention', () => {
     expect(needsAttention({ status: 'DELIVERY_FAILED' })).toBe(true);
     expect(needsAttention({ status: 'DISPATCHING', exception: 'dispatch-exhausted' })).toBe(true);
     expect(needsAttention({ status: 'DELIVERED', exception: 'cold-chain-breach' })).toBe(true);
+  });
+});
+
+describe('assignedVehicle (package 81: the vehicle a delivery line is drawn for)', () => {
+  const at = Temporal.Instant.from('2026-12-16T00:00:00Z');
+  it("is the vehicle of the current courier's latest assignment", () => {
+    expect(
+      assignedVehicle({
+        courierId: 'c-2',
+        history: [
+          {
+            type: 'courier_assigned',
+            status: 'ASSIGNED',
+            courierId: 'c-1',
+            vehicle: 'bicycle',
+            at,
+          },
+          { type: 'courier_unassigned', status: 'DISPATCHING', at },
+          { type: 'courier_assigned', status: 'ASSIGNED', courierId: 'c-2', vehicle: 'van', at },
+          { type: 'picked_up', status: 'PICKED_UP', at },
+        ],
+      }),
+    ).toBe('van');
+  });
+
+  it('is absent while no courier has the delivery', () => {
+    expect(
+      assignedVehicle({
+        history: [
+          { type: 'courier_assigned', status: 'ASSIGNED', courierId: 'c-1', vehicle: 'car', at },
+        ],
+      }),
+    ).toBeUndefined();
   });
 });

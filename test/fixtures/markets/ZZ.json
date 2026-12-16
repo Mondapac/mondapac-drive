@@ -275,7 +275,11 @@
       "maxStopsPerRoute": 8,
       "serviceMinutesPerStop": 6,
       "averageSpeedKmh": 35,
-      "roadFactor": 1.4
+      "roadFactor": 1.4,
+      "lockManualEdits": true,
+      "roadLines": true,
+      "roadLineTimeoutMs": 1500,
+      "roadLineCacheSeconds": 300
     },
     "preferEmployed": false,
     "smart": {
