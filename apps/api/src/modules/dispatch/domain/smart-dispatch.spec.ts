@@ -168,7 +168,11 @@ describe.each([
     });
 
     it('boosts pay only when on and from its round, capped, in whole minor units', () => {
-      expect(payBoostFor(5, smart)).toBeNull();
+      // The Market's file: AU off, ZZ on from round 2 at 20 percent, capped at 300.
+      expect(payBoostFor(1, smart)).toBeNull();
+      expect(payBoostFor(5, smart)).toEqual(
+        marketId === AU ? null : { percent: 20, capMinor: 300 },
+      );
       const boost = { payBoost: { enabled: true, fromRound: 3, percent: 10, capMinor: 500 } };
       expect(payBoostFor(2, boost)).toBeNull();
       expect(payBoostFor(3, boost)).toEqual({ percent: 10, capMinor: 500 });

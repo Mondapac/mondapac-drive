@@ -9,7 +9,7 @@ import {
 } from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
 import { EARNINGS_VIEW } from '../../contracts/permissions';
-import { earningFor } from '../../domain/earnings';
+import { earningFor, type PayBoost } from '../../domain/earnings';
 import { PayoutsDomainError } from '../../domain/errors';
 import type { Temperature, VehicleType } from '../../domain/payout-settings';
 import { payTaxOn } from '../../domain/tax';
@@ -27,6 +27,8 @@ export interface OfferToQuote {
   readonly vehicle: VehicleType;
   readonly distanceMetres: number;
   readonly temperature: Temperature;
+  /** The pay boost the offer carries: added to the quote exactly as the earning will add it. */
+  readonly payBoost?: PayBoost;
 }
 
 /**
@@ -35,7 +37,7 @@ export interface OfferToQuote {
  * same Market rates and the same fleet payee profile, with the tax Drive adds on top (AU: GST
  * for a registered contractor): an estimate of what lands in the courier's balance, equal to it
  * unless the Market's rates or the courier's tax registration change before the delivery.
- * Waiting time is not known before the delivery, so none is quoted; the recorded earning may
+ * An offer's pay boost is included. Waiting time is not known before the delivery, so none is quoted; the recorded earning may
  * add it.
  *
  * Null when there is nothing to quote: an employee (paid through payroll), a courier fleet does
@@ -91,14 +93,19 @@ export class EarningsQuote extends UseCase<OfferToQuote, Money | null, PayoutsFa
     if (payee === undefined || payee.engagement === 'employee') return ok(null);
     const settings = provider.get(context.market.marketId);
     try {
-      const earning = earningFor(settings, payee.engagement, {
-        deliveryId: offer.deliveryId,
-        courierId,
-        vehicle: offer.vehicle,
-        distanceMetres: offer.distanceMetres,
-        temperature: offer.temperature,
-        deliveredAt: clock.now(),
-      });
+      const earning = earningFor(
+        settings,
+        payee.engagement,
+        {
+          deliveryId: offer.deliveryId,
+          courierId,
+          vehicle: offer.vehicle,
+          distanceMetres: offer.distanceMetres,
+          temperature: offer.temperature,
+          deliveredAt: clock.now(),
+        },
+        offer.payBoost ?? null,
+      );
       return ok(addMoney(earning.total, payTaxOn(settings, payee, 'service', earning.total)));
     } catch (error) {
       if (error instanceof PayoutsDomainError) return ok(null);

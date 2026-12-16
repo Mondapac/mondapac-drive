@@ -37,6 +37,7 @@ import {
 } from '../../domain/dispatch-job';
 import type { DispatchSettings } from '../../domain/dispatch-settings';
 import type { SmartSettings } from '../../domain/smart-dispatch';
+import { AnswerOffer } from './answer-offer.use-case';
 import { AdvanceDispatchJobs } from './advance-dispatch-jobs.use-case';
 import { OpenDispatchJob } from './open-dispatch-job.use-case';
 import {
@@ -167,6 +168,7 @@ describe.each([
         settings,
         pauses: smart.pauses,
       }),
+      answer: new AnswerOffer(gate, { jobs, outbox, unitOfWork, clock }),
       pause: new PauseAutomation(gate, deps),
       resume: new ResumeAutomation(gate, deps),
       manualOnly: new SetDeliveryManualOnly(gate, deps),
@@ -331,6 +333,59 @@ describe.each([
       await sweep(t);
       // Round 2: the wider circle reaches couriers 7 and 8; courier 1's offer expired and comes last.
       expect(await offeredTo(t)).toEqual([courierId(7), courierId(8), courierId(1)]);
+    });
+  });
+
+  describe('pay boost', () => {
+    it('puts the boost on offers from the configured round and on the accepted assignment event', async () => {
+      const t = setUp((s) => ({
+        ...s,
+        waveSize: 1,
+        maxRounds: 4,
+        smart: {
+          ...s.smart,
+          payBoost: { enabled: true, fromRound: 2, percent: 20, capMinor: 300 },
+        },
+      }));
+      put(t, 1);
+      put(t, 2);
+      await book(t);
+      const [first] = pendingOffers(await jobOf(t));
+      expect(first!.round).toBe(1);
+      expect(first!.payBoost).toBeUndefined();
+
+      later(t, base.offerTimeoutSeconds);
+      await sweep(t);
+      const [second] = pendingOffers(await jobOf(t));
+      expect(second!.round).toBe(2);
+      expect(second!.payBoost).toEqual({ percent: 20, capMinor: 300 });
+
+      t.outbox.take();
+      const accepted = await t.answer.execute(signedIn('courier', second!.courierId), {
+        offerId: second!.id,
+        answer: 'accept',
+      });
+      expect(accepted.ok).toBe(true);
+      const assigned = t.outbox.events.find((e) => e.type === 'dispatch.courier-assigned.v2');
+      expect(assigned?.payload).toMatchObject({
+        method: 'offer',
+        boostPercent: 20,
+        boostCapMinor: 300,
+      });
+    });
+
+    it('carries no boost while it is off, and none on a first-round offer', async () => {
+      const t = setUp();
+      put(t, 1);
+      await book(t);
+      const [offer] = pendingOffers(await jobOf(t));
+      t.outbox.take();
+      await t.answer.execute(signedIn('courier', offer!.courierId), {
+        offerId: offer!.id,
+        answer: 'accept',
+      });
+      const assigned = t.outbox.events.find((e) => e.type === 'dispatch.courier-assigned.v2');
+      expect(assigned?.payload).toMatchObject({ boostPercent: null, boostCapMinor: null });
     });
   });
 

@@ -7,7 +7,7 @@ import type {
   Result,
   Temporal,
 } from '@mondapac-drive/shared-kernel';
-import type { CompletedDelivery, EarningBreakdown } from '../domain/earnings';
+import type { CompletedDelivery, EarningBreakdown, PayBoost } from '../domain/earnings';
 import type { Balance, LedgerEntry } from '../domain/ledger';
 import type { Engagement, Payee } from '../domain/payee';
 import type {
@@ -24,6 +24,16 @@ export interface CourierDeliveryRecord {
   readonly delivery: CompletedDelivery;
   readonly engagement: Engagement;
   readonly earning: EarningBreakdown;
+  readonly recordedAt: Temporal.Instant;
+}
+
+/** The pay boost of one assignment, as dispatch's courier-assigned event reported it. */
+export interface AssignmentBoostRecord {
+  readonly deliveryId: string;
+  readonly courierId: string;
+  readonly boost: PayBoost;
+  /** ISO 4217 code: the Market's settlement currency, the unit of `boost.capMinor`. */
+  readonly currency: string;
   readonly recordedAt: Temporal.Instant;
 }
 
@@ -52,6 +62,10 @@ export interface LedgerRepository {
    * not included; undefined until the delivery is recorded.
    */
   deliveryEarning(market: MarketContext, deliveryId: string): Promise<Money | undefined>;
+  /** Remembers the pay boost an assignment carried, once; false when it was already recorded. */
+  recordBoost(market: MarketContext, record: AssignmentBoostRecord): Promise<boolean>;
+  /** The boost the courier's assignment of a delivery carried, or null when it had none. */
+  boostOf(market: MarketContext, deliveryId: string, courierId: string): Promise<PayBoost | null>;
   /** Records a delivery once; false, and nothing written, when it was already recorded. */
   recordDelivery(market: MarketContext, record: CourierDeliveryRecord): Promise<boolean>;
   /**

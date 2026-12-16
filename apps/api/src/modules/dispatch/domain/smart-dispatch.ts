@@ -165,7 +165,7 @@ export function escalationFor(
   };
 }
 
-/** The pay boost of an offer in `round`, in basis points of the earning with a cap; or none. */
+/** The pay boost of an offer in `round`, as a percent of the earning with a cap; or none. */
 export function payBoostFor(
   round: number,
   smart: Pick<SmartSettings, 'payBoost'>,

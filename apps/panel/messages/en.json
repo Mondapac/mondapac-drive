@@ -2947,7 +2947,7 @@
         "weather": "Switch the bad weather surcharge on or off",
         "sign-in": "How long an admin session lasts; two-step sign-in is always on",
         "smart-dispatch": "Which courier gets a delivery: features, weights, travel time estimates, cold chain, and the mode per area and time",
-        "dispatch-pay-boost": "A bonus added to an offer nobody accepts (built, locked off for now)"
+        "dispatch-pay-boost": "A bonus added to an offer nobody accepts (paid on top of the earning, capped)"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -3237,7 +3237,7 @@
       "smart-fairness-per-delivery": "Minutes taken off for each delivery a courier is below the average of the couriers considered today.",
       "smart-fairness-max": "The most minutes the fairness bonus can take off.",
       "smart-reliability-max": "Minutes added, at most, for a courier who accepts few offers and is rarely on time. It only changes the order and never blocks anyone.",
-      "boost-enabled": "Locked off until courier pay supports the boost.",
+      "boost-enabled": "When on, offers accepted from the configured round pay the boost on top of the earning. Changing it needs two admins.",
       "boost-from-round": "Offers from this round on carry the boost.",
       "boost-percent": "A whole number from 1 to 100.",
       "boost-cap": "Never more than this per delivery."
@@ -3379,9 +3379,9 @@
     },
     "smart": {
       "stacking": "Stacking several on-demand orders on one courier will be a setting here in a later phase.",
-      "boost-locked": {
-        "title": "The pay boost is locked off",
-        "body": "The boost is built, but it stays off until courier pay supports it, so an offer never shows money a courier will not get. You can prepare the values below; they apply once it is switched on."
+      "boost-paid": {
+        "title": "How the pay boost is paid",
+        "body": "A boost is paid on top of the courier's earning for offers accepted from the configured round on. It is a percent of that earning, never more than the cap, and the offer shows it. Employees given jobs directly get no boost."
       },
       "label": {
         "eta": "Travel time",

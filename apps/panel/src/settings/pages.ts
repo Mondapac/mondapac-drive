@@ -14,8 +14,6 @@ export interface FieldSpec {
   readonly helpValues?: Readonly<Record<string, string>>;
   /** The values a `choice` field offers; their labels are `settings.choice.<id>.<value>`. */
   readonly choices?: readonly string[];
-  /** Shown but not changeable (a feature the API keeps locked off). */
-  readonly locked?: boolean;
 }
 
 export interface CardSpec {
@@ -110,7 +108,7 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('dispatch.smart.fairnessMinutesPerDelivery', 'minutes', 'smart-fairness-per-delivery'),
     field('dispatch.smart.fairnessMaxMinutes', 'minutes', 'smart-fairness-max'),
     field('dispatch.smart.reliabilityMaxMinutes', 'minutes', 'smart-reliability-max'),
-    { ...field('dispatch.smart.payBoost.enabled', 'toggle', 'boost-enabled'), locked: true },
+    field('dispatch.smart.payBoost.enabled', 'toggle', 'boost-enabled'),
     field('dispatch.smart.payBoost.fromRound', 'count', 'boost-from-round'),
     field('dispatch.smart.payBoost.percent', 'count', 'boost-percent'),
     field('dispatch.smart.payBoost.capMinor', 'money', 'boost-cap'),

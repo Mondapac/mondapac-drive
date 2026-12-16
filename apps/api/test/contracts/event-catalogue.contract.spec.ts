@@ -117,6 +117,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'notifications.password-changed-sessions',
       'notifications.route-push',
       'notifications.signed-out-sessions',
+      'payouts.assignment-boost',
       'payouts.delivery-earning',
       'reporting.record-courier-assigned',
       'reporting.record-courier-cost',
@@ -191,6 +192,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
     ]);
     expect(subscriptions.subscribersOf('dispatch.courier-assigned.v2')).toEqual([
       'delivery.courier-assigned',
+      'payouts.assignment-boost',
       'reporting.record-courier-assigned',
     ]);
     expect(subscriptions.subscribersOf('dispatch.assignment-declined.v1')).toEqual([

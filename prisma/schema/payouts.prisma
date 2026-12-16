@@ -181,3 +181,20 @@ model PayoutsInbox {
   @@map("inbox")
   @@schema("payouts")
 }
+
+/// The pay boost an assignment carried, from dispatch's courier-assigned event: one per delivery
+/// and courier, never updated. The delivered earning adds it for the courier who delivered.
+model PayoutsAssignmentBoost {
+  marketId   String   @map("market_id") @db.VarChar(8)
+  tenantId   String   @map("tenant_id")
+  deliveryId String   @map("delivery_id") @db.VarChar(64)
+  courierId  String   @map("courier_id") @db.VarChar(64)
+  percent    Int
+  capMinor   BigInt   @map("cap_minor")
+  currency   String   @db.VarChar(3)
+  recordedAt DateTime @map("recorded_at") @db.Timestamptz(6)
+
+  @@id([marketId, deliveryId, courierId])
+  @@map("assignment_boosts")
+  @@schema("payouts")
+}

@@ -132,7 +132,9 @@
       "courierId": "id",
       "vehicle": "enumOf(bicycle|motorbike|car|van)",
       "method": "enumOf(offer|manual|direct)",
-      "previousCourierId": "optional(id)"
+      "previousCourierId": "optional(id)",
+      "boostPercent": "optional(integer)",
+      "boostCapMinor": "optional(integer)"
     }
   },
   {

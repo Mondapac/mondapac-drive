@@ -58,6 +58,8 @@ import { AdminPayoutsController } from './presentation/admin-payouts.controller'
 import { CourierPayoutsController } from './presentation/courier-payouts.controller';
 import { payoutJob } from './presentation/jobs/payout-jobs';
 import { ProviderWebhookController } from './presentation/provider-webhook.controller';
+import { assignmentBoostSubscriptions } from './presentation/subscribers/assignment-boost.subscriptions';
+import { RecordAssignmentBoost } from './application/use-cases/record-assignment-boost.use-case';
 import { deliveryEarningSubscriptions } from './presentation/subscribers/delivery-earning.subscriptions';
 
 /** The ports of {@link PayoutsDependencies}, in the order the factory receives them. */
@@ -139,6 +141,7 @@ function useCase<U>(
     ...payoutsProviders,
     useCase(RecordDeliveryEarning),
     useCase(AcknowledgeDeliveryStatus),
+    useCase(RecordAssignmentBoost),
     useCase(RecordTip),
     useCase(RecordAdjustment),
     useCase(ReverseDeliveryEarning),
@@ -159,6 +162,11 @@ function useCase<U>(
       [RecordDeliveryEarning, AcknowledgeDeliveryStatus],
       (record: RecordDeliveryEarning, acknowledge: AcknowledgeDeliveryStatus) =>
         deliveryEarningSubscriptions(record, acknowledge),
+    ),
+    registerSubscriptionsFrom(
+      'payouts',
+      [RecordAssignmentBoost],
+      (recordBoost: RecordAssignmentBoost) => assignmentBoostSubscriptions(recordBoost),
     ),
   ],
   exports: [EarningsQuote, DeliveryCourierCost, DriverEarnings],

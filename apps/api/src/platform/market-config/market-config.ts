@@ -907,17 +907,12 @@ const smartSchema = z.strictObject({
   /** Time windows over the area and Market modes; the first window that matches wins. */
   windows: z.array(modeWindowSchema).max(20).default([]),
   /**
-   * Automatic pay boost from a round on (owner decision 9): built but off; a change needs two
+   * Automatic pay boost from a round on (owner decision 9): off by default; a change needs two
    * admins (section `dispatch-pay-boost`). `capMinor` is in the Market's currency.
    */
   payBoost: z
     .strictObject({
-      // Locked off until payouts pays the boost (owner card, 2026-12-16): an offer must never
-      // show money the courier will not get.
-      enabled: z
-        .boolean()
-        .default(false)
-        .refine((on) => !on, 'pay boost can be turned on once payouts pays it'),
+      enabled: z.boolean().default(false),
       fromRound: z.number().int().min(2).max(50).default(3),
       percent: z.number().int().min(1).max(100).default(10),
       capMinor: z.number().int().min(0).max(100_000).default(500),

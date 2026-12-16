@@ -316,7 +316,7 @@
       "areaModes": {},
       "windows": [],
       "payBoost": {
-        "enabled": false,
+        "enabled": true,
         "fromRound": 2,
         "percent": 20,
         "capMinor": 300

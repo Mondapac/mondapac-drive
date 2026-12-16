@@ -402,6 +402,8 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
       columnUpdate: ['payouts_enabled', 'provider_state_at', 'updated_at'],
     },
     'payouts.provider_events': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    // 20261216100300: the pay boost an assignment carried, append-only.
+    'payouts.assignment_boosts': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     // 20261026040000 (handoff 24): the payouts outbox and inbox, as every module's.
     'payouts.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
     // 20261027050000 (handoff 35): DELETE for platform.inbox-retention.

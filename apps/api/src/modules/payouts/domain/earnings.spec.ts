@@ -74,6 +74,61 @@ describe('earningFor', () => {
     }
   });
 
+  it('adds a pay boost: a percent of the earning, floored (AU)', () => {
+    const earning = earningFor(au, 'contractor', delivery(), { percent: 10, capMinor: 500 });
+
+    // 1572 x 10% = 157.2 -> 157
+    expect(earning.boost).toEqual({ amount: 157n, currency: 'AUD' });
+    expect(earning.total).toEqual({ amount: 1729n, currency: 'AUD' });
+  });
+
+  it('caps the boost, and has none without one (ZZ)', () => {
+    const motorbike = delivery({
+      vehicle: 'motorbike',
+      distanceMetres: 3500,
+      temperature: 'ambient',
+      pickedUpAt: at(10),
+      arrivedAtDropoff: at(25),
+      deliveredAt: at(30),
+    });
+    const capped = earningFor(zz, 'contractor', motorbike, { percent: 50, capMinor: 300 });
+    const none = earningFor(zz, 'contractor', motorbike);
+
+    expect(capped.boost).toEqual({ amount: 300n, currency: 'JPY' }); // 50% of 860 = 430
+    expect(capped.total).toEqual({ amount: 1160n, currency: 'JPY' });
+    expect(none.boost).toEqual({ amount: 0n, currency: 'JPY' });
+    expect(earningFor(zz, 'contractor', motorbike, null).total).toEqual(none.total);
+  });
+
+  it('pays an employee no boost', () => {
+    for (const settings of [au, zz]) {
+      const earning = earningFor(settings, 'employee', delivery({ vehicle: 'van' }), {
+        percent: 100,
+        capMinor: 1000,
+      });
+
+      expect(earning.boost.amount).toBe(0n);
+      expect(earning.total.amount).toBe(0n);
+    }
+  });
+
+  it('refuses a boost that is not 1-100 percent or has a negative or fractional cap', () => {
+    for (const boost of [
+      { percent: 0, capMinor: 100 },
+      { percent: 101, capMinor: 100 },
+      { percent: 1.5, capMinor: 100 },
+      { percent: 10, capMinor: -1 },
+      { percent: 10, capMinor: 1.5 },
+    ]) {
+      expect(() => earningFor(au, 'contractor', delivery(), boost)).toThrow(
+        expect.objectContaining({ code: 'earnings.invalid-boost' }) as Error,
+      );
+    }
+    expect(
+      earningFor(au, 'contractor', delivery(), { percent: 10, capMinor: 0 }).boost.amount,
+    ).toBe(0n);
+  });
+
   it('refuses a vehicle the Market has no courier rate for', () => {
     expect(() => earningFor(zz, 'contractor', delivery({ vehicle: 'car' }))).toThrow(
       expect.objectContaining({ code: 'earnings.vehicle-not-rated' }) as Error,

@@ -56,6 +56,8 @@ export const COURIER_ASSIGNED = defineEvent({
     vehicle: eventField.enumOf(VEHICLE_TYPES),
     method: eventField.enumOf(['offer', 'manual', 'direct'] as const),
     previousCourierId: eventField.optional(eventField.id()),
+    boostPercent: eventField.optional(eventField.integer()),
+    boostCapMinor: eventField.optional(eventField.integer()),
   },
 });
 

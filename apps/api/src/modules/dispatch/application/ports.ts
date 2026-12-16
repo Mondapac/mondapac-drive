@@ -8,7 +8,7 @@ import type {
   Temporal,
 } from '@mondapac-drive/shared-kernel';
 import type { Temperature, VehicleType } from '../domain/courier';
-import type { DispatchJob, JobStatus } from '../domain/dispatch-job';
+import type { DispatchJob, JobStatus, PayBoost } from '../domain/dispatch-job';
 import type { DispatchSettings } from '../domain/dispatch-settings';
 import type { AvailableCourier, DispatchRequirements, NearbyCourier } from '../domain/matching';
 import type { DispatchPause, Suggestion } from '../domain/smart-dispatch';
@@ -164,6 +164,8 @@ export interface OfferToPrice {
   readonly vehicle: VehicleType;
   readonly distanceMetres: number;
   readonly temperature: Temperature;
+  /** The pay boost the offer carries, added to the quoted earning. */
+  readonly payBoost?: PayBoost;
 }
 
 /**

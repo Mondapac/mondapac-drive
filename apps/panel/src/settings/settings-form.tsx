@@ -362,7 +362,7 @@ export function SettingsForm({
           label={label}
           help={help}
           checked={shown[spec.path] === true}
-          disabled={locked || spec.locked === true}
+          disabled={locked}
           onChange={(event) => setShown({ ...shown, [spec.path]: event.target.checked })}
         />
       );
@@ -439,8 +439,8 @@ export function SettingsForm({
     <form id={formId} method="post" noValidate onSubmit={(event) => void submit(event)}>
       {page.section === 'dispatch-pay-boost' ? (
         <div className="mb-4">
-          <Banner tone="info" title={t('settings.smart.boost-locked.title')}>
-            {t('settings.smart.boost-locked.body')}
+          <Banner tone="info" title={t('settings.smart.boost-paid.title')}>
+            {t('settings.smart.boost-paid.body')}
           </Banner>
         </div>
       ) : null}

@@ -260,7 +260,7 @@ describe('follow-up pages (planner, courier pay, dispatch mode, boundaries)', ()
 });
 
 describe('smart dispatch and pay boost pages', () => {
-  it('lays out features and weights, and the boost as one locked-off card', () => {
+  it('lays out features and weights, and the boost as one card', () => {
     const cards = cardsOf('smart-dispatch', [
       leaf('dispatch.smart.scoring', 'shadow'),
       leaf('dispatch.smart.employeeDirect', 'off'),
@@ -280,7 +280,6 @@ describe('smart dispatch and pay boost pages', () => {
       leaf('dispatch.smart.payBoost.capMinor', 500),
     ]);
     expect(boost.map((card) => card.id)).toEqual(['boost']);
-    expect(boost[0]!.fields[0]!.locked).toBe(true);
     expect(boost[0]!.fields[1]!.unit).toBe('money');
   });
 

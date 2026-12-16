@@ -24,7 +24,33 @@ export interface EarningBreakdown {
   readonly waiting: Money;
   /** The waiting minutes paid, after the free minutes and the cap. */
   readonly paidWaitingMinutes: number;
+  /** The pay boost on top of the other parts; zero when there is none (and for an employee). */
+  readonly boost: Money;
+  /** Every part together, the boost included. */
   readonly total: Money;
+}
+
+/** A pay boost: `percent` of the earning before it, at most `capMinor` minor units. */
+export interface PayBoost {
+  readonly percent: number;
+  readonly capMinor: number;
+}
+
+/** Refuses a boost that is not a whole 1-100 percent with a whole, non-negative cap. */
+export function assertPayBoost(boost: PayBoost): void {
+  const { percent, capMinor } = boost;
+  if (!Number.isSafeInteger(percent) || percent < 1 || percent > 100) {
+    throw new PayoutsDomainError(
+      'earnings.invalid-boost',
+      'A pay boost is a whole percent from 1 to 100',
+    );
+  }
+  if (!Number.isSafeInteger(capMinor) || capMinor < 0) {
+    throw new PayoutsDomainError(
+      'earnings.invalid-boost',
+      'A pay boost cap is a whole number of minor units, zero or more',
+    );
+  }
 }
 
 /**
@@ -57,14 +83,16 @@ export function paidWaitingMinutes(
 /**
  * What a courier earns for a completed delivery, from the Market's rates: a base per delivery and
  * a rate per kilometre for the vehicle, a cold-chain bonus for chilled or frozen parcels, and
- * paid waiting time. An employee earns nothing per delivery (paid through payroll), so every
+ * paid waiting time, plus an optional pay boost (a percent of the rest, floored, capped). An employee earns nothing per delivery (paid through payroll), so every
  * part is zero. Amounts are minor units of the Market's settlement currency, rounded half-up.
  */
 export function earningFor(
   settings: MarketPayoutSettings,
   engagement: Engagement,
   delivery: CompletedDelivery,
+  boost: PayBoost | null = null,
 ): EarningBreakdown {
+  if (boost !== null) assertPayBoost(boost);
   if (!Number.isSafeInteger(delivery.distanceMetres) || delivery.distanceMetres < 0) {
     throw new PayoutsDomainError(
       'earnings.invalid-distance',
@@ -81,6 +109,7 @@ export function earningFor(
       coldChain: zero,
       waiting: zero,
       paidWaitingMinutes: minutes,
+      boost: zero,
       total: zero,
     };
   }
@@ -96,12 +125,21 @@ export function earningFor(
   const distance = scaleMoney(minor(rate.perKm), BigInt(delivery.distanceMetres), 1000n);
   const coldChain = minor(settings.earnings.coldChainBonus[delivery.temperature]);
   const waiting = minor(settings.earnings.waiting.perMinute * minutes);
+  const beforeBoost = addMoney(addMoney(addMoney(base, distance), coldChain), waiting);
+  let boostAmount = 0n;
+  if (boost !== null) {
+    const raw = (beforeBoost.amount * BigInt(boost.percent)) / 100n; // floor: amounts are >= 0
+    const cap = BigInt(boost.capMinor);
+    boostAmount = raw < cap ? raw : cap;
+  }
+  const boostMoney = money(boostAmount, settings.currency);
   return {
     base,
     distance,
     coldChain,
     waiting,
     paidWaitingMinutes: minutes,
-    total: addMoney(addMoney(addMoney(base, distance), coldChain), waiting),
+    boost: boostMoney,
+    total: addMoney(beforeBoost, boostMoney),
   };
 }

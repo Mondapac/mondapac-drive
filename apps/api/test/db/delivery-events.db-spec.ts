@@ -328,6 +328,8 @@ describe('delivery events (database integration)', () => {
           courierId: courierId as Id,
           vehicle: 'car',
           method: 'offer',
+          boostPercent: null,
+          boostCapMinor: null,
           previousCourierId: previous as Id | null,
         },
       });
