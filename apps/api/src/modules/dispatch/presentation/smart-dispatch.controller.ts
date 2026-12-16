@@ -14,7 +14,7 @@ import {
   SetCourierManualOnly,
   SetDeliveryManualOnly,
   ViewDirectAssignment,
-} from '../application/use-cases/smart-dispatch.use-cases';
+} from '../application/use-cases/smart-dispatch.use-case';
 import type { DispatchJob } from '../domain/dispatch-job';
 import type { DispatchPause } from '../domain/smart-dispatch';
 import { answer, parsed } from './dispatch-http';

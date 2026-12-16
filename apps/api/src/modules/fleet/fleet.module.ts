@@ -68,7 +68,7 @@ import {
   ViewOwnCourierProfile,
 } from './application/use-cases/courier-profile.use-case';
 import { FleetDirectory } from './application/use-cases/find-eligible-couriers.use-case';
-import { CourierRankingFacts } from './application/use-cases/courier-ranking-facts';
+import { CourierRankingFacts } from './application/use-cases/courier-ranking-facts.use-case';
 import { FollowDelivery } from './application/use-cases/follow-delivery.use-case';
 import {
   ApproveCourier,

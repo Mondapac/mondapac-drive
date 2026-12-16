@@ -48,7 +48,7 @@ import {
   SetCourierManualOnly,
   SetDeliveryManualOnly,
   ViewDirectAssignment,
-} from './smart-dispatch.use-cases';
+} from './smart-dispatch.use-case';
 
 const start = Temporal.Instant.from('2026-11-02T08:00:00Z');
 const deliveryId = '0190a000-0000-7000-8000-0000000000d1' as Id<'Delivery'>;

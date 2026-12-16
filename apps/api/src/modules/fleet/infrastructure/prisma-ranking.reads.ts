@@ -1,6 +1,9 @@
 import type { MarketContext, Temporal } from '@mondapac-drive/shared-kernel';
 import type { PrismaService } from '../../../platform/persistence/prisma.service';
-import type { RankingFacts, RankingReads } from '../application/use-cases/courier-ranking-facts';
+import type {
+  RankingFacts,
+  RankingReads,
+} from '../application/use-cases/courier-ranking-facts.use-case';
 
 const toDate = (instant: Temporal.Instant): Date => new Date(instant.epochMilliseconds);
 

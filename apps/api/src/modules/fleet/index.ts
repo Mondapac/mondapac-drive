@@ -11,5 +11,5 @@ export type {
 export { MAX_PAYEE_PROFILES } from './application/use-cases/find-eligible-couriers.use-case';
 export { courierSuspended, courierWentOffline, courierWentOnline } from './domain/events';
 // For dispatch's smart ranking (handoff 80): acceptance, on-time and deliveries today.
-export { CourierRankingFacts } from './application/use-cases/courier-ranking-facts';
-export type { RankingFacts } from './application/use-cases/courier-ranking-facts';
+export { CourierRankingFacts } from './application/use-cases/courier-ranking-facts.use-case';
+export type { RankingFacts } from './application/use-cases/courier-ranking-facts.use-case';

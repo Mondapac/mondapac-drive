@@ -1,4 +1,4 @@
-import { RANKING_READS } from '../application/use-cases/courier-ranking-facts';
+import { RANKING_READS } from '../application/use-cases/courier-ranking-facts.use-case';
 import { PrismaRankingReads } from './prisma-ranking.reads';
 import type { Provider } from '@nestjs/common';
 import { MarketRegistry } from '../../../platform/market-config/market-registry';

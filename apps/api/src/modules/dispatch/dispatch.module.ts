@@ -27,7 +27,7 @@ import {
   SetDeliveryManualOnly,
   ViewDirectAssignment,
   type SmartDispatchDependencies,
-} from './application/use-cases/smart-dispatch.use-cases';
+} from './application/use-cases/smart-dispatch.use-case';
 import {
   CourierAssignmentsController,
   SmartDispatchController,
