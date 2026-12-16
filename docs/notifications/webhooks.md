@@ -3,7 +3,8 @@
 The notifications module (`apps/api/src/modules/notifications`) tells merchants about their
 deliveries through signed webhooks and tells recipients through SMS. Both are queued in
 PostgreSQL (schema `notifications`) when a delivery changes and sent by two worker jobs,
-`notifications.webhook-dispatch` and `notifications.sms-dispatch`, every 10 seconds per Market.
+`notifications.webhook-dispatch` and `notifications.sms-dispatch`, every 10 seconds per Market
+(and the arriving SMS by `notifications.arriving-sweep`, see below).
 
 ## Webhook format (shared with the marketplace carrier adapter)
 
@@ -117,9 +118,10 @@ address. Redirects are not followed; at most 4 KB of an answer is read.
 
 ## Recipient SMS
 
-`booked` (with the tracking link), `on_the_way` (picked up), `delivered` and `failed`, from the
-Market's templates in `notifications.sms`, which may name only `{reference}` and
-`{trackingUrl}`; the opt-out text is appended. The booked message also carries the delivery's
+`booked` (with the tracking link), `on_the_way` (picked up), `arriving` (the courier nears the
+drop-off, see below), `delivered` and `failed`, from the Market's templates in
+`notifications.sms`, which may name only `{reference}` and `{trackingUrl}`; the opt-out text is
+appended. The booked message also carries the delivery's
 proof-of-delivery PIN, when it has one, through the Market's `pinText` (which names `{pin}`); the
 PIN must be 4 to 8 digits and appears in no other message. The tracking link is
 `trackingPageUrl` with a token tracking issues at each attempt (`IssueTrackingLink`); while the
@@ -128,6 +130,31 @@ delivery is not tracked yet the SMS is retried. The merchant reference is cut to
 `allowedCallingCodes` get an SMS (SMS pumping control); enable Twilio Geo Permissions to match. The recipient's number and PIN are read from the delivery at each attempt
 (`DeliveryRecipients.forNotification`) and handed only to the SMS provider (Twilio, `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN`); no number, PIN or message
 text is stored or logged. Without Twilio settings every SMS fails and is retried until it dies.
+
+### Courier arriving (package 81)
+
+`notifications.sms.arriving` (`enabled`, `radiusMetres`; AU off and 500 m, ZZ on and 300 m) and
+`templates.arriving`. The `notifications.arriving-sweep` job (every 30 s per Market, system actor,
+nothing while off) asks tracking's `FindArrivingDeliveries` which `PICKED_UP` deliveries have
+their courier's live position within `radiusMetres` (straight line, boundary included) of the
+drop-off, and queues an `arriving` SMS for each without one. The unique key (market, delivery,
+kind) keeps it to one per delivery, also after a re-attempt. A delivery picked up within the
+radius of its drop-off gets none (the "on the way" SMS just went out). Tracking reads at most
+2000 running deliveries per sweep, 200 per page, and each courier's position once; a courier
+without a fresh position is not arriving. The SMS carries no event behind it: its `event_id` is
+a new id of the sweep. The operator's "re-send tracking link" still re-sends the newest booked
+or on-the-way message, never the arriving one. All of it is a setting of the `recipient-texts`
+page (two admins: it costs one more SMS per delivery).
+
+### Language
+
+The top-level `templates`, `pinText` and `optOutText` are in the Market's `language` (AU `en`).
+`notifications.sms.translations` holds the same three in more languages, by tag (at most 12;
+every template, the PIN text and the opt-out text, with the same rules as the default ones). The
+recipient's language comes from the booking (`dropoff.language`, see
+`docs/delivery/carrier-api.md`) and is read with the number at each attempt
+(`DeliveryRecipients.forNotification`). The SMS is in that language when the Market has it
+(exact tag, else its primary language: `fa-IR` takes `fa`), else in the Market's own.
 
 ## Source events
 

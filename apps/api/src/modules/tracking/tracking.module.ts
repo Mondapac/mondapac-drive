@@ -28,6 +28,7 @@ import {
 } from './application/ports';
 import type { PositionDependencies } from './application/positions';
 import { CourierPositions } from './application/use-cases/courier-positions.use-case';
+import { FindArrivingDeliveries } from './application/use-cases/find-arriving-deliveries.use-case';
 import { FollowDelivery } from './application/use-cases/follow-delivery.use-case';
 import { DeliveryTrail } from './application/use-cases/delivery-trail.use-case';
 import {
@@ -57,7 +58,12 @@ import {
 } from './presentation/tracking-operations.controller';
 
 /** What other modules may call: dispatch, notifications and the delivery lifecycle. */
-const PUBLIC_USE_CASES = [CourierPositions, TrackDelivery, IssueTrackingLink];
+const PUBLIC_USE_CASES = [
+  CourierPositions,
+  TrackDelivery,
+  IssueTrackingLink,
+  FindArrivingDeliveries,
+];
 
 /** The provider of a use case over live positions: the gate, the store and the settings. */
 function positionUseCase<U>(
@@ -153,6 +159,16 @@ function positionUseCase<U>(
         unitOfWork: UnitOfWork,
         clock: Clock,
       ) => new IssueTrackingLink(gate, { tracking, settings, tokens, unitOfWork, clock }),
+    },
+    {
+      provide: FindArrivingDeliveries,
+      inject: [USE_CASE_GATE, TRACKING_REPOSITORY, LIVE_POSITION_STORE, UNIT_OF_WORK],
+      useFactory: (
+        gate: UseCaseGate,
+        tracking: TrackingRepository,
+        positions: LivePositionStore,
+        unitOfWork: UnitOfWork,
+      ) => new FindArrivingDeliveries(gate, { tracking, positions, unitOfWork }),
     },
     {
       provide: IssueOperatorTrackingLink,

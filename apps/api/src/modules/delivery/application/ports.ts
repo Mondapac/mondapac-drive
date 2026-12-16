@@ -30,7 +30,17 @@ export interface DeliveryRepository {
    * is what the marketplace charged its customer for delivery; it is stored with the delivery
    * and never part of its state.
    */
-  insert(market: MarketContext, delivery: DeliveryState, checkoutFee?: bigint): Promise<boolean>;
+  insert(
+    market: MarketContext,
+    delivery: DeliveryState,
+    checkoutFee?: bigint,
+    recipientLanguage?: string,
+  ): Promise<boolean>;
+  /**
+   * The recipient's language tag from the booking (`dropoff.language`), or null (none given, or
+   * no such delivery). Stored beside the delivery, never part of its state.
+   */
+  recipientLanguageOf(market: MarketContext, id: Id<'Delivery'>): Promise<string | null>;
   /** The checkout fee reported at booking, or null (not reported, or no such delivery). */
   checkoutFeeOf(market: MarketContext, id: Id<'Delivery'>): Promise<bigint | null>;
   /**

@@ -6,7 +6,9 @@ import {
   parsePhoneNumber,
   renderSms,
   safeReference,
+  smsTextsFor,
   trackingUrlFor,
+  type SmsSettings,
   type PhoneNumber,
 } from './sms';
 
@@ -51,6 +53,68 @@ describe.each(TEST_MARKET_IDS)('recipient SMS in %s', (marketId) => {
         ok: false,
         error: 'sms.pin-invalid',
       });
+    }
+  });
+
+  it('renders the arriving template with the reference and the tracking link', () => {
+    const text = renderSms(settings, 'arriving', { reference: 'ORD-7', trackingUrl: link });
+    expect(text).toEqual({
+      ok: true,
+      value: `${settings.templates.arriving
+        .replace('{reference}', 'ORD-7')
+        .replace('{trackingUrl}', link)} ${settings.optOutText}`,
+    });
+  });
+
+  it("answers the Market's own texts without a language, or one it has no texts for", () => {
+    for (const language of [undefined, null, '', settings.language, 'xx', 'xx-YY', 'zh-Hant']) {
+      expect(smsTextsFor(settings, language)).toBe(settings);
+    }
+    expect(smsTextsFor(settings, `${settings.language}-NZ`)).toBe(settings);
+  });
+
+  it('renders every kind in a translated language, falling back from a region to its language', () => {
+    const fa = {
+      templates: {
+        booked: 'fa booked {reference} {trackingUrl}',
+        on_the_way: 'fa on the way {trackingUrl}',
+        arriving: 'fa arriving {trackingUrl}',
+        delivered: 'fa delivered {reference}',
+        failed: 'fa failed {reference}',
+      },
+      pinText: 'fa PIN {pin}',
+      optOutText: 'fa STOP',
+    };
+    const ptBr = { ...fa, optOutText: 'pt-BR SAIR' };
+    const translated: SmsSettings = { ...settings, translations: { fa, 'pt-BR': ptBr } };
+    for (const language of ['fa', 'FA', 'fa-IR', 'fa-Arab-IR']) {
+      expect(smsTextsFor(translated, language)).toBe(fa);
+    }
+    expect(smsTextsFor(translated, 'pt-br')).toBe(ptBr);
+    // A region the Market has no texts for does not fall to another region of the language.
+    expect(smsTextsFor(translated, 'pt-PT')).toBe(translated);
+    expect(smsTextsFor(translated, 'ar')).toBe(translated);
+    for (const kind of SMS_KINDS) {
+      const text = renderSms(smsTextsFor(translated, 'fa-IR'), kind, {
+        reference: 'ORD-1',
+        trackingUrl: link,
+        pin: '4821',
+      });
+      expect(
+        text.ok && text.value.startsWith(`fa ${kind === 'on_the_way' ? 'on the way' : kind}`),
+      ).toBe(true);
+      expect(text.ok && text.value.endsWith(' fa STOP')).toBe(true);
+      if (kind === 'booked') expect(text.ok && text.value).toContain('fa PIN 4821');
+    }
+  });
+
+  it('uses the translations of the Market file', () => {
+    for (const [language, texts] of Object.entries(settings.translations ?? {})) {
+      expect(smsTextsFor(settings, language)).toBe(texts);
+      const text = renderSms(texts, 'delivered', { reference: 'ORD-9' });
+      expect(text.ok && text.value).toBe(
+        `${texts.templates.delivered.replace('{reference}', 'ORD-9')} ${texts.optOutText}`,
+      );
     }
   });
 

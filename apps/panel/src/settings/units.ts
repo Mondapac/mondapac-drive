@@ -11,6 +11,7 @@ export type Unit =
   | 'days'
   | 'count'
   | 'km'
+  | 'metres'
   | 'kmh'
   | 'factor'
   | 'text'

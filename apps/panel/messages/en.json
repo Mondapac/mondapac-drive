@@ -3066,7 +3066,8 @@
       "toggle": "on or off",
       "kmh": "km/h",
       "factor": "times",
-      "choice": "choice"
+      "choice": "choice",
+      "metres": "m"
     },
     "unit-error": {
       "money": "Enter an amount, like 12.50.",
@@ -3081,7 +3082,8 @@
       "toggle": "Choose on or off.",
       "kmh": "Enter a speed in km/h, like 28 or 27.5.",
       "factor": "Enter a number like 1.3.",
-      "choice": "Choose one."
+      "choice": "Choose one.",
+      "metres": "Enter a whole number of metres, like 500."
     },
     "card": {
       "vehicle": "Vehicle: {vehicle}",
@@ -3113,7 +3115,8 @@
       "area-closed-dates": "Closed dates in {area}",
       "smart-features": "Features",
       "smart-weights": "Weights",
-      "boost": "Pay boost"
+      "boost": "Pay boost",
+      "sms-arriving": "Courier arriving SMS"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3177,7 +3180,10 @@
       "boost-enabled": "Pay boost is on",
       "boost-from-round": "Start the boost from round",
       "boost-percent": "Boost (percent of the pay)",
-      "boost-cap": "Boost, most per delivery"
+      "boost-cap": "Boost, most per delivery",
+      "sms-arriving": "Courier arriving",
+      "sms-arriving-enabled": "Send the courier arriving SMS",
+      "sms-arriving-radius": "Distance from the drop-off"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3240,7 +3246,10 @@
       "boost-enabled": "When on, offers accepted from the configured round pay the boost on top of the earning. Changing it needs two admins.",
       "boost-from-round": "Offers from this round on carry the boost.",
       "boost-percent": "A whole number from 1 to 100.",
-      "boost-cap": "Never more than this per delivery."
+      "boost-cap": "Never more than this per delivery.",
+      "sms-arriving": "Sent once, when the courier comes within the distance of the drop-off.",
+      "sms-arriving-enabled": "One more SMS per delivery, so it costs more.",
+      "sms-arriving-radius": "In a straight line, from 100 to 5000 metres."
     },
     "day": {
       "mon": "Monday",
@@ -3485,6 +3494,20 @@
         "remove-name": "Remove rule {position}",
         "add": "Add a time rule"
       }
+    },
+    "sms-translations": {
+      "title": "Texts in other languages",
+      "help": "A recipient whose order names one of these languages gets these texts; everyone else gets the texts above. Write every text in the language; the same rules apply.",
+      "none": "No other language yet: every recipient gets the texts above.",
+      "language": "Language code",
+      "language-help": "Like fa, ar or pt-BR.",
+      "language-name": "Language {language}",
+      "pin-text": "Delivery PIN sentence (keep the PIN placeholder in braces)",
+      "opt-out-text": "Opt-out text",
+      "remove": "Remove",
+      "remove-name": "Remove language {language}",
+      "add": "Add a language",
+      "error": "Give each language a code like fa or pt-BR, once, and fill in every text."
     }
   },
   "security": {

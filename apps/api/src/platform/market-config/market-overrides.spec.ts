@@ -505,4 +505,83 @@ describe.each([
     overrides.set(market, [entry('operating-hours', { [path]: null })]);
     expect(registry.get(market).delivery.areaHours).toEqual({});
   });
+
+  it('lists the recipient texts with the arriving SMS and the translations (package 81)', () => {
+    const { registry, areas } = setup();
+    const leaves = leavesOf('recipient-texts', registry.defaults(market), areas.defaultsOf(market));
+    expect(leaves).toEqual([
+      { path: 'notifications.sms.templates.booked', kind: 'text' },
+      { path: 'notifications.sms.templates.on_the_way', kind: 'text' },
+      { path: 'notifications.sms.templates.arriving', kind: 'text' },
+      { path: 'notifications.sms.templates.delivered', kind: 'text' },
+      { path: 'notifications.sms.templates.failed', kind: 'text' },
+      { path: 'notifications.sms.arriving.enabled', kind: 'boolean' },
+      { path: 'notifications.sms.arriving.radiusMetres', kind: 'integer' },
+      { path: 'notifications.sms.translations', kind: 'json' },
+    ]);
+  });
+
+  it('switches the arriving SMS, sets its distance and adds a language', () => {
+    const { registry, overrides } = setup();
+    const fa = {
+      templates: {
+        booked: 'ثبت شد {reference} {trackingUrl}',
+        on_the_way: 'در راه {trackingUrl}',
+        arriving: 'نزدیک است {trackingUrl}',
+        delivered: 'تحویل شد {reference}',
+        failed: 'تحویل نشد {reference}',
+      },
+      pinText: 'رمز {pin}',
+      optOutText: 'لغو با STOP',
+    };
+    overrides.set(market, [
+      entry('recipient-texts', {
+        'notifications.sms.arriving.enabled': true,
+        'notifications.sms.arriving.radiusMetres': 750,
+        'notifications.sms.templates.arriving': 'Nearly there {reference} {trackingUrl}',
+        'notifications.sms.translations': { fa },
+      }),
+    ]);
+    const { sms } = registry.get(market).notifications;
+    expect(sms.arriving).toEqual({ enabled: true, radiusMetres: 750 });
+    expect(sms.templates.arriving).toBe('Nearly there {reference} {trackingUrl}');
+    expect(sms.translations).toEqual({ fa });
+  });
+
+  it('refuses an arriving radius out of range and a translation with a link', () => {
+    const { registry, overrides } = setup();
+    const defaults = registry.defaults(market);
+    expect(
+      overrides.preview(
+        market,
+        defaults,
+        'recipient-texts',
+        { 'notifications.sms.arriving.radiusMetres': 20 },
+        [],
+      ),
+    ).toEqual([expect.stringMatching(/^notifications\.sms\.arriving\.radiusMetres: /)]);
+    const bad = {
+      templates: {
+        booked: 'b {trackingUrl}',
+        on_the_way: 'o',
+        arriving: 'a',
+        delivered: 'visit www.evil.example',
+        failed: 'f',
+      },
+      pinText: '{pin}',
+      optOutText: 'STOP',
+    };
+    expect(
+      overrides.preview(
+        market,
+        defaults,
+        'recipient-texts',
+        { 'notifications.sms.translations': { fr: bad } },
+        [],
+      ),
+    ).toHaveLength(1);
+    expect(
+      checkLeaves('recipient-texts', { 'notifications.sms.language': 'fa' }, defaults, []),
+    ).toEqual(['notifications.sms.language: not a setting of recipient-texts']);
+  });
 });

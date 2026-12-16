@@ -75,6 +75,11 @@ export interface DeliveryForNotification {
    * ended (delivered, returned or cancelled). Never written to an event or a log.
    */
   readonly recipientPin: string | null;
+  /**
+   * The recipient's language tag from the booking (`dropoff.language`, canonical case), or null
+   * when the booking named none: the SMS is then in the Market's language.
+   */
+  readonly recipientLanguage: string | null;
 }
 
 function dispatchStop(stop: DeliveryState['pickup']): DispatchStop {
@@ -190,11 +195,28 @@ export class DeliveryRecipients extends UseCase<
     input: DeliveryRef,
   ): Promise<Result<DeliveryForNotification | undefined, DeliveryFailure>> {
     if (context.actor.kind !== 'system') return err(SYSTEM_ONLY);
-    const delivery = await find(this.deps, context, input.deliveryId);
-    if (delivery === undefined) return ok(undefined);
+    const { market } = context;
+    const read = await this.deps.unitOfWork.run(
+      market,
+      async () => {
+        const found = await this.deps.deliveries.findById(market, input.deliveryId);
+        return ok(
+          found === undefined
+            ? undefined
+            : {
+                delivery: found,
+                language: await this.deps.deliveries.recipientLanguageOf(market, found.id),
+              },
+        );
+      },
+      { readOnly: true },
+    );
+    if (!read.ok || read.value === undefined) return ok(undefined);
+    const { delivery, language } = read.value;
     return ok({
       merchantId: delivery.merchantId,
       externalReference: delivery.externalReference,
+      recipientLanguage: language,
       dropoffPhone: delivery.dropoff.contactPhone,
       recipientPin: isFinal(delivery.status)
         ? null

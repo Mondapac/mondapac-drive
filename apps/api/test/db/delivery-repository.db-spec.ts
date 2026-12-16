@@ -85,6 +85,44 @@ describe('delivery repository (database integration)', () => {
       expect(read.ok && typeof read.value?.quote.total.amount).toBe('bigint');
     });
 
+    it("stores the recipient's language beside the booking, and null without one (package 81)", async () => {
+      const withLanguage = booking(code, `order-${newId()}`);
+      const without = booking(code, `order-${newId()}`);
+      await inUnit(code, () => repository.insert(market, withLanguage, undefined, 'fa-IR'));
+      await inUnit(code, () => repository.insert(market, without));
+      const language = (id: Id<'Delivery'>) =>
+        inUnit(code, () => repository.recipientLanguageOf(market, id), true);
+      expect(await language(withLanguage.id)).toEqual({ ok: true, value: 'fa-IR' });
+      expect(await language(without.id)).toEqual({ ok: true, value: null });
+      expect(await language(newId())).toEqual({ ok: true, value: null });
+      // The state read back is the booking's: the language is not part of it.
+      const read = await inUnit(code, () => repository.findById(market, withLanguage.id), true);
+      expect(read.ok && read.value).toEqual({
+        ...withLanguage,
+        number: expect.any(Number) as number,
+      });
+      // Another Market never reads it.
+      const other = marketOf(code === 'AU' ? 'ZZ' : 'AU');
+      expect(
+        await db.unitOfWork.run(
+          other,
+          async () => ({
+            ok: true as const,
+            value: await repository.recipientLanguageOf(other, withLanguage.id),
+          }),
+          { readOnly: true },
+        ),
+      ).toEqual({ ok: true, value: null });
+    });
+
+    it('refuses a language tag the column check does not admit', async () => {
+      const delivery = booking(code, `order-${newId()}`);
+      const refused = await inUnit(code, () =>
+        repository.insert(market, delivery, undefined, 'FA_ir'),
+      ).catch(() => 'refused');
+      expect(refused).not.toEqual({ ok: true, value: true });
+    });
+
     it('refuses a second booking with the same merchant reference, and finds the first by it', async () => {
       const reference = `order-${newId()}`;
       const first = booking(code, reference);

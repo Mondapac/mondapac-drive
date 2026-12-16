@@ -1,11 +1,20 @@
 import { auditField, defineAuditAction } from '@mondapac-drive/shared-kernel';
 import type { AuditActionDefinition } from '@mondapac-drive/shared-kernel';
-import { WEBHOOK_EVENT_TYPES } from './delivery-change';
+import { WEBHOOK_EVENT_TYPES, type SmsKind } from './delivery-change';
 
 // The audited actions of notifications, registered at boot with
 // `registerAuditActions('notifications', NOTIFICATIONS_AUDIT_ACTIONS)` and written through the
 // module's own AUDIT_WRITER in the unit of the change. Ids, codes, counts and instants only:
 // never a URL (it may carry a merchant's own token), a secret or a phone number.
+
+/** The SMS kinds as audit codes: `on_the_way` is `on-the-way`. */
+const SMS_KIND_CODES = ['booked', 'on-the-way', 'arriving', 'delivered', 'failed'] as const;
+export type SmsKindCode = (typeof SMS_KIND_CODES)[number];
+
+/** An SMS kind as its audit code. */
+export function smsKindCode(kind: SmsKind): SmsKindCode {
+  return kind === 'on_the_way' ? 'on-the-way' : kind;
+}
 
 const eventTypes = auditField.listOf(auditField.enumOf(WEBHOOK_EVENT_TYPES), 3);
 const TARGET = 'notifications.webhook-subscription';
@@ -62,9 +71,9 @@ export const RecipientSmsResentAudit = defineAuditAction({
   targetType: 'notifications.sms',
   actors: ['authenticated'],
   before: { attempts: auditField.integer() },
-  // The SMS kind as an audit code: `on_the_way` is `on-the-way`.
+  // The SMS kind as an audit code (see smsKindCode).
   after: {
-    kind: auditField.enumOf(['booked', 'on-the-way', 'delivered', 'failed'] as const),
+    kind: auditField.enumOf(SMS_KIND_CODES),
     deliveryId: auditField.id(),
   },
 });

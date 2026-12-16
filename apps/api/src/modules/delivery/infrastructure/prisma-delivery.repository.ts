@@ -347,6 +347,7 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
     market: MarketContext,
     delivery: DeliveryState,
     checkoutFee?: bigint,
+    recipientLanguage?: string,
   ): Promise<boolean> {
     const tx = this.prisma.tx(market);
     const scope = { marketId: market.marketId, tenantId: market.tenantId };
@@ -391,6 +392,7 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
           createdAt: toDate(delivery.createdAt),
           version: delivery.version,
           checkoutFeeAmount: checkoutFee ?? null,
+          recipientLanguage: recipientLanguage ?? null,
         },
       ],
       skipDuplicates: true,
@@ -398,6 +400,14 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
     if (created.count === 0) return false;
     await this.appendHistory(market, delivery, 0);
     return true;
+  }
+
+  async recipientLanguageOf(market: MarketContext, id: Id<'Delivery'>): Promise<string | null> {
+    const row = await this.prisma.tx(market).deliveryDelivery.findFirst({
+      where: { marketId: market.marketId, tenantId: market.tenantId, id },
+      select: { recipientLanguage: true },
+    });
+    return row?.recipientLanguage ?? null;
   }
 
   async checkoutFeeOf(market: MarketContext, id: Id<'Delivery'>): Promise<bigint | null> {

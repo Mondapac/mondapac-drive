@@ -5,8 +5,9 @@ import { MarketRegistry } from '../../../platform/market-config/market-registry'
 import { PrismaService } from '../../../platform/persistence/prisma.service';
 import { DeliveryRecipients, DeliveryReferences } from '../../delivery';
 import { IDENTITY_FACADE, type IdentityFacade } from '../../identity';
-import { IssueTrackingLink } from '../../tracking';
+import { FindArrivingDeliveries, IssueTrackingLink } from '../../tracking';
 import {
+  ARRIVING_DELIVERIES,
   COURIER_SESSIONS,
   DELIVERY_CONTACTS,
   NOTIFICATION_SETTINGS,
@@ -32,6 +33,7 @@ import {
 } from './prisma-notifications.repository';
 import { PrismaPushDeviceRepository } from './prisma-push-devices.repository';
 import { PushTokenSeal } from './push-token-seal';
+import { TrackingArrivingDeliveries } from './tracking-arriving';
 import { IssuedTrackingLinks } from './tracking-links';
 import { TwilioSmsSender, UnconfiguredSmsSender } from './twilio-sms-sender';
 
@@ -106,5 +108,10 @@ export const notificationsProviders: Provider[] = [
     provide: TRACKING_LINKS,
     inject: [IssueTrackingLink],
     useFactory: (issue: IssueTrackingLink) => new IssuedTrackingLinks(issue),
+  },
+  {
+    provide: ARRIVING_DELIVERIES,
+    inject: [FindArrivingDeliveries],
+    useFactory: (find: FindArrivingDeliveries) => new TrackingArrivingDeliveries(find),
   },
 ];

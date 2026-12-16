@@ -97,6 +97,12 @@ export interface OutboundRepository {
   deadCalls(market: MarketContext, limit: number): Promise<DeadWebhookCall[]>;
   saveCall(market: MarketContext, call: WebhookCall, expectedAttempts: number): Promise<boolean>;
   saveSms(market: MarketContext, message: SmsMessage, expectedAttempts: number): Promise<boolean>;
+  /** Of `deliveryIds`, those that already have an SMS of `kind` (in any state). */
+  deliveriesWithSms(
+    market: MarketContext,
+    kind: SmsKind,
+    deliveryIds: readonly string[],
+  ): Promise<ReadonlySet<string>>;
   /** The delivery's newest SMS of one of `kinds`, or undefined. */
   latestSms(
     market: MarketContext,
@@ -158,6 +164,8 @@ export interface DeliveryContact {
   readonly externalReference: string;
   readonly dropoffPhone: string | null;
   readonly recipientPin: string | null;
+  /** The recipient's language tag from the booking, or null when the booking named none. */
+  readonly recipientLanguage: string | null;
 }
 
 /**
@@ -182,6 +190,15 @@ export interface TrackingLinks {
   issue(context: CallContext, deliveryId: string): Promise<string | undefined>;
 }
 export const TRACKING_LINKS = Symbol('TrackingLinks');
+
+/**
+ * Tracking's answer of which picked-up deliveries have their courier within `radiusMetres` of
+ * the drop-off (tracking's `FindArrivingDeliveries`, rule `system`): delivery ids only.
+ */
+export interface ArrivingDeliveries {
+  within(context: CallContext, radiusMetres: number): Promise<readonly string[]>;
+}
+export const ARRIVING_DELIVERIES = Symbol('ArrivingDeliveries');
 
 /**
  * Courier push devices of one Market. The token is sealed at rest by the implementation and

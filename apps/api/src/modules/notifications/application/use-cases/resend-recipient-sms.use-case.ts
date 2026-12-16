@@ -3,7 +3,7 @@ import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../p
 import type { AuditWriter } from '../../../../platform/audit/audit-writer';
 import type { UnitOfWork } from '../../../../platform/unit-of-work/unit-of-work';
 import { RECIPIENT_SMS_RESEND } from '../../contracts/permissions';
-import { RecipientSmsResentAudit } from '../../domain/audit';
+import { RecipientSmsResentAudit, smsKindCode } from '../../domain/audit';
 import type { SmsKind } from '../../domain/delivery-change';
 import { requeue } from '../../domain/outbound-message';
 import { ACCESS_DENIED, isAdmin } from '../callers';
@@ -74,7 +74,7 @@ export class ResendRecipientSms extends UseCase<
           RecipientSmsResentAudit.entry(sms.id as never, {
             before: { attempts: sms.attempts },
             after: {
-              kind: sms.kind === 'on_the_way' ? 'on-the-way' : sms.kind,
+              kind: smsKindCode(sms.kind),
               deliveryId: sms.deliveryId as never,
             },
           }),

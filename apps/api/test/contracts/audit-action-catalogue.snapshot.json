@@ -861,7 +861,7 @@
     },
     "after": {
       "deliveryId": "id",
-      "kind": "enumOf(booked|on-the-way|delivered|failed)"
+      "kind": "enumOf(booked|on-the-way|arriving|delivered|failed)"
     }
   },
   {

@@ -131,6 +131,56 @@ describe('tracking repository (database integration)', () => {
       ).toEqual([]);
     });
 
+    it('pages the running picked-up deliveries with a courier, by id (package 81)', async () => {
+      const courier = `c-${randomUUID().slice(0, 8)}`;
+      const start = (status: 'PICKED_UP' | 'ASSIGNED' | 'DELIVERED', courierId?: string) =>
+        startTracking(
+          {
+            ...route,
+            deliveryId: newDeliveryId(),
+            status,
+            ...(courierId === undefined ? {} : { courierId }),
+          },
+          at,
+        );
+      const carried = [start('PICKED_UP', courier), start('PICKED_UP', courier)];
+      const left = [start('PICKED_UP'), start('ASSIGNED', courier), start('DELIVERED', courier)];
+      await inUnit(market, async () => {
+        for (const delivery of [...carried, ...left])
+          await repository.saveDelivery(market, delivery);
+      });
+      // Other tests share the database: read every page and look for this test's rows.
+      const seen: Id<'Delivery'>[] = [];
+      let after: Id<'Delivery'> | undefined;
+      for (;;) {
+        const page = await inUnit(
+          market,
+          () => repository.pickedUpDeliveries(market, after, 2),
+          true,
+        );
+        expect(page.length).toBeLessThanOrEqual(2);
+        for (const delivery of page) {
+          expect(delivery).toMatchObject({ status: 'PICKED_UP' });
+          expect(delivery.courierId).toBeDefined();
+          expect(delivery.endedAt).toBeUndefined();
+        }
+        seen.push(...page.map((delivery) => delivery.deliveryId));
+        if (page.length < 2) break;
+        after = page.at(-1)!.deliveryId;
+      }
+      expect([...seen].sort()).toEqual(seen);
+      for (const delivery of carried) expect(seen).toContain(delivery.deliveryId);
+      for (const delivery of left) expect(seen).not.toContain(delivery.deliveryId);
+      const elsewhere = await inUnit(
+        other,
+        () => repository.pickedUpDeliveries(other, undefined, 1000),
+        true,
+      );
+      for (const delivery of carried) {
+        expect(elsewhere.map((d) => d.deliveryId)).not.toContain(delivery.deliveryId);
+      }
+    });
+
     it('appends breadcrumbs once per instant and reads the trail in order', async () => {
       const deliveryId = newDeliveryId();
       const crumb = (seconds: number, lat: number) => ({

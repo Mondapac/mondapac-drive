@@ -21,6 +21,7 @@ import {
   parsePhoneNumber,
   renderSms,
   smsRetryPolicy,
+  smsTextsFor,
   trackingUrlFor,
   type SmsSettings,
 } from '../../domain/sms';
@@ -65,7 +66,8 @@ export interface DispatchSmsDependencies {
  * Sends the due recipient SMS of one Market (the `notifications.sms-dispatch` job, rule
  * `system`). The number and, for the booked message, the proof-of-delivery PIN are read from
  * the delivery at each attempt and only handed to the sender: they are never stored, logged or
- * put in an error. A template that shows the tracking link gets a fresh link from tracking at
+ * put in an error. The text is in the recipient's language from the booking when the Market has
+ * a translation for it, else in the Market's own (see `smsTextsFor`). A template that shows the tracking link gets a fresh link from tracking at
  * the attempt; while tracking cannot issue one the SMS is retried. A missing or malformed
  * number dies at once.
  */
@@ -171,11 +173,13 @@ export class DispatchSms extends UseCase<
     if (!isAllowedRecipient(settings, to)) {
       return { result: { sent: false, errorCode: 'sms.recipient-region', retryable: false } };
     }
-    const token = settings.templates[message.kind].includes('{trackingUrl}')
+    // The recipient's language when the Market has texts in it, else the Market's own.
+    const texts = smsTextsFor(settings, contact?.recipientLanguage);
+    const token = texts.templates[message.kind].includes('{trackingUrl}')
       ? await withinLookupTimeout(this.tracking.issue(context, message.deliveryId))
       : undefined;
     const pin = message.kind === 'booked' ? (contact?.recipientPin ?? undefined) : undefined;
-    const text = renderSms(settings, message.kind, {
+    const text = renderSms(texts, message.kind, {
       reference: message.reference,
       ...(token === undefined ? {} : { trackingUrl: trackingUrlFor(settings, token) }),
       ...(pin === undefined ? {} : { pin }),
