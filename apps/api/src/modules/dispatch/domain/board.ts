@@ -46,13 +46,18 @@ export function suggestCouriers(
   job: DispatchJob,
   available: readonly AvailableCourier[],
   nearby: readonly NearbyCourier[],
-  options: { readonly searchRadiusMetres: number; readonly limit: number },
+  options: {
+    readonly searchRadiusMetres: number;
+    readonly limit: number;
+    readonly preferEmployed?: boolean;
+  },
 ): CourierSuggestion[] {
   const byId = new Map(available.map((courier) => [courier.courierId as string, courier]));
   const declined = couriersNotToOffer(job);
   const offered = new Set<string>(pendingOffers(job).map((offer) => offer.courierId));
   return rankCandidates(job.requirements, available, nearby, {
     searchRadiusMetres: options.searchRadiusMetres,
+    preferEmployed: options.preferEmployed ?? false,
     exclude: new Set(job.assignment === undefined ? [] : [job.assignment.courierId]),
   })
     .slice(0, options.limit)

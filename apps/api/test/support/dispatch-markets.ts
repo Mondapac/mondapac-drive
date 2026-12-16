@@ -69,6 +69,7 @@ export function courier(
     },
     serviceAreaCodes: ['area-1'],
     idleSince,
+    employed: false,
     ...overrides,
   };
 }

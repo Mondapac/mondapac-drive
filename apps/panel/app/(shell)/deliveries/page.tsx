@@ -1,7 +1,9 @@
 import { LoadError } from '@mondapac-drive/ui';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { COLUMNS_COOKIE, columnsFrom } from '../../../src/deliveries/columns.ts';
+import { DISPATCH_PERMISSION } from '../../../src/deliveries/dispatch-job.ts';
 import { parseListFilter } from '../../../src/deliveries/filters.ts';
 import { readCounts, readListPage } from '../../../src/deliveries/list-page.ts';
 import { DeliveryListView } from '../../../src/deliveries/list-view.tsx';
@@ -67,6 +69,12 @@ export default async function DeliveriesPage({
         merchants={names.merchants}
         zone={await deliveryZone()}
         saved={{ market: await panelMarket(), accountId: session.accountId }}
+        columns={columnsFrom((await cookies()).get(COLUMNS_COOKIE)?.value)}
+        bulk={{
+          canAssign: keys.has(DISPATCH_PERMISSION.jobAssign),
+          couriers: names.activeCouriers,
+          csrfToken: session.csrfToken,
+        }}
       />
     </AdminShell>
   );

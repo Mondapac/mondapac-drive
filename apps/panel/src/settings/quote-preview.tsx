@@ -20,6 +20,7 @@ export function QuotePreview({
   vehicles,
   coldChain,
   scheduledDiscountBps,
+  minimumFare = 0,
 }: {
   readonly currency: string;
   readonly taxRateBps: number;
@@ -31,6 +32,7 @@ export function QuotePreview({
   }[];
   readonly coldChain: Readonly<Record<Temperature, number>>;
   readonly scheduledDiscountBps: number;
+  readonly minimumFare?: number;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -49,6 +51,7 @@ export function QuotePreview({
             perKm: rates.perKm,
             coldChainFee: coldChain[temperature],
             scheduledDiscountBps,
+            minimumFare,
             taxRateBps,
             pricesIncludeTax,
           },

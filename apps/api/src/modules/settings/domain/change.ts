@@ -18,6 +18,9 @@ export const SETTING_SECTIONS = [
   'planner',
   'courier-pay',
   'courier-rules',
+  'surcharges',
+  'weather',
+  'sign-in',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -29,8 +32,16 @@ export const SETTING_CATEGORIES = ['pricing', 'dispatch', 'operations'] as const
 export type SettingCategory = (typeof SETTING_CATEGORIES)[number];
 
 export function categoryOf(section: SettingSection): SettingCategory {
-  if (section === 'rate-card' || section === 'courier-pay') return 'pricing';
-  if (section === 'dispatch-rules' || section === 'planner') return 'dispatch';
+  if (section === 'rate-card' || section === 'courier-pay' || section === 'surcharges') {
+    return 'pricing';
+  }
+  // The bad-weather switch is the dispatcher's (owner decision 2026-12-16): one person turns it
+  // on in a storm, audited; its share stays a price (surcharges).
+  if (section === 'dispatch-rules' || section === 'planner' || section === 'weather') {
+    return 'dispatch';
+  }
+  // Sign-in (admin session times) is the Platform Administrator's operations key, and a second
+  // admin approves it.
   return 'operations';
 }
 
@@ -46,7 +57,9 @@ export function needsApproval(section: SettingSection): boolean {
     section === 'rate-card' ||
     section === 'courier-pay' ||
     section === 'courier-rules' ||
-    section === 'recipient-texts'
+    section === 'recipient-texts' ||
+    section === 'surcharges' ||
+    section === 'sign-in'
   );
 }
 

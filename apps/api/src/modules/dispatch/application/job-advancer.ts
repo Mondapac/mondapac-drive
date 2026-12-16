@@ -153,6 +153,7 @@ export class JobAdvancer {
     ]);
     return rankCandidates(needs, available, nearby, {
       searchRadiusMetres: settings.searchRadiusMetres,
+      preferEmployed: settings.preferEmployed,
       exclude: couriersNotToOffer(job),
     });
   }

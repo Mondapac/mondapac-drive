@@ -5,6 +5,7 @@
 // Every value comes from a closed set, is a UUID, a day or short text; else it reads as none.
 
 import { DELIVERY_STATUSES, type DeliveryStatus, UUID } from '../ops/types.ts';
+import type { ColumnSort } from './deliveries-table.tsx';
 
 /**
  * The tabs and the statuses each one asks the API for; an empty list asks for every status.
@@ -40,6 +41,8 @@ export interface ListFilter {
   readonly scheduledOn: string | null;
   /** Oldest booked first (`order=oldest`); newest first when absent or false. */
   readonly oldest?: boolean;
+  /** By fee (`order=fee-high` or `fee-low`), the Fee column's sort; wins over `oldest`. */
+  readonly fee?: 'high' | 'low';
 }
 
 /** The search fields of a filter: what narrows every tab, and what the counts read. */
@@ -126,8 +129,18 @@ export function parseListFilter(query: Record<string, string | string[] | undefi
     rawMerchant !== null && UUID.test(rawMerchant) ? rawMerchant.toLowerCase() : null;
   const rawBefore = one(query['before']);
   const before = rawBefore !== null && UUID.test(rawBefore) ? rawBefore.toLowerCase() : null;
-  const oldest = one(query['order']) === 'oldest';
-  return { show, status, merchantId, before, ...searchOf(query), ...(oldest ? { oldest } : {}) };
+  const order = one(query['order']);
+  const oldest = order === 'oldest';
+  const fee = order === 'fee-high' ? 'high' : order === 'fee-low' ? 'low' : null;
+  return {
+    show,
+    status,
+    merchantId,
+    before,
+    ...searchOf(query),
+    ...(oldest ? { oldest } : {}),
+    ...(fee === null ? {} : { fee }),
+  };
 }
 
 /** The search fields that hold a value, in a fixed order (the filter chips). */
@@ -142,10 +155,17 @@ export function listHref(filter: Partial<ListFilter>): string {
   if (filter.status != null) query.set('status', filter.status);
   if (filter.merchantId != null) query.set('merchant', filter.merchantId);
   for (const field of activeSearch(filter)) query.set(URL_KEY[field], filter[field] as string);
-  if (filter.oldest === true) query.set('order', 'oldest');
+  const order = orderOf(filter);
+  if (order !== null) query.set('order', order);
   if (filter.before != null) query.set('before', filter.before);
   const text = query.toString();
   return text === '' ? '/deliveries' : `/deliveries?${text}`;
+}
+
+/** The `order` of a filter's URL and API query; null for the default (newest booked first). */
+export function orderOf(filter: Partial<ListFilter>): string | null {
+  if (filter.fee !== undefined) return `fee-${filter.fee}`;
+  return filter.oldest === true ? 'oldest' : null;
 }
 
 /** The export link of a filter: the same filter, every page, as CSV. */
@@ -190,9 +210,35 @@ export function apiQuery(filter: ListFilter, before: string | null, limit?: numb
   if (statuses.length > 0) query.set('status', statuses.join(','));
   searchPairs(filter, query);
   if (filter.show === 'attention') query.set('attention', 'true');
-  if (filter.oldest === true) query.set('order', 'oldest');
+  const order = orderOf(filter);
+  if (order !== null) query.set('order', order);
   if (before !== null) query.set('before', before);
   if (limit !== undefined) query.set('limit', String(limit));
   const text = query.toString();
   return text === '' ? '' : `?${text}`;
+}
+
+/**
+ * The sortable headers of a filter: Delivery by booking (newest, or oldest first) and Fee (high
+ * or low first). A header the list is not sorted by starts its own order.
+ */
+export function sortsOf(filter: ListFilter): { booked: ColumnSort; fee: ColumnSort } {
+  const base = { ...filter, before: null };
+  const byFee = filter.fee !== undefined;
+  const oldest = !byFee && filter.oldest === true;
+  const withoutFee: Partial<ListFilter> = { ...base, fee: undefined };
+  return {
+    booked: {
+      state: byFee ? null : oldest ? 'ascending' : 'descending',
+      href: listHref({ ...withoutFee, oldest: byFee ? false : !oldest }),
+      nowKey: byFee ? null : oldest ? 'deliveries.sort.oldest' : 'deliveries.sort.newest',
+      toKey: byFee || oldest ? 'deliveries.sort.to-newest' : 'deliveries.sort.to-oldest',
+    },
+    fee: {
+      state: !byFee ? null : filter.fee === 'low' ? 'ascending' : 'descending',
+      href: listHref({ ...withoutFee, oldest: false, fee: filter.fee === 'high' ? 'low' : 'high' }),
+      nowKey: !byFee ? null : `deliveries.sort.fee-${filter.fee}`,
+      toKey: filter.fee === 'high' ? 'deliveries.sort.to-fee-low' : 'deliveries.sort.to-fee-high',
+    },
+  };
 }

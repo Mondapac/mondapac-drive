@@ -69,7 +69,7 @@ export class SuggestCouriers extends UseCase<
     const job = read.value;
     if (job === undefined) return err(jobNotFound());
     if (job.status === 'COLLECTED' || job.status === 'CANCELLED') return ok([]);
-    const { searchRadiusMetres, candidateLimit } = settings.get(market.marketId);
+    const { searchRadiusMetres, candidateLimit, preferEmployed } = settings.get(market.marketId);
     const [available, nearby] = await Promise.all([
       availability.findEligibleCouriers(context, job.requirements),
       // Over-fetched as the offers' own search is: busy couriers' positions may come first.
@@ -79,7 +79,11 @@ export class SuggestCouriers extends UseCase<
       }),
     ]);
     return ok(
-      suggestCouriers(job, available, nearby, { searchRadiusMetres, limit: SUGGESTION_LIMIT }),
+      suggestCouriers(job, available, nearby, {
+        searchRadiusMetres,
+        limit: SUGGESTION_LIMIT,
+        preferEmployed,
+      }),
     );
   }
 }

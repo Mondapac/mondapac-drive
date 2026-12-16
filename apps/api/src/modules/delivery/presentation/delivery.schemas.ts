@@ -172,8 +172,8 @@ export const deliveryListQuery = z.strictObject({
   bookedTo: day.optional(),
   scheduledOn: day.optional(),
   before: queryText(36).regex(UUID).optional(),
-  /** `newest` (the default) or `oldest` first, by booking time. */
-  order: z.enum(['newest', 'oldest']).optional(),
+  /** `newest` (the default) or `oldest` first by booking time; `fee-high` or `fee-low` by fee. */
+  order: z.enum(['newest', 'oldest', 'fee-high', 'fee-low']).optional(),
   limit: queryText(3)
     .regex(/^[1-9][0-9]{0,2}$/)
     .transform(Number)

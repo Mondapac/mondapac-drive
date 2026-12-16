@@ -27,4 +27,6 @@ export interface DispatchSettings {
    * unassigned, for a dispatcher (owner decision 2026-12-13).
    */
   readonly mode: 'automatic' | 'manual';
+  /** Offer employed couriers on shift before gig couriers (nearest first in each group). */
+  readonly preferEmployed: boolean;
 }

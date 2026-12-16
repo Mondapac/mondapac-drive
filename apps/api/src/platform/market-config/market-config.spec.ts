@@ -9,7 +9,7 @@ import {
   TEST_MARKETS,
   testMarketId,
 } from '../../../test/support/test-config';
-import { InvalidMarketConfigError, loadMarketConfigs } from './market-config';
+import { InvalidMarketConfigError, loadMarketConfigs, NO_SURCHARGES } from './market-config';
 import { MarketNotHostedError, MarketRegistry } from './market-registry';
 
 const QQ = testMarketId('QQ');
@@ -229,7 +229,18 @@ describe('loadMarketConfigs', () => {
   it('accepts a complete Market file', () => {
     const directory = directoryWith({ 'QQ.json': VALID });
 
-    expect(loadMarketConfigs([directory], [QQ]).get(QQ)?.delivery).toEqual(DELIVERY);
+    // A file without the later delivery settings gets their defaults: no minimum fare, no
+    // waiting charge, no surcharge.
+    expect(loadMarketConfigs([directory], [QQ]).get(QQ)?.delivery).toEqual({
+      ...DELIVERY,
+      rateCard: {
+        ...DELIVERY.rateCard,
+        minimumFare: 0,
+        waiting: { freeMinutes: 5, perMinute: 0, maxChargedMinutes: 30 },
+      },
+      surcharges: NO_SURCHARGES,
+      areaHours: {},
+    });
   });
 
   const delivery = (overrides: Record<string, unknown>) => ({

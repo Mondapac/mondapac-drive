@@ -69,6 +69,7 @@ model DeliveryDelivery {
   @@unique([marketId, tenantId, number])
   @@index([marketId, status])
   @@index([marketId, createdAt])
+  @@index([marketId, totalAmount, id])
   @@index([marketId, windowStart])
   @@index([marketId, sellerKey, createdAt])
   /// Hand-written GiST index for "deliveries near a courier" and dispatch zones.

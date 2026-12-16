@@ -11,7 +11,10 @@ export type SettingSection =
   | 'service-areas'
   | 'planner'
   | 'courier-pay'
-  | 'courier-rules';
+  | 'courier-rules'
+  | 'surcharges'
+  | 'weather'
+  | 'sign-in';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
 

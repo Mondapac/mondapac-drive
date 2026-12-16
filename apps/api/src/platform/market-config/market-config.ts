@@ -570,6 +570,56 @@ const operatingHoursSchema = z.strictObject({
     }),
 });
 
+/** A local date, `YYYY-MM-DD`, with a short label (a public holiday, a closed day). */
+const labelledDates = z
+  .array(z.strictObject({ date: z.iso.date(), label: z.string().trim().min(1).max(60) }))
+  .max(100)
+  .refine((dates) => new Set(dates.map((d) => d.date)).size === dates.length, {
+    message: 'each date is listed once',
+  });
+
+/**
+ * Surcharges on the quote (settings page "Surcharges"), all in the Market's zone and decided by
+ * when the delivery happens: its window's start when scheduled, the booking when on demand.
+ * `peak` adds a share of the fare in its weekday windows; `weather` adds a share while a
+ * dispatcher has it switched on (owner decision 2026-12-16: one dispatcher, audited; the share
+ * itself takes two admins); `holiday` adds a fixed amount on its dates. Absent: none.
+ */
+const surchargesSchema = z.strictObject({
+  peak: z.strictObject({
+    bps: basisPoints,
+    windows: z
+      .array(
+        z
+          .strictObject({
+            days: z
+              .array(z.enum(WEEKDAYS))
+              .min(1)
+              .max(7)
+              .refine((days) => new Set(days).size === days.length, {
+                message: 'each day is listed once',
+              }),
+            start: clockTime,
+            end: clockTime,
+          })
+          .refine((window) => window.start < window.end, {
+            message: 'start must be before end',
+            path: ['end'],
+          }),
+      )
+      .max(12),
+  }),
+  weather: z.strictObject({ bps: basisPoints, active: z.boolean() }),
+  holiday: z.strictObject({ amount: minor, dates: labelledDates }),
+});
+
+/** No surcharge at all: what a Market file without `delivery.surcharges` means. */
+export const NO_SURCHARGES = Object.freeze({
+  peak: { bps: 0, windows: [] },
+  weather: { bps: 0, active: false },
+  holiday: { amount: 0, dates: [] },
+});
+
 /**
  * The `delivery` section, owned by the delivery module (Drive's addition to the marketplace's
  * Market file): the rate card, the cold-chain limits and the scheduling rules. Service areas are
@@ -581,6 +631,24 @@ const deliverySchema = z.strictObject({
       vehicles: z.partialRecord(z.enum(VEHICLE_TYPES), vehicleRateSchema),
       coldChainSurcharge: z.strictObject({ ambient: minor, chilled: minor, frozen: minor }),
       scheduledDiscountBps: basisPoints,
+      /**
+       * The least a delivery's fare (base plus distance, before cold chain, discount and
+       * surcharges) may be; 0 is none. Absent is 0.
+       */
+      minimumFare: minor.default(0),
+      /**
+       * What the merchant pays for a courier's waiting at the stops (owner decision 2026-12-16:
+       * charged after delivery on the settlement statement, never in the quote): the whole
+       * minutes at both stops beyond `freeMinutes` at each, capped at `maxChargedMinutes`, at
+       * `perMinute`. A `perMinute` of 0 charges nothing. Absent charges nothing.
+       */
+      waiting: z
+        .strictObject({
+          freeMinutes: z.number().int().nonnegative().max(120),
+          perMinute: minor,
+          maxChargedMinutes: z.number().int().nonnegative().max(240),
+        })
+        .default({ freeMinutes: 5, perMinute: 0, maxChargedMinutes: 30 }),
     })
     .refine((card) => Object.keys(card.vehicles).length > 0, {
       message: 'the rate card offers no vehicle',
@@ -662,6 +730,16 @@ const deliverySchema = z.strictObject({
   sellers: z.strictObject({ latePickupMinutes: z.number().int().min(1).max(240) }),
   /** When deliveries are taken (package 69); absent means always open. */
   operatingHours: operatingHoursSchema.optional(),
+  /**
+   * Opening hours of single service areas (by area code), each replacing `operatingHours` for
+   * deliveries in that area (owner decision 2026-12-16). An area not listed follows the Market's.
+   */
+  areaHours: z
+    .record(z.string().regex(/^[a-z0-9-]{1,40}$/u, 'must be an area code'), operatingHoursSchema)
+    .refine((hours) => Object.keys(hours).length <= 50, { message: 'at most 50 areas' })
+    .default({}),
+  /** Peak, bad-weather and holiday surcharges; absent is none. */
+  surcharges: surchargesSchema.default(() => structuredClone(NO_SURCHARGES)),
 });
 
 /**
@@ -726,6 +804,11 @@ const dispatchSchema = z.strictObject({
    * decision 2026-12-13). Absent is automatic.
    */
   mode: z.enum(DISPATCH_MODES).default('automatic'),
+  /**
+   * Offer a delivery to employed couriers on shift before gig couriers (within the search
+   * radius, nearest first in each group). Absent is false: nearest first, whoever they are.
+   */
+  preferEmployed: z.boolean().default(false),
   planner: plannerSchema,
 });
 
