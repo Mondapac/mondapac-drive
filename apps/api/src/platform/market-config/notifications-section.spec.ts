@@ -1,4 +1,6 @@
+import { loadMarketConfigs } from './market-config';
 import { notificationsSchema } from './notifications-section';
+import { TEST_MARKET_CONFIG_DIRS, TEST_MARKET_IDS } from '../../../test/support/test-config';
 
 // The `notifications` section of a Market file: a template names only known placeholders and the
 // retry bounds are consistent, so a bad file stops the Region Stack at start-up.
@@ -18,11 +20,14 @@ const VALID = {
     templates: {
       booked: 'Booked {reference}: {trackingUrl}',
       on_the_way: 'On the way: {trackingUrl}',
+      arriving: 'Almost there {reference}: {trackingUrl}',
       delivered: 'Delivered {reference}',
       failed: 'Not delivered {reference}',
     },
     pinText: 'PIN {pin}.',
     trackingPageUrl: 'https://track.example.com/t/{token}',
+    language: 'en',
+    arriving: { enabled: false, radiusMetres: 500 },
   },
   push: { offerTitle: 'New offer', offerBody: 'New offer, expires in {seconds} s' },
 };
@@ -39,9 +44,50 @@ const withTemplate = (booked: string) => ({
   sms: { ...VALID.sms, templates: { ...VALID.sms.templates, booked } },
 });
 
+/** The texts of one more language, complete. */
+const FA = {
+  templates: {
+    booked: 'ثبت شد {reference} {trackingUrl}',
+    on_the_way: 'در راه {trackingUrl}',
+    arriving: 'نزدیک است {trackingUrl}',
+    delivered: 'تحویل شد {reference}',
+    failed: 'تحویل نشد {reference}',
+  },
+  pinText: 'رمز {pin}',
+  optOutText: 'لغو با STOP',
+};
+
+const withTranslations = (translations: Record<string, unknown>) => withSms({ translations });
+
 describe('notifications section of a Market file', () => {
   it('accepts a complete section', () => {
     expect(notificationsSchema.safeParse(VALID).success).toBe(true);
+  });
+
+  it.each(TEST_MARKET_IDS)('holds the arriving SMS and the language in %s', (marketId) => {
+    const config = loadMarketConfigs(TEST_MARKET_CONFIG_DIRS, [marketId]).get(marketId)!;
+    const { sms } = config.notifications;
+    expect(sms.templates.arriving.length).toBeGreaterThan(0);
+    expect(sms.language).toMatch(/^[a-z]{2,3}/);
+    // A new SMS costs money: off in the real Market, on in the synthetic one so tests run it.
+    expect(sms.arriving).toEqual(
+      marketId === 'AU'
+        ? { enabled: false, radiusMetres: 500 }
+        : { enabled: true, radiusMetres: 300 },
+    );
+  });
+
+  it.each([
+    ['one more language', withTranslations({ fa: FA })],
+    ['a language with a region and a script', withTranslations({ 'pt-BR': FA, 'zh-Hant': FA })],
+    ['no translations', withTranslations({})],
+    [
+      'the arriving SMS on at the bounds',
+      withSms({ arriving: { enabled: true, radiusMetres: 100 } }),
+    ],
+    ['the widest arriving radius', withSms({ arriving: { enabled: true, radiusMetres: 5000 } })],
+  ])('accepts %s', (_name, section) => {
+    expect(notificationsSchema.safeParse(section).success).toBe(true);
   });
 
   it('accepts an E.164 sender number', () => {
@@ -85,6 +131,47 @@ describe('notifications section of a Market file', () => {
     ['an offer push naming an address', withPush({ offerBody: '{seconds} s to {address}' })],
     ['an offer push title naming a value', withPush({ offerTitle: 'Offer {seconds}' })],
     ['a section without push', { webhooks: VALID.webhooks, sms: VALID.sms }],
+    [
+      'no arriving template',
+      withSms({ templates: { ...VALID.sms.templates, arriving: undefined } }),
+    ],
+    ['no arriving rule', withSms({ arriving: undefined })],
+    ['an arriving radius below 100 m', withSms({ arriving: { enabled: true, radiusMetres: 99 } })],
+    ['an arriving radius over 5 km', withSms({ arriving: { enabled: true, radiusMetres: 5001 } })],
+    ['a fractional arriving radius', withSms({ arriving: { enabled: true, radiusMetres: 250.5 } })],
+    ['an arriving switch as text', withSms({ arriving: { enabled: 'yes', radiusMetres: 300 } })],
+    ['no language', withSms({ language: undefined })],
+    ['a language that is not a tag', withSms({ language: 'english' })],
+    ['a language with an extension', withSms({ language: 'en-US-u-ca-gregory' })],
+    ['a translation key that is not a tag', withTranslations({ fa_IR: FA })],
+    ['a language named twice', withTranslations({ fa: FA, FA: FA })],
+    [
+      'a translation missing a template',
+      withTranslations({ fa: { ...FA, templates: { ...FA.templates, arriving: undefined } } }),
+    ],
+    ['a translation without a PIN text', withTranslations({ fa: { ...FA, pinText: undefined } })],
+    [
+      'a translation with a web address',
+      withTranslations({
+        fa: { ...FA, templates: { ...FA.templates, delivered: 'pay at evil.example {reference}' } },
+      }),
+    ],
+    [
+      'a translation with an invisible character',
+      withTranslations({
+        fa: { ...FA, templates: { ...FA.templates, delivered: 'تحویل\u200f {reference}' } },
+      }),
+    ],
+    [
+      'more than 12 translations',
+      withTranslations(
+        Object.fromEntries(
+          ['aa', 'ab', 'ac', 'ad', 'ae', 'af', 'ag', 'ah', 'ai', 'aj', 'ak', 'al', 'am'].map(
+            (tag) => [tag, FA],
+          ),
+        ),
+      ),
+    ],
   ])('refuses %s', (_name, section) => {
     expect(notificationsSchema.safeParse(section).success).toBe(false);
   });

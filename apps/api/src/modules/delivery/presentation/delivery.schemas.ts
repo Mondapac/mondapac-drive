@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { CREDIT_SHARES, FAILURE_REASONS } from '../domain/admin-operations';
 import { DELIVERY_STATUSES } from '../domain/delivery-status';
 import { TEMPERATURES } from '../domain/parcel';
+import { canonicalLanguageTag } from '../domain/recipient-language';
 import { VEHICLE_TYPES } from '../domain/vehicle';
 
 /**
@@ -68,11 +69,31 @@ const stop = z.strictObject({
   notes: plainText(z.string().max(500)).optional(),
 });
 
+/**
+ * The recipient's language for the SMS, a BCP 47 tag such as `en`, `fa` or `pt-BR` (see
+ * `canonicalLanguageTag`), stored in canonical case. Optional: absent, the recipient gets the
+ * Market's language.
+ */
+const language = z
+  .string()
+  .max(12)
+  .transform((value, ctx) => {
+    const tag = canonicalLanguageTag(value);
+    if (tag === undefined) {
+      ctx.addIssue({ code: 'custom', message: 'must be a language tag such as en, fa or pt-BR' });
+      return z.NEVER;
+    }
+    return tag;
+  });
+
+/** The drop-off of a booking: a stop, and the recipient's language. */
+const dropoffStop = stop.extend({ language: language.optional() });
+
 /** A booking: the merchant is the API key's, never a field. */
 export const createDeliveryBody = z.strictObject({
   externalReference: plainText(z.string().min(1).max(128)),
   pickup: stop,
-  dropoff: stop,
+  dropoff: dropoffStop,
   /** Minor units as decimal text, as every amount in this API (JSON has no 64-bit integer). */
   expectedTotal: z
     .string()

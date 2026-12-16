@@ -138,6 +138,27 @@ export class PrismaTrackingRepository implements TrackingRepository {
     return rows.map(readDelivery);
   }
 
+  async pickedUpDeliveries(
+    market: MarketContext,
+    after: Id<'Delivery'> | undefined,
+    limit: number,
+  ) {
+    const rows = await this.prisma.tx(market).trackingDelivery.findMany({
+      where: {
+        marketId: market.marketId,
+        tenantId: market.tenantId,
+        status: 'PICKED_UP',
+        endedAt: null,
+        courierId: { not: null },
+        ...(after === undefined ? {} : { deliveryId: { gt: after } }),
+      },
+      select: SELECT_DELIVERY,
+      orderBy: { deliveryId: 'asc' },
+      take: limit,
+    });
+    return rows.map(readDelivery);
+  }
+
   async appendBreadcrumbs(market: MarketContext, breadcrumbs: readonly Breadcrumb[]) {
     await this.prisma.tx(market).trackingBreadcrumb.createMany({
       data: breadcrumbs.map((crumb) => ({

@@ -662,6 +662,8 @@ export class BookDeliveryAgain extends UseCase<BookAgainInput, DeliveryState, De
     const { quote, serviceArea } = quoted.value;
     return refusingBrokenRules(() =>
       unitOfWork.run(market, async (): Promise<Result<DeliveryState, DeliveryFailure>> => {
+        // The copy keeps the recipient's language for its SMS.
+        const language = await deliveries.recipientLanguageOf(market, original.id);
         for (let n = 1; n <= MAX_REBOOKINGS; n += 1) {
           const copy = createDelivery({
             id: ids.next<'Delivery'>(),
@@ -677,7 +679,7 @@ export class BookDeliveryAgain extends UseCase<BookAgainInput, DeliveryState, De
             quote,
             createdAt: clock.now(),
           });
-          if (!(await deliveries.insert(market, copy))) continue;
+          if (!(await deliveries.insert(market, copy, undefined, language ?? undefined))) continue;
           await outbox.append(context, [bookedEvent(copy)]);
           const stored = (await deliveries.findById(market, copy.id)) ?? copy;
           await activity.insert(

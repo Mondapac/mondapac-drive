@@ -137,7 +137,7 @@ const PLANNER_INTEGERS = [
 const PLANNER_BOOLEANS = ['lockManualEdits', 'roadLines'] as const;
 const PLANNER_NUMBERS = ['averageSpeedKmh', 'roadFactor'] as const;
 
-const SMS_KINDS = ['booked', 'on_the_way', 'delivered', 'failed'] as const;
+const SMS_KINDS = ['booked', 'on_the_way', 'arriving', 'delivered', 'failed'] as const;
 
 /** The leaf of one area's opening hours. */
 const AREA_HOURS = /^delivery\.areaHours\.[a-z0-9-]{1,40}$/u;
@@ -262,10 +262,15 @@ export function leavesOf(
         })),
       ];
     case 'recipient-texts':
-      return SMS_KINDS.map((kind) => ({
-        path: `notifications.sms.templates.${kind}`,
-        kind: 'text' as const,
-      }));
+      return [
+        ...SMS_KINDS.map((kind) => ({
+          path: `notifications.sms.templates.${kind}`,
+          kind: 'text' as const,
+        })),
+        { path: 'notifications.sms.arriving.enabled', kind: 'boolean' },
+        integer('notifications.sms.arriving.radiusMetres'),
+        { path: 'notifications.sms.translations', kind: 'json' },
+      ];
     case 'service-areas':
       return areas.flatMap((area) => [
         { path: `areas.${area.code}.deliveryEnabled`, kind: 'boolean' as const },

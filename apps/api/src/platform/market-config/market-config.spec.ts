@@ -102,11 +102,14 @@ const NOTIFICATIONS = {
     templates: {
       booked: 'Booked {reference}: {trackingUrl}',
       on_the_way: 'On the way: {trackingUrl}',
+      arriving: 'Almost there: {trackingUrl}',
       delivered: 'Delivered {reference}',
       failed: 'Not delivered {reference}',
     },
     pinText: 'PIN {pin}.',
     trackingPageUrl: 'https://track.example.com/t/{token}',
+    language: 'en',
+    arriving: { enabled: false, radiusMetres: 500 },
   },
   push: { offerTitle: 'New offer', offerBody: 'New offer, expires in {seconds} s' },
 };

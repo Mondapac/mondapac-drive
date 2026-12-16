@@ -61,6 +61,15 @@ export interface TrackingRepository {
   saveDelivery(market: MarketContext, delivery: TrackedDelivery): Promise<void>;
   /** The deliveries the courier carries that have not ended. */
   activeDeliveriesOf(market: MarketContext, courierId: string): Promise<TrackedDelivery[]>;
+  /**
+   * Picked-up deliveries that have not ended and have a courier, by delivery id ascending,
+   * those after the id `after` (all when absent), at most `limit`.
+   */
+  pickedUpDeliveries(
+    market: MarketContext,
+    after: Id<'Delivery'> | undefined,
+    limit: number,
+  ): Promise<TrackedDelivery[]>;
   appendBreadcrumbs(market: MarketContext, breadcrumbs: readonly Breadcrumb[]): Promise<void>;
   /** The delivery's trail in recorded order, at most `limit` points. */
   trailOf(market: MarketContext, deliveryId: Id<'Delivery'>, limit: number): Promise<Breadcrumb[]>;

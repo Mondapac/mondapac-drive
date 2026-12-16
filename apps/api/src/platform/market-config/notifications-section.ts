@@ -1,7 +1,16 @@
 import { z } from 'zod';
 
 /** The recipient SMS a delivery sends, in lifecycle order (notifications module). */
-export const SMS_KINDS = ['booked', 'on_the_way', 'delivered', 'failed'] as const;
+export const SMS_KINDS = ['booked', 'on_the_way', 'arriving', 'delivered', 'failed'] as const;
+
+/**
+ * A language as a BCP 47 tag of language, optional script and optional region (`en`, `fa`,
+ * `zh-Hant`, `pt-BR`, `es-419`), in any letter case. Nothing else: no extensions or private use.
+ */
+export const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z]{4})?(?:-(?:[A-Za-z]{2}|[0-9]{3}))?$/u;
+
+/** Most languages besides the Market's own that the SMS texts may be translated to. */
+export const MAX_SMS_TRANSLATIONS = 12;
 
 /** The values a template may name, as `{name}`; anything else is refused at start-up. */
 export const SMS_PLACEHOLDERS = ['reference', 'trackingUrl'] as const;
@@ -74,6 +83,19 @@ const offerPushBody = textNaming(['seconds'], 120).refine(
   'must name {seconds} exactly once',
 );
 
+const smsTemplates = z.strictObject({
+  booked: smsTemplate,
+  on_the_way: smsTemplate,
+  arriving: smsTemplate,
+  delivered: smsTemplate,
+  failed: smsTemplate,
+});
+
+const optOutText = z.string().min(1).max(60);
+
+/** The texts of one more language: every template, the PIN sentence and the opt-out text. */
+const smsTranslation = z.strictObject({ templates: smsTemplates, pinText, optOutText });
+
 /**
  * The `notifications` section, owned by the notifications module: merchant webhook retries and
  * the recipient SMS of each Market. `sms.senderId` is the alphanumeric sender id (at most 11
@@ -109,20 +131,45 @@ export const notificationsSchema = z.strictObject({
     senderId: z.string().regex(/^(?:[A-Za-z][A-Za-z0-9 ]{0,10}|\+[1-9][0-9]{6,14})$/, {
       message: 'must be an alphanumeric sender id of up to 11 characters or an E.164 number',
     }),
-    optOutText: z.string().min(1).max(60),
+    optOutText,
     maxAttempts: z.number().int().min(1).max(10),
     /** Country calling codes recipients may have; any other number is refused (SMS pumping). */
     allowedCallingCodes: z
       .array(z.string().regex(/^[1-9][0-9]{0,2}$/, 'must be a country calling code such as 61'))
       .min(1),
-    templates: z.strictObject({
-      booked: smsTemplate,
-      on_the_way: smsTemplate,
-      delivered: smsTemplate,
-      failed: smsTemplate,
-    }),
+    templates: smsTemplates,
     pinText,
     trackingPageUrl,
+    /** The language of `templates`, `pinText` and `optOutText`: what a recipient gets by default. */
+    language: z.string().regex(LANGUAGE_TAG, 'must be a language tag such as en or pt-BR'),
+    /**
+     * The same texts in more languages, by language tag. A recipient whose booking names one
+     * of them gets it (`fa-IR` falls back to `fa`); any other recipient gets the default.
+     */
+    translations: z
+      .record(
+        z.string().regex(LANGUAGE_TAG, 'must be a language tag such as fa or pt-BR'),
+        smsTranslation,
+      )
+      .refine((all) => Object.keys(all).length <= MAX_SMS_TRANSLATIONS, {
+        message: `at most ${MAX_SMS_TRANSLATIONS} languages`,
+      })
+      .refine(
+        (all) =>
+          new Set(Object.keys(all).map((tag) => tag.toLowerCase())).size ===
+          Object.keys(all).length,
+        { message: 'names a language twice' },
+      )
+      .optional(),
+    /**
+     * The "courier arriving" SMS: sent once when the courier carrying a picked-up delivery
+     * comes within `radiusMetres` (straight line) of the drop-off. It costs one more SMS per
+     * delivery, so it is off unless the Market turns it on.
+     */
+    arriving: z.strictObject({
+      enabled: z.boolean(),
+      radiusMetres: z.number().int().min(100).max(5000),
+    }),
   }),
   push: z.strictObject({
     offerTitle: textNaming([], 40),

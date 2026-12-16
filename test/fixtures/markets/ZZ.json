@@ -342,11 +342,27 @@
       "templates": {
         "booked": "ZZ booked {reference} {trackingUrl}",
         "on_the_way": "ZZ on the way {trackingUrl}",
+        "arriving": "ZZ arriving {reference} {trackingUrl}",
         "delivered": "ZZ delivered {reference}",
         "failed": "ZZ failed {reference}"
       },
       "pinText": "ZZ PIN {pin}",
-      "trackingPageUrl": "https://track.zz.example/t/{token}"
+      "trackingPageUrl": "https://track.zz.example/t/{token}",
+      "language": "en",
+      "translations": {
+        "fa": {
+          "templates": {
+            "booked": "سفارش {reference} ثبت شد {trackingUrl}",
+            "on_the_way": "سفارش در راه است {trackingUrl}",
+            "arriving": "پیک نزدیک است {reference} {trackingUrl}",
+            "delivered": "سفارش {reference} تحویل شد",
+            "failed": "تحویل سفارش {reference} انجام نشد"
+          },
+          "pinText": "رمز تحویل {pin}",
+          "optOutText": "لغو با STOP"
+        }
+      },
+      "arriving": { "enabled": true, "radiusMetres": 300 }
     },
     "push": {
       "offerTitle": "New offer",

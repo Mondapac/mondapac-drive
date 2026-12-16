@@ -29,6 +29,7 @@ export class DeliveryRecipientContacts implements DeliveryContacts {
           externalReference: found.externalReference,
           dropoffPhone: found.dropoffPhone,
           recipientPin: found.recipientPin,
+          recipientLanguage: found.recipientLanguage,
         };
   }
 }

@@ -351,11 +351,15 @@
       "templates": {
         "booked": "Your order {reference} is booked for delivery. Track it: {trackingUrl}",
         "on_the_way": "Your order {reference} is on the way. Track it: {trackingUrl}",
+        "arriving": "Your courier is almost there with order {reference}. Track it: {trackingUrl}",
         "delivered": "Your order {reference} has been delivered.",
         "failed": "We could not deliver your order {reference}. The sender will contact you."
       },
       "pinText": "Your delivery PIN is {pin}.",
-      "trackingPageUrl": "https://track.mondapac.com.au/t/{token}"
+      "trackingPageUrl": "https://track.mondapac.com.au/t/{token}",
+      "language": "en",
+      "translations": {},
+      "arriving": { "enabled": false, "radiusMetres": 500 }
     },
     "push": {
       "offerTitle": "New offer",

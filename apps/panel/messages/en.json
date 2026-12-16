@@ -3071,7 +3071,8 @@
       "toggle": "on or off",
       "kmh": "km/h",
       "factor": "times",
-      "choice": "choice"
+      "choice": "choice",
+      "metres": "m"
     },
     "unit-error": {
       "money": "Enter an amount, like 12.50.",
@@ -3086,7 +3087,8 @@
       "toggle": "Choose on or off.",
       "kmh": "Enter a speed in km/h, like 28 or 27.5.",
       "factor": "Enter a number like 1.3.",
-      "choice": "Choose one."
+      "choice": "Choose one.",
+      "metres": "Enter a whole number of metres, like 500."
     },
     "card": {
       "vehicle": "Vehicle: {vehicle}",
@@ -3120,7 +3122,8 @@
       "smart-weights": "Weights",
       "boost": "Pay boost",
       "auto-plan": "Auto-plan and manual changes",
-      "road-lines": "Road lines on the maps"
+      "road-lines": "Road lines on the maps",
+      "sms-arriving": "Courier arriving SMS"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3188,7 +3191,10 @@
       "lock-manual-edits": "Lock routes changed by hand",
       "road-lines": "Draw routes along the roads",
       "road-line-timeout": "Road line wait (milliseconds)",
-      "road-line-cache": "Keep a road line for"
+      "road-line-cache": "Keep a road line for",
+      "sms-arriving": "Courier arriving",
+      "sms-arriving-enabled": "Send the courier arriving SMS",
+      "sms-arriving-radius": "Distance from the drop-off"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3255,7 +3261,10 @@
       "lock-manual-edits": "A route a dispatcher changes by hand (moves a delivery, names a courier, makes it) is kept out of auto-plan. A dispatcher can lock or unlock any route on the planner.",
       "road-lines": "Maps draw routes and deliveries along the roads from the self-hosted road router, for cars, vans and motorbikes. Off, unavailable or for a bicycle, the line is straight. Free: no paid service is used.",
       "road-line-timeout": "How long the map waits for a road line before drawing a straight one.",
-      "road-line-cache": "How long a road line is reused for the same stops in the same order. 0 asks every time."
+      "road-line-cache": "How long a road line is reused for the same stops in the same order. 0 asks every time.",
+      "sms-arriving": "Sent once, when the courier comes within the distance of the drop-off.",
+      "sms-arriving-enabled": "One more SMS per delivery, so it costs more.",
+      "sms-arriving-radius": "In a straight line, from 100 to 5000 metres."
     },
     "day": {
       "mon": "Monday",
@@ -3500,6 +3509,20 @@
         "remove-name": "Remove rule {position}",
         "add": "Add a time rule"
       }
+    },
+    "sms-translations": {
+      "title": "Texts in other languages",
+      "help": "A recipient whose order names one of these languages gets these texts; everyone else gets the texts above. Write every text in the language; the same rules apply.",
+      "none": "No other language yet: every recipient gets the texts above.",
+      "language": "Language code",
+      "language-help": "Like fa, ar or pt-BR.",
+      "language-name": "Language {language}",
+      "pin-text": "Delivery PIN sentence (keep the PIN placeholder in braces)",
+      "opt-out-text": "Opt-out text",
+      "remove": "Remove",
+      "remove-name": "Remove language {language}",
+      "add": "Add a language",
+      "error": "Give each language a code like fa or pt-BR, once, and fill in every text."
     }
   },
   "security": {
