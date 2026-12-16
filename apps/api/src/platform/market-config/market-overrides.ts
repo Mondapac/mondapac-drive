@@ -330,11 +330,14 @@ export function checkLeaves(
   const leaves = new Map(leavesOf(section, config, areas).map((leaf) => [leaf.path, leaf.kind]));
   const issues: string[] = [];
   for (const [path, value] of Object.entries(values)) {
-    // An area's hours, also when the caller does not list the areas (a stored change applied
-    // again): the code's form is checked here, the hours by the Market file's rules.
+    // An area's hours when the caller does not list the areas (a stored change applied again):
+    // the code's form is checked here, the hours by the Market file's rules. With the areas
+    // listed, only a known area's hours are a setting.
     const kind =
       leaves.get(path) ??
-      (section === 'operating-hours' && AREA_HOURS.test(path) ? ('json' as const) : undefined);
+      (section === 'operating-hours' && areas.length === 0 && AREA_HOURS.test(path)
+        ? ('json' as const)
+        : undefined);
     if (kind === undefined) issues.push(`${path}: not a setting of ${section}`);
     else if (!kindHolds(kind, value)) issues.push(`${path}: must be ${kind}`);
   }

@@ -434,9 +434,10 @@ export class DeliveryBillingView extends UseCase<
     const { delivery, checkoutFee } = read.value;
     let charge: DeliveryForBilling['waitingCharge'] = null;
     if (isFinal(delivery.status)) {
-      // The waiting is counted up to the last step, and charged at the rates then in force.
+      // The waiting is counted up to the last step, and charged at the rates in force when the
+      // delivery was booked (a rate change during the trip does not reach it).
       const endedAt = delivery.history.at(-1)?.at ?? delivery.createdAt;
-      const settings = this.deps.markets.get(market.marketId, endedAt);
+      const settings = this.deps.markets.get(market.marketId, delivery.createdAt);
       const waited = waitingSecondsOf(delivery.history, endedAt);
       charge =
         waitingCharge(settings, settings.rateCard.waiting, {

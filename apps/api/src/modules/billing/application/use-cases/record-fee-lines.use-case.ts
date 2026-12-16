@@ -107,7 +107,13 @@ async function recordOnce(
         if (line === undefined) return ok({ recorded: false });
         // The dedup keys refuse a second fee or cancellation of a delivery, and a repeated source.
         if (!(await deps.lines.insert(market, line))) return ok({ recorded: false });
-        for (const extra of extras(delivery, line)) await deps.lines.insert(market, extra);
+        for (const extra of extras(delivery, line)) {
+          // A refused extra line (a waiting fee) would be lost revenue with no trace: fail the
+          // unit instead, so the fee line rolls back too and the event is retried and seen.
+          if (!(await deps.lines.insert(market, extra))) {
+            throw new Error(`billing: the ${extra.kind} line of a recorded fee was refused`);
+          }
+        }
         return ok({ recorded: true, line });
       },
     );
