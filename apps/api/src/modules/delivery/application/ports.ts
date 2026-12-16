@@ -98,6 +98,11 @@ export interface DeliveryListFilter extends DeliverySearch {
   readonly before?: Id<'Delivery'>;
   /** Oldest first instead of newest first. */
   readonly oldest?: boolean;
+  /**
+   * By fee instead of booking time (`high` first or `low` first), booking order among equal
+   * fees; `before` is still the last row of the previous page.
+   */
+  readonly byFee?: 'high' | 'low';
   readonly limit: number;
 }
 
@@ -194,8 +199,11 @@ export const GEOCODER = Symbol('Geocoder');
 
 /** The delivery settings and service areas of the Markets this deployment hosts. */
 export interface MarketSettingsProvider {
-  /** The settings of a hosted Market; the request's Market is always hosted. */
-  get(marketId: MarketId): MarketDeliverySettings;
+  /**
+   * The settings of a hosted Market (the request's Market is always hosted): in force now, or at
+   * an earlier instant (the waiting charge of a delivery uses the rate card of its delivery).
+   */
+  get(marketId: MarketId, at?: Temporal.Instant): MarketDeliverySettings;
   /** The service area a postcode is in, or undefined outside every area. */
   areaFor(marketId: MarketId, postcode: string): ServiceArea | undefined;
   /**

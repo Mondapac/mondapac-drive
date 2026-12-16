@@ -98,4 +98,25 @@ describe.each([
 
     expect(rank([...available].reverse(), [...nearby].reverse())).toEqual(rank(available, nearby));
   });
+
+  it('offers employees on shift first when the Market prefers them, nearest first in each group', () => {
+    const available = [courier(1), courier(2, { employed: true }), courier(3, { employed: true })];
+    const nearby = [
+      { courierId: courierId(1), distanceMetres: 300 },
+      { courierId: courierId(2), distanceMetres: 2000 },
+      { courierId: courierId(3), distanceMetres: 1200 },
+    ];
+    const preferred = rankCandidates(requirements(), available, nearby, {
+      searchRadiusMetres,
+      exclude: new Set(),
+      preferEmployed: true,
+    });
+    expect(preferred.map((c) => c.courierId)).toEqual([courierId(3), courierId(2), courierId(1)]);
+    // Off, the nearest goes first whoever employs them.
+    expect(rank(available, nearby).map((c) => c.courierId)).toEqual([
+      courierId(1),
+      courierId(3),
+      courierId(2),
+    ]);
+  });
 });

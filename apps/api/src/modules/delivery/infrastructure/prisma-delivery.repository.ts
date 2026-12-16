@@ -51,12 +51,17 @@ interface StoredMoney {
   readonly currency: string;
 }
 
+type SurchargePart = 'minimumFare' | 'peak' | 'weather' | 'holiday';
+type RequiredPart = Exclude<keyof DeliveryQuote['breakdown'], SurchargePart>;
+
 interface StoredQuote {
   readonly vehicle: VehicleType;
   readonly distanceMetres: number;
   /** Absent on quotes stored before it existed: those were road distances. */
   readonly distanceEstimated?: boolean;
-  readonly breakdown: Record<keyof DeliveryQuote['breakdown'], StoredMoney>;
+  /** The surcharge parts are absent on quotes stored before them: they were zero. */
+  readonly breakdown: Record<RequiredPart, StoredMoney> &
+    Partial<Record<SurchargePart, StoredMoney>>;
   readonly total: StoredMoney;
   readonly tax: StoredMoney;
 }
@@ -88,6 +93,10 @@ function storedQuote(quote: DeliveryQuote): StoredQuote {
       distance: storedMoney(quote.breakdown.distance),
       coldChain: storedMoney(quote.breakdown.coldChain),
       scheduledDiscount: storedMoney(quote.breakdown.scheduledDiscount),
+      minimumFare: storedMoney(quote.breakdown.minimumFare),
+      peak: storedMoney(quote.breakdown.peak),
+      weather: storedMoney(quote.breakdown.weather),
+      holiday: storedMoney(quote.breakdown.holiday),
     },
     total: storedMoney(quote.total),
     tax: storedMoney(quote.tax),
@@ -95,6 +104,10 @@ function storedQuote(quote: DeliveryQuote): StoredQuote {
 }
 
 function readQuote(stored: StoredQuote): DeliveryQuote {
+  const part = (name: SurchargePart): Money => {
+    const value = stored.breakdown[name];
+    return value === undefined ? money(0n, stored.total.currency) : readMoney(value);
+  };
   return {
     vehicle: stored.vehicle,
     distanceMetres: stored.distanceMetres,
@@ -104,6 +117,10 @@ function readQuote(stored: StoredQuote): DeliveryQuote {
       distance: readMoney(stored.breakdown.distance),
       coldChain: readMoney(stored.breakdown.coldChain),
       scheduledDiscount: readMoney(stored.breakdown.scheduledDiscount),
+      minimumFare: part('minimumFare'),
+      peak: part('peak'),
+      weather: part('weather'),
+      holiday: part('holiday'),
     },
     total: readMoney(stored.total),
     tax: readMoney(stored.tax),
@@ -392,16 +409,39 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
   }
 
   async list(market: MarketContext, filter: DeliveryListFilter): Promise<DeliverySummary[]> {
-    const rows = await this.prisma.tx(market).deliveryDelivery.findMany({
+    const db = this.prisma.tx(market).deliveryDelivery;
+    const { byFee } = filter;
+    // By fee, the page after `before` starts past that row's fee and id (keyset on both).
+    let cursor: Prisma.DeliveryDeliveryWhereInput = {};
+    if (filter.before !== undefined && byFee !== undefined) {
+      const last = await db.findFirst({
+        where: { marketId: market.marketId, tenantId: market.tenantId, id: filter.before },
+        select: { totalAmount: true },
+      });
+      if (last === null) return [];
+      const past = byFee === 'high' ? 'lt' : 'gt';
+      cursor = {
+        OR: [
+          { totalAmount: { [past]: last.totalAmount } },
+          { totalAmount: last.totalAmount, id: { [past]: filter.before } },
+        ],
+      };
+    } else if (filter.before !== undefined) {
+      cursor = { id: filter.oldest === true ? { gt: filter.before } : { lt: filter.before } };
+    }
+    const search = searchWhere(market, filter);
+    const rows = await db.findMany({
       where: {
-        ...searchWhere(market, filter),
+        ...search,
         ...(filter.statuses === undefined ? {} : { status: { in: [...filter.statuses] } }),
-        ...(filter.attention === true
-          ? { OR: [{ exception: { not: null } }, { status: { in: [...ATTENTION_STATUSES] } }] }
-          : {}),
-        ...(filter.before === undefined
-          ? {}
-          : { id: filter.oldest === true ? { gt: filter.before } : { lt: filter.before } }),
+        // Each condition with its own OR goes into the AND list, so none replaces another.
+        AND: [
+          ...(search.AND === undefined ? [] : [search.AND].flat()),
+          ...(filter.attention === true
+            ? [{ OR: [{ exception: { not: null } }, { status: { in: [...ATTENTION_STATUSES] } }] }]
+            : []),
+          cursor,
+        ],
       },
       select: {
         id: true,
@@ -433,7 +473,13 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
           take: 1,
         },
       },
-      orderBy: { id: filter.oldest === true ? 'asc' : 'desc' },
+      orderBy:
+        byFee === undefined
+          ? { id: filter.oldest === true ? 'asc' : 'desc' }
+          : [
+              { totalAmount: byFee === 'high' ? 'desc' : 'asc' },
+              { id: byFee === 'high' ? 'desc' : 'asc' },
+            ],
       take: filter.limit,
     });
     return rows.map((row) => ({

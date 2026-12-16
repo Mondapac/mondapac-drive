@@ -30,7 +30,7 @@ export const STATEMENT_ISSUE_KEY = 'billing.statement.issue';
 
 export type StatementPeriodCode = 'week' | 'month';
 export type StatementStatusCode = 'draft' | 'issued';
-export type FeeKindCode = 'delivery-fee' | 'cancellation-fee' | 'credit';
+export type FeeKindCode = 'delivery-fee' | 'cancellation-fee' | 'credit' | 'waiting-fee';
 
 // ---------------------------------------------------------------------------------------------
 // Statements
@@ -64,7 +64,7 @@ export interface StatementRow {
   readonly issuedAt: string | null;
 }
 
-/** One tax line of the statement: all three kinds are always present, in this order. */
+/** One tax line of the statement: every kind is always present, in this order. */
 export interface GstLine {
   readonly kind: FeeKindCode;
   readonly count: number;

@@ -12,6 +12,7 @@ import type { DeliveryState } from '../../domain/delivery';
 import { isFinal, type DeliveryStatus } from '../../domain/delivery-status';
 import { FAILURE_REASONS, type FailureReason } from '../../domain/admin-operations';
 import type { Temperature } from '../../domain/parcel';
+import { waitingCharge } from '../../domain/pricing';
 import type { DeliveryMode } from '../../domain/schedule';
 import type { VehicleType } from '../../domain/vehicle';
 import { waitingSecondsOf, type WaitingSeconds } from '../../domain/waiting-time';
@@ -375,6 +376,16 @@ export interface DeliveryForBilling {
   /** What the marketplace charged its customer for delivery at checkout, when it reported it. */
   readonly checkoutFee: Money | null;
   readonly createdAt: Temporal.Instant;
+  /**
+   * What the courier's waiting at the stops costs the merchant (config
+   * `delivery.rateCard.waiting` in force when the delivery ended), once the delivery is final;
+   * null when nothing is charged or it is still under way.
+   */
+  readonly waitingCharge: {
+    readonly minutes: number;
+    readonly total: Money;
+    readonly tax: Money;
+  } | null;
 }
 
 /** Billing's read of a delivery's fee (rule `system`, package 67). */
@@ -421,6 +432,18 @@ export class DeliveryBillingView extends UseCase<
     );
     if (!read.ok || read.value === undefined) return ok(undefined);
     const { delivery, checkoutFee } = read.value;
+    let charge: DeliveryForBilling['waitingCharge'] = null;
+    if (isFinal(delivery.status)) {
+      // The waiting is counted up to the last step, and charged at the rates then in force.
+      const endedAt = delivery.history.at(-1)?.at ?? delivery.createdAt;
+      const settings = this.deps.markets.get(market.marketId, endedAt);
+      const waited = waitingSecondsOf(delivery.history, endedAt);
+      charge =
+        waitingCharge(settings, settings.rateCard.waiting, {
+          pickupSeconds: waited.pickup,
+          dropoffSeconds: waited.dropoff,
+        }) ?? null;
+    }
     return ok({
       merchantId: delivery.merchantId,
       externalReference: delivery.externalReference,
@@ -431,6 +454,7 @@ export class DeliveryBillingView extends UseCase<
       tax: delivery.quote.tax,
       checkoutFee: checkoutFee === null ? null : money(checkoutFee, delivery.quote.total.currency),
       createdAt: delivery.createdAt,
+      waitingCharge: charge,
     });
   }
 }

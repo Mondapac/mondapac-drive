@@ -91,6 +91,8 @@ async function recordOnce(
   input: EventInput,
   billable: boolean,
   work: (delivery: DeliveryForBilling) => Promise<FeeLine | undefined>,
+  /** Lines that follow the main one in the same unit, only when it was recorded (a waiting fee). */
+  extras: (delivery: DeliveryForBilling, line: FeeLine) => readonly FeeLine[] = () => [],
 ): Promise<Result<RecordedLine, BillingFailure>> {
   const { market } = context;
   const delivery = billable ? await deps.deliveries.feeOf(context, input.deliveryId) : undefined;
@@ -104,9 +106,9 @@ async function recordOnce(
         const line = await work(delivery);
         if (line === undefined) return ok({ recorded: false });
         // The dedup keys refuse a second fee or cancellation of a delivery, and a repeated source.
-        return (await deps.lines.insert(market, line))
-          ? ok({ recorded: true, line })
-          : ok({ recorded: false });
+        if (!(await deps.lines.insert(market, line))) return ok({ recorded: false });
+        for (const extra of extras(delivery, line)) await deps.lines.insert(market, extra);
+        return ok({ recorded: true, line });
       },
     );
     if (!once.ok) return once;
@@ -165,6 +167,25 @@ export class RecordDeliveryFee extends UseCase<DeliveryStatusInput, RecordedLine
             }),
           ),
         ),
+      // The waiting the merchant pays (owner decision 2026-12-16), a line of its own beside the
+      // fee, from the same event: recorded once with it.
+      (delivery) =>
+        delivery.waitingCharge === null
+          ? []
+          : [
+              lineOf(
+                this.deps,
+                'waiting-fee',
+                input.eventId,
+                input.occurredAt,
+                delivery,
+                input.deliveryId,
+                {
+                  amount: delivery.waitingCharge.total.amount,
+                  tax: delivery.waitingCharge.tax.amount,
+                },
+              ),
+            ],
     );
   }
 }

@@ -67,6 +67,7 @@ describe.each(TEST_MARKETS)('billing credit in %s', (code) => {
     tax: { amount: quote.tax, currency: settings.currency },
     checkoutFee: null,
     createdAt: Temporal.Instant.from('2026-11-02T00:00:00Z'),
+    waitingCharge: null,
   };
 
   function setup(billed: { lines: number; amount: bigint; tax: bigint }, credited = 0n) {
@@ -132,6 +133,79 @@ describe.each(TEST_MARKETS)('billing credit in %s', (code) => {
   it('records nothing once earlier credits used the billed fee up', async () => {
     const fee = cancellationFee(settings, 'assigned', { ...quote, currency: settings.currency })!;
     const { use, context, input, inserted } = setup({ lines: 1, ...fee }, fee.amount);
+    const done = await use.execute(context, input);
+    expect(done).toMatchObject({ ok: true, value: { recorded: false } });
+    expect(inserted).toEqual([]);
+  });
+});
+
+// A delivered delivery bills its fee and, beside it from the same event, the waiting the
+// merchant pays (owner decision 2026-12-16); a delivery without a waiting charge bills the fee alone.
+describe.each(TEST_MARKETS)('billing waiting fee in %s', (code) => {
+  const settings = billingMarkets.get(testMarketId(code));
+  const gate = openGate();
+  const money = (amount: bigint) => ({ amount, currency: settings.currency });
+
+  function setup(waitingCharge: DeliveryForBilling['waitingCharge'], firstInsert = true) {
+    const inserted: FeeLine[] = [];
+    let n = 0;
+    const delivery: DeliveryForBilling = {
+      merchantId: 'm1',
+      externalReference: 'order-1',
+      number: 7,
+      sellerName: 'Shop',
+      status: 'DELIVERED',
+      total: money(1150n),
+      tax: money(105n),
+      checkoutFee: null,
+      createdAt: Temporal.Instant.from('2026-11-02T00:00:00Z'),
+      waitingCharge,
+    };
+    const deps = {
+      lines: {
+        insert: (_market: unknown, line: FeeLine) => {
+          const fresh = inserted.length > 0 || firstInsert;
+          if (fresh) inserted.push(line);
+          return Promise.resolve(fresh);
+        },
+      },
+      deliveries: { feeOf: () => Promise.resolve(delivery) },
+      unitOfWork: { runOnce: fakeRunOnce() },
+      clock: { now: () => Temporal.Instant.from('2026-11-03T00:00:00Z') },
+      ids: { next: () => `00000000-0000-7000-8000-${String((n += 1)).padStart(12, '0')}` },
+    } as unknown as BillingDependencies;
+    const context = testCallContext(testMarketContext(code, 'default'), 'system', 'fee-0001');
+    const input = {
+      event: { eventId: 'e-1', subscriber: 'billing.delivery-fee' } as never,
+      eventId: 'e-1',
+      occurredAt: Temporal.Instant.from('2026-11-03T00:00:00Z'),
+      deliveryId: 'd-1',
+      status: 'delivered',
+    };
+    return { use: new RecordDeliveryFee(gate, deps), context, input, inserted };
+  }
+
+  it('bills the waiting beside the fee', async () => {
+    const charge = { minutes: 4, total: money(120n), tax: money(11n) };
+    const { use, context, input, inserted } = setup(charge);
+    const done = await use.execute(context, input);
+    expect(done).toMatchObject({ ok: true, value: { recorded: true } });
+    expect(inserted.map((line) => [line.kind, line.amount, line.tax])).toEqual([
+      ['delivery-fee', 1150n, 105n],
+      ['waiting-fee', 120n, 11n],
+    ]);
+    expect(inserted[1]).toMatchObject({ sourceId: 'e-1', checkoutFee: null });
+  });
+
+  it('bills the fee alone without a waiting charge', async () => {
+    const { use, context, input, inserted } = setup(null);
+    await use.execute(context, input);
+    expect(inserted.map((line) => line.kind)).toEqual(['delivery-fee']);
+  });
+
+  it('bills no waiting when the fee was already billed', async () => {
+    const charge = { minutes: 4, total: money(120n), tax: money(11n) };
+    const { use, context, input, inserted } = setup(charge, false);
     const done = await use.execute(context, input);
     expect(done).toMatchObject({ ok: true, value: { recorded: false } });
     expect(inserted).toEqual([]);

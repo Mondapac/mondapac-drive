@@ -52,6 +52,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['identity.platform-role.view'],
         manage: ['identity.platform-role.create'],
       },
+      // Admin session times, only stricter than the Market file; two admins (2026-12-16).
+      {
+        id: 'sign-in',
+        labelKey: 'settings.hub.link.sign-in',
+        keywordsKey: 'settings.hub.words.sign-in',
+        descriptionKey: 'settings.hub.about.sign-in',
+        href: '/settings/sign-in',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
     ],
   },
   // Package 69: the Market's settings, as versioned changes over the Market file.
@@ -104,6 +114,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.pricing.propose'],
       },
+      // Peak, bad-weather and holiday surcharges: prices, two admins (panel gaps, 2026-12-16).
+      {
+        id: 'surcharges',
+        labelKey: 'settings.hub.link.surcharges',
+        keywordsKey: 'settings.hub.words.surcharges',
+        descriptionKey: 'settings.hub.about.surcharges',
+        href: '/settings/surcharges',
+        view: ['settings.market.view'],
+        manage: ['settings.pricing.propose'],
+      },
     ],
   },
   // Package 69: the Market's settings, as versioned changes over the Market file.
@@ -145,6 +165,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         keywordsKey: 'settings.hub.words.planner',
         descriptionKey: 'settings.hub.about.planner',
         href: '/settings/planner',
+        view: ['settings.market.view'],
+        manage: ['settings.dispatch.manage'],
+      },
+      // The bad-weather switch: one dispatcher, audited (owner decision 2026-12-16).
+      {
+        id: 'weather',
+        labelKey: 'settings.hub.link.weather',
+        keywordsKey: 'settings.hub.words.weather',
+        descriptionKey: 'settings.hub.about.weather',
+        href: '/settings/weather',
         view: ['settings.market.view'],
         manage: ['settings.dispatch.manage'],
       },

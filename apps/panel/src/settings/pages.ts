@@ -25,14 +25,17 @@ export interface CardSpec {
 
 /** The settings pages in menu order: their link ids are the section names. */
 export const SETTING_PAGES: readonly SettingSection[] = [
+  'sign-in',
   'service-areas',
   'operating-hours',
   'recipient-texts',
   'rate-card',
+  'surcharges',
   'dispatch-rules',
   'scheduling',
   'service-level',
   'planner',
+  'weather',
   'courier-pay',
   'courier-rules',
 ];
@@ -54,6 +57,17 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('delivery.rateCard.coldChainSurcharge.chilled', 'money', 'cold-chilled'),
     field('delivery.rateCard.coldChainSurcharge.frozen', 'money', 'cold-frozen'),
     field('delivery.rateCard.scheduledDiscountBps', 'bps', 'scheduled-discount'),
+    field('delivery.rateCard.minimumFare', 'money', 'minimum-fare'),
+    field('delivery.rateCard.waiting.freeMinutes', 'minutes', 'charge-waiting-free'),
+    field('delivery.rateCard.waiting.perMinute', 'money', 'charge-waiting-per-minute'),
+    field('delivery.rateCard.waiting.maxChargedMinutes', 'minutes', 'charge-waiting-max'),
+    field('delivery.surcharges.peak.bps', 'bps', 'peak-share'),
+    field('delivery.surcharges.weather.bps', 'bps', 'weather-share'),
+    field('delivery.surcharges.holiday.amount', 'money', 'holiday-amount'),
+    field('delivery.surcharges.weather.active', 'toggle', 'weather-active'),
+    field('dispatch.preferEmployed', 'toggle', 'prefer-employed'),
+    field('identity.sessions.admin.idleTimeoutMinutes', 'minutes', 'admin-idle'),
+    field('identity.sessions.admin.absoluteLifetimeMinutes', 'minutes', 'admin-lifetime'),
     {
       ...field('dispatch.mode', 'choice', 'dispatch-mode'),
       choices: ['automatic', 'manual'],
@@ -168,15 +182,27 @@ export function cardsOf(
             vehicle,
           }),
         ),
+        ...card('minimum', named('delivery.rateCard.minimumFare')),
         ...card('extras', [
           ...having('delivery.rateCard.coldChainSurcharge.'),
           ...named('delivery.rateCard.scheduledDiscountBps'),
         ]),
+        ...card('charge-waiting', having('delivery.rateCard.waiting.')),
       ];
     }
+    case 'surcharges':
+      return [
+        ...card('peak', named('delivery.surcharges.peak.bps')),
+        ...card('weather', named('delivery.surcharges.weather.bps')),
+        ...card('holiday', named('delivery.surcharges.holiday.amount')),
+      ];
+    case 'weather':
+      return card('weather-switch', fields);
+    case 'sign-in':
+      return card('sessions', fields);
     case 'dispatch-rules':
       return [
-        ...card('mode', named('dispatch.mode')),
+        ...card('mode', named('dispatch.mode', 'dispatch.preferEmployed')),
         ...card(
           'offers',
           named('dispatch.offerTimeoutSeconds', 'dispatch.waveSize', 'dispatch.maxRounds'),

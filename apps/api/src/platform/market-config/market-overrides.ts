@@ -21,6 +21,9 @@ export const SETTING_SECTIONS = [
   'planner',
   'courier-pay',
   'courier-rules',
+  'surcharges',
+  'weather',
+  'sign-in',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -28,7 +31,11 @@ export type SettingSection = (typeof SETTING_SECTIONS)[number];
  * Money sections: what merchants pay and what couriers earn. A change takes a second admin's
  * approval.
  */
-export const PRICE_SECTIONS: ReadonlySet<SettingSection> = new Set(['rate-card', 'courier-pay']);
+export const PRICE_SECTIONS: ReadonlySet<SettingSection> = new Set([
+  'rate-card',
+  'courier-pay',
+  'surcharges',
+]);
 
 /**
  * What one leaf holds. `json` is a whole object and `list` a whole array, both checked by the
@@ -91,6 +98,9 @@ const PLANNER_NUMBERS = ['averageSpeedKmh', 'roadFactor'] as const;
 
 const SMS_KINDS = ['booked', 'on_the_way', 'delivered', 'failed'] as const;
 
+/** The leaf of one area's opening hours. */
+const AREA_HOURS = /^delivery\.areaHours\.[a-z0-9-]{1,40}$/u;
+
 /** The leaves of a section in this Market, in the order the panel shows them. */
 export function leavesOf(
   section: SettingSection,
@@ -109,10 +119,30 @@ export function leavesOf(
         integer('delivery.rateCard.coldChainSurcharge.chilled'),
         integer('delivery.rateCard.coldChainSurcharge.frozen'),
         integer('delivery.rateCard.scheduledDiscountBps'),
+        integer('delivery.rateCard.minimumFare'),
+        integer('delivery.rateCard.waiting.freeMinutes'),
+        integer('delivery.rateCard.waiting.perMinute'),
+        integer('delivery.rateCard.waiting.maxChargedMinutes'),
+      ];
+    case 'surcharges':
+      return [
+        integer('delivery.surcharges.peak.bps'),
+        { path: 'delivery.surcharges.peak.windows', kind: 'list' },
+        integer('delivery.surcharges.weather.bps'),
+        integer('delivery.surcharges.holiday.amount'),
+        { path: 'delivery.surcharges.holiday.dates', kind: 'list' },
+      ];
+    case 'weather':
+      return [{ path: 'delivery.surcharges.weather.active', kind: 'boolean' }];
+    case 'sign-in':
+      return [
+        integer('identity.sessions.admin.idleTimeoutMinutes'),
+        integer('identity.sessions.admin.absoluteLifetimeMinutes'),
       ];
     case 'dispatch-rules':
       return [
         { path: 'dispatch.mode', kind: 'text' },
+        { path: 'dispatch.preferEmployed', kind: 'boolean' },
         ...DISPATCH_LEAVES.map((leaf) => integer(`dispatch.${leaf}`)),
       ];
     case 'planner':
@@ -155,7 +185,13 @@ export function leavesOf(
         integer('delivery.scheduling.minWindowMinutes'),
       ];
     case 'operating-hours':
-      return [{ path: 'delivery.operatingHours', kind: 'json' }];
+      return [
+        { path: 'delivery.operatingHours', kind: 'json' },
+        ...areas.map((area) => ({
+          path: `delivery.areaHours.${area.code}`,
+          kind: 'json' as const,
+        })),
+      ];
     case 'recipient-texts':
       return SMS_KINDS.map((kind) => ({
         path: `notifications.sms.templates.${kind}`,
@@ -211,7 +247,8 @@ function writeLeaf(target: Record<string, unknown>, path: string, value: unknown
     if (typeof next !== 'object' || next === null) return;
     node = next as Record<string, unknown>;
   }
-  if (value === null && last === 'operatingHours') {
+  // Hours set to none: the Market's are always open, an area's follow the Market's.
+  if (value === null && (last === 'operatingHours' || steps.at(-1) === 'areaHours')) {
     delete node[last];
     return;
   }
@@ -293,14 +330,47 @@ export function checkLeaves(
   const leaves = new Map(leavesOf(section, config, areas).map((leaf) => [leaf.path, leaf.kind]));
   const issues: string[] = [];
   for (const [path, value] of Object.entries(values)) {
-    const kind = leaves.get(path);
+    // An area's hours, also when the caller does not list the areas (a stored change applied
+    // again): the code's form is checked here, the hours by the Market file's rules.
+    const kind =
+      leaves.get(path) ??
+      (section === 'operating-hours' && AREA_HOURS.test(path) ? ('json' as const) : undefined);
     if (kind === undefined) issues.push(`${path}: not a setting of ${section}`);
     else if (!kindHolds(kind, value)) issues.push(`${path}: must be ${kind}`);
   }
+  if (section === 'sign-in') issues.push(...looserSessionIssues(values, config));
   if (section === 'courier-rules' && Array.isArray(values['fleet.documents'])) {
     issues.push(...mandatoryDocumentIssues(values['fleet.documents'], config));
   }
   return issues.slice(0, 20);
+}
+
+/**
+ * The admin session can only get stricter at run time (owner decision 2026-12-16): no session
+ * time above the Market file's, so a change cannot keep a stolen session alive longer. Two-step
+ * sign-in is not a setting at all.
+ */
+const MIN_SESSION_MINUTES = 5;
+
+function looserSessionIssues(
+  values: Readonly<Record<string, unknown>>,
+  config: MarketConfig,
+): string[] {
+  const file = config.identity.sessions.admin;
+  if (file === undefined) return ['identity.sessions.admin: the Market has no admin sessions'];
+  const issues: string[] = [];
+  for (const leaf of ['idleTimeoutMinutes', 'absoluteLifetimeMinutes'] as const) {
+    const path = `identity.sessions.admin.${leaf}`;
+    const value = values[path];
+    if (typeof value === 'number' && value > file[leaf]) {
+      issues.push(`${path}: must not be longer than the Market's ${file[leaf]} minutes`);
+    }
+    // Shorter than this would sign dispatchers out in the middle of their work.
+    if (typeof value === 'number' && value < MIN_SESSION_MINUTES) {
+      issues.push(`${path}: must be at least ${MIN_SESSION_MINUTES} minutes`);
+    }
+  }
+  return issues;
 }
 
 /**

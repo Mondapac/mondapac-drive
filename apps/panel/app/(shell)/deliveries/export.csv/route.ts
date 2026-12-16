@@ -1,3 +1,4 @@
+import { pickedIds } from '../../../../src/deliveries/columns.ts';
 import { deliveriesCsv, readExportRows } from '../../../../src/deliveries/export-csv.ts';
 import { parseListFilter } from '../../../../src/deliveries/filters.ts';
 import { namesFor } from '../../../../src/deliveries/names.ts';
@@ -31,7 +32,10 @@ export async function GET(request: Request): Promise<Response> {
   const { session } = read;
   const keys = new Set(session.permissionKeys);
   if (!keys.has(PERMISSION.deliveryView)) return plain(403, 'Your role cannot read deliveries.');
-  const filter = parseListFilter(Object.fromEntries(new URL(request.url).searchParams));
+  const params = new URL(request.url).searchParams;
+  const filter = parseListFilter(Object.fromEntries(params));
+  const picked = pickedIds(params.get('ids'));
+  if (picked === 'invalid') return plain(400, 'The selected deliveries could not be read.');
   const [rows, names] = await Promise.all([
     readExportRows(filter, (path) => serverGet<DeliveryRowPage>(path)),
     namesFor(keys),
@@ -40,11 +44,13 @@ export async function GET(request: Request): Promise<Response> {
   if (rows.kind !== 'ok') return plain(503, 'Deliveries could not be exported. Try again.');
   const zone = exportZone();
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(new Date());
-  return new Response(deliveriesCsv(rows.rows, names.couriers, zone), {
+  // The ticked rows of the list (bulk export): the same filter, narrowed to them.
+  const kept = picked === null ? rows.rows : rows.rows.filter((row) => picked.has(row.id));
+  return new Response(deliveriesCsv(kept, names.couriers, zone), {
     status: 200,
     headers: {
       'content-type': 'text/csv; charset=utf-8',
-      'content-disposition': `attachment; filename="deliveries-${day}${rows.truncated ? '-first-5000' : ''}.csv"`,
+      'content-disposition': `attachment; filename="deliveries-${day}${picked !== null ? '-selected' : rows.truncated ? '-first-5000' : ''}.csv"`,
       'cache-control': 'private, no-store',
       'x-content-type-options': 'nosniff',
     },

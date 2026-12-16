@@ -1,12 +1,17 @@
 import { Button, Icon, LinkButton, LoadError, Select, Tabs, TextField } from '@mondapac-drive/ui';
 import { getTranslations } from 'next-intl/server';
+import { BulkActions } from './bulk-actions.tsx';
+import { ColumnPicker } from './column-picker.tsx';
+import { OPTIONAL_COLUMNS, type ColumnId } from './columns.ts';
 import { DeliveriesTable } from './deliveries-table.tsx';
 import { SavedFiltersMenu } from './saved-filters-menu.tsx';
 import {
+  sortsOf,
   activeSearch,
   exportHref,
   LIST_TAB_IDS,
   listHref,
+  orderOf,
   statusesOf,
   tabCount,
   type ListFilter,
@@ -37,7 +42,17 @@ export async function DeliveryListView({
   merchants,
   zone,
   saved,
+  columns,
+  bulk,
 }: {
+  /** The optional columns this browser shows (column picker). */
+  readonly columns?: ReadonlySet<ColumnId>;
+  /** Bulk actions: absent hides the row checkboxes. */
+  readonly bulk?: {
+    readonly canAssign: boolean;
+    readonly couriers: readonly { readonly accountId: string; readonly name: string }[];
+    readonly csrfToken: string;
+  };
   /** Where saved filters are kept (this browser, per Market and account). */
   readonly saved?: { readonly market: string; readonly accountId: string };
   readonly filter: ListFilter;
@@ -77,7 +92,7 @@ export async function DeliveryListView({
       <form method="get" action="/deliveries" role="search" className="mb-3 flex flex-col gap-3">
         <Kept name="show" value={filter.show === 'all' ? null : filter.show} />
         <Kept name="merchant" value={merchantId} />
-        <Kept name="order" value={filter.oldest === true ? 'oldest' : null} />
+        <Kept name="order" value={orderOf(filter)} />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="sm:flex-1">
             <TextField
@@ -219,26 +234,40 @@ export async function DeliveryListView({
           </li>
         </ul>
       ) : null}
-      {saved === undefined ? null : (
-        <SavedFiltersMenu
-          market={saved.market}
-          accountId={saved.accountId}
-          current={listHref({ ...filter, before: null })}
-        />
-      )}
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+        {saved === undefined ? null : (
+          <SavedFiltersMenu
+            market={saved.market}
+            accountId={saved.accountId}
+            current={listHref({ ...filter, before: null })}
+          />
+        )}
+        {columns === undefined ? null : (
+          <div className="ms-auto">
+            <ColumnPicker shown={OPTIONAL_COLUMNS.filter((id) => columns.has(id))} />
+          </div>
+        )}
+      </div>
       {filter.show === 'attention' ? (
         <p className="mb-4 text-sm text-fg-muted">{t('deliveries.filter.attention-help')}</p>
       ) : null}
       {page.kind === 'ok' ? (
         <>
+          {bulk === undefined || page.items.length === 0 ? null : (
+            <BulkActions
+              couriers={bulk.couriers}
+              canAssign={bulk.canAssign}
+              exportHref={exportHref(filter)}
+              csrfToken={bulk.csrfToken}
+            />
+          )}
           <DeliveriesTable
             items={page.items}
             couriers={couriers}
             zone={zone}
-            sort={{
-              oldest: filter.oldest === true,
-              href: listHref({ ...filter, oldest: filter.oldest !== true, before: null }),
-            }}
+            sort={sortsOf(filter)}
+            {...(columns === undefined ? {} : { columns })}
+            selectable={bulk !== undefined}
           />
           <p className="mt-4 flex gap-4">
             {filter.before === null ? null : (
