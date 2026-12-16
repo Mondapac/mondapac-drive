@@ -153,6 +153,10 @@ describe('pages', () => {
       'dispatch.planner.serviceMinutesPerStop',
       'dispatch.planner.averageSpeedKmh',
       'dispatch.planner.roadFactor',
+      'dispatch.planner.lockManualEdits',
+      'dispatch.planner.roadLines',
+      'dispatch.planner.roadLineTimeoutMs',
+      'dispatch.planner.roadLineCacheSeconds',
       'payouts.earnings.vehicles.van.perDelivery',
       'payouts.earnings.vehicles.van.perKm',
       'payouts.earnings.coldChainBonus.ambient',
@@ -194,6 +198,21 @@ describe('follow-up pages (planner, courier pay, dispatch mode, boundaries)', ()
     ]);
     expect(cards.map((card) => card.id)).toEqual(['pay-car', 'cold-bonus', 'waiting']);
     expect(t(cards[0]!.titleKey, cards[0]!.titleValues)).toBe('Pay with a car');
+  });
+
+  it('lays out the planner: cut-off, routes, the manual-edit lock and road lines (package 81)', () => {
+    const cards = cardsOf('planner', [
+      leaf('dispatch.planner.cutOffMinutes', 120),
+      leaf('dispatch.planner.maxStopsPerRoute', 12),
+      leaf('dispatch.planner.lockManualEdits', true),
+      leaf('dispatch.planner.roadLines', true),
+      leaf('dispatch.planner.roadLineTimeoutMs', 1500),
+      leaf('dispatch.planner.roadLineCacheSeconds', 300),
+    ]);
+    expect(cards.map((card) => card.id)).toEqual(['cut-off', 'routes', 'auto-plan', 'road-lines']);
+    expect(cards[2]!.fields.map((spec) => spec.unit)).toEqual(['toggle']);
+    expect(cards[3]!.fields.map((spec) => spec.unit)).toEqual(['toggle', 'count', 'seconds']);
+    for (const card of cards) expect(t(card.titleKey)).not.toContain('settings.');
   });
 
   it('puts the dispatch mode first and offers its three choices', () => {

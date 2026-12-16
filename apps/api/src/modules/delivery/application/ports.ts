@@ -305,3 +305,22 @@ export interface DeliveryActivityRepository {
   ): Promise<DeliveryActivityEntry[]>;
 }
 export const DELIVERY_ACTIVITY = Symbol('DeliveryActivityRepository');
+
+/** A line the panel draws on a map: along the roads, or straight between the points. */
+export interface MapLine {
+  readonly source: 'road' | 'straight';
+  readonly points: readonly GeoPoint[];
+}
+
+/**
+ * The line through points in order for a vehicle (package 81): never throws, falls back to the
+ * straight line. Bound to platform routing's road lines (self-hosted OSRM).
+ */
+export interface MapLines {
+  lineThrough(
+    market: MarketContext,
+    points: readonly GeoPoint[],
+    vehicle: VehicleType,
+  ): Promise<MapLine>;
+}
+export const DELIVERY_MAP_LINES = Symbol('DeliveryMapLines');

@@ -10,6 +10,7 @@ import { ResilientRoutingProvider, type MarketRouting } from './resilient-routin
 import { InMemoryRouteCache, RedisRouteCache, type RouteCache } from './route-cache';
 import { DEFAULT_ROUTING_CONFIG, type RoutingConfig } from './routing-config';
 import { ROUTING_PROVIDER } from './routing-provider';
+import { OsrmRoadLines, ROAD_LINES } from './road-lines';
 import { osrmFor, RoutingTravelTimes, TRAVEL_TIME_MATRIX } from './travel-times';
 
 /** How long one Redis command may take before the cache counts as unavailable. */
@@ -110,8 +111,15 @@ export function routeCacheFor(config: AppConfig, clock: Clock): RouteCache {
           clock,
         ),
     },
+    {
+      provide: ROAD_LINES,
+      inject: [MarketRegistry, CLOCK],
+      useFactory: (markets: MarketRegistry, clock: Clock) =>
+        // The timeout of each call comes from the Market's road line settings.
+        new OsrmRoadLines(markets, osrmFor(process.env, DEFAULT_ROUTING_CONFIG.timeoutMs), clock),
+    },
   ],
-  exports: [ROUTING_PROVIDER, TRAVEL_TIME_MATRIX],
+  exports: [ROUTING_PROVIDER, TRAVEL_TIME_MATRIX, ROAD_LINES],
 })
 export class RoutingModule implements OnApplicationShutdown {
   constructor(@Inject(ROUTING_PROVIDER) private readonly routing: ResilientRoutingProvider) {}

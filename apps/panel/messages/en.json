@@ -976,7 +976,8 @@
       "address": "Address",
       "lede": "Seller order {reference} · booked {booked}",
       "phone": "Phone",
-      "call": "Call {name} on {phone}"
+      "call": "Call {name} on {phone}",
+      "map-straight": "Straight line (road routing unavailable)."
     },
     "dispatch": {
       "title": "Dispatch",
@@ -3113,7 +3114,9 @@
       "area-closed-dates": "Closed dates in {area}",
       "smart-features": "Features",
       "smart-weights": "Weights",
-      "boost": "Pay boost"
+      "boost": "Pay boost",
+      "auto-plan": "Auto-plan and manual changes",
+      "road-lines": "Road lines on the maps"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3177,7 +3180,11 @@
       "boost-enabled": "Pay boost is on",
       "boost-from-round": "Start the boost from round",
       "boost-percent": "Boost (percent of the pay)",
-      "boost-cap": "Boost, most per delivery"
+      "boost-cap": "Boost, most per delivery",
+      "lock-manual-edits": "Lock routes changed by hand",
+      "road-lines": "Draw routes along the roads",
+      "road-line-timeout": "Road line wait (milliseconds)",
+      "road-line-cache": "Keep a road line for"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3240,7 +3247,11 @@
       "boost-enabled": "When on, offers accepted from the configured round pay the boost on top of the earning. Changing it needs two admins.",
       "boost-from-round": "Offers from this round on carry the boost.",
       "boost-percent": "A whole number from 1 to 100.",
-      "boost-cap": "Never more than this per delivery."
+      "boost-cap": "Never more than this per delivery.",
+      "lock-manual-edits": "A route a dispatcher changes by hand (moves a delivery, names a courier, makes it) is kept out of auto-plan. A dispatcher can lock or unlock any route on the planner.",
+      "road-lines": "Maps draw routes and deliveries along the roads from the self-hosted road router, for cars, vans and motorbikes. Off, unavailable or for a bicycle, the line is straight. Free: no paid service is used.",
+      "road-line-timeout": "How long the map waits for a road line before drawing a straight one.",
+      "road-line-cache": "How long a road line is reused for the same stops in the same order. 0 asks every time."
     },
     "day": {
       "mon": "Monday",
@@ -4645,7 +4656,8 @@
       "name": "Auto-plan {window}",
       "need-area": "Choose a service area above to auto-plan.",
       "done": "Auto-planned: {routes, plural, one {# route} other {# routes}} made.",
-      "unplaced": "{count, plural, one {# delivery} other {# deliveries}} could not be placed."
+      "unplaced": "{count, plural, one {# delivery} other {# deliveries}} could not be placed.",
+      "kept": "{count, plural, one {# locked route was} other {# locked routes were}} kept as they are."
     },
     "new-route": {
       "button": "New route",
@@ -4712,7 +4724,15 @@
       "all": "All routes",
       "route": "Route {position} ({stops, plural, one {# stop} other {# stops}})",
       "label": "Map of the routes and unplanned deliveries of {window}",
-      "help": "Lines join each route's stops in visiting order. Dots are drop-offs not yet on a route. Lines are straight, not the roads a courier drives."
+      "help": "Lines join each route's stops in visiting order, along the roads where road routing is on. Dots are drop-offs not yet on a route.",
+      "straight": "Some lines are straight (road routing unavailable)."
+    },
+    "lock": {
+      "badge": "Locked from auto-plan",
+      "lock": "Lock route",
+      "unlock": "Unlock route",
+      "locked": "Route locked: auto-plan leaves it as it is.",
+      "unlocked": "Route unlocked: auto-plan may plan it again."
     }
   },
   "vehicles": {

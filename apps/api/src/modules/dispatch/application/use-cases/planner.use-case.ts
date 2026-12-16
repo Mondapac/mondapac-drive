@@ -9,7 +9,7 @@ import {
 } from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
 import { ROUTE_PLAN, ROUTE_VIEW } from '../../contracts/permissions';
-import { routeCourierAssignedAudit } from '../../domain/audit-actions';
+import { routeCourierAssignedAudit, routeLockChangedAudit } from '../../domain/audit-actions';
 import type { VehicleType } from '../../domain/courier';
 import { holdForRoute, releaseHold } from '../../domain/dispatch-job';
 import {
@@ -17,9 +17,12 @@ import {
   assertDeletable,
   assignRouteCourier,
   isPastCutOff,
+  isReplannable,
   parcelsOf,
+  routePoints,
   planRoute,
   removeStop,
+  setRouteLock,
   type DispatchRoute,
 } from '../../domain/route';
 import {
@@ -32,6 +35,8 @@ import {
   type PlannerWindow,
   type RouteEstimate,
 } from '../../domain/route-planning';
+import type { MapLine, MapLines, RouteRepository } from '../planner-ports';
+import type { UnitOfWork } from '../../../../platform/unit-of-work/unit-of-work';
 import { isAdmin } from '../callers';
 import { accessDenied, jobNotFound, refusingBrokenRules, type DispatchFailure } from '../failure';
 import {
@@ -125,6 +130,23 @@ function checkedArea(
 
 const isFailure = (value: unknown): value is DispatchFailure =>
   typeof value === 'object' && value !== null && 'code' in value;
+
+/** One audit row when a change made by hand locked the route (package 81). */
+async function auditLockedByHand(
+  deps: PlannerDependencies,
+  context: CallContext,
+  before: DispatchRoute,
+  after: DispatchRoute,
+): Promise<void> {
+  if (before.locked || !after.locked) return;
+  await deps.audit.record(
+    context,
+    routeLockChangedAudit.entry(after.id, {
+      before: { locked: false },
+      after: { locked: true, cause: 'manual-edit' },
+    }),
+  );
+}
 
 export interface ViewPlannerDayInput {
   readonly date: string;
@@ -238,14 +260,18 @@ export interface AutoPlanInput {
 export interface AutoPlanResult {
   readonly routes: readonly RouteView[];
   readonly unplaced: readonly Id<'Delivery'>[];
+  /** Locked routes of the window and area auto-plan left as they are (package 81). */
+  readonly kept: number;
 }
 
 /**
- * Plans a window's unplanned deliveries of one service area into new routes (handoff 65):
- * sweep by angle, each route filled while one vehicle carries it, it holds at most the Market's
- * stops and its estimate fits the window; visits by nearest neighbour then 2-opt. Each planned
- * delivery is held back from offering. Before the cut-off only. Rule `permissions
- * [dispatch.route.plan]`, admins only.
+ * Plans a window's deliveries of one service area into routes (handoff 65): sweep by angle, each
+ * route filled while one vehicle carries it, it holds at most the Market's stops and its estimate
+ * fits the window; visits by nearest neighbour then 2-opt. Each planned delivery is held back
+ * from offering. Re-planning (package 81): the window's unlocked planned routes of the area are
+ * dissolved (audited) and their deliveries planned again with the unplanned ones; a locked route
+ * and its deliveries are never touched, so what a dispatcher arranged by hand stays. Before the
+ * cut-off only. Rule `permissions [dispatch.route.plan]`, admins only.
  */
 export class AutoPlanWindow extends UseCase<AutoPlanInput, AutoPlanResult, DispatchFailure> {
   static override readonly access: AccessDeclaration = {
@@ -278,12 +304,19 @@ export class AutoPlanWindow extends UseCase<AutoPlanInput, AutoPlanResult, Dispa
         if (isPastCutOff(at, now)) {
           return err({ code: 'route.past-cut-off', message: "The window's cut-off has passed" });
         }
-        const parcels = await reads.unplanned(
+        const unplanned = await reads.unplanned(
           market,
           { from: at.window.start, to: at.window.end },
           area,
           MAX_PLANNER_DELIVERIES,
         );
+        const existing = (await routes.findOnDate(market, at.date, input.serviceArea)).filter(
+          (route) => route.window.index === at.window.index,
+        );
+        const replaced = existing.filter(isReplannable);
+        // The unlocked routes let their deliveries go first; they are planned again below.
+        for (const route of replaced) await dissolveInUnit(context, route, this.deps, now);
+        const parcels = [...unplanned, ...replaced.flatMap(parcelsOf)];
         const plan = autoPlan(parcels, at.window, settings);
         const made: DispatchRoute[] = [];
         for (const group of plan.routes) {
@@ -309,7 +342,11 @@ export class AutoPlanWindow extends UseCase<AutoPlanInput, AutoPlanResult, Dispa
           made.push(route);
         }
         const see = viewer(this.deps, context);
-        return ok({ routes: made.map(see), unplaced: plan.unplaced });
+        return ok({
+          routes: made.map(see),
+          unplaced: plan.unplaced,
+          kept: existing.length - replaced.length,
+        });
       }),
     );
   }
@@ -365,6 +402,8 @@ export class CreateRoute extends UseCase<CreateRouteInput, RouteView, DispatchFa
             window: at.window,
             vehicle: input.vehicle,
             parcels: [],
+            // Made by hand: kept out of auto-plan when the Market locks manual edits.
+            locked: settings.lockManualEdits,
           },
           clock.now(),
           settings,
@@ -443,6 +482,7 @@ export class MoveStop extends UseCase<MoveStopInput, MoveStopResult, DispatchFai
         if (current !== undefined) {
           from = removeStop(current, deliveryId.value, now, settings);
           await routes.update(market, from);
+          await auditLockedByHand(this.deps, context, current, from);
         }
         if (target === undefined) {
           await jobs.update(market, releaseHold(job, now));
@@ -450,6 +490,7 @@ export class MoveStop extends UseCase<MoveStopInput, MoveStopResult, DispatchFai
         }
         const to = addStop(target, parcel, now, settings);
         await routes.update(market, to);
+        await auditLockedByHand(this.deps, context, target, to);
         await jobs.update(market, holdForRoute(job, to.id));
         const see = viewer(this.deps, context);
         return ok({ from: from === null ? null : see(from), to: see(to) });
@@ -521,6 +562,7 @@ export class AssignRouteCourier extends UseCase<
             after: { courierId: courierId.value, vehicle: input.vehicle },
           }),
         );
+        await auditLockedByHand(this.deps, context, route, next);
         return ok(viewer(this.deps, context)(next));
       }),
     );
@@ -612,5 +654,105 @@ export class DeleteRoute extends UseCase<
         return ok({ deleted: true as const });
       }),
     );
+  }
+}
+
+export interface SetRouteLockInput {
+  readonly routeId: string;
+  readonly locked: boolean;
+}
+
+/**
+ * Locks a planned route from auto-plan, or unlocks it (package 81): a locked route and its
+ * deliveries are left as they are when the window is auto-planned again. Before the cut-off only;
+ * a change is audited, setting the state it already has changes nothing. Rule `permissions
+ * [dispatch.route.plan]`, admins only.
+ */
+export class SetRouteLock extends UseCase<SetRouteLockInput, RouteView, DispatchFailure> {
+  static override readonly access: AccessDeclaration = {
+    name: 'dispatch.set-route-lock',
+    rule: { kind: 'permissions', allOf: [ROUTE_PLAN.key] },
+  };
+
+  constructor(
+    gate: UseCaseGate,
+    private readonly deps: PlannerDependencies,
+  ) {
+    super(gate);
+  }
+
+  protected async handle(
+    context: CallContext,
+    input: SetRouteLockInput,
+  ): Promise<Result<RouteView, DispatchFailure>> {
+    if (!isAdmin(context)) return err(accessDenied());
+    const routeId = parseId<'DispatchRoute'>(input.routeId);
+    if (!routeId.ok) return err(routeNotFound());
+    const { market } = context;
+    const { routes, audit, unitOfWork, clock } = this.deps;
+    return unitOfWork.run(market, () =>
+      refusingBrokenRules(async () => {
+        const route = await routes.findById(market, routeId.value);
+        if (route === undefined) return err(routeNotFound());
+        const next = setRouteLock(route, input.locked, clock.now());
+        if (next !== route) {
+          await routes.update(market, next);
+          await audit.record(
+            context,
+            routeLockChangedAudit.entry(route.id, {
+              before: { locked: route.locked },
+              after: { locked: next.locked, cause: 'explicit' },
+            }),
+          );
+        }
+        return ok(viewer(this.deps, context)(next));
+      }),
+    );
+  }
+}
+
+/** What {@link ViewRouteLine} reads with. */
+export interface RouteLineDependencies {
+  readonly routes: RouteRepository;
+  readonly lines: MapLines;
+  readonly unitOfWork: UnitOfWork;
+}
+
+/**
+ * The line of a route on the planner's map (package 81): through its stops in visiting order,
+ * along the roads (self-hosted OSRM) for a car-like vehicle when the Market's `roadLines` is on,
+ * else straight; `source` says which. Drop-offs are the planner's coarse points. Rule
+ * `permissions [dispatch.route.view]`, admins only.
+ */
+export class ViewRouteLine extends UseCase<RouteIdInput, MapLine, DispatchFailure> {
+  static override readonly access: AccessDeclaration = {
+    name: 'dispatch.view-route-line',
+    rule: { kind: 'permissions', allOf: [ROUTE_VIEW.key] },
+  };
+
+  constructor(
+    gate: UseCaseGate,
+    private readonly deps: RouteLineDependencies,
+  ) {
+    super(gate);
+  }
+
+  protected async handle(
+    context: CallContext,
+    input: RouteIdInput,
+  ): Promise<Result<MapLine, DispatchFailure>> {
+    if (!isAdmin(context)) return err(accessDenied());
+    const routeId = parseId<'DispatchRoute'>(input.routeId);
+    if (!routeId.ok) return err(routeNotFound());
+    const { market } = context;
+    const read = await this.deps.unitOfWork.run(
+      market,
+      async () => ok(await this.deps.routes.findById(market, routeId.value)),
+      { readOnly: true },
+    );
+    if (!read.ok) return read;
+    const route = read.value;
+    if (route === undefined) return err(routeNotFound());
+    return ok(await this.deps.lines.lineThrough(market, routePoints(route), route.vehicle));
   }
 }

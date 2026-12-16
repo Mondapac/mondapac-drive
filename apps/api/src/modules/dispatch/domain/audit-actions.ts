@@ -80,6 +80,21 @@ export const routeDissolvedAudit = defineAuditAction({
   after: { status: auditField.enumOf(ROUTE_STATUS_CODES) },
 });
 
+/**
+ * A route was locked from auto-plan or unlocked (package 81): by a dispatcher's toggle (`explicit`)
+ * or by a change made by hand while the Market locks manual edits (`manual-edit`).
+ */
+export const routeLockChangedAudit = defineAuditAction({
+  action: 'dispatch.route.lock-changed',
+  targetType: 'dispatch.route',
+  actors: ['authenticated'],
+  before: { locked: auditField.boolean() },
+  after: {
+    locked: auditField.boolean(),
+    cause: auditField.enumOf(['explicit', 'manual-edit'] as const),
+  },
+});
+
 const MODE_SCOPES = ['market', 'area'] as const;
 
 /**
@@ -156,4 +171,5 @@ export const DISPATCH_AUDIT_ACTIONS = [
   routeCourierAssignedAudit,
   routeReleasedAudit,
   routeDissolvedAudit,
+  routeLockChangedAudit,
 ] as const;

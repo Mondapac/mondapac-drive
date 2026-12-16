@@ -234,3 +234,18 @@ function assertColdChain(
     );
   }
 }
+
+/**
+ * The vehicle of the delivery's current courier: the one their latest assignment named; absent
+ * while no courier has it.
+ */
+export function assignedVehicle(
+  delivery: Pick<DeliveryState, 'courierId' | 'history'>,
+): VehicleType | undefined {
+  if (delivery.courierId === undefined) return undefined;
+  for (let i = delivery.history.length - 1; i >= 0; i -= 1) {
+    const entry = delivery.history[i]!;
+    if (entry.vehicle !== undefined) return entry.vehicle;
+  }
+  return undefined;
+}

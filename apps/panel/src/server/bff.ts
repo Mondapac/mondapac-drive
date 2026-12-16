@@ -177,6 +177,8 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'dispatch/admin/planner/routes/:id/courier',
     'dispatch/admin/planner/routes/:id/release',
     'dispatch/admin/planner/routes/:id/delete',
+    // Package 81 (dispatch.route.plan, audited): lock a planned route from auto-plan, or unlock.
+    'dispatch/admin/planner/routes/:id/lock',
   ],
   PUT: [
     'identity/admin/roles/:id',
@@ -194,6 +196,8 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'delivery/admin/deliveries/:id/proof-photos/:id',
     // Drive dispatch board (handoff 63): the couriers to suggest for one delivery (read-only).
     'dispatch/admin/deliveries/:id/couriers',
+    // Package 81 (dispatch.route.view): a planned route's line on the planner map (read-only).
+    'dispatch/admin/planner/routes/:id/line',
   ],
 };
 

@@ -29,6 +29,8 @@ export interface PlannerSettings {
   readonly serviceMinutesPerStop: number;
   readonly averageSpeedKmh: number;
   readonly roadFactor: number;
+  /** A route changed by hand is locked from auto-plan (package 81). */
+  readonly lockManualEdits: boolean;
   readonly vehicles: Readonly<Partial<Record<VehicleType, VehicleLimits>>>;
 }
 

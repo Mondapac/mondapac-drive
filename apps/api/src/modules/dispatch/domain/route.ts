@@ -45,6 +45,11 @@ export interface DispatchRoute {
   /** The courier's identity account id; set before release. */
   readonly courierId?: Id<'Courier'>;
   readonly status: RouteStatus;
+  /**
+   * Kept out of auto-plan (package 81): a dispatcher locked it, or changed it by hand while the
+   * Market's `lockManualEdits` is on. Auto-plan never changes or dissolves a locked route.
+   */
+  readonly locked: boolean;
   readonly stops: readonly RouteStop[];
   readonly visits: readonly Visit[];
   readonly createdAt: Temporal.Instant;
@@ -63,7 +68,12 @@ export interface NewRoute {
   /** The vehicle; absent, the smallest that carries the parcels. */
   readonly vehicle?: VehicleType;
   readonly parcels: readonly PlanParcel[];
+  /** Locked from the start: a route a dispatcher made by hand. Absent is unlocked. */
+  readonly locked?: boolean;
 }
+
+/** The planner settings the domain's manual edits read. */
+type EditSettings = Pick<PlannerSettings, 'vehicles' | 'maxStopsPerRoute' | 'lockManualEdits'>;
 
 const refuse = (code: string, message: string): never => {
   throw new DispatchDomainError(code, message);
@@ -152,6 +162,7 @@ export function planRoute(
     window: input.window,
     vehicle,
     status: 'PLANNED',
+    locked: input.locked ?? false,
     stops: input.parcels.map(stopOf),
     visits: orderVisits(input.parcels),
     createdAt: now,
@@ -184,51 +195,94 @@ function replan(
   };
 }
 
-/** Adds a delivery to a planned route before the cut-off; its visits are ordered again. */
+/**
+ * The route after a dispatcher's edit by hand: locked when the Market locks manual edits, as it
+ * was otherwise (an edit never unlocks a route).
+ */
+export function editedByHand(
+  route: DispatchRoute,
+  settings: Pick<PlannerSettings, 'lockManualEdits'>,
+): DispatchRoute {
+  return settings.lockManualEdits && !route.locked ? { ...route, locked: true } : route;
+}
+
+/**
+ * Locks or unlocks a planned route before the cut-off (package 81): a locked route is left as it
+ * is by auto-plan. Setting the state it already has changes nothing (`route` itself is returned).
+ */
+export function setRouteLock(
+  route: DispatchRoute,
+  locked: boolean,
+  now: Temporal.Instant,
+): DispatchRoute {
+  assertChangeable(route, now);
+  if (route.locked === locked) return route;
+  return { ...route, locked, version: route.version + 1 };
+}
+
+/** Whether auto-plan may dissolve the route and plan its deliveries again: planned and unlocked. */
+export function isReplannable(route: Pick<DispatchRoute, 'status' | 'locked'>): boolean {
+  return route.status === 'PLANNED' && !route.locked;
+}
+
+/**
+ * Adds a delivery to a planned route by hand before the cut-off; its visits are ordered again and
+ * the route is locked when the Market locks manual edits.
+ */
 export function addStop(
   route: DispatchRoute,
   parcel: PlanParcel,
   now: Temporal.Instant,
-  settings: Pick<PlannerSettings, 'vehicles' | 'maxStopsPerRoute'>,
+  settings: EditSettings,
 ): DispatchRoute {
   assertChangeable(route, now);
   assertBelongs(route, parcel);
   if (route.stops.some((stop) => stop.deliveryId === parcel.deliveryId)) {
     refuse('route.already-on-route', 'The delivery is already on this route');
   }
-  return replan(route, [...route.stops, stopOf(parcel)], settings, undefined);
+  return editedByHand(
+    replan(route, [...route.stops, stopOf(parcel)], settings, undefined),
+    settings,
+  );
 }
 
-/** Takes a delivery off a planned route before the cut-off. */
+/**
+ * Takes a delivery off a planned route by hand before the cut-off; the route is locked when the
+ * Market locks manual edits.
+ */
 export function removeStop(
   route: DispatchRoute,
   deliveryId: Id<'Delivery'>,
   now: Temporal.Instant,
-  settings: Pick<PlannerSettings, 'vehicles' | 'maxStopsPerRoute'>,
+  settings: EditSettings,
 ): DispatchRoute {
   assertChangeable(route, now);
   if (!route.stops.some((stop) => stop.deliveryId === deliveryId)) {
     refuse('route.not-on-route', 'The delivery is not on this route');
   }
-  return replan(
+  const replanned = replan(
     route,
     route.stops.filter((stop) => stop.deliveryId !== deliveryId),
     settings,
     undefined,
   );
+  return editedByHand(replanned, settings);
 }
 
-/** Names the courier and the vehicle they drive, before the cut-off. */
+/**
+ * Names the courier and the vehicle they drive, before the cut-off; the route is locked when the
+ * Market locks manual edits.
+ */
 export function assignRouteCourier(
   route: DispatchRoute,
   courierId: Id<'Courier'>,
   vehicle: VehicleType,
   now: Temporal.Instant,
-  settings: Pick<PlannerSettings, 'vehicles' | 'maxStopsPerRoute'>,
+  settings: EditSettings,
 ): DispatchRoute {
   assertChangeable(route, now);
   const replanned = replan({ ...route, courierId }, route.stops, settings, vehicle);
-  return { ...replanned, visits: route.visits };
+  return editedByHand({ ...replanned, visits: route.visits }, settings);
 }
 
 /**
@@ -349,4 +403,20 @@ export function visitDone(stop: Pick<RouteStop, 'state'>, kind: Visit['kind']): 
 /** The planning facts of a stop, for estimating a planned or released route. */
 export function parcelsOf(route: Pick<DispatchRoute, 'stops'>): PlanParcel[] {
   return route.stops.map(parcelOf);
+}
+
+/**
+ * The places of a route in visiting order, for drawing it: each visit's pickup or drop-off; a
+ * finished route's forgotten drop-offs are left out.
+ */
+export function routePoints(route: Pick<DispatchRoute, 'stops' | 'visits'>): GeoPoint[] {
+  const byId = new Map(route.stops.map((stop) => [stop.deliveryId as string, stop]));
+  const points: GeoPoint[] = [];
+  for (const visit of route.visits) {
+    const stop = byId.get(visit.deliveryId);
+    if (stop === undefined) continue;
+    const at = visit.kind === 'pickup' ? stop.pickup : stop.dropoff;
+    if (at !== null) points.push(at);
+  }
+  return points;
 }

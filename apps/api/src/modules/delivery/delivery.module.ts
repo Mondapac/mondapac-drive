@@ -37,6 +37,7 @@ import { AdminDeliveryOverviewController } from './presentation/delivery-overvie
 import {
   COURIER_ACCOUNTS,
   DELIVERY_ACTIVITY,
+  DELIVERY_MAP_LINES,
   DELIVERY_REPOSITORY,
   DISTANCE_PROVIDER,
   GEOCODER,
@@ -45,6 +46,7 @@ import {
   RECIPIENT_PINS,
   type CourierAccounts,
   type DeliveryActivityRepository,
+  type MapLines,
   type DeliveryRepository,
   type DistanceProvider,
   type Geocoder,
@@ -73,6 +75,7 @@ import {
   type DeliveryOperationsDependencies,
 } from './application/use-cases/admin-operations.use-case';
 import { BookDelivery } from './application/use-cases/book-delivery.use-case';
+import { ViewDeliveryLine } from './application/use-cases/delivery-line.use-case';
 import {
   ReportAssignmentEvent,
   ViewAssignment,
@@ -337,6 +340,19 @@ function sellerUseCase<U>(
     sellerUseCase(SaveSellerProfile),
     operationsUseCase(CountDeliveries),
     operationsUseCase(ViewDeliveryDetail),
+    {
+      provide: ViewDeliveryLine,
+      inject: [...DELIVERY_DEPENDENCIES, DELIVERY_MAP_LINES],
+      useFactory: (
+        gate: UseCaseGate,
+        deliveries: DeliveryRepository,
+        markets: MarketSettingsProvider,
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+        outbox: OutboxWriter,
+        lines: MapLines,
+      ) => new ViewDeliveryLine(gate, { deliveries, markets, unitOfWork, clock, outbox, lines }),
+    },
     operationsUseCase(ViewProofPhoto),
     operationsUseCase(AddDeliveryNote),
     operationsUseCase(EditDeliveryDropoff),

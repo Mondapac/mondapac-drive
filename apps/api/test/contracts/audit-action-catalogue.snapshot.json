@@ -352,6 +352,19 @@
     }
   },
   {
+    "action": "dispatch.route.lock-changed",
+    "targetType": "dispatch.route",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "locked": "boolean"
+    },
+    "after": {
+      "cause": "enumOf(explicit|manual-edit)",
+      "locked": "boolean"
+    }
+  },
+  {
     "action": "dispatch.route.released",
     "targetType": "dispatch.route",
     "targetId": "id",

@@ -40,6 +40,7 @@ function route(n: number, stopIds: number[], over: Partial<Route> = {}): Route {
     vehicle: 'car',
     courierId: null,
     status: 'PLANNED',
+    locked: false,
     pastCutOff: false,
     releasedAt: null,
     stops: stopIds.map((s) => ({ ...parcel(s), state: 'OPEN' as const })),
@@ -238,5 +239,45 @@ describe('PlannerBoard (handoff 65)', () => {
     show({ day: { ...base, windows: [{ ...base.windows[0]!, unplanned: [], routes: [] }] } });
     expect(screen.getByText('Every delivery of this window is on a route.')).toBeTruthy();
     expect(screen.getByText('No routes yet in this window.')).toBeTruthy();
+  });
+  it('shows a lock badge and locks or unlocks a route from auto-plan (package 81)', async () => {
+    const base = day();
+    show({
+      day: {
+        ...base,
+        windows: [
+          { ...base.windows[0]!, routes: [route(1, [2, 3], { locked: true }), route(2, [])] },
+        ],
+      },
+    });
+    const locked = screen.getByRole('group', { name: 'Car route 1' });
+    expect(within(locked).getByText('Locked from auto-plan')).toBeTruthy();
+    const open = screen.getByRole('group', { name: 'Car route 2' });
+    expect(within(open).queryByText('Locked from auto-plan')).toBeNull();
+    fireEvent.click(within(locked).getByRole('button', { name: /Unlock route Car route 1/ }));
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith(
+        'POST',
+        `dispatch/admin/planner/routes/${id(101)}/lock`,
+        { locked: false },
+        'csrf',
+      ),
+    );
+    fireEvent.click(within(open).getByRole('button', { name: /Lock route Car route 2/ }));
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith(
+        'POST',
+        `dispatch/admin/planner/routes/${id(102)}/lock`,
+        { locked: true },
+        'csrf',
+      ),
+    );
+  });
+
+  it('says how many locked routes auto-plan kept', async () => {
+    call.mockResolvedValue({ ok: true, status: 200, body: { routes: [], unplaced: [], kept: 2 } });
+    show();
+    fireEvent.click(screen.getByRole('button', { name: /Auto-plan 9:00 am to 12:00 pm/ }));
+    expect(await screen.findByText(/2 locked routes were kept as they are/)).toBeTruthy();
   });
 });
