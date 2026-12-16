@@ -370,11 +370,3 @@ export interface Suggestion {
   readonly at: Temporal.Instant;
 }
 
-/** Whether an employee is given the job directly (feature `employeeDirect` on). */
-export function directFor(
-  top: Pick<ScoredCandidate, 'employed'> | undefined,
-  smart: Pick<SmartSettings, 'employeeDirect'>,
-  state: FeatureState = smart.employeeDirect,
-): boolean {
-  return top !== undefined && top.employed && state !== 'off';
-}

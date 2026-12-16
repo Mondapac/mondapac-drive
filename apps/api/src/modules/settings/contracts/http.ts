@@ -14,7 +14,9 @@ export type SettingSection =
   | 'courier-rules'
   | 'surcharges'
   | 'weather'
-  | 'sign-in';
+  | 'sign-in'
+  | 'smart-dispatch'
+  | 'dispatch-pay-boost';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
 
