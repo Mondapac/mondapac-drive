@@ -1,3 +1,5 @@
+import { RANKING_READS } from '../application/use-cases/courier-ranking-facts';
+import { PrismaRankingReads } from './prisma-ranking.reads';
 import type { Provider } from '@nestjs/common';
 import { MarketRegistry } from '../../../platform/market-config/market-registry';
 import { ServiceAreaDirectory } from '../../../platform/market-config/service-area-directory';
@@ -42,6 +44,11 @@ export const fleetProviders: Provider[] = [
     provide: SHIFT_PLAN_REPOSITORY,
     inject: [PrismaService],
     useFactory: (prisma: PrismaService) => new PrismaShiftPlanRepository(prisma),
+  },
+  {
+    provide: RANKING_READS,
+    inject: [PrismaService],
+    useFactory: (prisma: PrismaService) => new PrismaRankingReads(prisma),
   },
   {
     provide: PERFORMANCE_READS,

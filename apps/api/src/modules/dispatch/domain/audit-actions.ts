@@ -1,6 +1,7 @@
 import { auditField, defineAuditAction } from '@mondapac-drive/shared-kernel';
 import { VEHICLE_TYPES } from './courier';
 import type { JobStatus } from './dispatch-job';
+import { DECLINE_REASONS } from './smart-dispatch';
 
 // The dispatcher decisions the dispatch module audits (platform/audit): who assigned or
 // reassigned a delivery's courier, and who restarted offering. Ids and codes only.
@@ -79,7 +80,77 @@ export const routeDissolvedAudit = defineAuditAction({
   after: { status: auditField.enumOf(ROUTE_STATUS_CODES) },
 });
 
+const MODE_SCOPES = ['market', 'area'] as const;
+
+/**
+ * A dispatcher paused automatic dispatch (handoff 80, owner decision 5): for the Market or one
+ * area, with a reason; the reason itself stays in `dispatch.pauses` (free text is not audited).
+ */
+export const automationPausedAudit = defineAuditAction({
+  action: 'dispatch.automation.paused',
+  targetType: 'dispatch.pause',
+  actors: ['authenticated'],
+  after: {
+    scope: auditField.enumOf(MODE_SCOPES),
+    resumeAt: auditField.optional(auditField.instant()),
+  },
+});
+
+/** A dispatcher resumed automatic dispatch. */
+export const automationResumedAudit = defineAuditAction({
+  action: 'dispatch.automation.resumed',
+  targetType: 'dispatch.pause',
+  actors: ['authenticated'],
+  before: { scope: auditField.enumOf(MODE_SCOPES) },
+});
+
+/** A dispatcher marked a delivery "manual only", or gave it back to automatic dispatch. */
+export const jobManualOnlyAudit = defineAuditAction({
+  action: 'dispatch.job.manual-only-changed',
+  targetType: 'dispatch.job',
+  actors: ['authenticated'],
+  before: { manualOnly: auditField.boolean(), status: status() },
+  after: { manualOnly: auditField.boolean(), status: status() },
+});
+
+/** A dispatcher kept a courier out of automatic dispatch, or let them back in. */
+export const courierManualOnlyAudit = defineAuditAction({
+  action: 'dispatch.courier.manual-only-changed',
+  targetType: 'dispatch.courier',
+  actors: ['authenticated'],
+  before: { manualOnly: auditField.boolean() },
+  after: { manualOnly: auditField.boolean() },
+});
+
+/** A dispatcher confirmed the smart dispatcher's suggestion (assisted mode). */
+export const suggestionConfirmedAudit = defineAuditAction({
+  action: 'dispatch.job.suggestion-confirmed',
+  targetType: 'dispatch.job',
+  actors: ['authenticated'],
+  before: { status: status() },
+  after: {
+    status: status(),
+    courierId: auditField.id(),
+    action: auditField.enumOf(['offer', 'direct'] as const),
+  },
+});
+
+/** An employee declined a direct assignment, with a reason from the Market's list. */
+export const directDeclinedAudit = defineAuditAction({
+  action: 'dispatch.job.direct-declined',
+  targetType: 'dispatch.job',
+  actors: ['authenticated'],
+  before: { status: status() },
+  after: { status: status(), reason: auditField.enumOf(DECLINE_REASONS) },
+});
+
 export const DISPATCH_AUDIT_ACTIONS = [
+  automationPausedAudit,
+  automationResumedAudit,
+  jobManualOnlyAudit,
+  courierManualOnlyAudit,
+  suggestionConfirmedAudit,
+  directDeclinedAudit,
   courierAssignedAudit,
   offeringRestartedAudit,
   routeCourierAssignedAudit,

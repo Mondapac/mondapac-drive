@@ -68,6 +68,7 @@ import {
   ViewOwnCourierProfile,
 } from './application/use-cases/courier-profile.use-case';
 import { FleetDirectory } from './application/use-cases/find-eligible-couriers.use-case';
+import { CourierRankingFacts } from './application/use-cases/courier-ranking-facts';
 import { FollowDelivery } from './application/use-cases/follow-delivery.use-case';
 import {
   ApproveCourier,
@@ -259,6 +260,7 @@ function activityUseCase<U>(
       (type) => activityUseCase<unknown>(type),
     ),
     FleetDirectory,
+    CourierRankingFacts,
     ...fleetProviders,
     {
       provide: FollowDelivery,
@@ -305,6 +307,6 @@ function activityUseCase<U>(
       ],
     ),
   ],
-  exports: [FleetDirectory],
+  exports: [FleetDirectory, CourierRankingFacts],
 })
 export class FleetModule {}

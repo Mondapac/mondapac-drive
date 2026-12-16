@@ -9,6 +9,7 @@ export const STATUS_REASON_CODES = [
   'dispatcher-unassigned',
   'courier-reassigned',
   'delivery-failed',
+  'courier-declined',
 ] as const;
 export type StatusReasonCode = (typeof STATUS_REASON_CODES)[number];
 

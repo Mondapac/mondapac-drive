@@ -36,3 +36,19 @@ export const moveStopBody = z.strictObject({
 
 /** Name a route's courier and the vehicle they drive. */
 export const routeCourierBody = assignBody;
+
+/** A dispatcher pauses automatic dispatch (handoff 80): the Market or one area, with a reason. */
+export const pauseBody = z.strictObject({
+  serviceAreaCode: z.string().min(1).max(64).nullable().optional(),
+  reason: z.string().min(1).max(400),
+  resumeAt: z.string().max(40).nullable().optional(),
+});
+
+/** "Manual only" on or off, for a delivery or a courier. */
+export const manualOnlyBody = z.strictObject({ manualOnly: z.boolean() });
+
+/** The courier the dispatcher saw suggested, confirmed in one click. */
+export const confirmSuggestionBody = z.strictObject({ courierId: z.string().min(1).max(64) });
+
+/** An employee declines a direct assignment with a reason code from the Market's list. */
+export const declineDirectBody = z.strictObject({ reason: z.string().min(1).max(40) });

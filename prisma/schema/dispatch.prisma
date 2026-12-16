@@ -47,6 +47,19 @@ model DispatchJob {
   planDropoffLng     Float?    @map("plan_dropoff_lng")
   /// The planned route holding the job back from offering; only while WAITING.
   routeId            String?   @map("route_id") @db.Uuid
+  /// Smart dispatch (handoff 80): a dispatcher marked the delivery "manual only".
+  manualOnly         Boolean   @default(false) @map("manual_only")
+  /// The smart dispatcher's choice while OFFERING: `assisted` (waits for a confirm) or `shadow`.
+  suggestionKind     String?   @map("suggestion_kind") @db.VarChar(8)
+  /// Courier id, vehicle, action, ETA and the cost terms; ids and numbers only, never a place.
+  suggestion         Json?     @db.JsonB
+  /// The employee who declined a direct assignment, until the next assignment.
+  releasedCourierId  String?   @map("released_courier_id") @db.Uuid
+  /// The ETA to the pickup dispatch expected for the assigned courier (seconds).
+  assignedEtaSeconds Int?      @map("assigned_eta_seconds")
+  /// The pay boost of the accepted offer, if any.
+  boostPercent       Int?      @map("boost_percent")
+  boostCapMinor      Int?      @map("boost_cap_minor")
   createdAt          DateTime  @map("created_at") @db.Timestamptz(6)
   version            Int
 
@@ -56,6 +69,7 @@ model DispatchJob {
   @@unique([marketId, deliveryId])
   @@index([marketId, nextActionAt])
   @@index([marketId, status, windowStart])
+  @@index([marketId, status, serviceAreaCode])
   @@map("jobs")
   @@schema("dispatch")
 }
@@ -75,6 +89,11 @@ model DispatchOffer {
   sentAt     DateTime  @map("sent_at") @db.Timestamptz(6)
   expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
   answeredAt DateTime? @map("answered_at") @db.Timestamptz(6)
+  /// The courier's ETA to the pickup when the offer went out (smart dispatch).
+  etaSeconds    Int?   @map("eta_seconds")
+  /// A pay boost on the offer: percent of the earning, capped (minor units).
+  boostPercent  Int?   @map("boost_percent")
+  boostCapMinor Int?   @map("boost_cap_minor")
 
   job DispatchJob @relation(fields: [marketId, jobId], references: [marketId, id], onDelete: Restrict, onUpdate: Restrict)
 
@@ -190,5 +209,39 @@ model DispatchRouteStop {
   @@id([marketId, routeId, deliveryId])
   @@unique([marketId, deliveryId])
   @@map("route_stops")
+  @@schema("dispatch")
+}
+
+/// A dispatcher's pause of automatic dispatch (handoff 80, owner decision 5): for the Market
+/// (no area) or one service area, with a reason, until resumed or until `resumeAt`. Written once
+/// and only ended: the record of who stopped automation and why.
+model DispatchPause {
+  id              String    @id @db.Uuid
+  marketId        String    @map("market_id") @db.VarChar(8)
+  tenantId        String    @map("tenant_id")
+  serviceAreaCode String?   @map("service_area_code") @db.VarChar(64)
+  reason          String    @db.VarChar(200)
+  pausedBy        String    @map("paused_by") @db.VarChar(64)
+  pausedAt        DateTime  @map("paused_at") @db.Timestamptz(6)
+  resumeAt        DateTime? @map("resume_at") @db.Timestamptz(6)
+  endedBy         String?   @map("ended_by") @db.VarChar(64)
+  endedAt         DateTime? @map("ended_at") @db.Timestamptz(6)
+
+  @@index([marketId, endedAt])
+  @@map("pauses")
+  @@schema("dispatch")
+}
+
+/// A courier a dispatcher keeps out of automatic dispatch (handoff 80): never offered or
+/// assigned by the sweep; a dispatcher may still assign them.
+model DispatchCourierHold {
+  marketId  String   @map("market_id") @db.VarChar(8)
+  tenantId  String   @map("tenant_id")
+  courierId String   @map("courier_id") @db.Uuid
+  setBy     String   @map("set_by") @db.VarChar(64)
+  setAt     DateTime @map("set_at") @db.Timestamptz(6)
+
+  @@id([marketId, courierId])
+  @@map("courier_holds")
   @@schema("dispatch")
 }

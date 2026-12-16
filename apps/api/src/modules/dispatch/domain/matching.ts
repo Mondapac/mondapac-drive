@@ -25,12 +25,16 @@ export interface AvailableCourier {
   readonly serviceAreaCodes: readonly string[];
   /** Since when the courier has had no delivery; the longest idle goes first on a tie. */
   readonly idleSince: Temporal.Instant;
+  /** An employee of the fleet (not a contractor). */
+  readonly employed: boolean;
 }
 
 /** A courier's last known distance from the pickup (tracking). */
 export interface NearbyCourier {
   readonly courierId: Id<'Courier'>;
   readonly distanceMetres: number;
+  /** The last live position, for a road ETA (smart dispatch). */
+  readonly point?: GeoPoint;
 }
 
 /** A courier who may be offered the delivery, in offer order. */
@@ -38,6 +42,8 @@ export interface RankedCandidate {
   readonly courierId: Id<'Courier'>;
   readonly vehicle: VehicleType;
   readonly distanceMetres: number;
+  /** The ETA to the pickup, when smart dispatch ranked the courier. */
+  readonly etaSeconds?: number;
 }
 
 /** Whether a courier's vehicle, equipment and service areas fit the delivery. */

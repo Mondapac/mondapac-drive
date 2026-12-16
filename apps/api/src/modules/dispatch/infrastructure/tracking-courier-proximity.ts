@@ -29,7 +29,9 @@ export class TrackingCourierProximity implements CourierProximity {
     const nearby: NearbyCourier[] = [];
     for (const { position, distanceMetres } of found) {
       const courierId = parseId<'Courier'>(position.courierId);
-      if (courierId.ok) nearby.push({ courierId: courierId.value, distanceMetres });
+      if (courierId.ok) {
+        nearby.push({ courierId: courierId.value, distanceMetres, point: position.point });
+      }
     }
     return nearby;
   }

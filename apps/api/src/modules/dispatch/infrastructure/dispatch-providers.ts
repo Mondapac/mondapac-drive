@@ -15,7 +15,24 @@ import {
   DISPATCH_JOB_REPOSITORY,
   DISPATCH_SETTINGS,
   OFFER_EARNINGS,
+  COURIER_RANKING,
+  PICKUP_TRAVEL_TIMES,
+  DISPATCH_PAUSES,
+  COURIER_HOLDS,
+  SMART_DISPATCH_METRICS,
 } from '../application/ports';
+import { MetricsRegistry } from '../../../platform/metrics/metrics-registry';
+import { TRAVEL_TIME_MATRIX, type TravelTimeMatrix } from '../../../platform/routing';
+import { CourierRankingFacts } from '../../fleet';
+import {
+  FleetCourierRanking,
+  RegistrySmartDispatchMetrics,
+  RoutingPickupTravelTimes,
+} from './smart-dispatch.adapters';
+import {
+  PrismaCourierHoldRepository,
+  PrismaDispatchPauseRepository,
+} from './prisma-smart-dispatch.repositories';
 import { DeliveryDispatchView } from '../../delivery';
 import { FleetDirectory } from '../../fleet';
 import { IDENTITY_FACADE, type IdentityFacade } from '../../identity';
@@ -89,6 +106,32 @@ export const dispatchProviders: Provider[] = [
     inject: [MarketRegistry, ServiceAreaDirectory],
     useFactory: (markets: MarketRegistry, areas: ServiceAreaDirectory) =>
       new ConfigPlannerSettingsProvider(markets, areas),
+  },
+  {
+    provide: COURIER_RANKING,
+    inject: [CourierRankingFacts],
+    useFactory: (facts: CourierRankingFacts) => new FleetCourierRanking(facts),
+  },
+  {
+    provide: PICKUP_TRAVEL_TIMES,
+    inject: [TRAVEL_TIME_MATRIX, MarketRegistry],
+    useFactory: (matrix: TravelTimeMatrix, markets: MarketRegistry) =>
+      new RoutingPickupTravelTimes(matrix, markets),
+  },
+  {
+    provide: DISPATCH_PAUSES,
+    inject: [PrismaService],
+    useFactory: (prisma: PrismaService) => new PrismaDispatchPauseRepository(prisma),
+  },
+  {
+    provide: COURIER_HOLDS,
+    inject: [PrismaService],
+    useFactory: (prisma: PrismaService) => new PrismaCourierHoldRepository(prisma),
+  },
+  {
+    provide: SMART_DISPATCH_METRICS,
+    inject: [MetricsRegistry],
+    useFactory: (registry: MetricsRegistry) => new RegistrySmartDispatchMetrics(registry),
   },
   {
     provide: OFFER_EARNINGS,

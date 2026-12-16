@@ -3,9 +3,28 @@ import type { PrismaService } from '../../../platform/persistence/prisma.service
 import type { BoardJob, DispatchBoardReads } from '../application/ports';
 import type { Temperature, VehicleType } from '../domain/courier';
 import type { JobStatus } from '../domain/dispatch-job';
+import type { Suggestion } from '../domain/smart-dispatch';
 
 const toInstant = (date: Date): Temporal.Instant =>
   Temporal.Instant.fromEpochMilliseconds(date.getTime());
+
+/** A stored suggestion as the board shows it; a malformed one is left out. */
+function suggestionOf(kind: string | null, value: unknown): Suggestion | null {
+  if ((kind !== 'assisted' && kind !== 'shadow') || value === null || typeof value !== 'object') {
+    return null;
+  }
+  const stored = value as Record<string, unknown>;
+  if (typeof stored.at !== 'string' || typeof stored.courierId !== 'string') return null;
+  try {
+    return {
+      ...(stored as unknown as Omit<Suggestion, 'kind' | 'at'>),
+      kind,
+      at: Temporal.Instant.from(stored.at),
+    };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * {@link DispatchBoardReads} on `dispatch.jobs` and `dispatch.offers`: two statements (the jobs,
@@ -38,6 +57,11 @@ export class PrismaDispatchBoardReads implements DispatchBoardReads {
         assignedVehicle: true,
         assignmentMethod: true,
         assignedAt: true,
+        serviceAreaCode: true,
+        manualOnly: true,
+        nextActionAt: true,
+        suggestionKind: true,
+        suggestion: true,
       },
     });
     if (rows.length === 0) return [];
@@ -71,10 +95,15 @@ export class PrismaDispatchBoardReads implements DispatchBoardReads {
           ? {
               courierId: row.assignedCourierId as Id<'Courier'>,
               vehicle: row.assignedVehicle as VehicleType,
-              method: row.assignmentMethod as 'offer' | 'manual',
+              method: row.assignmentMethod as 'offer' | 'manual' | 'direct',
               at: toInstant(row.assignedAt),
             }
           : null,
+      serviceAreaCode: row.serviceAreaCode,
+      manualOnly: row.manualOnly,
+      parked:
+        row.status === 'OFFERING' && row.nextActionAt === null && !pending.has(row.id),
+      suggestion: suggestionOf(row.suggestionKind, row.suggestion),
     }));
   }
 }

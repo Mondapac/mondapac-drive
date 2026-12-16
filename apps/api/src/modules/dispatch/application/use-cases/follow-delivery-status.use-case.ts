@@ -36,6 +36,12 @@ import { stopsOf } from '../offer-stops';
 /** The reason delivery gives a step back to DISPATCHING that is half of a reassignment. */
 export const REASSIGNMENT_REASON = 'courier-reassigned';
 
+/**
+ * The reason delivery gives when an employee declined a direct assignment (handoff 80): dispatch
+ * started offering again itself, so this step back changes nothing here.
+ */
+export const DECLINED_REASON = 'courier-declined';
+
 export interface FollowDeliveryStatusInput {
   /** The status event's delivery: handled once per event and subscriber. */
   readonly delivery: EventDelivery;
@@ -75,7 +81,8 @@ function droppedCourier(input: FollowDeliveryStatusInput): boolean {
   return (
     input.previousStatus === 'assigned' &&
     input.status === 'dispatching' &&
-    input.reason !== REASSIGNMENT_REASON
+    input.reason !== REASSIGNMENT_REASON &&
+    input.reason !== DECLINED_REASON
   );
 }
 

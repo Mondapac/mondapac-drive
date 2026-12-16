@@ -259,6 +259,50 @@
       "serviceMinutesPerStop": 4,
       "averageSpeedKmh": 28,
       "roadFactor": 1.3
+    },
+    "smart": {
+      "scoring": "shadow",
+      "employeeLeadMinutes": 8,
+      "idleMinutesPerHour": 2,
+      "idleMaxMinutes": 5,
+      "fairnessMinutesPerDelivery": 1,
+      "fairnessMaxMinutes": 4,
+      "reliabilityMaxMinutes": 2,
+      "eta": {
+        "source": "hybrid",
+        "topK": 8,
+        "googleTop": 3,
+        "googleMonthlyCap": 9000
+      },
+      "employeeDirect": "shadow",
+      "declineReasons": ["vehicle-problem", "safety-concern", "on-break", "cannot-carry", "other"],
+      "coldChain": {
+        "priority": true,
+        "maxMinutes": {
+          "chilled": 60,
+          "frozen": 45
+        }
+      },
+      "escalation": {
+        "radius": {
+          "enabled": false,
+          "fromRound": 3,
+          "factor": 1.5
+        },
+        "wave": {
+          "enabled": false,
+          "fromRound": 4,
+          "size": 3
+        }
+      },
+      "areaModes": {},
+      "windows": [],
+      "payBoost": {
+        "enabled": false,
+        "fromRound": 3,
+        "percent": 10,
+        "capMinor": 500
+      }
     }
   },
   "notifications": {

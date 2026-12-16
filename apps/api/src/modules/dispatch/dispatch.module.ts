@@ -17,6 +17,21 @@ import { IdentityModule } from '../identity';
 import { PayoutsModule } from '../payouts';
 import { TrackingModule } from '../tracking';
 import { JobAdvancer } from './application/job-advancer';
+import { SmartRanking } from './application/smart-ranking';
+import {
+  ConfirmSuggestion,
+  DeclineDirectAssignment,
+  PauseAutomation,
+  ResumeAutomation,
+  SetCourierManualOnly,
+  SetDeliveryManualOnly,
+  ViewDirectAssignment,
+  type SmartDispatchDependencies,
+} from './application/use-cases/smart-dispatch.use-cases';
+import {
+  CourierAssignmentsController,
+  SmartDispatchController,
+} from './presentation/smart-dispatch.controller';
 import {
   COURIER_ACCOUNTS,
   COURIER_AVAILABILITY,
@@ -27,6 +42,10 @@ import {
   DISPATCH_JOB_REPOSITORY,
   DISPATCH_SETTINGS,
   OFFER_EARNINGS,
+  DISPATCH_PAUSES,
+  COURIER_HOLDS,
+  type CourierHoldRepository,
+  type DispatchPauseRepository,
   type CourierAccounts,
   type CourierAvailability,
   type CourierProximity,
@@ -86,6 +105,24 @@ import {
   ViewMyRoute,
 } from './application/use-cases/route-lifecycle.use-case';
 
+/** Smart dispatch's dependencies, built once (handoff 80). */
+const SMART_DISPATCH_DEPENDENCIES = Symbol('SmartDispatchDependencies');
+
+/** Each smart dispatch use case over the shared dependencies. */
+const smartDispatchUseCases = [
+  PauseAutomation,
+  ResumeAutomation,
+  SetDeliveryManualOnly,
+  SetCourierManualOnly,
+  ConfirmSuggestion,
+  DeclineDirectAssignment,
+  ViewDirectAssignment,
+].map((useCase) => ({
+  provide: useCase,
+  inject: [USE_CASE_GATE, SMART_DISPATCH_DEPENDENCIES],
+  useFactory: (gate: UseCaseGate, deps: SmartDispatchDependencies) => new useCase(gate, deps),
+}));
+
 /** The planner's dependencies, built once (handoff 65). */
 const PLANNER_DEPENDENCIES = Symbol('PlannerDependencies');
 
@@ -124,9 +161,51 @@ const plannerUseCases = [
     DispatchBoardController,
     PlannerController,
     CourierRouteController,
+    SmartDispatchController,
+    CourierAssignmentsController,
   ],
   providers: [
     JobAdvancer,
+    SmartRanking,
+    {
+      provide: SMART_DISPATCH_DEPENDENCIES,
+      inject: [
+        DISPATCH_JOB_REPOSITORY,
+        DISPATCH_PAUSES,
+        COURIER_HOLDS,
+        DISPATCH_SETTINGS,
+        COURIER_ACCOUNTS,
+        OUTBOX_WRITER,
+        AUDIT_WRITER,
+        UNIT_OF_WORK,
+        ID_GENERATOR,
+        CLOCK,
+      ],
+      useFactory: (
+        jobs: DispatchJobRepository,
+        pauses: DispatchPauseRepository,
+        holds: CourierHoldRepository,
+        settings: DispatchSettingsProvider,
+        couriers: CourierAccounts,
+        outbox: OutboxWriter,
+        audit: AuditWriter,
+        unitOfWork: UnitOfWork,
+        ids: IdGenerator,
+        clock: Clock,
+      ): SmartDispatchDependencies => ({
+        jobs,
+        pauses,
+        holds,
+        settings,
+        couriers,
+        outbox,
+        audit,
+        unitOfWork,
+        ids,
+        clock,
+      }),
+    },
+    ...smartDispatchUseCases,
     {
       provide: PLANNER_DEPENDENCIES,
       inject: [
@@ -204,6 +283,7 @@ const plannerUseCases = [
         CLOCK,
         JobAdvancer,
         DISPATCH_SETTINGS,
+        DISPATCH_PAUSES,
       ],
       useFactory: (
         gate: UseCaseGate,
@@ -212,7 +292,8 @@ const plannerUseCases = [
         clock: Clock,
         advancer: JobAdvancer,
         settings: DispatchSettingsProvider,
-      ) => new AdvanceDispatchJobs(gate, { jobs, unitOfWork, clock, advancer, settings }),
+        pauses: DispatchPauseRepository,
+      ) => new AdvanceDispatchJobs(gate, { jobs, unitOfWork, clock, advancer, settings, pauses }),
     },
     {
       provide: FollowDeliveryStatus,
@@ -329,13 +410,24 @@ const plannerUseCases = [
     },
     {
       provide: ViewDispatchBoard,
-      inject: [USE_CASE_GATE, DISPATCH_BOARD_READS, DISPATCH_SETTINGS, UNIT_OF_WORK],
+      inject: [
+        USE_CASE_GATE,
+        DISPATCH_BOARD_READS,
+        DISPATCH_SETTINGS,
+        DISPATCH_PAUSES,
+        COURIER_HOLDS,
+        UNIT_OF_WORK,
+        CLOCK,
+      ],
       useFactory: (
         gate: UseCaseGate,
         reads: DispatchBoardReads,
         settings: DispatchSettingsProvider,
+        pauses: DispatchPauseRepository,
+        holds: CourierHoldRepository,
         unitOfWork: UnitOfWork,
-      ) => new ViewDispatchBoard(gate, { reads, settings, unitOfWork }),
+        clock: Clock,
+      ) => new ViewDispatchBoard(gate, { reads, settings, pauses, holds, unitOfWork, clock }),
     },
     {
       provide: SuggestCouriers,

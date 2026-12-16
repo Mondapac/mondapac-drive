@@ -1,8 +1,10 @@
+import { Prisma } from '../../../generated/prisma/client';
 import { geoPoint, Temporal, type Id, type MarketContext } from '@mondapac-drive/shared-kernel';
 import type { PrismaService } from '../../../platform/persistence/prisma.service';
 import { StaleAggregateError } from '../../../platform/unit-of-work/errors';
 import type { DispatchJobRepository } from '../application/ports';
 import type { Temperature, VehicleType } from '../domain/courier';
+import type { Suggestion } from '../domain/smart-dispatch';
 import type {
   AssignmentMethod,
   DispatchJob,
@@ -25,6 +27,9 @@ const PENDING_OFFERS_READ = 5;
 
 /** The statuses whose job may still have work for the sweep. */
 const OPEN_STATUSES: JobStatus[] = ['WAITING', 'OFFERING'];
+
+/** The temperatures swept first when the Market puts cold chain first. */
+const COLD: readonly Temperature[] = ['chilled', 'frozen'];
 
 const SELECT_JOB = {
   id: true,
@@ -58,6 +63,13 @@ const SELECT_JOB = {
   planDropoffLat: true,
   planDropoffLng: true,
   routeId: true,
+  manualOnly: true,
+  suggestionKind: true,
+  suggestion: true,
+  releasedCourierId: true,
+  assignedEtaSeconds: true,
+  boostPercent: true,
+  boostCapMinor: true,
   createdAt: true,
   version: true,
 } as const;
@@ -71,6 +83,9 @@ const SELECT_OFFER = {
   sentAt: true,
   expiresAt: true,
   answeredAt: true,
+  etaSeconds: true,
+  boostPercent: true,
+  boostCapMinor: true,
 } as const;
 
 interface JobRow {
@@ -105,8 +120,46 @@ interface JobRow {
   readonly planDropoffLat: number | null;
   readonly planDropoffLng: number | null;
   readonly routeId: string | null;
+  readonly manualOnly: boolean;
+  readonly suggestionKind: string | null;
+  readonly suggestion: unknown;
+  readonly releasedCourierId: string | null;
+  readonly assignedEtaSeconds: number | null;
+  readonly boostPercent: number | null;
+  readonly boostCapMinor: number | null;
   readonly createdAt: Date;
   readonly version: number;
+}
+
+/** A suggestion as the JSON column holds it: instants as ISO strings, the kind in its column. */
+function writeSuggestion(suggestion: Suggestion | undefined) {
+  if (suggestion === undefined) return { suggestionKind: null, suggestion: Prisma.DbNull };
+  const { kind, at, actualCourierId, ...rest } = suggestion;
+  return {
+    suggestionKind: kind,
+    suggestion: {
+      ...rest,
+      cost: { ...rest.cost },
+      at: at.toString(),
+      ...(actualCourierId === undefined ? {} : { actualCourierId }),
+    } as Prisma.InputJsonObject,
+  };
+}
+
+/** The suggestion of a row; a malformed one is dropped (it is a working copy, never a record). */
+function readSuggestion(row: JobRow): Suggestion | undefined {
+  if (row.suggestionKind !== 'assisted' && row.suggestionKind !== 'shadow') return undefined;
+  const value = row.suggestion as Record<string, unknown> | null;
+  if (value === null || typeof value !== 'object' || typeof value.at !== 'string') return undefined;
+  try {
+    return {
+      ...(value as unknown as Omit<Suggestion, 'kind' | 'at'>),
+      kind: row.suggestionKind,
+      at: Temporal.Instant.from(value.at),
+    };
+  } catch {
+    return undefined;
+  }
 }
 
 /** The planner's facts, when the row holds them (set together while the job waits). */
@@ -158,6 +211,9 @@ interface OfferRow {
   readonly sentAt: Date;
   readonly expiresAt: Date;
   readonly answeredAt: Date | null;
+  readonly etaSeconds: number | null;
+  readonly boostPercent: number | null;
+  readonly boostCapMinor: number | null;
 }
 
 function readOffer(row: OfferRow): Offer {
@@ -170,12 +226,17 @@ function readOffer(row: OfferRow): Offer {
     sentAt: toInstant(row.sentAt),
     expiresAt: toInstant(row.expiresAt),
     ...(row.answeredAt === null ? {} : { answeredAt: toInstant(row.answeredAt) }),
+    ...(row.etaSeconds === null ? {} : { etaSeconds: row.etaSeconds }),
+    ...(row.boostPercent === null || row.boostCapMinor === null
+      ? {}
+      : { payBoost: { percent: row.boostPercent, capMinor: row.boostCapMinor } }),
   };
 }
 
 function readJob(row: JobRow, offers: readonly OfferRow[], market: MarketContext): DispatchJob {
   const stops = readStops(row);
   const plan = readPlan(row);
+  const suggestion = readSuggestion(row);
   return {
     id: row.id as Id<'DispatchJob'>,
     marketId: market.marketId,
@@ -206,10 +267,19 @@ function readJob(row: JobRow, offers: readonly OfferRow[], market: MarketContext
             vehicle: row.assignedVehicle as VehicleType,
             method: row.assignmentMethod as AssignmentMethod,
             at: toInstant(row.assignedAt),
+            ...(row.assignedEtaSeconds === null ? {} : { etaSeconds: row.assignedEtaSeconds }),
+            ...(row.boostPercent === null || row.boostCapMinor === null
+              ? {}
+              : { payBoost: { percent: row.boostPercent, capMinor: row.boostCapMinor } }),
           },
         }
       : {}),
     excludedCourierIds: row.excludedCourierIds as Id<'Courier'>[],
+    ...(row.manualOnly ? { manualOnly: true } : {}),
+    ...(suggestion === undefined ? {} : { suggestion }),
+    ...(row.releasedCourierId === null
+      ? {}
+      : { releasedCourierId: row.releasedCourierId as Id<'Courier'> }),
     deliveryVersion: row.deliveryVersion,
     createdAt: toInstant(row.createdAt),
     version: row.version,
@@ -241,6 +311,12 @@ function changingColumns(job: DispatchJob) {
     planDropoffLat: job.plan?.dropoff.lat ?? null,
     planDropoffLng: job.plan?.dropoff.lng ?? null,
     routeId: job.routeId ?? null,
+    manualOnly: job.manualOnly === true,
+    ...writeSuggestion(job.suggestion),
+    releasedCourierId: job.releasedCourierId ?? null,
+    assignedEtaSeconds: job.assignment?.etaSeconds ?? null,
+    boostPercent: job.assignment?.payBoost?.percent ?? null,
+    boostCapMinor: job.assignment?.payBoost?.capMinor ?? null,
     version: job.version,
   };
 }
@@ -297,34 +373,113 @@ export class PrismaDispatchJobRepository implements DispatchJobRepository {
     return jobs;
   }
 
-  async findDue(market: MarketContext, now: Temporal.Instant, limit: number) {
+  async findDue(
+    market: MarketContext,
+    now: Temporal.Instant,
+    limit: number,
+    options: { readonly coldFirst?: boolean } = {},
+  ) {
+    const tx = this.prisma.tx(market);
+    const base = {
+      marketId: market.marketId,
+      tenantId: market.tenantId,
+      status: { in: OPEN_STATUSES },
+      nextActionAt: { lte: toDate(now) },
+    };
+    const read = (where: typeof base & { temperature?: { in: string[] } | { equals: string } }, take: number) =>
+      tx.dispatchJob.findMany({
+        where,
+        orderBy: [{ nextActionAt: 'asc' }, { id: 'asc' }],
+        take,
+        select: { id: true },
+      });
+    // Cold chain first (handoff 80): chilled and frozen jobs, then the rest.
+    const cold = options.coldFirst === true ? await read({ ...base, temperature: { in: [...COLD] } }, limit) : [];
+    const rest =
+      cold.length >= limit
+        ? []
+        : await read(
+            options.coldFirst === true ? { ...base, temperature: { equals: 'ambient' } } : base,
+            limit - cold.length,
+          );
+    return [...cold, ...rest].map((row) => row.id as Id<'DispatchJob'>);
+  }
+
+  async findParked(
+    market: MarketContext,
+    limit: number,
+    areas?: { readonly resume: readonly string[]; readonly suggest: readonly string[] },
+  ) {
+    const scope = {
+      marketId: market.marketId,
+      tenantId: market.tenantId,
+      status: 'OFFERING',
+      nextActionAt: null,
+      manualOnly: false,
+    };
     const rows = await this.prisma.tx(market).dispatchJob.findMany({
-      where: {
-        marketId: market.marketId,
-        tenantId: market.tenantId,
-        status: { in: OPEN_STATUSES },
-        nextActionAt: { lte: toDate(now) },
-      },
-      orderBy: [{ nextActionAt: 'asc' }, { id: 'asc' }],
+      where:
+        areas === undefined
+          ? scope
+          : {
+              ...scope,
+              OR: [
+                { serviceAreaCode: { in: [...areas.resume] } },
+                // Assisted: only a parked job with no suggestion yet.
+                { serviceAreaCode: { in: [...areas.suggest] }, suggestionKind: null },
+              ],
+            },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       take: limit,
       select: { id: true },
     });
     return rows.map((row) => row.id as Id<'DispatchJob'>);
   }
 
-  async findParked(market: MarketContext, limit: number) {
+  async parkedAreas(market: MarketContext): Promise<string[]> {
     const rows = await this.prisma.tx(market).dispatchJob.findMany({
       where: {
         marketId: market.marketId,
         tenantId: market.tenantId,
         status: 'OFFERING',
         nextActionAt: null,
+        manualOnly: false,
       },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      take: limit,
-      select: { id: true },
+      distinct: ['serviceAreaCode'],
+      select: { serviceAreaCode: true },
+      take: 500,
     });
-    return rows.map((row) => row.id as Id<'DispatchJob'>);
+    return rows.map((row) => row.serviceAreaCode);
+  }
+
+  async busyCouriers(
+    market: MarketContext,
+    courierIds: readonly Id<'Courier'>[],
+    now: Temporal.Instant,
+  ): Promise<ReadonlySet<string>> {
+    if (courierIds.length === 0) return new Set();
+    const tx = this.prisma.tx(market);
+    const scope = { marketId: market.marketId, tenantId: market.tenantId };
+    const ids = [...new Set(courierIds)];
+    const [offers, jobs] = await Promise.all([
+      tx.dispatchOffer.findMany({
+        where: {
+          ...scope,
+          courierId: { in: ids },
+          status: 'PENDING',
+          expiresAt: { gt: toDate(now) },
+        },
+        select: { courierId: true },
+      }),
+      tx.dispatchJob.findMany({
+        where: { ...scope, status: 'ASSIGNED', assignedCourierId: { in: ids } },
+        select: { assignedCourierId: true },
+      }),
+    ]);
+    return new Set<string>([
+      ...offers.map((offer) => offer.courierId),
+      ...jobs.flatMap((job) => (job.assignedCourierId === null ? [] : [job.assignedCourierId])),
+    ]);
   }
 
   async insert(market: MarketContext, job: DispatchJob): Promise<boolean> {
@@ -398,6 +553,9 @@ export class PrismaDispatchJobRepository implements DispatchJobRepository {
           sentAt: toDate(offer.sentAt),
           expiresAt: toDate(offer.expiresAt),
           answeredAt: offer.answeredAt === undefined ? null : toDate(offer.answeredAt),
+          etaSeconds: offer.etaSeconds ?? null,
+          boostPercent: offer.payBoost?.percent ?? null,
+          boostCapMinor: offer.payBoost?.capMinor ?? null,
         })),
       });
     }

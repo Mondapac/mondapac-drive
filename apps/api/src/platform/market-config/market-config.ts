@@ -700,8 +700,152 @@ const plannerSchema = z.strictObject({
  * opens for dispatch, and how far and how many nearby couriers are considered.
  */
 /** How deliveries find couriers in a Market (the `dispatch.mode` setting). */
-export const DISPATCH_MODES = ['automatic', 'manual'] as const;
+export const DISPATCH_MODES = ['automatic', 'assisted', 'manual'] as const;
 export type DispatchMode = (typeof DISPATCH_MODES)[number];
+
+/**
+ * A smart dispatch feature's state (handoff 80, owner decision 4): `off`, `shadow` (computed and
+ * shown on the board, acts on nothing) or `on`. A new feature starts in shadow.
+ */
+export const FEATURE_STATES = ['off', 'shadow', 'on'] as const;
+export type FeatureState = (typeof FEATURE_STATES)[number];
+
+/** Where a road ETA to the pickup comes from (owner decision 8). */
+export const ETA_SOURCES = ['straight', 'osrm', 'hybrid', 'google'] as const;
+export type EtaSource = (typeof ETA_SOURCES)[number];
+
+const SMART_AREA_CODE = /^[a-z0-9][a-z0-9-]{0,63}$/u;
+
+/** The reasons an employee may give to decline a direct assignment (dispatch's list, a spec keeps them equal). */
+export const DECLINE_REASONS = [
+  'vehicle-problem',
+  'safety-concern',
+  'on-break',
+  'cannot-carry',
+  'other',
+] as const;
+
+/**
+ * A time window that overrides the mode (owner decision 2), e.g. peak hours: on the given ISO
+ * weekdays (1 Monday .. 7 Sunday), from `start` to `end` local time (`end` after `start`), in
+ * the listed areas or, without `areas`, the whole Market.
+ */
+const modeWindowSchema = z
+  .strictObject({
+    days: z.array(z.number().int().min(1).max(7)).min(1).max(7),
+    start: clockTime,
+    end: clockTime,
+    mode: z.enum(DISPATCH_MODES),
+    areas: z.array(z.string().regex(SMART_AREA_CODE)).min(1).max(50).optional(),
+  })
+  .refine((window) => window.start < window.end, { message: 'end must be after start' })
+  .refine((window) => new Set(window.days).size === window.days.length, {
+    message: 'days must not repeat',
+  });
+
+/**
+ * `dispatch.smart` (handoff 80): how the automatic dispatcher ranks, escalates and overrides.
+ * Every feature is a panel setting (owner rule 2026-12-16); minutes are the unit of the cost a
+ * courier is ranked by (lower is better).
+ */
+const smartSchema = z.strictObject({
+  /** The cost ranking (ETA, employee lead, idle, fairness, reliability) instead of distance. */
+  scoring: z.enum(FEATURE_STATES).default('shadow'),
+  /** An employee wins unless a contractor is this many minutes closer (owner decision 7). */
+  employeeLeadMinutes: z.number().int().min(0).max(60).default(8),
+  /** Bonus minutes per idle hour, at most `idleMaxMinutes`. */
+  idleMinutesPerHour: z.number().min(0).max(30).default(2),
+  idleMaxMinutes: z.number().min(0).max(30).default(5),
+  /** Bonus minutes per delivery a courier is below the candidates' average today, capped. */
+  fairnessMinutesPerDelivery: z.number().min(0).max(10).default(1),
+  fairnessMaxMinutes: z.number().min(0).max(30).default(4),
+  /**
+   * Light reliability term (owner decision 10): at most this many minutes for a courier who
+   * accepts nothing and is never on time. Ordering only, never a restriction or a penalty.
+   */
+  reliabilityMaxMinutes: z.number().min(0).max(5).default(2),
+  eta: z
+    .strictObject({
+      source: z.enum(ETA_SOURCES).default('hybrid'),
+      /** Couriers ranked by road ETA, picked by straight-line distance first. */
+      topK: z.number().int().min(1).max(25).default(8),
+      /** Of those, how many Google ranks again (hybrid). */
+      googleTop: z.number().int().min(0).max(10).default(3),
+      /** Google matrix elements per calendar month; past it, OSRM or straight line. */
+      googleMonthlyCap: z.number().int().min(0).max(1_000_000).default(9000),
+    })
+    .default({ source: 'hybrid', topK: 8, googleTop: 3, googleMonthlyCap: 9000 }),
+  /** Employees in shift are assigned directly, without an offer (owner decision 6). */
+  employeeDirect: z.enum(FEATURE_STATES).default('shadow'),
+  /** The reasons an employee may give to decline a direct assignment. */
+  declineReasons: z
+    .array(z.enum(DECLINE_REASONS))
+    .min(1)
+    .max(DECLINE_REASONS.length)
+    .refine((reasons) => new Set(reasons).size === reasons.length, {
+      message: 'reasons must not repeat',
+    })
+    .default(['vehicle-problem', 'safety-concern', 'on-break', 'cannot-carry', 'other']),
+  coldChain: z
+    .strictObject({
+      /** Chilled and frozen jobs are swept first. */
+      priority: z.boolean().default(true),
+      /** Most minutes of ETA to pickup plus trip; 0 is no limit. */
+      maxMinutes: z
+        .strictObject({
+          chilled: z.number().int().min(0).max(600).default(0),
+          frozen: z.number().int().min(0).max(600).default(0),
+        })
+        .default({ chilled: 0, frozen: 0 }),
+    })
+    .default({ priority: true, maxMinutes: { chilled: 0, frozen: 0 } }),
+  /** The escalation ladder (owner decision 9); each step its own switch. */
+  escalation: z
+    .strictObject({
+      radius: z
+        .strictObject({
+          enabled: z.boolean().default(false),
+          fromRound: z.number().int().min(2).max(50).default(3),
+          factor: z.number().min(1).max(3).default(1.5),
+        })
+        .default({ enabled: false, fromRound: 3, factor: 1.5 }),
+      wave: z
+        .strictObject({
+          enabled: z.boolean().default(false),
+          fromRound: z.number().int().min(2).max(50).default(4),
+          size: z.number().int().min(1).max(20).default(3),
+        })
+        .default({ enabled: false, fromRound: 4, size: 3 }),
+    })
+    .default({
+      radius: { enabled: false, fromRound: 3, factor: 1.5 },
+      wave: { enabled: false, fromRound: 4, size: 3 },
+    }),
+  /** The mode per service area, over the Market's (owner decision 2). */
+  areaModes: z
+    .record(z.string().regex(SMART_AREA_CODE), z.enum(DISPATCH_MODES))
+    .refine((modes) => Object.keys(modes).length <= 200, { message: 'at most 200 areas' })
+    .default({}),
+  /** Time windows over the area and Market modes; the first window that matches wins. */
+  windows: z.array(modeWindowSchema).max(20).default([]),
+  /**
+   * Automatic pay boost from a round on (owner decision 9): built but off; a change needs two
+   * admins (section `dispatch-pay-boost`). `capMinor` is in the Market's currency.
+   */
+  payBoost: z
+    .strictObject({
+      enabled: z.boolean().default(false),
+      fromRound: z.number().int().min(2).max(50).default(3),
+      percent: z.number().int().min(1).max(100).default(10),
+      capMinor: z.number().int().min(0).max(100_000).default(500),
+    })
+    .default({ enabled: false, fromRound: 3, percent: 10, capMinor: 500 }),
+});
+
+export type SmartDispatchConfig = z.infer<typeof smartSchema>;
+
+/** The defaults of `dispatch.smart`: a Market file without the block gets these. */
+export const DEFAULT_SMART_DISPATCH: SmartDispatchConfig = smartSchema.parse({});
 
 const dispatchSchema = z.strictObject({
   offerTimeoutSeconds: z.number().int().min(5).max(600),
@@ -726,7 +870,11 @@ const dispatchSchema = z.strictObject({
    * decision 2026-12-13). Absent is automatic.
    */
   mode: z.enum(DISPATCH_MODES).default('automatic'),
+  /** Employees first when matching (panel-gaps thread, 2026-12-16); smart scoring's lead. */
+  preferEmployed: z.boolean().default(false),
   planner: plannerSchema,
+  /** Smart dispatch (handoff 80). Absent: the defaults (scoring and direct assignment in shadow). */
+  smart: smartSchema.default(DEFAULT_SMART_DISPATCH),
 });
 
 /** Whole seconds, bounded so a typo cannot disable a check. */

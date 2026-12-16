@@ -14,13 +14,18 @@ export class InMemoryCouriers implements CourierAvailability, CourierProximity {
   readonly #available = new Map<string, AvailableCourier[]>();
   readonly #nearby = new Map<string, NearbyCourier[]>();
 
-  put(market: MarketContext, courier: AvailableCourier, distanceMetres: number): void {
+  put(
+    market: MarketContext,
+    courier: AvailableCourier,
+    distanceMetres: number,
+    point?: GeoPoint,
+  ): void {
     const key = market.marketId;
     this.remove(market, courier.courierId);
     this.#available.set(key, [...(this.#available.get(key) ?? []), courier]);
     this.#nearby.set(key, [
       ...(this.#nearby.get(key) ?? []),
-      { courierId: courier.courierId, distanceMetres },
+      { courierId: courier.courierId, distanceMetres, ...(point === undefined ? {} : { point }) },
     ]);
   }
 

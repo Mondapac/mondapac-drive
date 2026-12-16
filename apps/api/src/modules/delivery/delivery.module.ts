@@ -79,6 +79,7 @@ import {
 } from './application/use-cases/courier-deliveries.use-case';
 import {
   RecordDispatchAssignment,
+  RecordDispatchDecline,
   RecordDispatchExhausted,
 } from './application/use-cases/dispatch-link.use-case';
 import { CancelBooking, ViewBooking } from './application/use-cases/merchant-deliveries.use-case';
@@ -368,6 +369,7 @@ function sellerUseCase<U>(
     deliveryUseCase(CancelDelivery),
     deliveryUseCase(RecordDispatchAssignment),
     deliveryUseCase(RecordDispatchExhausted),
+    deliveryUseCase(RecordDispatchDecline),
     deliveryUseCase(DeliveryDispatchView),
     deliveryUseCase(DeliveryBillingView),
     deliveryUseCase(DeliveryReferences),
@@ -391,9 +393,12 @@ function sellerUseCase<U>(
     registerEvents('delivery', DELIVERY_EVENTS),
     registerSubscriptionsFrom(
       'delivery',
-      [RecordDispatchAssignment, RecordDispatchExhausted],
-      (assignment: RecordDispatchAssignment, exhausted: RecordDispatchExhausted) =>
-        dispatchSubscriptions(assignment, exhausted),
+      [RecordDispatchAssignment, RecordDispatchExhausted, RecordDispatchDecline],
+      (
+        assignment: RecordDispatchAssignment,
+        exhausted: RecordDispatchExhausted,
+        decline: RecordDispatchDecline,
+      ) => dispatchSubscriptions(assignment, exhausted, decline),
     ),
   ],
   exports: [

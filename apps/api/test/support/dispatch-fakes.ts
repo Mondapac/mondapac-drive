@@ -1,7 +1,10 @@
 import {
   geoPoint,
+  type GeoPoint,
   type AuditEntry,
   type CallContext,
+  type Clock,
+  type IdGenerator,
   type Id,
   type MarketContext,
   type Money,
@@ -9,8 +12,19 @@ import {
   type Result,
   type Temporal,
 } from '@mondapac-drive/shared-kernel';
+import { JobAdvancer } from '../../src/modules/dispatch/application/job-advancer';
+import { SmartRanking } from '../../src/modules/dispatch/application/smart-ranking';
 import type {
+  CourierAvailability,
+  CourierProximity,
+  DispatchSettingsProvider,
   CourierAccounts,
+  CourierHoldRepository,
+  CourierRanking,
+  CourierRankingFacts,
+  DispatchPauseRepository,
+  PickupTravelTimes,
+  SmartDispatchMetrics,
   DeliveryFacts,
   DeliveryForDispatch,
   DispatchJobRepository,
@@ -18,6 +32,7 @@ import type {
   OfferToPrice,
 } from '../../src/modules/dispatch/application/ports';
 import type { DispatchJob } from '../../src/modules/dispatch/domain/dispatch-job';
+import { pauseHolds, type DispatchPause } from '../../src/modules/dispatch/domain/smart-dispatch';
 import type {
   PlannerReads,
   RouteRepository,
@@ -86,17 +101,59 @@ export class InMemoryDispatchJobs implements DispatchJobRepository {
     return Promise.resolve(due);
   }
 
-  findParked(market: MarketContext, limit: number) {
-    const parked = [...this.jobs.values()]
+  findParked(
+    market: MarketContext,
+    limit: number,
+    areas?: { readonly resume: readonly string[]; readonly suggest: readonly string[] },
+  ) {
+    const parked = this.parked(market)
       .filter(
         (job) =>
-          job.marketId === market.marketId &&
-          job.status === 'OFFERING' &&
-          job.nextActionAt === undefined,
+          areas === undefined ||
+          areas.resume.includes(job.requirements.serviceAreaCode) ||
+          (areas.suggest.includes(job.requirements.serviceAreaCode) &&
+            job.suggestion === undefined),
       )
       .slice(0, limit)
       .map((job) => job.id);
     return Promise.resolve(parked);
+  }
+
+  parkedAreas(market: MarketContext) {
+    return Promise.resolve([
+      ...new Set(this.parked(market).map((job) => job.requirements.serviceAreaCode)),
+    ]);
+  }
+
+  private parked(market: MarketContext): DispatchJob[] {
+    return [...this.jobs.values()].filter(
+      (job) =>
+        job.marketId === market.marketId &&
+        job.status === 'OFFERING' &&
+        job.nextActionAt === undefined &&
+        job.manualOnly !== true,
+    );
+  }
+
+  busyCouriers(market: MarketContext, courierIds: readonly Id<'Courier'>[], now: Temporal.Instant) {
+    const asked = new Set<string>(courierIds);
+    const busy = new Set<string>();
+    for (const job of this.jobs.values()) {
+      if (job.marketId !== market.marketId) continue;
+      if (job.status === 'ASSIGNED' && job.assignment && asked.has(job.assignment.courierId)) {
+        busy.add(job.assignment.courierId);
+      }
+      for (const offer of job.offers) {
+        if (
+          offer.status === 'PENDING' &&
+          asked.has(offer.courierId) &&
+          offer.expiresAt.epochMilliseconds > now.epochMilliseconds
+        ) {
+          busy.add(offer.courierId);
+        }
+      }
+    }
+    return Promise.resolve(busy as ReadonlySet<string>);
   }
 
   async insert(market: MarketContext, job: DispatchJob) {
@@ -352,4 +409,190 @@ export class InMemoryRoutes implements RouteRepository, PlannerReads {
       }
     }
   }
+}
+
+/** Pauses in memory (handoff 80). */
+export class InMemoryPauses implements DispatchPauseRepository {
+  readonly pauses: DispatchPause[] = [];
+
+  active(market: MarketContext, now: Temporal.Instant) {
+    void market;
+    return Promise.resolve(this.pauses.filter((pause) => pauseHolds(pause, now)));
+  }
+
+  findById(_market: MarketContext, id: Id<'DispatchPause'>) {
+    return Promise.resolve(this.pauses.find((pause) => pause.id === id));
+  }
+
+  insert(_market: MarketContext, pause: DispatchPause) {
+    this.pauses.push(pause);
+    return Promise.resolve();
+  }
+
+  end(_market: MarketContext, id: Id<'DispatchPause'>, _by: string, at: Temporal.Instant) {
+    const index = this.pauses.findIndex((pause) => pause.id === id && pause.endedAt === null);
+    if (index < 0) return Promise.resolve(false);
+    this.pauses[index] = { ...(this.pauses[index] as DispatchPause), endedAt: at };
+    return Promise.resolve(true);
+  }
+}
+
+/** Couriers kept out of automatic dispatch, in memory. */
+export class InMemoryHolds implements CourierHoldRepository {
+  readonly heldIds = new Map<string, Temporal.Instant>();
+
+  held(_market: MarketContext, courierIds: readonly string[]) {
+    return Promise.resolve(
+      new Set(courierIds.filter((id) => this.heldIds.has(id))) as ReadonlySet<string>,
+    );
+  }
+
+  list(_market: MarketContext, limit: number) {
+    return Promise.resolve(
+      [...this.heldIds.entries()].slice(0, limit).map(([courierId, setAt]) => ({ courierId, setAt })),
+    );
+  }
+
+  set(_market: MarketContext, courierId: Id<'Courier'>, held: boolean, _by: string, at: Temporal.Instant) {
+    const had = this.heldIds.has(courierId);
+    if (held) this.heldIds.set(courierId, at);
+    else this.heldIds.delete(courierId);
+    return Promise.resolve(had !== held);
+  }
+}
+
+/** Fleet's ranking facts from a map the test fills; unknown couriers have no history. */
+export class FakeCourierRanking implements CourierRanking {
+  readonly facts = new Map<string, CourierRankingFacts>();
+
+  factsOf(_context: CallContext, courierIds: readonly Id<'Courier'>[]) {
+    return Promise.resolve(
+      new Map(
+        courierIds.flatMap((id) => {
+          const known = this.facts.get(id);
+          return known === undefined ? [] : [[id as string, known] as const];
+        }),
+      ),
+    );
+  }
+}
+
+/**
+ * Travel times: straight line at 30 km/h on the great circle; road answers from a map per
+ * source (seconds per courier point key), or a source that is down.
+ */
+export class FakeTravelTimes implements PickupTravelTimes {
+  readonly road = new Map<string, Map<string, number>>();
+  readonly down = new Set<string>();
+  readonly asked: { source: string; origins: number }[] = [];
+
+  secondsTo(
+    _market: MarketContext,
+    origins: readonly GeoPoint[],
+    _destination: GeoPoint,
+    _vehicle: string,
+    source: 'osrm' | 'google',
+  ) {
+    this.asked.push({ source, origins: origins.length });
+    if (this.down.has(source)) return Promise.resolve(undefined);
+    const table = this.road.get(source);
+    return Promise.resolve(
+      origins.map((point) => table?.get(`${point.lat},${point.lng}`) ?? null),
+    );
+  }
+
+  straightSeconds(_market: MarketContext, from: GeoPoint, to: GeoPoint) {
+    const metres = Math.hypot((from.lat - to.lat) * 111_000, (from.lng - to.lng) * 99_000);
+    return metres / (30 / 3.6);
+  }
+}
+
+/** Metrics in memory: each call as a line. */
+export class RecordingMetrics implements SmartDispatchMetrics {
+  readonly lines: string[] = [];
+
+  shadowCompared(marketId: string, feature: string, agreed: boolean) {
+    this.lines.push(`shadow ${marketId} ${feature} ${agreed}`);
+  }
+
+  etaSource(marketId: string, kind: string) {
+    this.lines.push(`eta ${marketId} ${kind}`);
+  }
+
+  etaFallback(marketId: string, source: string) {
+    this.lines.push(`fallback ${marketId} ${source}`);
+  }
+
+  timeToAccept(marketId: string, seconds: number) {
+    this.lines.push(`accept ${marketId} ${seconds}`);
+  }
+
+  pickupEtaError(marketId: string, seconds: number) {
+    this.lines.push(`eta-error ${marketId} ${seconds}`);
+  }
+
+  jobEnded(marketId: string, outcome: string) {
+    this.lines.push(`ended ${marketId} ${outcome}`);
+  }
+
+  assignedTo(marketId: string, employed: boolean, method: string) {
+    this.lines.push(`assigned ${marketId} ${employed} ${method}`);
+  }
+}
+
+/** The smart dispatch fakes a JobAdvancer needs, for tests that leave them at their defaults. */
+export interface SmartFakes {
+  readonly pauses: InMemoryPauses;
+  readonly holds: InMemoryHolds;
+  readonly ranking: FakeCourierRanking;
+  readonly travel: FakeTravelTimes;
+  readonly metrics: RecordingMetrics;
+}
+
+export function smartFakes(): SmartFakes {
+  return {
+    pauses: new InMemoryPauses(),
+    holds: new InMemoryHolds(),
+    ranking: new FakeCourierRanking(),
+    travel: new FakeTravelTimes(),
+    metrics: new RecordingMetrics(),
+  };
+}
+
+/** A JobAdvancer over the given ports (handoff 80 added ranking, pauses and metrics). */
+export function makeAdvancer(
+  jobs: DispatchJobRepository,
+  settings: DispatchSettingsProvider,
+  availability: CourierAvailability,
+  proximity: CourierProximity,
+  facts: DeliveryFacts,
+  outbox: OutboxWriter,
+  unitOfWork: UnitOfWork,
+  ids: IdGenerator,
+  clock: Clock,
+  smart: SmartFakes = smartFakes(),
+): JobAdvancer {
+  const ranking = new SmartRanking(
+    availability,
+    proximity,
+    smart.ranking,
+    smart.travel,
+    jobs,
+    smart.holds,
+    smart.metrics,
+    unitOfWork,
+    clock,
+  );
+  return new JobAdvancer(
+    jobs,
+    settings,
+    smart.pauses,
+    facts,
+    outbox,
+    unitOfWork,
+    ids,
+    clock,
+    ranking,
+    smart.metrics,
+  );
 }

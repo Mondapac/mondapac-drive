@@ -11,6 +11,7 @@ import type { Temperature, VehicleType } from '../domain/courier';
 import type { DispatchJob, JobStatus } from '../domain/dispatch-job';
 import type { DispatchSettings } from '../domain/dispatch-settings';
 import type { AvailableCourier, DispatchRequirements, NearbyCourier } from '../domain/matching';
+import type { DispatchPause, Suggestion } from '../domain/smart-dispatch';
 
 /**
  * The dispatch jobs of one Market. Every method runs inside the caller's unit of work
@@ -22,17 +23,37 @@ export interface DispatchJobRepository {
     market: MarketContext,
     deliveryId: Id<'Delivery'>,
   ): Promise<DispatchJob | undefined>;
-  /** The open jobs whose next action is due at `now`, oldest first. */
+  /**
+   * The open jobs whose next action is due at `now`, oldest first; with `coldFirst`, chilled and
+   * frozen jobs before ambient ones (handoff 80).
+   */
   findDue(
     market: MarketContext,
     now: Temporal.Instant,
     limit: number,
+    options?: { readonly coldFirst?: boolean },
   ): Promise<Id<'DispatchJob'>[]>;
   /**
-   * Jobs held for a dispatcher by manual dispatch (OFFERING with no next action), oldest first:
-   * the sweep resumes them once the Market is automatic again.
+   * Jobs held for a dispatcher (OFFERING with no next action, not "manual only"), oldest first:
+   * the sweep resumes them once their area is automatic again, or suggests a courier for them in
+   * an assisted area. Without `areas`, every parked job.
    */
-  findParked(market: MarketContext, limit: number): Promise<Id<'DispatchJob'>[]>;
+  findParked(
+    market: MarketContext,
+    limit: number,
+    areas?: { readonly resume: readonly string[]; readonly suggest: readonly string[] },
+  ): Promise<Id<'DispatchJob'>[]>;
+  /** The service areas of the parked jobs (not "manual only"). */
+  parkedAreas(market: MarketContext): Promise<string[]>;
+  /**
+   * Of these couriers, those who hold a pending, unexpired offer or an assigned job: the busy
+   * guard (fleet's busy flag lags behind dispatch through the outbox).
+   */
+  busyCouriers(
+    market: MarketContext,
+    courierIds: readonly Id<'Courier'>[],
+    now: Temporal.Instant,
+  ): Promise<ReadonlySet<string>>;
   /** The job holding the offer of this id, or undefined. */
   findByOffer(
     market: MarketContext,
@@ -207,9 +228,17 @@ export interface BoardJob {
   readonly assignment: {
     readonly courierId: Id<'Courier'>;
     readonly vehicle: VehicleType;
-    readonly method: 'offer' | 'manual';
+    readonly method: 'offer' | 'manual' | 'direct';
     readonly at: Temporal.Instant;
   } | null;
+  /** The service area: the board shows the job's mode, which may differ per area. */
+  readonly serviceAreaCode: string;
+  /** A dispatcher marked the delivery "manual only" (handoff 80). */
+  readonly manualOnly: boolean;
+  /** No offer out and no next action: held for a dispatcher (manual, assisted, paused). */
+  readonly parked: boolean;
+  /** The smart dispatcher's choice (assisted suggestion or shadow), with its reasons. */
+  readonly suggestion: Suggestion | null;
 }
 
 /** The dispatch board's read of open jobs. Runs inside the caller's read-only unit. */
@@ -222,3 +251,96 @@ export interface DispatchBoardReads {
   ): Promise<readonly BoardJob[]>;
 }
 export const DISPATCH_BOARD_READS = Symbol('DispatchBoardReads');
+
+/** What fleet knows of a courier for ranking (handoff 80): history over the last 30 days. */
+export interface CourierRankingFacts {
+  readonly acceptanceRate: number | null;
+  readonly onTimeRate: number | null;
+  /** Deliveries finished since the start of the Market's local day. */
+  readonly deliveredToday: number;
+}
+
+/** Fleet's ranking facts of couriers, by account id. Read before the unit of work opens. */
+export interface CourierRanking {
+  factsOf(
+    context: CallContext,
+    courierIds: readonly Id<'Courier'>[],
+    since: {
+      readonly history: Temporal.Instant;
+      readonly today: Temporal.Instant;
+      readonly now: Temporal.Instant;
+    },
+  ): Promise<ReadonlyMap<string, CourierRankingFacts>>;
+}
+export const COURIER_RANKING = Symbol('CourierRanking');
+
+/** Travel times to the pickup (platform routing's travel-time matrix). */
+export interface PickupTravelTimes {
+  /**
+   * Seconds from each origin to `destination` by `source`, in the order of `origins`; null where
+   * the source has no answer. Undefined when the source is down, unconfigured or over its cap:
+   * the caller falls back to the straight-line estimate.
+   */
+  secondsTo(
+    market: MarketContext,
+    origins: readonly GeoPoint[],
+    destination: GeoPoint,
+    vehicle: VehicleType,
+    source: 'osrm' | 'google',
+  ): Promise<readonly (number | null)[] | undefined>;
+  /** The straight-line estimate, in seconds (always answers). */
+  straightSeconds(market: MarketContext, from: GeoPoint, to: GeoPoint, vehicle: VehicleType): number;
+}
+export const PICKUP_TRAVEL_TIMES = Symbol('PickupTravelTimes');
+
+/** Dispatchers' pauses of automatic dispatch (handoff 80). Inside the caller's unit. */
+export interface DispatchPauseRepository {
+  /** Pauses not ended by a dispatcher whose resume time, if any, is after `now`. */
+  active(market: MarketContext, now: Temporal.Instant): Promise<DispatchPause[]>;
+  findById(market: MarketContext, id: Id<'DispatchPause'>): Promise<DispatchPause | undefined>;
+  insert(market: MarketContext, pause: DispatchPause): Promise<void>;
+  /** Ends a pause still open; false when it was ended already. */
+  end(
+    market: MarketContext,
+    id: Id<'DispatchPause'>,
+    by: string,
+    at: Temporal.Instant,
+  ): Promise<boolean>;
+}
+export const DISPATCH_PAUSES = Symbol('DispatchPauseRepository');
+
+/** Couriers kept out of automatic dispatch (handoff 80). Inside the caller's unit. */
+export interface CourierHoldRepository {
+  /** Of these couriers, those held. */
+  held(market: MarketContext, courierIds: readonly string[]): Promise<ReadonlySet<string>>;
+  /** Every held courier, at most `limit`. */
+  list(market: MarketContext, limit: number): Promise<{ courierId: string; setAt: Temporal.Instant }[]>;
+  /** Holds or releases; answers whether anything changed. */
+  set(
+    market: MarketContext,
+    courierId: Id<'Courier'>,
+    held: boolean,
+    by: string,
+    at: Temporal.Instant,
+  ): Promise<boolean>;
+}
+export const COURIER_HOLDS = Symbol('CourierHoldRepository');
+
+/** Smart dispatch's monitoring (handoff 80, package 58 registry). Counts and seconds only. */
+export interface SmartDispatchMetrics {
+  /** A shadow choice was compared with what dispatch did. */
+  shadowCompared(marketId: MarketId, feature: 'scoring' | 'direct', agreed: boolean): void;
+  /** A wave, suggestion or direct assignment went out on this ETA source. */
+  etaSource(marketId: MarketId, kind: 'straight' | 'osrm' | 'google'): void;
+  /** Road routing failed and dispatch fell back to the straight line. */
+  etaFallback(marketId: MarketId, source: 'osrm' | 'google'): void;
+  /** Seconds from offer to accept. */
+  timeToAccept(marketId: MarketId, seconds: number): void;
+  /** Actual seconds from assignment to pickup minus the ETA dispatch expected. */
+  pickupEtaError(marketId: MarketId, seconds: number): void;
+  /** A job ended exhausted, or was assigned (for the exhausted share). */
+  jobEnded(marketId: MarketId, outcome: 'assigned' | 'exhausted'): void;
+  /** An assignment went to an employee or a contractor (employee utilisation). */
+  assignedTo(marketId: MarketId, employed: boolean, method: 'offer' | 'direct' | 'manual'): void;
+}
+export const SMART_DISPATCH_METRICS = Symbol('SmartDispatchMetrics');

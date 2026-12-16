@@ -22,6 +22,9 @@ import {
   InMemoryDispatchJobs,
   RecordingAudit,
   RecordingOutbox,
+  makeAdvancer,
+  InMemoryPauses,
+  InMemoryHolds,
 } from '../../../../../test/support/dispatch-fakes';
 import {
   AU,
@@ -33,7 +36,7 @@ import {
 import { expectSystemOnly, openGate } from '../../../../../test/support/system-only-denial';
 import type { EventDelivery } from '../../../../platform/events/event-delivery';
 import { pendingOffers } from '../../domain/dispatch-job';
-import { JobAdvancer } from '../job-advancer';
+
 import { AdvanceDispatchJobs } from './advance-dispatch-jobs.use-case';
 import { AnswerOffer } from './answer-offer.use-case';
 import { AssignCourier } from './assign-courier.use-case';
@@ -97,7 +100,7 @@ describe.each([
     const accounts = new FakeCourierAccounts();
     const earnings = new FakeOfferEarnings();
     const ids = new SequenceIdGenerator(clock);
-    const advancer = new JobAdvancer(
+    const advancer = makeAdvancer(
       jobs,
       modeSettings,
       couriers,
@@ -133,6 +136,7 @@ describe.each([
         clock,
         advancer,
         settings: modeSettings,
+        pauses: new InMemoryPauses(),
       }),
       follow: new FollowDeliveryStatus(gate, {
         jobs,

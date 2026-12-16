@@ -47,6 +47,8 @@ export interface AvailableFleetCourier {
   readonly vehicles: readonly AvailableFleetVehicle[];
   /** When the courier last went online from offline or from a delivery. */
   readonly idleSince: Temporal.Instant;
+  /** An employee of the fleet (not a contractor). */
+  readonly employed: boolean;
 }
 
 /** The most accounts one {@link FleetDirectory.payeeProfiles} call reads. */
@@ -123,6 +125,7 @@ export class FleetDirectory {
         })),
         // An online courier always has one (a database CHECK); defensive only.
         idleSince: courier.idleSince ?? courier.createdAt,
+        employed: courier.employmentType === 'employee',
       });
     }
     return available.sort(

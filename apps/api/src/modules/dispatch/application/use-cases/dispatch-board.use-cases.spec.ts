@@ -20,6 +20,9 @@ import {
   InMemoryDispatchJobs,
   RecordingAudit,
   RecordingOutbox,
+  makeAdvancer,
+  InMemoryPauses,
+  InMemoryHolds,
 } from '../../../../../test/support/dispatch-fakes';
 import {
   AU,
@@ -32,7 +35,7 @@ import { openGate } from '../../../../../test/support/system-only-denial';
 import type { EventDelivery } from '../../../../platform/events/event-delivery';
 import type { UnitOfWork } from '../../../../platform/unit-of-work/unit-of-work';
 import { BOARD_JOB_STATUSES } from '../../domain/board';
-import { JobAdvancer } from '../job-advancer';
+
 import type { BoardJob, DispatchBoardReads } from '../ports';
 import { OpenDispatchJob } from './open-dispatch-job.use-case';
 import { SUGGESTION_LIMIT, SuggestCouriers } from './suggest-couriers.use-case';
@@ -77,7 +80,14 @@ describe.each([
       } as unknown as UnitOfWork;
       return {
         openJobs,
-        view: new ViewDispatchBoard(openGate(), { reads, settings: dispatchSettings, unitOfWork }),
+        view: new ViewDispatchBoard(openGate(), {
+          reads,
+          settings: dispatchSettings,
+          pauses: new InMemoryPauses(),
+          holds: new InMemoryHolds(),
+          unitOfWork,
+          clock: new FixedClock(start),
+        }),
       };
     }
     const job = (n: number): BoardJob => ({
@@ -89,6 +99,10 @@ describe.each([
       pickup: geoPoint(-27.47, 153.02),
       pendingOffers: [{ courierId: courierId(1), expiresAt: start.add({ seconds: 20 }) }],
       assignment: null,
+      serviceAreaCode: 'area-1',
+      manualOnly: false,
+      parked: false,
+      suggestion: null,
     });
 
     it("answers the open jobs with the Market's own timers", async () => {
@@ -103,9 +117,13 @@ describe.each([
             maxRounds: settings.maxRounds,
             onDemandTargetMinutes: settings.onDemandTargetMinutes,
             mode: 'automatic',
+            scoring: settings.smart.scoring,
+            employeeDirect: settings.smart.employeeDirect,
           },
-          jobs: [job(1)],
+          jobs: [{ ...job(1), mode: { mode: 'automatic', cause: 'market' } }],
           truncated: false,
+          pauses: [],
+          heldCouriers: [],
         }),
       );
       expect(openJobs).toHaveBeenCalledWith(market, BOARD_JOB_STATUSES, MAX_BOARD_JOBS + 1);
@@ -137,7 +155,7 @@ describe.each([
       const couriers = new InMemoryCouriers();
       const facts = new FakeDeliveryFacts();
       const ids = new SequenceIdGenerator(clock);
-      const advancer = new JobAdvancer(
+      const advancer = makeAdvancer(
         jobs,
         dispatchSettings,
         couriers,

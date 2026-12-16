@@ -22,8 +22,15 @@ import {
   restartOffering,
   sendWave,
   sweep,
+  assignDirectly,
+  declineDirectAssignment,
+  holdWithSuggestion,
+  isParked,
+  setManualOnly,
+  withShadow,
   type DispatchJob,
 } from './dispatch-job';
+import type { Suggestion } from './smart-dispatch';
 import { DispatchDomainError } from './errors';
 import type { RankedCandidate } from './matching';
 
@@ -380,6 +387,145 @@ describe.each([
 
       const changed = recordAssignment(job, courierId(7), now).job;
       expect(followedDeliveryVersion(job, changed, 5).version).toBe(changed.version);
+    });
+  });
+  describe('smart dispatch (handoff 80)', () => {
+    const suggestion = (n: number, kind: Suggestion['kind'] = 'assisted'): Suggestion => ({
+      kind,
+      courierId: courierId(n),
+      vehicle: 'car',
+      action: 'offer',
+      etaSeconds: 300,
+      cost: {
+        etaMinutes: 5,
+        etaKind: 'straight',
+        contractorPenalty: 0,
+        idleBonus: 0,
+        fairnessBonus: 0,
+        reliability: 0,
+        total: 5,
+      },
+      at: now,
+    });
+    const due = (): DispatchJob => sweep(open(), now, settings).job;
+
+    it('gives a job to an employee directly, without an offer', () => {
+      const change = assignDirectly(due(), { courierId: courierId(4), vehicle: 'car', etaSeconds: 240 }, now);
+
+      expect(change.job).toMatchObject({
+        status: 'ASSIGNED',
+        round: 1,
+        assignment: { courierId: courierId(4), method: 'direct', etaSeconds: 240 },
+      });
+      expect(change.job.offers).toEqual([]);
+      expect(types(change.events)).toEqual(['dispatch.courier-assigned.v1']);
+      expect(change.events[0]?.payload).toMatchObject({ method: 'direct', previousCourierId: null });
+    });
+
+    it('never assigns directly over offers out, a manual-only job or an excluded courier', () => {
+      expect(codeOf(() => assignDirectly(offered(1), { courierId: courierId(4), vehicle: 'car' }, now))).toBe(
+        'dispatch.wave-not-due',
+      );
+      const manual = setManualOnly(due(), true, now).job;
+      expect(codeOf(() => assignDirectly(manual, { courierId: courierId(4), vehicle: 'car' }, now))).toBe(
+        'dispatch.manual-only',
+      );
+      const direct = assignDirectly(due(), { courierId: courierId(4), vehicle: 'car' }, now).job;
+      const declined = declineDirectAssignment(direct, courierId(4), 'vehicle-problem', now).job;
+      expect(codeOf(() => assignDirectly(declined, { courierId: courierId(4), vehicle: 'car' }, now))).toBe(
+        'dispatch.courier-excluded',
+      );
+    });
+
+    it('lets the employee decline with a reason, and names them on the next assignment', () => {
+      const direct = assignDirectly(due(), { courierId: courierId(4), vehicle: 'car' }, now).job;
+      const later = now.add({ minutes: 2 });
+      const declined = declineDirectAssignment(direct, courierId(4), 'on-break', later);
+
+      expect(declined.job).toMatchObject({
+        status: 'OFFERING',
+        round: 0,
+        nextActionAt: later,
+        releasedCourierId: courierId(4),
+      });
+      expect(declined.job.assignment).toBeUndefined();
+      expect(declined.job.excludedCourierIds).toContain(courierId(4));
+      expect(declined.events[0]).toMatchObject({
+        type: 'dispatch.assignment-declined.v1',
+        payload: { courierId: courierId(4), reason: 'on-break' },
+      });
+
+      const next = sendWave(declined.job, candidates(5), later, settings, nextOfferId).job;
+      const accepted = answerOffer(next, offerTo(next, 5), courierId(5), 'accept', later);
+      expect(accepted.events.find((e) => e.type === 'dispatch.courier-assigned.v1')?.payload).toMatchObject({
+        previousCourierId: courierId(4),
+      });
+      expect(accepted.job.releasedCourierId).toBeUndefined();
+    });
+
+    it('refuses a decline from anyone but the directly assigned courier', () => {
+      const direct = assignDirectly(due(), { courierId: courierId(4), vehicle: 'car' }, now).job;
+      expect(codeOf(() => declineDirectAssignment(direct, courierId(5), 'other', now))).toBe('dispatch.not-direct');
+      const viaOffer = recordAssignment(due(), courierId(6), now).job;
+      expect(codeOf(() => declineDirectAssignment(viaOffer, courierId(6), 'other', now))).toBe(
+        'dispatch.not-direct',
+      );
+    });
+
+    it('holds an assisted job for a dispatcher with the suggestion, and the sweep leaves it', () => {
+      const held = holdWithSuggestion(due(), suggestion(3));
+
+      expect(isParked(held)).toBe(true);
+      expect(held.suggestion?.courierId).toBe(courierId(3));
+      // With no next action, the due-jobs query never loads it; a sweep would write nothing.
+      expect(held.nextActionAt).toBeUndefined();
+      expect(sweep(held, now.add({ hours: 1 }), settings).changed).toBe(false);
+    });
+
+    it('drops an assisted suggestion when a wave goes out, and keeps a shadow one', () => {
+      const assisted = { ...holdWithSuggestion(due(), suggestion(3)), nextActionAt: now };
+      expect(sendWave(assisted, candidates(1), now, settings, nextOfferId).job.suggestion).toBeUndefined();
+
+      const shadow = withShadow(due(), suggestion(3, 'shadow'));
+      expect(sendWave(shadow, candidates(1), now, settings, nextOfferId).job.suggestion?.kind).toBe('shadow');
+      expect(withShadow(due(), undefined).suggestion).toBeUndefined();
+    });
+
+    it('carries a pay boost on the offer and the assignment', () => {
+      const boost = { percent: 15, capMinor: 400 };
+      const wave = sendWave(due(), candidates(1), now, settings, nextOfferId, boost).job;
+      expect(wave.offers[0]?.payBoost).toEqual(boost);
+      const accepted = answerOffer(wave, offerTo(wave, 1), courierId(1), 'accept', now);
+      expect(accepted.job.assignment?.payBoost).toEqual(boost);
+      expect(accepted.events.find((e) => e.type === 'dispatch.courier-assigned.v1')?.payload).toMatchObject({
+        boostPercent: 15,
+        boostCapMinor: 400,
+      });
+    });
+
+    it('marks a delivery manual only: withdraws offers out and parks it; unmarking resumes it', () => {
+      const marked = setManualOnly(offered(1, 2), true, now);
+
+      expect(marked.job.manualOnly).toBe(true);
+      expect(isParked(marked.job)).toBe(true);
+      expect(pendingOffers(marked.job)).toEqual([]);
+      expect(types(marked.events).every((t) => t === 'dispatch.offer-withdrawn.v1')).toBe(true);
+      expect(marked.events.length).toBe(Math.min(2, settings.waveSize));
+      expect(setManualOnly(marked.job, true, now)).toEqual({ job: marked.job, events: [] });
+
+      const later = now.add({ minutes: 1 });
+      const unmarked = setManualOnly(marked.job, false, later).job;
+      expect(unmarked.manualOnly).toBeUndefined();
+      expect(unmarked.nextActionAt).toEqual(later);
+      expect(unmarked.version).toBe(marked.job.version + 1);
+    });
+
+    it('marks a waiting job without parking it, and refuses a closed one', () => {
+      const waiting = setManualOnly(open(now.add({ hours: 3 })), true, now).job;
+      expect(waiting).toMatchObject({ status: 'WAITING', manualOnly: true });
+
+      const assigned = recordAssignment(due(), courierId(2), now).job;
+      expect(codeOf(() => setManualOnly(assigned, true, now))).toBe('dispatch.not-open');
     });
   });
 });

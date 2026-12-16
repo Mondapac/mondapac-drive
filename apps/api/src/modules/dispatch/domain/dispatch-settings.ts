@@ -1,4 +1,5 @@
 import type { MarketId } from '@mondapac-drive/shared-kernel';
+import type { DispatchMode, SmartSettings } from './smart-dispatch';
 
 /**
  * Everything about dispatch that differs by Market: the `dispatch` section of
@@ -23,8 +24,18 @@ export interface DispatchSettings {
   /** When an on-demand delivery is due, counted from its booking (the dispatch board). */
   readonly onDemandTargetMinutes: number;
   /**
-   * `automatic` offers deliveries in waves; `manual` sends no offers: every delivery waits,
-   * unassigned, for a dispatcher (owner decision 2026-12-13).
+   * The Market's default mode: `automatic` offers deliveries in waves; `assisted` shows the
+   * smart dispatcher's choice for a dispatcher to confirm (handoff 80); `manual` sends no offers:
+   * every delivery waits, unassigned, for a dispatcher (owner decision 2026-12-13). Areas and
+   * time windows may override it (`smart.areaModes`, `smart.windows`).
    */
-  readonly mode: 'automatic' | 'manual';
+  readonly mode: DispatchMode;
+  /** Employees first (panel-gaps thread); with smart scoring, an employee's lead in minutes. */
+  readonly preferEmployed: boolean;
+  /** Smart dispatch (handoff 80). */
+  readonly smart: SmartSettings;
+  /** The Market's IANA time zone: time windows and "today" are local. */
+  readonly timeZone: string;
+  /** Average speed for a trip estimate (the planner's), km/h. */
+  readonly averageSpeedKmh: number;
 }

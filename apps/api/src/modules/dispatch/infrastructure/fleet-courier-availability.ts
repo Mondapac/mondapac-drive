@@ -62,6 +62,7 @@ export class FleetCourierAvailability implements CourierAvailability {
         },
         serviceAreaCodes: [needs.serviceAreaCode],
         idleSince: courier.idleSince,
+        employed: courier.employed,
       });
     }
     return found;
