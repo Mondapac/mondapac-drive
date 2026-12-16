@@ -164,6 +164,8 @@ model DispatchRoute {
   vehicle         String    @db.VarChar(16)
   courierId       String?   @map("courier_id") @db.Uuid
   status          String    @db.VarChar(16)
+  /// Kept out of auto-plan: locked by a dispatcher, or changed by hand (package 81).
+  locked          Boolean   @default(false)
   createdAt       DateTime  @map("created_at") @db.Timestamptz(6)
   releasedAt      DateTime? @map("released_at") @db.Timestamptz(6)
   startedAt       DateTime? @map("started_at") @db.Timestamptz(6)
@@ -243,5 +245,20 @@ model DispatchCourierHold {
 
   @@id([marketId, courierId])
   @@map("courier_holds")
+  @@schema("dispatch")
+}
+
+/// Paid routing used per Market, calendar month (UTC, `YYYY-MM`) and provider (package 81): the
+/// elements of Google's route matrix dispatch's ranking asked for. The monthly cap is taken by
+/// one conditional increment of the row, so it holds across API processes and restarts.
+model DispatchRoutingUsage {
+  marketId String @map("market_id") @db.VarChar(8)
+  tenantId String @map("tenant_id")
+  month    String @db.Char(7)
+  provider String @db.VarChar(16)
+  elements Int
+
+  @@id([marketId, tenantId, month, provider])
+  @@map("routing_usage")
   @@schema("dispatch")
 }

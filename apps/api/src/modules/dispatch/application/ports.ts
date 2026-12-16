@@ -54,6 +54,13 @@ export interface DispatchJobRepository {
     courierIds: readonly Id<'Courier'>[],
     now: Temporal.Instant,
   ): Promise<ReadonlySet<string>>;
+  /**
+   * Locks these couriers for dispatch until the unit ends (package 81, Hassan L1): a unit that
+   * offers or assigns a courier takes the lock before its busy guard reads, so two units that
+   * would give one courier two offers or assignments at once run one after the other, and the
+   * second sees the first's. Read-write unit only; ids that are not ids are skipped.
+   */
+  lockCouriers(market: MarketContext, courierIds: readonly string[]): Promise<void>;
   /** The job holding the offer of this id, or undefined. */
   findByOffer(
     market: MarketContext,
@@ -151,6 +158,18 @@ export interface CourierAccounts {
   isActive(context: CallContext, accountId: string): Promise<boolean | undefined>;
 }
 export const COURIER_ACCOUNTS = Symbol('CourierAccounts');
+
+/**
+ * A courier's employment type now (fleet), read when a dispatcher confirms a suggestion (package
+ * 81, Hassan L3): `undefined` when fleet has no such courier or could not answer.
+ */
+export interface CourierEmployment {
+  employmentOf(
+    context: CallContext,
+    courierId: Id<'Courier'>,
+  ): Promise<'employee' | 'contractor' | undefined>;
+}
+export const COURIER_EMPLOYMENT = Symbol('CourierEmployment');
 
 /** The dispatch settings of the Markets this deployment hosts. */
 export interface DispatchSettingsProvider {
@@ -306,6 +325,11 @@ export interface DispatchPauseRepository {
   active(market: MarketContext, now: Temporal.Instant): Promise<DispatchPause[]>;
   findById(market: MarketContext, id: Id<'DispatchPause'>): Promise<DispatchPause | undefined>;
   insert(market: MarketContext, pause: DispatchPause): Promise<void>;
+  /**
+   * Pauses not ended whose resume time has come (at or before `now`), oldest first, at most
+   * `limit`: the sweep ends them and audits each (Hassan L5).
+   */
+  lapsed(market: MarketContext, now: Temporal.Instant, limit: number): Promise<DispatchPause[]>;
   /** Ends a pause still open; false when it was ended already. */
   end(
     market: MarketContext,
@@ -315,6 +339,30 @@ export interface DispatchPauseRepository {
   ): Promise<boolean>;
 }
 export const DISPATCH_PAUSES = Symbol('DispatchPauseRepository');
+
+/**
+ * Paid routing used per Market, month and provider (package 81): the monthly cap of Google's
+ * route matrix, held in the database so it holds across API processes and restarts. Inside the
+ * caller's read-write unit.
+ */
+export interface RoutingUsageRepository {
+  /**
+   * Adds `elements` to the month's count when the sum stays within `cap`, atomically (two
+   * processes cannot both pass the cap); false, and nothing added, when it would not.
+   */
+  take(
+    market: MarketContext,
+    usage: {
+      readonly month: string;
+      readonly provider: 'google';
+      readonly elements: number;
+      readonly cap: number;
+    },
+  ): Promise<boolean>;
+  /** The month's count, 0 when none was used. */
+  used(market: MarketContext, month: string, provider: 'google'): Promise<number>;
+}
+export const ROUTING_USAGE = Symbol('RoutingUsageRepository');
 
 /** Couriers kept out of automatic dispatch (handoff 80). Inside the caller's unit. */
 export interface CourierHoldRepository {

@@ -1,7 +1,16 @@
 import { z } from 'zod';
 
 /** The recipient SMS a delivery sends, in lifecycle order (notifications module). */
-export const SMS_KINDS = ['booked', 'on_the_way', 'delivered', 'failed'] as const;
+export const SMS_KINDS = ['booked', 'on_the_way', 'arriving', 'delivered', 'failed'] as const;
+
+/**
+ * A language as a BCP 47 tag of language, optional script and optional region (`en`, `fa`,
+ * `zh-Hant`, `pt-BR`, `es-419`), in any letter case. Nothing else: no extensions or private use.
+ */
+export const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z]{4})?(?:-(?:[A-Za-z]{2}|[0-9]{3}))?$/u;
+
+/** Most languages besides the Market's own that the SMS texts may be translated to. */
+export const MAX_SMS_TRANSLATIONS = 12;
 
 /** The values a template may name, as `{name}`; anything else is refused at start-up. */
 export const SMS_PLACEHOLDERS = ['reference', 'trackingUrl'] as const;
@@ -40,18 +49,31 @@ const PHONE = /\+?\d(?:[\s.-]?\d){6,}/u;
  * only link is `{trackingUrl}`) and no invisible format character (a right-to-left override
  * or a zero-width space can disguise one): a phishing text cannot be set up from the panel.
  */
-const smsTemplate = textNaming(SMS_PLACEHOLDERS, 400)
-  .refine((value) => !/\p{Cf}/u.test(value), 'must not hold invisible format characters')
-  .refine(
-    (value) => !ADDRESS.test(value.replace(PLACEHOLDER, ' ')),
-    'must not hold a web address; {trackingUrl} is the only link',
-  )
-  .refine((value) => !PHONE.test(value.replace(PLACEHOLDER, ' ')), 'must not hold a phone number');
+function plainSmsText<T extends z.ZodType<string>>(schema: T, link: string) {
+  return schema
+    .refine((value) => !/\p{Cf}/u.test(value), 'must not hold invisible format characters')
+    .refine(
+      (value) => !ADDRESS.test(value.replace(PLACEHOLDER, ' ')),
+      `must not hold a web address${link}`,
+    )
+    .refine(
+      (value) => !PHONE.test(value.replace(PLACEHOLDER, ' ')),
+      'must not hold a phone number',
+    );
+}
+
+const smsTemplate = plainSmsText(
+  textNaming(SMS_PLACEHOLDERS, 400),
+  '; {trackingUrl} is the only link',
+);
 
 /** The PIN sentence added to the booked message: it names `{pin}` exactly once. */
-const pinText = textNaming(['pin'], 80).refine(
-  (value) => value.split('{pin}').length === 2,
-  'must name {pin} exactly once',
+const pinText = plainSmsText(
+  textNaming(['pin'], 80).refine(
+    (value) => value.split('{pin}').length === 2,
+    'must name {pin} exactly once',
+  ),
+  '',
 );
 
 /** The customer tracking page: an https URL with `{token}` once, in its path or query. */
@@ -73,6 +95,57 @@ const offerPushBody = textNaming(['seconds'], 120).refine(
   (value) => value.split('{seconds}').length === 2,
   'must name {seconds} exactly once',
 );
+
+const smsTemplates = z.strictObject({
+  booked: smsTemplate,
+  on_the_way: smsTemplate,
+  arriving: smsTemplate,
+  delivered: smsTemplate,
+  failed: smsTemplate,
+});
+
+const optOutText = z.string().min(1).max(60);
+
+/**
+ * A translation's opt-out text is set from the panel, so it is held to the templates' rules (no
+ * link, phone number or invisible character; Hassan M1, package 81). The Market file's own may
+ * name a number.
+ */
+const translatedOptOutText = plainSmsText(textNaming([], 60), '');
+
+/** Characters of the GSM 7-bit alphabet: a message of only these fits 153 per segment. */
+const GSM7 = /^[\n\r\x20-\x7E£¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ¡ÄÖÑÜ§¿äöñüà€]*$/u;
+/** The longest reference a message shows (sms.ts MAX_SMS_REFERENCE_LENGTH) and a link's room. */
+const REFERENCE_ROOM = 32;
+const LINK_ROOM = 100;
+/** At most three segments: 3 × 153 in GSM-7, 3 × 67 in UCS-2 (Hassan L1, package 81). */
+const MAX_GSM7 = 459;
+const MAX_UCS2 = 201;
+
+/** The texts of one more language: every template, the PIN sentence and the opt-out text. */
+const smsTranslation = z
+  .strictObject({ templates: smsTemplates, pinText, optOutText: translatedOptOutText })
+  .superRefine((texts, context) => {
+    for (const [kind, template] of Object.entries(texts.templates)) {
+      const extra = kind === 'booked' ? texts.pinText.length + 1 : 0;
+      const worst =
+        template.replace(PLACEHOLDER, '').length +
+        (template.includes('{reference}') ? REFERENCE_ROOM : 0) +
+        (template.includes('{trackingUrl}') ? LINK_ROOM : 0) +
+        extra +
+        1 +
+        texts.optOutText.length;
+      const all = `${template}${kind === 'booked' ? texts.pinText : ''}${texts.optOutText}`;
+      const limit = GSM7.test(all) ? MAX_GSM7 : MAX_UCS2;
+      if (worst > limit) {
+        context.addIssue({
+          code: 'custom',
+          path: ['templates', kind],
+          message: `with the PIN and opt-out texts may reach ${worst} characters; at most ${limit} fit three SMS segments`,
+        });
+      }
+    }
+  });
 
 /**
  * The `notifications` section, owned by the notifications module: merchant webhook retries and
@@ -109,20 +182,45 @@ export const notificationsSchema = z.strictObject({
     senderId: z.string().regex(/^(?:[A-Za-z][A-Za-z0-9 ]{0,10}|\+[1-9][0-9]{6,14})$/, {
       message: 'must be an alphanumeric sender id of up to 11 characters or an E.164 number',
     }),
-    optOutText: z.string().min(1).max(60),
+    optOutText,
     maxAttempts: z.number().int().min(1).max(10),
     /** Country calling codes recipients may have; any other number is refused (SMS pumping). */
     allowedCallingCodes: z
       .array(z.string().regex(/^[1-9][0-9]{0,2}$/, 'must be a country calling code such as 61'))
       .min(1),
-    templates: z.strictObject({
-      booked: smsTemplate,
-      on_the_way: smsTemplate,
-      delivered: smsTemplate,
-      failed: smsTemplate,
-    }),
+    templates: smsTemplates,
     pinText,
     trackingPageUrl,
+    /** The language of `templates`, `pinText` and `optOutText`: what a recipient gets by default. */
+    language: z.string().regex(LANGUAGE_TAG, 'must be a language tag such as en or pt-BR'),
+    /**
+     * The same texts in more languages, by language tag. A recipient whose booking names one
+     * of them gets it (`fa-IR` falls back to `fa`); any other recipient gets the default.
+     */
+    translations: z
+      .record(
+        z.string().regex(LANGUAGE_TAG, 'must be a language tag such as fa or pt-BR'),
+        smsTranslation,
+      )
+      .refine((all) => Object.keys(all).length <= MAX_SMS_TRANSLATIONS, {
+        message: `at most ${MAX_SMS_TRANSLATIONS} languages`,
+      })
+      .refine(
+        (all) =>
+          new Set(Object.keys(all).map((tag) => tag.toLowerCase())).size ===
+          Object.keys(all).length,
+        { message: 'names a language twice' },
+      )
+      .optional(),
+    /**
+     * The "courier arriving" SMS: sent once when the courier carrying a picked-up delivery
+     * comes within `radiusMetres` (straight line) of the drop-off. It costs one more SMS per
+     * delivery, so it is off unless the Market turns it on.
+     */
+    arriving: z.strictObject({
+      enabled: z.boolean(),
+      radiusMetres: z.number().int().min(100).max(5000),
+    }),
   }),
   push: z.strictObject({
     offerTitle: textNaming([], 40),

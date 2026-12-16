@@ -2,23 +2,61 @@ import { err, ok, type Result } from '@mondapac-drive/shared-kernel';
 import type { SmsKind } from './delivery-change';
 import type { RetryPolicy } from './outbound-message';
 
-/** A Market's recipient SMS settings (`notifications.sms` of its Market file). */
-export interface SmsSettings {
-  /** The alphanumeric sender id or E.164 number messages come from. */
-  readonly senderId: string;
-  /** Appended to every message, after one space. */
-  readonly optOutText: string;
-  readonly maxAttempts: number;
-  /** The country calling codes recipients may have (SMS pumping control), e.g. `61`. */
-  readonly allowedCallingCodes: readonly string[];
+/** The words of the recipient SMS in one language. */
+export interface SmsTexts {
   readonly templates: Readonly<Record<SmsKind, string>>;
   /**
    * Added after the booked message when the delivery has a proof-of-delivery PIN; names
    * `{pin}`. The PIN is read from the delivery at the attempt and is never stored here.
    */
   readonly pinText: string;
+  /** Appended to every message, after one space. */
+  readonly optOutText: string;
+}
+
+/** The "courier arriving" SMS of a Market (`notifications.sms.arriving`). */
+export interface ArrivingSmsSettings {
+  readonly enabled: boolean;
+  /** How near the drop-off (straight line) the courier must be. */
+  readonly radiusMetres: number;
+}
+
+/**
+ * A Market's recipient SMS settings (`notifications.sms` of its Market file). The top-level
+ * texts are in the Market's own `language`; `translations` holds the same texts in others.
+ */
+export interface SmsSettings extends SmsTexts {
+  /** The alphanumeric sender id or E.164 number messages come from. */
+  readonly senderId: string;
+  readonly maxAttempts: number;
+  /** The country calling codes recipients may have (SMS pumping control), e.g. `61`. */
+  readonly allowedCallingCodes: readonly string[];
   /** The customer tracking page, an https URL naming `{token}` once. */
   readonly trackingPageUrl: string;
+  /** The language tag of the top-level texts. */
+  readonly language: string;
+  readonly translations?: Readonly<Record<string, SmsTexts>>;
+  readonly arriving: ArrivingSmsSettings;
+}
+
+/**
+ * The texts a recipient of `language` gets: the Market's translation for that tag, else for its
+ * primary language (`fa-IR` takes `fa`), else the Market's own texts. Tags match in any letter
+ * case. No language, or one the Market has no texts for, gets the Market's own.
+ */
+export function smsTextsFor(settings: SmsSettings, language?: string | null): SmsTexts {
+  if (language === undefined || language === null || language === '') return settings;
+  const translations = Object.entries(settings.translations ?? {});
+  const find = (tag: string) =>
+    translations.find(([key]) => key.toLowerCase() === tag.toLowerCase())?.[1];
+  const wanted = language.toLowerCase();
+  const primary = wanted.split('-')[0] ?? wanted;
+  const own = settings.language.toLowerCase();
+  if (wanted === own) return settings;
+  const exact = find(wanted);
+  if (exact !== undefined) return exact;
+  if (primary === own || primary === own.split('-')[0]) return settings;
+  return find(primary) ?? settings;
 }
 
 /** The values a template may name; the tracking link exists only once tracking issued one. */
@@ -56,13 +94,13 @@ export function safeReference(reference: string): string {
 }
 
 /**
- * The text of one recipient SMS: the Market's template of `kind` with its placeholders filled,
- * then, for a booked message with a PIN, the Market's PIN text, then the opt-out text. A
- * template that names `{trackingUrl}` cannot be sent without a link. A PIN is only ever shown
- * in the booked message, and only as 4 to 8 digits.
+ * The text of one recipient SMS: the template of `kind` with its placeholders filled, then, for a
+ * booked message with a PIN, the PIN text, then the opt-out text, all in the given texts (see
+ * {@link smsTextsFor}). A template that names `{trackingUrl}` cannot be sent without a link. A
+ * PIN is only ever shown in the booked message, and only as 4 to 8 digits.
  */
 export function renderSms(
-  settings: SmsSettings,
+  settings: SmsTexts,
   kind: SmsKind,
   values: SmsValues,
 ): Result<string, SmsRenderError> {

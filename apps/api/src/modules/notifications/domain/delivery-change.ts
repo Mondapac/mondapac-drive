@@ -15,8 +15,11 @@ export function isWebhookEventType(value: string): value is WebhookEventType {
   return (WEBHOOK_EVENT_TYPES as readonly string[]).includes(value);
 }
 
-/** The recipient SMS of a delivery, in lifecycle order. */
-export const SMS_KINDS = ['booked', 'on_the_way', 'delivered', 'failed'] as const;
+/**
+ * The recipient SMS of a delivery, in lifecycle order. `arriving` comes from no delivery event:
+ * the arriving sweep queues it when the courier nears the drop-off.
+ */
+export const SMS_KINDS = ['booked', 'on_the_way', 'arriving', 'delivered', 'failed'] as const;
 export type SmsKind = (typeof SMS_KINDS)[number];
 
 /**

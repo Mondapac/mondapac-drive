@@ -136,6 +136,7 @@ describe.each([
         advancer,
         settings: modeSettings,
         pauses: new InMemoryPauses(),
+        audit,
       }),
       follow: new FollowDeliveryStatus(gate, {
         jobs,

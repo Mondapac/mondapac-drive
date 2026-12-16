@@ -92,18 +92,22 @@ export function PlannerBoard({
   };
 
   const autoPlan = (window: PlannerWindow) =>
-    run<{ routes: readonly Route[]; unplaced: readonly string[] }>(
+    run<{ routes: readonly Route[]; unplaced: readonly string[]; kept?: number }>(
       'dispatch/admin/planner/auto-plan',
       { date: day.date, windowIndex: window.index, serviceArea: area },
-      (answer) =>
-        answer.unplaced.length === 0
-          ? { text: t('auto.done', { routes: answer.routes.length }) }
+      (answer) => {
+        const kept = answer.kept ?? 0;
+        const done = [
+          t('auto.done', { routes: answer.routes.length }),
+          ...(kept === 0 ? [] : [t('auto.kept', { count: kept })]),
+        ].join(' ');
+        return answer.unplaced.length === 0
+          ? { text: done }
           : {
               tone: 'critical',
-              text: `${t('auto.done', { routes: answer.routes.length })} ${t('auto.unplaced', {
-                count: answer.unplaced.length,
-              })}`,
-            },
+              text: `${done} ${t('auto.unplaced', { count: answer.unplaced.length })}`,
+            };
+      },
     );
 
   const newRoute = (window: PlannerWindow) =>

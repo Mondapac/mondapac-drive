@@ -33,6 +33,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'surcharges',
   'dispatch-rules',
   'smart-dispatch',
+  'cold-chain-dispatch',
   'scheduling',
   'service-level',
   'planner',
@@ -94,6 +95,9 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('notifications.sms.templates.on_the_way', 'text', 'sms-on-the-way'),
     field('notifications.sms.templates.delivered', 'text', 'sms-delivered'),
     field('notifications.sms.templates.failed', 'text', 'sms-failed'),
+    field('notifications.sms.templates.arriving', 'text', 'sms-arriving'),
+    field('notifications.sms.arriving.enabled', 'toggle', 'sms-arriving-enabled'),
+    field('notifications.sms.arriving.radiusMetres', 'metres', 'sms-arriving-radius'),
     {
       ...field('dispatch.smart.scoring', 'choice', 'smart-scoring'),
       choices: FEATURE_STATES,
@@ -117,6 +121,10 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('dispatch.planner.serviceMinutesPerStop', 'minutes', 'service-minutes'),
     field('dispatch.planner.averageSpeedKmh', 'kmh', 'average-speed'),
     field('dispatch.planner.roadFactor', 'factor', 'road-factor'),
+    field('dispatch.planner.lockManualEdits', 'toggle', 'lock-manual-edits'),
+    field('dispatch.planner.roadLines', 'toggle', 'road-lines'),
+    field('dispatch.planner.roadLineTimeoutMs', 'count', 'road-line-timeout'),
+    field('dispatch.planner.roadLineCacheSeconds', 'seconds', 'road-line-cache'),
     field('payouts.earnings.coldChainBonus.ambient', 'money', 'bonus-ambient'),
     field('payouts.earnings.coldChainBonus.chilled', 'money', 'bonus-chilled'),
     field('payouts.earnings.coldChainBonus.frozen', 'money', 'bonus-frozen'),
@@ -250,6 +258,9 @@ export function cardsOf(
       ];
     case 'dispatch-pay-boost':
       return card('boost', fields);
+    // One structured leaf, shown by the cold-chain editor (settings-form).
+    case 'cold-chain-dispatch':
+      return [];
     case 'service-level':
       return [
         ...card('promise', named('delivery.promise.onDemandMinutes')),
@@ -258,7 +269,21 @@ export function cardsOf(
     case 'scheduling':
       return card('windows', fields);
     case 'recipient-texts':
-      return card('sms', fields);
+      return [
+        ...card(
+          'sms',
+          having('notifications.sms.templates.').filter((spec) => !spec.path.endsWith('.arriving')),
+        ),
+        // The switch first, then the distance, then the text it sends.
+        ...card(
+          'sms-arriving',
+          [
+            'notifications.sms.arriving.enabled',
+            'notifications.sms.arriving.radiusMetres',
+            'notifications.sms.templates.arriving',
+          ].flatMap((path) => named(path)),
+        ),
+      ];
     case 'service-areas':
       return card('areas', fields);
     case 'operating-hours':
@@ -274,6 +299,15 @@ export function cardsOf(
             'dispatch.planner.serviceMinutesPerStop',
             'dispatch.planner.averageSpeedKmh',
             'dispatch.planner.roadFactor',
+          ),
+        ),
+        ...card('auto-plan', named('dispatch.planner.lockManualEdits')),
+        ...card(
+          'road-lines',
+          named(
+            'dispatch.planner.roadLines',
+            'dispatch.planner.roadLineTimeoutMs',
+            'dispatch.planner.roadLineCacheSeconds',
           ),
         ),
       ];

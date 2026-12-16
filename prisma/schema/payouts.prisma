@@ -182,19 +182,25 @@ model PayoutsInbox {
   @@schema("payouts")
 }
 
-/// The pay boost an assignment carried, from dispatch's courier-assigned event: one per delivery
-/// and courier, never updated. The delivered earning adds it for the courier who delivered.
+/// Every assignment of a delivery, from dispatch's courier-assigned event, with the pay boost it
+/// carried (percent and cap null: none); never updated. The delivered earning adds the boost of
+/// the latest assignment (by `assignedAt`, then `assignmentVersion`) when it is the delivering
+/// courier's (package 81, Hassan L2).
 model PayoutsAssignmentBoost {
-  marketId   String   @map("market_id") @db.VarChar(8)
-  tenantId   String   @map("tenant_id")
-  deliveryId String   @map("delivery_id") @db.VarChar(64)
-  courierId  String   @map("courier_id") @db.VarChar(64)
-  percent    Int
-  capMinor   BigInt   @map("cap_minor")
-  currency   String   @db.VarChar(3)
-  recordedAt DateTime @map("recorded_at") @db.Timestamptz(6)
+  marketId          String   @map("market_id") @db.VarChar(8)
+  tenantId          String   @map("tenant_id")
+  deliveryId        String   @map("delivery_id") @db.VarChar(64)
+  courierId         String   @map("courier_id") @db.VarChar(64)
+  percent           Int?
+  capMinor          BigInt?  @map("cap_minor")
+  currency          String   @db.VarChar(3)
+  recordedAt        DateTime @map("recorded_at") @db.Timestamptz(6)
+  /// The event's instant: the dispatch job's assignment time.
+  assignedAt        DateTime @map("assigned_at") @db.Timestamptz(6)
+  /// The dispatch job's version on the event (0 for rows recorded before package 81).
+  assignmentVersion Int      @map("assignment_version")
 
-  @@id([marketId, deliveryId, courierId])
+  @@id([marketId, deliveryId, assignedAt, courierId])
   @@map("assignment_boosts")
   @@schema("payouts")
 }

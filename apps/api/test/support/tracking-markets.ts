@@ -77,6 +77,18 @@ export class InMemoryTrackingRepository implements TrackingRepository {
     );
   }
 
+  pickedUpDeliveries(market: MarketContext, after: Id<'Delivery'> | undefined, limit: number) {
+    return Promise.resolve(
+      [...this.deliveries.entries()]
+        .filter(([k]) => k.startsWith(`${market.marketId}:`))
+        .map(([, d]) => d)
+        .filter((d) => d.status === 'PICKED_UP' && d.endedAt === undefined && d.courierId)
+        .filter((d) => after === undefined || d.deliveryId > after)
+        .sort((a, b) => (a.deliveryId < b.deliveryId ? -1 : 1))
+        .slice(0, limit),
+    );
+  }
+
   appendBreadcrumbs(market: MarketContext, crumbs: readonly Breadcrumb[]) {
     for (const crumb of crumbs) {
       const trail = this.breadcrumbs.get(key(market, crumb.deliveryId)) ?? [];

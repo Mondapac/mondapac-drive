@@ -770,6 +770,22 @@ const plannerSchema = z.strictObject({
   serviceMinutesPerStop: z.number().int().nonnegative().max(60),
   averageSpeedKmh: z.number().min(5).max(120),
   roadFactor: z.number().min(1).max(3),
+  /**
+   * A route a dispatcher changed by hand (moved a delivery, named its courier, made it) is locked
+   * at once, so a later auto-plan leaves it and its deliveries alone (package 81; manual decisions
+   * win). Off: only an explicit lock keeps a route out of auto-plan. Absent is on.
+   */
+  lockManualEdits: z.boolean().default(true),
+  /**
+   * The panel's maps draw a route or a delivery along the roads from the self-hosted OSRM
+   * (`OSRM_URL`, no per-call cost) for car-like vehicles; off, unset, failing or for a bicycle
+   * they draw straight lines. Absent is off.
+   */
+  roadLines: z.boolean().default(false),
+  /** How long one OSRM road-line call may take before the straight line is drawn. */
+  roadLineTimeoutMs: z.number().int().min(200).max(10_000).default(1500),
+  /** How long one road line is reused for the same points in order. 0 turns the cache off. */
+  roadLineCacheSeconds: z.number().int().min(0).max(3600).default(300),
 });
 
 /**

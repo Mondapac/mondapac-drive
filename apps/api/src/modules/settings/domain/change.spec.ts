@@ -3,6 +3,7 @@ import {
   approve,
   categoryOf,
   effectiveFromOf,
+  needsApproval,
   noteOf,
   propose,
   reject,
@@ -78,6 +79,16 @@ describe('setting changes (package 69)', () => {
     expect(codeOf(() => withdraw(change('scheduling'), ALICE, NOW, null))).toBe(
       'settings.change-state',
     );
+  });
+
+  it('holds the cold-chain dispatch limit for a second admin: a dispatch page (Hassan L4)', () => {
+    expect(categoryOf('cold-chain-dispatch')).toBe('dispatch');
+    expect(needsApproval('cold-chain-dispatch')).toBe(true);
+    expect(needsApproval('smart-dispatch')).toBe(false);
+    const pending = change('cold-chain-dispatch');
+    expect(pending).toMatchObject({ status: 'pending', decidedBy: null });
+    expect(codeOf(() => approve(pending, ALICE, NOW, null))).toBe('settings.same-admin');
+    expect(approve(pending, BOB, NOW, null)).toMatchObject({ status: 'approved', decidedBy: BOB });
   });
 
   it('holds recipient texts for a second admin too (Hassan M3)', () => {

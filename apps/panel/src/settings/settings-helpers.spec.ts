@@ -146,6 +146,9 @@ describe('pages', () => {
       'notifications.sms.templates.on_the_way',
       'notifications.sms.templates.delivered',
       'notifications.sms.templates.failed',
+      'notifications.sms.templates.arriving',
+      'notifications.sms.arriving.enabled',
+      'notifications.sms.arriving.radiusMetres',
       'areas.zz-coast.deliveryEnabled',
       'dispatch.mode',
       'dispatch.planner.cutOffMinutes',
@@ -153,6 +156,10 @@ describe('pages', () => {
       'dispatch.planner.serviceMinutesPerStop',
       'dispatch.planner.averageSpeedKmh',
       'dispatch.planner.roadFactor',
+      'dispatch.planner.lockManualEdits',
+      'dispatch.planner.roadLines',
+      'dispatch.planner.roadLineTimeoutMs',
+      'dispatch.planner.roadLineCacheSeconds',
       'payouts.earnings.vehicles.van.perDelivery',
       'payouts.earnings.vehicles.van.perKm',
       'payouts.earnings.coldChainBonus.ambient',
@@ -194,6 +201,21 @@ describe('follow-up pages (planner, courier pay, dispatch mode, boundaries)', ()
     ]);
     expect(cards.map((card) => card.id)).toEqual(['pay-car', 'cold-bonus', 'waiting']);
     expect(t(cards[0]!.titleKey, cards[0]!.titleValues)).toBe('Pay with a car');
+  });
+
+  it('lays out the planner: cut-off, routes, the manual-edit lock and road lines (package 81)', () => {
+    const cards = cardsOf('planner', [
+      leaf('dispatch.planner.cutOffMinutes', 120),
+      leaf('dispatch.planner.maxStopsPerRoute', 12),
+      leaf('dispatch.planner.lockManualEdits', true),
+      leaf('dispatch.planner.roadLines', true),
+      leaf('dispatch.planner.roadLineTimeoutMs', 1500),
+      leaf('dispatch.planner.roadLineCacheSeconds', 300),
+    ]);
+    expect(cards.map((card) => card.id)).toEqual(['cut-off', 'routes', 'auto-plan', 'road-lines']);
+    expect(cards[2]!.fields.map((spec) => spec.unit)).toEqual(['toggle']);
+    expect(cards[3]!.fields.map((spec) => spec.unit)).toEqual(['toggle', 'count', 'seconds']);
+    for (const card of cards) expect(t(card.titleKey)).not.toContain('settings.');
   });
 
   it('puts the dispatch mode first and offers its three choices', () => {
@@ -283,6 +305,14 @@ describe('smart dispatch and pay boost pages', () => {
     expect(boost[0]!.fields[1]!.unit).toBe('money');
   });
 
+  it('gives the cold-chain limit its own page: no cards, the cold-chain editor only', () => {
+    expect(SETTING_PAGES).toContain('cold-chain-dispatch');
+    expect(cardsOf('cold-chain-dispatch', [leaf('dispatch.smart.coldChain', {})])).toEqual([]);
+    expect(t('settings.hub.link.cold-chain-dispatch')).toBe('Cold chain dispatch');
+    expect(t('settings.hub.about.cold-chain-dispatch')).toContain('second admin');
+    expect(t('errors.dispatch.courier-employment-changed')).toContain('employment');
+  });
+
   it('names every field, card and help of both pages', () => {
     for (const section of ['smart-dispatch', 'dispatch-pay-boost'] as const) {
       const paths = [
@@ -362,6 +392,7 @@ describe('settings menu', () => {
     expect(links.filter((item) => !item.viewOnly).map((item) => item.link.id)).toEqual([
       'dispatch-rules',
       'smart-dispatch',
+      'cold-chain-dispatch',
       'scheduling',
       'service-level',
       'planner',

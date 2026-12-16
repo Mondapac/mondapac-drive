@@ -10,6 +10,7 @@ import {
 } from '@mondapac-drive/shared-kernel';
 import { testAuthenticatedActor, testCallContext } from '@mondapac-drive/shared-kernel/testing';
 import type {
+  ArrivingDeliveries,
   DeliveryContact,
   DeliveryContacts,
   SmsSender,
@@ -25,6 +26,7 @@ import {
 } from '../../src/modules/notifications/application/use-cases/change-webhook-subscription.use-case';
 import { DispatchSms } from '../../src/modules/notifications/application/use-cases/dispatch-sms.use-case';
 import { DispatchWebhooks } from '../../src/modules/notifications/application/use-cases/dispatch-webhooks.use-case';
+import { QueueArrivingSms } from '../../src/modules/notifications/application/use-cases/queue-arriving-sms.use-case';
 import {
   RecordDeliveryChange,
   type DeliveryEventInput,
@@ -120,6 +122,9 @@ const deliveryContacts: DeliveryContacts = {
 /** Tracking's link tokens, scripted per delivery; none until a test sets one. */
 const tokens = new Map<string, string>();
 const tracking: TrackingLinks = { issue: (_context, id) => Promise.resolve(tokens.get(id)) };
+/** Tracking's arriving deliveries, scripted; none until a test sets some. */
+let arrivingNow: string[] = [];
+const arrivingDeliveries: ArrivingDeliveries = { within: () => Promise.resolve(arrivingNow) };
 
 let serial = 0;
 const idsOutsideTheClock = new UuidV7IdGenerator({
@@ -154,6 +159,7 @@ describe('notifications (database integration)', () => {
   let dispatchSms: DispatchSms;
   let resend: ResendWebhookCall;
   let deadCalls: ListDeadWebhookCalls;
+  let arrivingSweep: QueueArrivingSms;
 
   beforeAll(async () => {
     db = createPersistence();
@@ -220,6 +226,24 @@ describe('notifications (database integration)', () => {
     });
     resend = new ResendWebhookCall(gate, { outbound, audit, unitOfWork, clock });
     deadCalls = new ListDeadWebhookCalls(gate, { outbound, unitOfWork });
+    // The arriving SMS costs money and is off in AU's file: the sweep here has it on in both.
+    arrivingSweep = new QueueArrivingSms(gate, {
+      arriving: arrivingDeliveries,
+      contacts: deliveryContacts,
+      outbound,
+      settings: {
+        get: (marketId) => {
+          const file = settings.get(marketId);
+          return {
+            ...file,
+            sms: { ...file.sms, arriving: { ...file.sms.arriving, enabled: true } },
+          };
+        },
+      },
+      unitOfWork,
+      ids,
+      clock,
+    });
   });
 
   afterAll(async () => {
@@ -268,6 +292,7 @@ describe('notifications (database integration)', () => {
         externalReference: 'ORD-1',
         dropoffPhone: `+${callingCode} 400 111 222`,
         recipientPin: null,
+        recipientLanguage: null,
         ...contact,
       });
       return deliveryId;
@@ -666,6 +691,87 @@ describe('notifications (database integration)', () => {
       const delivered = sms.sent.filter((entry) => entry.text.includes(smsSettings.optOutText));
       expect(delivered.length).toBeGreaterThan(0);
       expect(delivered.some((entry) => entry.text.includes('9137'))).toBe(false);
+    });
+
+    it('queues the arriving SMS once per delivery and sends it with a fresh link (package 81)', async () => {
+      const deliveryId = deliveryOf(uuid());
+      const elsewhere = deliveryOf(uuid());
+      tokens.set(deliveryId, `tok-arr-${code}`);
+      arrivingNow = [deliveryId];
+      expect(await arrivingSweep.execute(system(), {})).toEqual({
+        ok: true,
+        value: { arriving: 1, queued: 1 },
+      });
+      arrivingNow = [deliveryId, elsewhere];
+      expect(await arrivingSweep.execute(system(), {})).toEqual({
+        ok: true,
+        value: { arriving: 2, queued: 1 },
+      });
+      expect(await arrivingSweep.execute(system(), {})).toEqual({
+        ok: true,
+        value: { arriving: 2, queued: 0 },
+      });
+      arrivingNow = [];
+      const again = await db.unitOfWork.run(market, async () =>
+        ok(
+          await outbound.insertSms(market, {
+            id: uuid(),
+            deliveryId,
+            kind: 'arriving',
+            eventId: uuid(),
+            reference: 'ORD-1',
+            status: 'pending',
+            attempts: 0,
+            nextAttemptAt: clock.now(),
+            lastErrorCode: null,
+            sentAt: null,
+            deadAt: null,
+            providerMessageId: null,
+            createdAt: clock.now(),
+          }),
+        ),
+      );
+      expect(again.ok && again.value).toBe(0);
+      const known = await db.unitOfWork.run(market, async () =>
+        ok(await outbound.deliveriesWithSms(market, 'arriving', [deliveryId, elsewhere, uuid()])),
+      );
+      expect(known.ok && [...known.value].sort()).toEqual([deliveryId, elsewhere].sort());
+
+      sms.sent.length = 0;
+      await drainSms();
+      const url = smsSettings.trackingPageUrl.replace('{token}', `tok-arr-${code}`);
+      const expected = `${smsSettings.templates.arriving
+        .replace('{reference}', 'ORD-1')
+        .replace('{trackingUrl}', url)} ${smsSettings.optOutText}`;
+      expect(sms.sent.filter((entry) => entry.text === expected)).toHaveLength(1);
+      const { rows } = await sql.query<{ kind: string; status: string }>(
+        'SELECT kind, status FROM notifications.sms_messages WHERE delivery_id = $1',
+        [deliveryId],
+      );
+      expect(rows).toEqual([{ kind: 'arriving', status: 'sent' }]);
+    });
+
+    it("sends in the recipient's language when the Market has it, else in the Market's own", async () => {
+      const [language, texts] = Object.entries(smsSettings.translations ?? {})[0] ?? [];
+      const translated = deliveryOf(uuid(), { recipientLanguage: language ?? 'fa' });
+      const unknown = deliveryOf(uuid(), { recipientLanguage: 'xx-YY' });
+      for (const deliveryId of [translated, unknown]) {
+        await record.execute(
+          system(),
+          event(deliveryId, { status: 'DELIVERED', previousStatus: 'AT_DROPOFF' }),
+        );
+      }
+      sms.sent.length = 0;
+      await drainSms();
+      const own = `${smsSettings.templates.delivered.replace('{reference}', 'ORD-1')} ${smsSettings.optOutText}`;
+      const theirs =
+        texts === undefined
+          ? own
+          : `${texts.templates.delivered.replace('{reference}', 'ORD-1')} ${texts.optOutText}`;
+      // ZZ has a translation (fa); AU has none, so both recipients get English there.
+      expect(sms.sent.filter((entry) => entry.text === theirs).length).toBeGreaterThanOrEqual(1);
+      expect(sms.sent.filter((entry) => entry.text === own).length).toBeGreaterThanOrEqual(1);
+      expect(texts === undefined).toBe(code === 'AU');
     });
 
     it('refuses a number outside the Market (SMS pumping), and survives a lookup that throws', async () => {

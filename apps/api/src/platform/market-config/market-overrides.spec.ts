@@ -505,4 +505,124 @@ describe.each([
     overrides.set(market, [entry('operating-hours', { [path]: null })]);
     expect(registry.get(market).delivery.areaHours).toEqual({});
   });
+
+  it('lists the recipient texts with the arriving SMS and the translations (package 81)', () => {
+    const { registry, areas } = setup();
+    const leaves = leavesOf('recipient-texts', registry.defaults(market), areas.defaultsOf(market));
+    expect(leaves).toEqual([
+      { path: 'notifications.sms.templates.booked', kind: 'text' },
+      { path: 'notifications.sms.templates.on_the_way', kind: 'text' },
+      { path: 'notifications.sms.templates.arriving', kind: 'text' },
+      { path: 'notifications.sms.templates.delivered', kind: 'text' },
+      { path: 'notifications.sms.templates.failed', kind: 'text' },
+      { path: 'notifications.sms.arriving.enabled', kind: 'boolean' },
+      { path: 'notifications.sms.arriving.radiusMetres', kind: 'integer' },
+      { path: 'notifications.sms.translations', kind: 'json' },
+    ]);
+  });
+
+  it('switches the arriving SMS, sets its distance and adds a language', () => {
+    const { registry, overrides } = setup();
+    const fa = {
+      templates: {
+        booked: 'ثبت شد {reference} {trackingUrl}',
+        on_the_way: 'در راه {trackingUrl}',
+        arriving: 'نزدیک است {trackingUrl}',
+        delivered: 'تحویل شد {reference}',
+        failed: 'تحویل نشد {reference}',
+      },
+      pinText: 'رمز {pin}',
+      optOutText: 'لغو با STOP',
+    };
+    overrides.set(market, [
+      entry('recipient-texts', {
+        'notifications.sms.arriving.enabled': true,
+        'notifications.sms.arriving.radiusMetres': 750,
+        'notifications.sms.templates.arriving': 'Nearly there {reference} {trackingUrl}',
+        'notifications.sms.translations': { fa },
+      }),
+    ]);
+    const { sms } = registry.get(market).notifications;
+    expect(sms.arriving).toEqual({ enabled: true, radiusMetres: 750 });
+    expect(sms.templates.arriving).toBe('Nearly there {reference} {trackingUrl}');
+    expect(sms.translations).toEqual({ fa });
+  });
+
+  it('refuses an arriving radius out of range and a translation with a link', () => {
+    const { registry, overrides } = setup();
+    const defaults = registry.defaults(market);
+    expect(
+      overrides.preview(
+        market,
+        defaults,
+        'recipient-texts',
+        { 'notifications.sms.arriving.radiusMetres': 20 },
+        [],
+      ),
+    ).toEqual([expect.stringMatching(/^notifications\.sms\.arriving\.radiusMetres: /)]);
+    const bad = {
+      templates: {
+        booked: 'b {trackingUrl}',
+        on_the_way: 'o',
+        arriving: 'a',
+        delivered: 'visit www.evil.example',
+        failed: 'f',
+      },
+      pinText: '{pin}',
+      optOutText: 'STOP',
+    };
+    expect(
+      overrides.preview(
+        market,
+        defaults,
+        'recipient-texts',
+        { 'notifications.sms.translations': { fr: bad } },
+        [],
+      ),
+    ).toHaveLength(1);
+    expect(
+      checkLeaves('recipient-texts', { 'notifications.sms.language': 'fa' }, defaults, []),
+    ).toEqual(['notifications.sms.language: not a setting of recipient-texts']);
+  });
+});
+
+// Package 81 (Hassan L4): the cold-chain limit moved from smart-dispatch (one admin) to
+// cold-chain-dispatch (two admins).
+describe.each([
+  ['AU', AU],
+  ['ZZ', ZZ],
+])('the cold-chain dispatch section in %s', (_code, market) => {
+  const cold = { priority: true, maxMinutes: { chilled: 30, frozen: 20 } };
+
+  it('holds the cold-chain limit, which smart-dispatch no longer does', () => {
+    const { registry } = setup();
+    const defaults = registry.defaults(market);
+    const paths = (section: Parameters<typeof leavesOf>[0]) =>
+      leavesOf(section, defaults, []).map((leaf) => leaf.path);
+    expect(paths('cold-chain-dispatch')).toEqual(['dispatch.smart.coldChain']);
+    expect(paths('smart-dispatch')).not.toContain('dispatch.smart.coldChain');
+    expect(
+      checkLeaves('smart-dispatch', { 'dispatch.smart.coldChain': cold }, defaults, []),
+    ).toEqual(['dispatch.smart.coldChain: not a setting of smart-dispatch']);
+  });
+
+  it('applies a change of the new section', () => {
+    const { registry, overrides } = setup();
+    overrides.set(market, [entry('cold-chain-dispatch', { 'dispatch.smart.coldChain': cold })]);
+    expect(registry.get(market).dispatch.smart.coldChain).toEqual(cold);
+  });
+
+  it('applies a stored smart-dispatch change without the leaf it no longer holds', () => {
+    const { registry, overrides } = setup();
+    const before = registry.defaults(market).dispatch.smart;
+    overrides.set(market, [
+      entry('smart-dispatch', {
+        'dispatch.smart.employeeLeadMinutes': before.employeeLeadMinutes + 1,
+        'dispatch.smart.coldChain': cold,
+      }),
+    ]);
+    const smart = registry.get(market).dispatch.smart;
+    expect(smart.employeeLeadMinutes).toBe(before.employeeLeadMinutes + 1);
+    expect(smart.coldChain).toEqual(before.coldChain);
+  });
 });

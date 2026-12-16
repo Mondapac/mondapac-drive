@@ -120,3 +120,35 @@ export function viewCircle(
   const radius = Math.ceil(distanceMetres(center, corner));
   return { center: roundPoint(center), radiusM: Math.max(100, Math.min(maxRadiusM, radius)) };
 }
+
+/** The most points of a line the panel draws; a longer answer is cut (the API sends fewer). */
+export const MAX_LINE_POINTS = 2000;
+
+/**
+ * A line the API answers for the map (package 81): a route through its stops, or a delivery from
+ * pickup to drop-off, along the roads or straight (road routing off or unavailable).
+ */
+export interface MapLine {
+  readonly source: 'road' | 'straight';
+  readonly points: readonly GeoPoint[];
+}
+
+const isPoint = (value: unknown): value is GeoPoint => {
+  if (typeof value !== 'object' || value === null) return false;
+  const { lat, lng } = value as { lat?: unknown; lng?: unknown };
+  return (
+    typeof lat === 'number' &&
+    typeof lng === 'number' &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lng) <= 180
+  );
+};
+
+/** The line of an API answer, its points rounded to 4 decimals; null for anything else. */
+export function lineOf(body: unknown): MapLine | null {
+  if (typeof body !== 'object' || body === null) return null;
+  const { source, points } = body as { source?: unknown; points?: unknown };
+  if ((source !== 'road' && source !== 'straight') || !Array.isArray(points)) return null;
+  if (!points.every(isPoint)) return null;
+  return { source, points: points.slice(0, MAX_LINE_POINTS).map(roundPoint) };
+}

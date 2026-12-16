@@ -7,11 +7,17 @@ import { MarketRegistry } from '../../../platform/market-config/market-registry'
 import { ServiceAreaDirectory } from '../../../platform/market-config/service-area-directory';
 import { PrismaService } from '../../../platform/persistence/prisma.service';
 import { IDENTITY_FACADE, type IdentityFacade } from '../../identity';
-import { ROUTING_PROVIDER, type RoutingProvider } from '../../../platform/routing';
+import {
+  ROAD_LINES,
+  ROUTING_PROVIDER,
+  type RoadLines,
+  type RoutingProvider,
+} from '../../../platform/routing';
 import {
   COURIER_ACCOUNTS,
   DELIVERY_ACTIVITY,
   DELIVERY_REPOSITORY,
+  DELIVERY_MAP_LINES,
   DISTANCE_PROVIDER,
   GEOCODER,
   MARKET_SETTINGS,
@@ -71,6 +77,8 @@ export const deliveryProviders: Provider[] = [
     useFactory: (markets: MarketRegistry, areas: ServiceAreaDirectory) =>
       new ConfigMarketSettingsProvider(markets, areas),
   },
+  // The detail map's road line (package 81): platform routing's OSRM lines, as they are.
+  { provide: DELIVERY_MAP_LINES, inject: [ROAD_LINES], useFactory: (lines: RoadLines) => lines },
   {
     provide: DISTANCE_PROVIDER,
     inject: [ROUTING_PROVIDER, MARKET_SETTINGS],

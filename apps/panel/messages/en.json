@@ -976,7 +976,8 @@
       "address": "Address",
       "lede": "Seller order {reference} · booked {booked}",
       "phone": "Phone",
-      "call": "Call {name} on {phone}"
+      "call": "Call {name} on {phone}",
+      "map-straight": "Straight line (road routing unavailable)."
     },
     "dispatch": {
       "title": "Dispatch",
@@ -1030,6 +1031,7 @@
         "conflict": "Someone changed this delivery's dispatch at the same time. Reload and try again.",
         "not-found": "This delivery has no dispatch job yet. Reload in a moment.",
         "suggestion-stale": "The suggestion changed; look again.",
+        "courier-employment-changed": "This courier's employment type changed since the suggestion; look again.",
         "pause-not-found": "This pause no longer exists. The board shows what is paused now.",
         "pause-ended": "This pause has already ended."
       },
@@ -2928,7 +2930,8 @@
         "weather": "Bad weather",
         "sign-in": "Sign-in and security",
         "smart-dispatch": "Smart dispatch",
-        "dispatch-pay-boost": "Pay boost and paid routing"
+        "dispatch-pay-boost": "Pay boost and paid routing",
+        "cold-chain-dispatch": "Cold chain dispatch"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -2946,8 +2949,9 @@
         "surcharges": "Peak hours, bad weather and public holiday surcharges",
         "weather": "Switch the bad weather surcharge on or off",
         "sign-in": "How long an admin session lasts; two-step sign-in is always on",
-        "smart-dispatch": "Which courier gets a delivery: features, weights, travel time estimates, cold chain, and the mode per area and time",
-        "dispatch-pay-boost": "A bonus added to an offer nobody accepts, and the travel-time source that may use paid Google routing (both need a second admin)"
+        "smart-dispatch": "Which courier gets a delivery: features, weights, travel time estimates, and the mode per area and time",
+        "dispatch-pay-boost": "A bonus added to an offer nobody accepts, and the travel-time source that may use paid Google routing (both need a second admin)",
+        "cold-chain-dispatch": "The longest a chilled or frozen delivery may take from courier to door, and whether cold jobs go first (needs a second admin)"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -2966,7 +2970,8 @@
         "weather": "rain, storm, surcharge",
         "sign-in": "session, timeout, security, sign out",
         "smart-dispatch": "smart dispatch scoring shadow assisted automatic manual eta employee fairness idle escalation decline mode area time window",
-        "dispatch-pay-boost": "pay boost bonus offer round percent cap incentive eta travel time google osrm routing cost"
+        "dispatch-pay-boost": "pay boost bonus offer round percent cap incentive eta travel time google osrm routing cost",
+        "cold-chain-dispatch": "cold chain chilled frozen food safety minutes limit priority dispatch"
       }
     },
     "optional": "optional",
@@ -3066,7 +3071,8 @@
       "toggle": "on or off",
       "kmh": "km/h",
       "factor": "times",
-      "choice": "choice"
+      "choice": "choice",
+      "metres": "m"
     },
     "unit-error": {
       "money": "Enter an amount, like 12.50.",
@@ -3081,7 +3087,8 @@
       "toggle": "Choose on or off.",
       "kmh": "Enter a speed in km/h, like 28 or 27.5.",
       "factor": "Enter a number like 1.3.",
-      "choice": "Choose one."
+      "choice": "Choose one.",
+      "metres": "Enter a whole number of metres, like 500."
     },
     "card": {
       "vehicle": "Vehicle: {vehicle}",
@@ -3113,7 +3120,10 @@
       "area-closed-dates": "Closed dates in {area}",
       "smart-features": "Features",
       "smart-weights": "Weights",
-      "boost": "Pay boost"
+      "boost": "Pay boost",
+      "auto-plan": "Auto-plan and manual changes",
+      "road-lines": "Road lines on the maps",
+      "sms-arriving": "Courier arriving SMS"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3177,7 +3187,14 @@
       "boost-enabled": "Pay boost is on",
       "boost-from-round": "Start the boost from round",
       "boost-percent": "Boost (percent of the pay)",
-      "boost-cap": "Boost, most per delivery"
+      "boost-cap": "Boost, most per delivery",
+      "lock-manual-edits": "Lock routes changed by hand",
+      "road-lines": "Draw routes along the roads",
+      "road-line-timeout": "Road line wait (milliseconds)",
+      "road-line-cache": "Keep a road line for",
+      "sms-arriving": "Courier arriving",
+      "sms-arriving-enabled": "Send the courier arriving SMS",
+      "sms-arriving-radius": "Distance from the drop-off"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3240,7 +3257,14 @@
       "boost-enabled": "When on, offers accepted from the configured round pay the boost on top of the earning. Changing it needs two admins.",
       "boost-from-round": "Offers from this round on carry the boost.",
       "boost-percent": "A whole number from 1 to 100.",
-      "boost-cap": "Never more than this per delivery."
+      "boost-cap": "Never more than this per delivery.",
+      "lock-manual-edits": "A route a dispatcher changes by hand (moves a delivery, names a courier, makes it) is kept out of auto-plan. A dispatcher can lock or unlock any route on the planner.",
+      "road-lines": "Maps draw routes and deliveries along the roads from the self-hosted road router, for cars, vans and motorbikes. Off, unavailable or for a bicycle, the line is straight. Free: no paid service is used.",
+      "road-line-timeout": "How long the map waits for a road line before drawing a straight one.",
+      "road-line-cache": "How long a road line is reused for the same stops in the same order. 0 asks every time.",
+      "sms-arriving": "Sent once, when the courier comes within the distance of the drop-off.",
+      "sms-arriving-enabled": "One more SMS per delivery, so it costs more.",
+      "sms-arriving-radius": "In a straight line, from 100 to 5000 metres."
     },
     "day": {
       "mon": "Monday",
@@ -3485,6 +3509,20 @@
         "remove-name": "Remove rule {position}",
         "add": "Add a time rule"
       }
+    },
+    "sms-translations": {
+      "title": "Texts in other languages",
+      "help": "A recipient whose order names one of these languages gets these texts; everyone else gets the texts above. Write every text in the language; the same rules apply.",
+      "none": "No other language yet: every recipient gets the texts above.",
+      "language": "Language code",
+      "language-help": "Like fa, ar or pt-BR.",
+      "language-name": "Language {language}",
+      "pin-text": "Delivery PIN sentence (keep the PIN placeholder in braces)",
+      "opt-out-text": "Opt-out text",
+      "remove": "Remove",
+      "remove-name": "Remove language {language}",
+      "add": "Add a language",
+      "error": "Give each language a code like fa or pt-BR, once, and fill in every text."
     }
   },
   "security": {
@@ -4645,7 +4683,8 @@
       "name": "Auto-plan {window}",
       "need-area": "Choose a service area above to auto-plan.",
       "done": "Auto-planned: {routes, plural, one {# route} other {# routes}} made.",
-      "unplaced": "{count, plural, one {# delivery} other {# deliveries}} could not be placed."
+      "unplaced": "{count, plural, one {# delivery} other {# deliveries}} could not be placed.",
+      "kept": "{count, plural, one {# locked route was} other {# locked routes were}} kept as they are."
     },
     "new-route": {
       "button": "New route",
@@ -4712,7 +4751,15 @@
       "all": "All routes",
       "route": "Route {position} ({stops, plural, one {# stop} other {# stops}})",
       "label": "Map of the routes and unplanned deliveries of {window}",
-      "help": "Lines join each route's stops in visiting order. Dots are drop-offs not yet on a route. Lines are straight, not the roads a courier drives."
+      "help": "Lines join each route's stops in visiting order, along the roads where road routing is on. Dots are drop-offs not yet on a route.",
+      "straight": "Some lines are straight (road routing unavailable)."
+    },
+    "lock": {
+      "badge": "Locked from auto-plan",
+      "lock": "Lock route",
+      "unlock": "Unlock route",
+      "locked": "Route locked: auto-plan leaves it as it is.",
+      "unlocked": "Route unlocked: auto-plan may plan it again."
     }
   },
   "vehicles": {

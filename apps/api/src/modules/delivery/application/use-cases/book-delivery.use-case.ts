@@ -24,7 +24,11 @@ export type BookedStop = Omit<Stop, 'point' | 'suburb'> & { readonly point?: Sto
 export interface BookDeliveryInput extends Omit<QuoteDeliveryInput, 'pickup' | 'dropoff'> {
   readonly externalReference: string;
   readonly pickup: BookedStop;
-  readonly dropoff: BookedStop;
+  /**
+   * The drop-off, with the recipient's language for the SMS when the booking names one: a
+   * canonical BCP 47 tag (`fa`, `pt-BR`), stored beside the delivery and never part of its stop.
+   */
+  readonly dropoff: BookedStop & { readonly language?: string };
   /** The total the merchant accepted from a quote; booking fails if the price has changed. */
   readonly expectedTotal?: bigint;
   /**
@@ -38,6 +42,13 @@ export interface BookDeliveryInput extends Omit<QuoteDeliveryInput, 'pickup' | '
 /** The stop as stored: the request's, at its point, with the geocoder's suburb if any. */
 function stopOf(stop: BookedStop, point: Stop['point'], suburb: string | undefined): Stop {
   return { ...stop, point, ...(suburb === undefined ? {} : { suburb }) };
+}
+
+/** The drop-off as a stop: the language is kept beside the delivery, not in its stop. */
+function withoutLanguage(stop: BookDeliveryInput['dropoff']): BookedStop {
+  const { language, ...rest } = stop;
+  void language;
+  return rest;
 }
 
 export interface BookedDelivery {
@@ -104,7 +115,7 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
         externalReference: input.externalReference,
         serviceAreaCode: serviceArea.code,
         pickup: stopOf(input.pickup, pickupPoint, pickupSuburb),
-        dropoff: stopOf(input.dropoff, dropoffPoint, dropoffSuburb),
+        dropoff: stopOf(withoutLanguage(input.dropoff), dropoffPoint, dropoffSuburb),
         parcel: input.parcel,
         mode: input.mode,
         window: input.window,
@@ -114,7 +125,14 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
       return this.deps.unitOfWork.run(
         market,
         async (): Promise<Result<BookedDelivery, DeliveryFailure>> => {
-          if (await this.deps.deliveries.insert(market, delivery, input.checkoutFee)) {
+          if (
+            await this.deps.deliveries.insert(
+              market,
+              delivery,
+              input.checkoutFee,
+              input.dropoff.language,
+            )
+          ) {
             await this.deps.outbox.append(context, [bookedEvent(delivery)]);
             return ok({ delivery, created: true });
           }

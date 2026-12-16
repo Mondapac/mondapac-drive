@@ -239,7 +239,7 @@
     "action": "dispatch.automation.resumed",
     "targetType": "dispatch.pause",
     "targetId": "id",
-    "actors": ["authenticated"],
+    "actors": ["authenticated", "system"],
     "before": {
       "scope": "enumOf(market|area)"
     },
@@ -349,6 +349,19 @@
     },
     "after": {
       "status": "enumOf(planned|released|in-progress|done|dissolved)"
+    }
+  },
+  {
+    "action": "dispatch.route.lock-changed",
+    "targetType": "dispatch.route",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "locked": "boolean"
+    },
+    "after": {
+      "cause": "enumOf(explicit|manual-edit)",
+      "locked": "boolean"
     }
   },
   {
@@ -861,7 +874,7 @@
     },
     "after": {
       "deliveryId": "id",
-      "kind": "enumOf(booked|on-the-way|delivered|failed)"
+      "kind": "enumOf(booked|on-the-way|arriving|delivered|failed)"
     }
   },
   {
@@ -961,7 +974,7 @@
     "after": {
       "effectiveFrom": "instant",
       "proposedBy": "id",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valuesDigest": "listOf(integer, max 8)"
     }
@@ -975,7 +988,7 @@
     "after": {
       "effectiveFrom": "instant",
       "resetToDefaults": "boolean",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valueCount": "integer",
       "valuesDigest": "listOf(integer, max 8)"

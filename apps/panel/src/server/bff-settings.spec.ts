@@ -42,6 +42,9 @@ const WRITES: readonly (readonly [string, string])[] = [
   ['POST', `settings/admin/operations/changes/${ID}/withdraw`],
   ['POST', `settings/admin/operations/changes/${ID}/approve`],
   ['POST', `settings/admin/operations/changes/${ID}/reject`],
+  // The cold-chain dispatch limit waits for a second admin (package 81, Hassan L4).
+  ['POST', `settings/admin/dispatch/changes/${ID}/approve`],
+  ['POST', `settings/admin/dispatch/changes/${ID}/reject`],
 ];
 
 describe('relay: settings changes', () => {
@@ -64,9 +67,8 @@ describe('relay: settings changes', () => {
     // Reads go through the page server, not the relay.
     ['GET', 'settings/admin/sections/rate-card'],
     ['GET', 'settings/admin/changes'],
-    // Only a price change is approved or rejected; near misses of the templates.
-    ['POST', `settings/admin/dispatch/changes/${ID}/approve`],
-    ['POST', `settings/admin/dispatch/changes/${ID}/reject`],
+    // Near misses of the templates.
+    ['POST', 'settings/admin/dispatch/changes/not-a-uuid/approve'],
     ['POST', 'settings/admin/pricing/changes/not-a-uuid/approve'],
     ['POST', `settings/admin/pricing/changes/${ID}/approve/extra`],
     ['PUT', 'settings/admin/pricing/changes'],

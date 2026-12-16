@@ -20,6 +20,9 @@ panel page each under `/settings/<section>`:
 - Every value is checked twice: by leaf (only the section's own paths, by kind) and by the whole
   Market schema with the change applied. Recipient texts hold no link, domain, phone number or
   invisible format character of their own.
+- Recipient texts (package 81) also hold the "courier arriving" SMS (`notifications.sms.arriving`
+  switch and distance, 100 to 5000 m) and `notifications.sms.translations`, the texts in more
+  languages (a JSON leaf; each language complete, checked like the default texts).
 - `MarketOverrides` (platform/market-config) applies the changes in force on top of the file in
   `MarketRegistry.get` and `ServiceAreaDirectory`; every process reloads them every 15 s, and the
   writing process at once. A stored section that fails the rules keeps its defaults (logged).

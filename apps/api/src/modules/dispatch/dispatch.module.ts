@@ -34,6 +34,7 @@ import {
 } from './presentation/smart-dispatch.controller';
 import {
   COURIER_ACCOUNTS,
+  COURIER_EMPLOYMENT,
   COURIER_AVAILABILITY,
   COURIER_PROXIMITY,
   DELIVERY_FACTS,
@@ -47,6 +48,7 @@ import {
   type CourierHoldRepository,
   type DispatchPauseRepository,
   type CourierAccounts,
+  type CourierEmployment,
   type CourierAvailability,
   type CourierProximity,
   type DeliveryFacts,
@@ -82,6 +84,8 @@ import { routeSubscriptions } from './presentation/subscribers/route.subscriptio
 import { settleCutOffRoutesJob } from './presentation/jobs/settle-cut-off-routes.job';
 import { CourierRouteController, PlannerController } from './presentation/planner.controller';
 import {
+  MAP_LINES,
+  type MapLines,
   PLANNER_READS,
   PLANNER_SETTINGS,
   ROUTE_REPOSITORY,
@@ -97,7 +101,10 @@ import {
   DeleteRoute,
   MoveStop,
   ReleaseRoute,
+  SetRouteLock,
   ViewPlannerDay,
+  ViewRouteLine,
+  type RouteLineDependencies,
 } from './application/use-cases/planner.use-case';
 import {
   FollowRouteStop,
@@ -135,6 +142,7 @@ const plannerUseCases = [
   AssignRouteCourier,
   ReleaseRoute,
   DeleteRoute,
+  SetRouteLock,
   FollowRouteStop,
   SettleCutOffRoutes,
   ViewMyRoute,
@@ -175,6 +183,7 @@ const plannerUseCases = [
         COURIER_HOLDS,
         DISPATCH_SETTINGS,
         COURIER_ACCOUNTS,
+        COURIER_EMPLOYMENT,
         OUTBOX_WRITER,
         AUDIT_WRITER,
         UNIT_OF_WORK,
@@ -187,6 +196,7 @@ const plannerUseCases = [
         holds: CourierHoldRepository,
         settings: DispatchSettingsProvider,
         couriers: CourierAccounts,
+        employment: CourierEmployment,
         outbox: OutboxWriter,
         audit: AuditWriter,
         unitOfWork: UnitOfWork,
@@ -198,6 +208,7 @@ const plannerUseCases = [
         holds,
         settings,
         couriers,
+        employment,
         outbox,
         audit,
         unitOfWork,
@@ -245,6 +256,16 @@ const plannerUseCases = [
       }),
     },
     ...plannerUseCases,
+    {
+      provide: ViewRouteLine,
+      inject: [USE_CASE_GATE, ROUTE_REPOSITORY, MAP_LINES, UNIT_OF_WORK],
+      useFactory: (
+        gate: UseCaseGate,
+        routes: RouteRepository,
+        lines: MapLines,
+        unitOfWork: UnitOfWork,
+      ) => new ViewRouteLine(gate, { routes, lines, unitOfWork } satisfies RouteLineDependencies),
+    },
     ...dispatchProviders,
     registerPermissions('dispatch', DISPATCH_PERMISSIONS),
     registerAuditActions('dispatch', DISPATCH_AUDIT_ACTIONS),
@@ -284,6 +305,7 @@ const plannerUseCases = [
         JobAdvancer,
         DISPATCH_SETTINGS,
         DISPATCH_PAUSES,
+        AUDIT_WRITER,
       ],
       useFactory: (
         gate: UseCaseGate,
@@ -293,7 +315,17 @@ const plannerUseCases = [
         advancer: JobAdvancer,
         settings: DispatchSettingsProvider,
         pauses: DispatchPauseRepository,
-      ) => new AdvanceDispatchJobs(gate, { jobs, unitOfWork, clock, advancer, settings, pauses }),
+        audit: AuditWriter,
+      ) =>
+        new AdvanceDispatchJobs(gate, {
+          jobs,
+          unitOfWork,
+          clock,
+          advancer,
+          settings,
+          pauses,
+          audit,
+        }),
     },
     {
       provide: FollowDeliveryStatus,

@@ -24,6 +24,8 @@ const toInstant = (date: Date): Temporal.Instant =>
  * courier and job, and an expired one stays PENDING only until the next sweep.
  */
 const PENDING_OFFERS_READ = 5;
+/** A courier id as the lock statement takes it (identity account ids are UUIDs). */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
 /** The statuses whose job may still have work for the sweep. */
 const OPEN_STATUSES: JobStatus[] = ['WAITING', 'OFFERING'];
@@ -486,6 +488,12 @@ export class PrismaDispatchJobRepository implements DispatchJobRepository {
       ...offers.map((offer) => offer.courierId),
       ...jobs.flatMap((job) => (job.assignedCourierId === null ? [] : [job.assignedCourierId])),
     ]);
+  }
+
+  async lockCouriers(market: MarketContext, courierIds: readonly string[]): Promise<void> {
+    const ids = [...new Set(courierIds)].filter((id) => UUID.test(id));
+    if (ids.length === 0) return;
+    await this.prisma.namedQuery(market, 'dispatch.lock-couriers', { courierIds: ids });
   }
 
   async insert(market: MarketContext, job: DispatchJob): Promise<boolean> {

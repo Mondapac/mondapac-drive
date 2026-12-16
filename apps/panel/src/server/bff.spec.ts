@@ -788,6 +788,7 @@ describe('relay of the delivery planner routes (Drive)', () => {
     `dispatch/admin/planner/routes/${ID}/courier`,
     `dispatch/admin/planner/routes/${ID}/release`,
     `dispatch/admin/planner/routes/${ID}/delete`,
+    `dispatch/admin/planner/routes/${ID}/lock`,
   ])('relays POST %s same-origin only', async (path) => {
     expect(await call('POST', path)).toEqual({ status: 200, called: 1 });
     const crossSite = { ...sameOrigin, 'sec-fetch-site': 'cross-site' };
@@ -802,8 +803,18 @@ describe('relay of the delivery planner routes (Drive)', () => {
     ['POST', `dispatch/admin/planner/routes/${ID}/unknown`],
     ['POST', `dispatch/admin/planner/routes/${ID}`],
     ['POST', 'dispatch/admin/planner/other'],
+    ['GET', 'dispatch/admin/planner/routes/not-a-uuid/line'],
+    ['POST', `dispatch/admin/planner/routes/${ID}/line`],
+    ['GET', `dispatch/admin/planner/routes/${ID}/lock`],
   ])('refuses %s %s (404) without calling the API', async (method, path) => {
     expect(await call(method, path)).toEqual({ status: 404, called: 0 });
+  });
+
+  it("relays GET of a route's line (package 81)", async () => {
+    expect(await call('GET', `dispatch/admin/planner/routes/${ID}/line`)).toEqual({
+      status: 200,
+      called: 1,
+    });
   });
 });
 

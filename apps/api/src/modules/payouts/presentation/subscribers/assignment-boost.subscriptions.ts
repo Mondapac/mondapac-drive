@@ -9,8 +9,8 @@ import { DISPATCH_COURIER_ASSIGNED } from './dispatch-contract';
 export const ASSIGNMENT_BOOST_SUBSCRIBER = 'payouts.assignment-boost';
 
 /**
- * Payouts' subscription to dispatch: an assignment remembers the pay boost it carries, once (the
- * unit records the event in the inbox). A refusal throws, so the event is retried and, after its
+ * Payouts' subscription to dispatch: every assignment is remembered with the pay boost it
+ * carries, its instant and the job's version, once (the unit records the event in the inbox). A refusal throws, so the event is retried and, after its
  * last attempt, dead-lettered.
  */
 export function assignmentBoostSubscriptions(
@@ -27,6 +27,8 @@ export function assignmentBoostSubscriptions(
           courierId,
           boostPercent: boostPercent ?? null,
           boostCapMinor: boostCapMinor ?? null,
+          assignedAt: event.occurredAt,
+          assignmentVersion: event.aggregateVersion,
           event: delivery,
         });
         if (!result.ok) {

@@ -364,6 +364,11 @@ export interface Suggestion {
   readonly vehicle: VehicleType;
   /** `direct`: an employee in shift is assigned without an offer; `offer`: an offer is sent. */
   readonly action: 'offer' | 'direct';
+  /**
+   * Whether the courier was an employee when suggested: a confirm refuses the suggestion when
+   * fleet answers otherwise (Hassan L3, package 81). Absent on suggestions made before.
+   */
+  readonly employed?: boolean;
   readonly etaSeconds: number;
   readonly cost: CostBreakdown;
   /** The courier the classic distance ranking offered first (shadow), for the agreement metric. */

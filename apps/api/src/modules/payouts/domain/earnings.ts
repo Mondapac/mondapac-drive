@@ -36,6 +36,41 @@ export interface PayBoost {
   readonly capMinor: number;
 }
 
+/** One assignment of a delivery, as dispatch's courier-assigned event reported it. */
+export interface RecordedAssignment {
+  readonly courierId: string;
+  /** The boost it carried; null for none. */
+  readonly boost: PayBoost | null;
+  /** The event's instant. */
+  readonly assignedAt: Temporal.Instant;
+  /** The dispatch job's version on the event: orders two assignments of one instant. */
+  readonly assignmentVersion: number;
+}
+
+/**
+ * The boost a delivered delivery pays its courier (Hassan L2, package 81): the boost of the
+ * delivery's latest assignment (by instant, then job version), and only when that assignment is
+ * the delivering courier's. A boost of an earlier assignment is never paid: not to a courier
+ * reassigned away (and back), and never added to a later one.
+ */
+export function boostForDelivery(
+  assignments: readonly RecordedAssignment[],
+  courierId: string,
+): PayBoost | null {
+  let latest: RecordedAssignment | undefined;
+  for (const assignment of assignments) {
+    if (
+      latest === undefined ||
+      Temporal.Instant.compare(assignment.assignedAt, latest.assignedAt) > 0 ||
+      (Temporal.Instant.compare(assignment.assignedAt, latest.assignedAt) === 0 &&
+        assignment.assignmentVersion > latest.assignmentVersion)
+    ) {
+      latest = assignment;
+    }
+  }
+  return latest?.courierId === courierId ? latest.boost : null;
+}
+
 /** Refuses a boost that is not a whole 1-100 percent with a whole, non-negative cap. */
 export function assertPayBoost(boost: PayBoost): void {
   const { percent, capMinor } = boost;

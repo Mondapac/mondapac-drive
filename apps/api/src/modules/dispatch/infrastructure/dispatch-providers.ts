@@ -1,13 +1,22 @@
 import type { Provider } from '@nestjs/common';
+import type { Clock } from '@mondapac-drive/shared-kernel';
+import { CLOCK } from '../../../platform/clock/clock.module';
+import { UNIT_OF_WORK, type UnitOfWork } from '../../../platform/unit-of-work/unit-of-work';
 import { MarketRegistry } from '../../../platform/market-config/market-registry';
 import { PrismaService } from '../../../platform/persistence/prisma.service';
 import { ServiceAreaDirectory } from '../../../platform/market-config/service-area-directory';
-import { PLANNER_READS, PLANNER_SETTINGS, ROUTE_REPOSITORY } from '../application/planner-ports';
+import {
+  MAP_LINES,
+  PLANNER_READS,
+  PLANNER_SETTINGS,
+  ROUTE_REPOSITORY,
+} from '../application/planner-ports';
 import { ConfigPlannerSettingsProvider } from './config-planner-settings.provider';
 import { PrismaPlannerReads, PrismaRouteRepository } from './prisma-route.repository';
 import {
   COURIER_ACCOUNTS,
   COURIER_AVAILABILITY,
+  COURIER_EMPLOYMENT,
   COURIER_PROXIMITY,
   DELIVERY_FACTS,
   DISPATCH_BOARD_READS,
@@ -20,9 +29,16 @@ import {
   DISPATCH_PAUSES,
   COURIER_HOLDS,
   SMART_DISPATCH_METRICS,
+  ROUTING_USAGE,
+  type RoutingUsageRepository,
 } from '../application/ports';
 import { MetricsRegistry } from '../../../platform/metrics/metrics-registry';
-import { TRAVEL_TIME_MATRIX, type TravelTimeMatrix } from '../../../platform/routing';
+import {
+  ROAD_LINES,
+  TRAVEL_TIME_MATRIX,
+  type RoadLines,
+  type TravelTimeMatrix,
+} from '../../../platform/routing';
 import { CourierRankingFacts } from '../../fleet';
 import {
   FleetCourierRanking,
@@ -32,6 +48,7 @@ import {
 import {
   PrismaCourierHoldRepository,
   PrismaDispatchPauseRepository,
+  PrismaRoutingUsageRepository,
 } from './prisma-smart-dispatch.repositories';
 import { DeliveryDispatchView } from '../../delivery';
 import { FleetDirectory } from '../../fleet';
@@ -40,7 +57,7 @@ import { EarningsQuote } from '../../payouts';
 import { CourierPositions } from '../../tracking/contracts/courier-positions.contract';
 import { ConfigDispatchSettingsProvider } from './config-dispatch-settings.provider';
 import { DeliveryDispatchFacts } from './delivery-dispatch-facts';
-import { FleetCourierAvailability } from './fleet-courier-availability';
+import { FleetCourierAvailability, FleetCourierEmployment } from './fleet-courier-availability';
 import { IdentityCourierAccounts } from './identity-courier-accounts';
 import { PayoutsOfferEarnings } from './payouts-offer-earnings';
 import { PrismaDispatchBoardReads } from './prisma-dispatch-board.reads';
@@ -50,6 +67,8 @@ import { TrackingCourierProximity } from './tracking-courier-proximity';
 
 /** The implementations of the dispatch ports. Only infrastructure/ reaches the persistence internals. */
 export const dispatchProviders: Provider[] = [
+  // The planner map's road lines (package 81): platform routing's OSRM lines, as they are.
+  { provide: MAP_LINES, inject: [ROAD_LINES], useFactory: (lines: RoadLines) => lines },
   {
     provide: DISPATCH_JOB_REPOSITORY,
     inject: [PrismaService],
@@ -75,6 +94,11 @@ export const dispatchProviders: Provider[] = [
     inject: [FleetDirectory, MarketRegistry],
     useFactory: (fleet: FleetDirectory, markets: MarketRegistry) =>
       new FleetCourierAvailability(fleet, markets),
+  },
+  {
+    provide: COURIER_EMPLOYMENT,
+    inject: [FleetDirectory],
+    useFactory: (fleet: FleetDirectory) => new FleetCourierEmployment(fleet),
   },
   {
     provide: COURIER_PROXIMITY,
@@ -113,10 +137,20 @@ export const dispatchProviders: Provider[] = [
     useFactory: (facts: CourierRankingFacts) => new FleetCourierRanking(facts),
   },
   {
+    provide: ROUTING_USAGE,
+    inject: [PrismaService],
+    useFactory: (prisma: PrismaService) => new PrismaRoutingUsageRepository(prisma),
+  },
+  {
     provide: PICKUP_TRAVEL_TIMES,
-    inject: [TRAVEL_TIME_MATRIX, MarketRegistry],
-    useFactory: (matrix: TravelTimeMatrix, markets: MarketRegistry) =>
-      new RoutingPickupTravelTimes(matrix, markets),
+    inject: [TRAVEL_TIME_MATRIX, MarketRegistry, ROUTING_USAGE, UNIT_OF_WORK, CLOCK],
+    useFactory: (
+      matrix: TravelTimeMatrix,
+      markets: MarketRegistry,
+      usage: RoutingUsageRepository,
+      unitOfWork: UnitOfWork,
+      clock: Clock,
+    ) => new RoutingPickupTravelTimes(matrix, markets, usage, unitOfWork, clock),
   },
   {
     provide: DISPATCH_PAUSES,

@@ -187,6 +187,52 @@ export class AdminSettingsController {
     );
   }
 
+  @Post('dispatch/changes/:changeId/approve')
+  @HttpCode(200)
+  @ReadsSession()
+  @ApiOperation({
+    summary: "Approve another admin's pending cold-chain dispatch change (audited)",
+  })
+  async approveDispatch(
+    @Call() context: CallContext,
+    @Param('changeId') changeId: string,
+    @Body() body: unknown,
+  ): Promise<Wire.SettingChange> {
+    const id = pathId(changeId);
+    const input = parsed(() => decideBody.parse(body ?? {}));
+    return changeBody(
+      answer(
+        await this.approvePrice.execute(context, {
+          changeId: id,
+          ...defined(input),
+          category: 'dispatch',
+        }),
+      ),
+    );
+  }
+
+  @Post('dispatch/changes/:changeId/reject')
+  @HttpCode(200)
+  @ReadsSession()
+  @ApiOperation({ summary: "Reject another admin's pending cold-chain dispatch change (audited)" })
+  async rejectDispatch(
+    @Call() context: CallContext,
+    @Param('changeId') changeId: string,
+    @Body() body: unknown,
+  ): Promise<Wire.SettingChange> {
+    const id = pathId(changeId);
+    const input = parsed(() => decideBody.parse(body ?? {}));
+    return changeBody(
+      answer(
+        await this.rejectPrice.execute(context, {
+          changeId: id,
+          ...defined(input),
+          category: 'dispatch',
+        }),
+      ),
+    );
+  }
+
   @Post('pricing/changes/:changeId/withdraw')
   @HttpCode(200)
   @ReadsSession()

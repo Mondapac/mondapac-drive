@@ -16,7 +16,8 @@ export type SettingSection =
   | 'weather'
   | 'sign-in'
   | 'smart-dispatch'
-  | 'dispatch-pay-boost';
+  | 'dispatch-pay-boost'
+  | 'cold-chain-dispatch';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
 

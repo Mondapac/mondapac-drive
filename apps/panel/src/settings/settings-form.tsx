@@ -50,6 +50,13 @@ import {
   smartValue,
   type SmartState,
 } from './smart-state.ts';
+import { SmsTranslationsEditor } from './sms-translations-editor.tsx';
+import {
+  TRANSLATIONS_PATH,
+  translationsFrom,
+  translationsValue,
+  type TranslationRow,
+} from './sms-translations.ts';
 import { cardsOf, type FieldSpec } from './pages.ts';
 import { QuotePreview } from './quote-preview.tsx';
 import type { SectionPage, SettingChange } from './types.ts';
@@ -112,6 +119,7 @@ export function SettingsForm({
   const windowsLeaf = leafOf(WINDOWS_PATH);
   const peakLeaf = leafOf(PEAK_PATH);
   const holidaysLeaf = leafOf(HOLIDAYS_PATH);
+  const translationsLeaf = leafOf(TRANSLATIONS_PATH);
   const areaHoursLeaves = page.leaves.filter((leaf) => AREA_HOURS.test(leaf.path));
   const areaHoursOf = (pick: 'value' | 'defaultValue'): AreaHours =>
     Object.fromEntries(areaHoursLeaves.map((leaf) => [leaf.path, hoursFrom(leaf[pick])]));
@@ -167,6 +175,9 @@ export function SettingsForm({
     holidaysFrom(holidaysLeaf?.value),
   );
   const [areaHours, setAreaHours] = useState<AreaHours>(() => areaHoursOf('value'));
+  const [translations, setTranslations] = useState<readonly TranslationRow[]>(() =>
+    translationsFrom(translationsLeaf?.value),
+  );
   const [rules, setRules] = useState<CourierRules>(() => rulesOf('value'));
   const [smart, setSmart] = useState<SmartState>(() => smartOf('value'));
   const [when, setWhen] = useState<When>('now');
@@ -184,6 +195,8 @@ export function SettingsForm({
   const listsDirty =
     (peakLeaf !== undefined && !same(peak, peakWindowsFrom(peakLeaf.value))) ||
     (holidaysLeaf !== undefined && !same(holidays, holidaysFrom(holidaysLeaf.value))) ||
+    (translationsLeaf !== undefined &&
+      !same(translations, translationsFrom(translationsLeaf.value))) ||
     areaHoursLeaves.some(
       (leaf) => !same(hoursValue(areaHours[leaf.path] ?? hoursFrom(null)), leaf.value ?? null),
     );
@@ -212,6 +225,7 @@ export function SettingsForm({
     setPeak(peakWindowsFrom(peakLeaf?.value));
     setHolidays(holidaysFrom(holidaysLeaf?.value));
     setAreaHours(areaHoursOf('value'));
+    setTranslations(translationsFrom(translationsLeaf?.value));
     setWrong({});
     setProblem(null);
     setIssues([]);
@@ -234,6 +248,7 @@ export function SettingsForm({
     setPeak(peakWindowsFrom(peakLeaf?.defaultValue));
     setHolidays(holidaysFrom(holidaysLeaf?.defaultValue));
     setAreaHours(areaHoursOf('defaultValue'));
+    setTranslations(translationsFrom(translationsLeaf?.defaultValue));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -268,6 +283,13 @@ export function SettingsForm({
       const value = holidaysValue(holidays);
       if (value === undefined) bad[HOLIDAYS_PATH] = t('settings.holidays.error');
       else if (!same(value, holidaysLeaf.defaultValue)) values[HOLIDAYS_PATH] = value;
+    }
+    if (translationsLeaf !== undefined) {
+      const value = translationsValue(translations);
+      // A Market file without translations has none: no language is the same as its default.
+      const fallback = translationsLeaf.defaultValue ?? {};
+      if (value === undefined) bad[TRANSLATIONS_PATH] = t('settings.sms-translations.error');
+      else if (!same(value, fallback)) values[TRANSLATIONS_PATH] = value;
     }
     for (const leaf of areaHoursLeaves) {
       const value = hoursValue(areaHours[leaf.path] ?? hoursFrom(null));
@@ -498,6 +520,14 @@ export function SettingsForm({
               onChange={setHolidays}
               disabled={locked}
               error={wrong[HOLIDAYS_PATH]}
+            />
+          )}
+          {translationsLeaf === undefined ? null : (
+            <SmsTranslationsEditor
+              value={translations}
+              onChange={setTranslations}
+              disabled={locked}
+              error={wrong[TRANSLATIONS_PATH]}
             />
           )}
           {windowsLeaf === undefined ? null : (

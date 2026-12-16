@@ -15,6 +15,7 @@ const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'dispatch.not-exhausted': 409,
   'dispatch.courier-not-active': 422,
   'dispatch.suggestion-stale': 409,
+  'dispatch.courier-employment-changed': 409,
   'dispatch.pause-not-found': 404,
   'dispatch.pause-ended': 409,
   'dispatch.not-direct': 409,

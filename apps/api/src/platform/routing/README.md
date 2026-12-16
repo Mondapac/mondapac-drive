@@ -19,3 +19,10 @@ Road distance, travel time (ETA) and geocoding for every module, behind one port
   set (keys `routing:route:v1:<MARKET>:<HMAC-SHA256 under the provider key>`, so the rounded coordinates cannot be brute-forced back; values out of bounds are ignored), else in process.
 - Coordinates, addresses and the key are never logged; logs carry the Market and a code.
 - Tests run against a local fake of the Google APIs (`test/support/fake-google-maps-server.ts`).
+- Road lines for the panel's maps (package 81): `ROAD_LINES` (`RoadLines.lineThrough(market,
+  points, vehicle)`) asks the self-hosted OSRM `route` service (`OSRM_URL`, `geometries=geojson`)
+  for car-like vehicles when the Market's `dispatch.planner.roadLines` is on, within
+  `roadLineTimeoutMs`, and caches the line in process for `roadLineCacheSeconds` (key: Market and
+  a hash of the ordered points). At most 100 points in, 2000 out (4 decimals). Off, unset, a
+  bicycle, a timeout, an error or an open breaker: the straight line, `source: 'straight'`.
+  Never Google or another paid service.

@@ -59,6 +59,9 @@ model DeliveryDelivery {
   /// What the marketplace charged the customer for delivery at checkout, in minor units of the
   /// Market's currency (package 67); null when not reported. Never in events.
   checkoutFeeAmount  BigInt?                                @map("checkout_fee_amount")
+  /// The recipient's language for the SMS, a BCP 47 tag in canonical case (`fa`, `pt-BR`) from
+  /// the booking's `dropoff.language`; null when the booking named none (package 81).
+  recipientLanguage  String?                                @map("recipient_language") @db.VarChar(12)
 
   events      DeliveryEvent[]
   proofPhotos DeliveryProofPhoto[]

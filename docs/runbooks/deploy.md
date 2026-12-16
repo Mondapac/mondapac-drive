@@ -186,7 +186,7 @@ never needs it: the tests use a fake.
 
 **Data.** Geofabrik has no Queensland extract; the smallest official one that covers it is
 `australia-oceania/australia-latest.osm.pbf` (all of Australia). Prepare it once before the first
-`up`, from `deploy/` on the VM:
+`up`, from `deploy/` on the VM (only the region of `scripts/osrm-region.env` is built, see below):
 
 ```sh
 sudo scripts/osrm-prepare.sh           # download, MD5 check, osrm-extract/-partition/-customize
@@ -215,10 +215,19 @@ linearly. Scaled to 938 MB (about 1.5 % of the planet), that is an estimate of:
 | RAM to serve | ~2 GB; served with `--mmap`, the container is limited to 2.5 GB |
 | RAM while preparing | not published; plan 6-8 GB (our assumption, check on the first run) |
 
-So keep about 15 GB of free disk. The 4 GB VM of "First deploy" is too small for both: move the
-VM to 8 GB (about USD 24 more a month at the providers of option A), or prepare the graph on a
-bigger machine with the same script and copy the volume's contents across. Measure the real sizes
-on the first run (`docker system df -v`, `docker stats osrm`) and correct this table.
+Those are whole-Australia numbers. **The stack builds only the operating region** (owner decision
+2026-12-16): `scripts/osrm-region.env` sets `OSRM_CLIP_BBOX` to South East Queensland, and the
+script clips the download to that box with `osmium extract` (osmium-tool in a throw-away
+`debian:trixie-slim` container) before `osrm-extract`. The region is a small share of the
+country, so preparing and serving it fit beside the stack on the 4 GB VM of "First deploy", at no
+extra cost; measure it on the first run (`docker stats` while the script runs, `docker stats osrm`
+after) and note the numbers here. A drop-off or courier outside the box gets no road route, and
+dispatch and the maps fall back to the straight line for it, as below. For a new city widen the
+box (or add the city's box and keep one graph per region later), then run the script again: a new
+box always builds a new graph. `OSRM_CLIP_BBOX=` (empty) on the command line builds all of the
+extract; that needs the sizes above, about 15 GB of free disk and an 8 GB VM (about USD 24 more a
+month at the providers of option A), or a bigger machine to prepare on and the volume's contents
+copied across.
 
 **Monthly refresh.** Geofabrik updates the extract daily; roads change slowly, so refresh once a
 month, at a quiet hour: run `sudo scripts/osrm-prepare.sh`, then `docker compose --env-file
@@ -237,7 +246,9 @@ then restart it or run the prepare script again.
 **Google is the paid exception.** With the Market's `dispatch.smart.eta.source` at `hybrid`,
 Google's route matrix (`GOOGLE_MAPS_API_KEY`) is asked only for the best 3 candidates
 (`googleTop`) and only under the Market's monthly cap of elements (`googleMonthlyCap`, counted
-per api process); over the cap, or without a key, OSRM's times stand. OSRM does the rest of the
+per Market and calendar month (UTC) in `dispatch.routing_usage`, so it holds across api
+processes and restarts); over the cap, without a key, or when the count cannot be read, OSRM's
+times stand. `SELECT * FROM dispatch.routing_usage` shows the month's use. OSRM does the rest of the
 ranking.
 
 ## Rotate secrets

@@ -13,7 +13,7 @@ import type {
   CourierDeliveryRecord,
   LedgerRepository,
 } from '../application/ports';
-import type { PayBoost } from '../domain/earnings';
+import { boostForDelivery, type PayBoost } from '../domain/earnings';
 import type {
   AdjustmentReason,
   Balance,
@@ -26,6 +26,9 @@ import type { CourierBalance } from '../domain/payout-run';
 const toDate = (instant: Temporal.Instant): Date => new Date(instant.epochMilliseconds);
 const toInstant = (date: Date): Temporal.Instant =>
   Temporal.Instant.fromEpochMilliseconds(date.getTime());
+
+/** How many of a delivery's latest assignments `boostOf` reads (the first decides). */
+const LATEST_ASSIGNMENTS_READ = 5;
 
 interface EntryRow {
   readonly id: string;
@@ -191,10 +194,12 @@ export class PrismaLedgerRepository implements LedgerRepository {
           tenantId: market.tenantId,
           deliveryId: record.deliveryId,
           courierId: record.courierId,
-          percent: record.boost.percent,
-          capMinor: BigInt(record.boost.capMinor),
+          percent: record.boost?.percent ?? null,
+          capMinor: record.boost === null ? null : BigInt(record.boost.capMinor),
           currency: record.currency,
           recordedAt: toDate(record.recordedAt),
+          assignedAt: toDate(record.assignedAt),
+          assignmentVersion: record.assignmentVersion,
         },
       ],
       skipDuplicates: true,
@@ -207,12 +212,31 @@ export class PrismaLedgerRepository implements LedgerRepository {
     deliveryId: string,
     courierId: string,
   ): Promise<PayBoost | null> {
-    const row = await this.prisma.tx(market).payoutsAssignmentBoost.findFirst({
-      where: { marketId: market.marketId, tenantId: market.tenantId, deliveryId, courierId },
-      select: { percent: true, capMinor: true },
+    // The latest few are enough: the latest one decides (boostForDelivery checks it again).
+    const rows = await this.prisma.tx(market).payoutsAssignmentBoost.findMany({
+      where: { marketId: market.marketId, tenantId: market.tenantId, deliveryId },
+      orderBy: [{ assignedAt: 'desc' }, { assignmentVersion: 'desc' }],
+      take: LATEST_ASSIGNMENTS_READ,
+      select: {
+        courierId: true,
+        percent: true,
+        capMinor: true,
+        assignedAt: true,
+        assignmentVersion: true,
+      },
     });
-    if (row === null) return null;
-    return { percent: row.percent, capMinor: Number(row.capMinor) };
+    return boostForDelivery(
+      rows.map((row) => ({
+        courierId: row.courierId,
+        boost:
+          row.percent === null || row.capMinor === null
+            ? null
+            : { percent: row.percent, capMinor: Number(row.capMinor) },
+        assignedAt: toInstant(row.assignedAt),
+        assignmentVersion: row.assignmentVersion,
+      })),
+      courierId,
+    );
   }
 
   async recordDelivery(market: MarketContext, record: CourierDeliveryRecord): Promise<boolean> {

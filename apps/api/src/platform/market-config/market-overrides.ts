@@ -26,6 +26,7 @@ export const SETTING_SECTIONS = [
   'sign-in',
   'smart-dispatch',
   'dispatch-pay-boost',
+  'cold-chain-dispatch',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -77,6 +78,26 @@ export interface OverrideEntry {
   readonly decidedAt: Temporal.Instant;
 }
 
+/**
+ * Leaves that moved to another section, by the section that held them: a stored change of the
+ * old section that still names one is applied without it (the leaf keeps its defaults until a
+ * change of its new section), so the move never revives a value one admin set alone.
+ */
+export const MOVED_LEAVES: Readonly<Partial<Record<SettingSection, readonly string[]>>> = {
+  // Package 81 (Hassan L4): from smart-dispatch (one admin) to cold-chain-dispatch (two).
+  'smart-dispatch': ['dispatch.smart.coldChain'],
+};
+
+/** A stored change's values less the leaves that left its section. */
+export function withoutMovedLeaves(
+  section: SettingSection,
+  values: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, unknown>> {
+  const moved = MOVED_LEAVES[section];
+  if (moved === undefined || !moved.some((path) => Object.hasOwn(values, path))) return values;
+  return Object.fromEntries(Object.entries(values).filter(([path]) => !moved.includes(path)));
+}
+
 /** Start, then approval, then id order: the last of a section that started is in force. */
 export function compareEntries(a: OverrideEntry, b: OverrideEntry): number {
   return (
@@ -106,10 +127,17 @@ const SMART_INTEGERS = [
   'reliabilityMaxMinutes',
 ] as const;
 
-const PLANNER_INTEGERS = ['cutOffMinutes', 'maxStopsPerRoute', 'serviceMinutesPerStop'] as const;
+const PLANNER_INTEGERS = [
+  'cutOffMinutes',
+  'maxStopsPerRoute',
+  'serviceMinutesPerStop',
+  'roadLineTimeoutMs',
+  'roadLineCacheSeconds',
+] as const;
+const PLANNER_BOOLEANS = ['lockManualEdits', 'roadLines'] as const;
 const PLANNER_NUMBERS = ['averageSpeedKmh', 'roadFactor'] as const;
 
-const SMS_KINDS = ['booked', 'on_the_way', 'delivered', 'failed'] as const;
+const SMS_KINDS = ['booked', 'on_the_way', 'arriving', 'delivered', 'failed'] as const;
 
 /** The leaf of one area's opening hours. */
 const AREA_HOURS = /^delivery\.areaHours\.[a-z0-9-]{1,40}$/u;
@@ -164,11 +192,14 @@ export function leavesOf(
         { path: 'dispatch.smart.employeeDirect', kind: 'text' },
         ...SMART_INTEGERS.map((leaf) => integer(`dispatch.smart.${leaf}`)),
         { path: 'dispatch.smart.declineReasons', kind: 'list' },
-        { path: 'dispatch.smart.coldChain', kind: 'json' },
         { path: 'dispatch.smart.escalation', kind: 'json' },
         { path: 'dispatch.smart.areaModes', kind: 'json' },
         { path: 'dispatch.smart.windows', kind: 'list' },
       ];
+    // The cold-chain limit (and cold jobs first) in its own section, which a second admin
+    // approves (Hassan L4, package 81): a looser limit risks food safety.
+    case 'cold-chain-dispatch':
+      return [{ path: 'dispatch.smart.coldChain', kind: 'json' }];
     // Paid routing sits with the pay boost: both cost money, so a second admin approves
     // (Hassan M2, package 80).
     case 'dispatch-pay-boost':
@@ -186,6 +217,10 @@ export function leavesOf(
         ...PLANNER_NUMBERS.map((leaf) => ({
           path: `dispatch.planner.${leaf}`,
           kind: 'number' as const,
+        })),
+        ...PLANNER_BOOLEANS.map((leaf) => ({
+          path: `dispatch.planner.${leaf}`,
+          kind: 'boolean' as const,
         })),
       ];
     case 'courier-pay':
@@ -227,10 +262,15 @@ export function leavesOf(
         })),
       ];
     case 'recipient-texts':
-      return SMS_KINDS.map((kind) => ({
-        path: `notifications.sms.templates.${kind}`,
-        kind: 'text' as const,
-      }));
+      return [
+        ...SMS_KINDS.map((kind) => ({
+          path: `notifications.sms.templates.${kind}`,
+          kind: 'text' as const,
+        })),
+        { path: 'notifications.sms.arriving.enabled', kind: 'boolean' },
+        integer('notifications.sms.arriving.radiusMetres'),
+        { path: 'notifications.sms.translations', kind: 'json' },
+      ];
     case 'service-areas':
       return areas.flatMap((area) => [
         { path: `areas.${area.code}.deliveryEnabled`, kind: 'boolean' as const },
@@ -494,11 +534,12 @@ export class MarketOverrides {
     let config = defaults;
     for (const entry of sections) {
       // A stored row is checked again, leaf by leaf, before it touches the configuration.
-      const leafIssues = checkLeaves(entry.section, entry.values!, defaults, []);
+      const values = withoutMovedLeaves(entry.section, entry.values!);
+      const leafIssues = checkLeaves(entry.section, values, defaults, []);
       const next =
         leafIssues.length > 0
           ? ({ ok: false, issues: leafIssues } as const)
-          : withSection(config, entry.values!);
+          : withSection(config, values);
       if (next.ok) config = next.config;
       else {
         this.logger.error(
@@ -549,7 +590,7 @@ export class MarketOverrides {
     );
     let config = defaults;
     for (const entry of others) {
-      const next = withSection(config, entry.values!);
+      const next = withSection(config, withoutMovedLeaves(entry.section, entry.values!));
       if (next.ok) config = next.config;
     }
     const checked = withSection(config, values);

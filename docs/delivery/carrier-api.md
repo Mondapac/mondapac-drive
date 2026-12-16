@@ -13,6 +13,29 @@ merchant API key (`Authorization: Bearer mk1_...`) and the Market header (`x-mar
 `externalReference` is shown to the recipient on the public tracking page (`apps/track`) until
 the link expires: send an order number, never a name, phone or address.
 
+## Recipient language (optional, package 81)
+
+A booking may name the recipient's language for the SMS in `dropoff.language`:
+
+```json
+"dropoff": {
+  "address": "...", "postcode": "4000", "contactName": "...", "contactPhone": "+61400111222",
+  "language": "fa"
+}
+```
+
+- A BCP 47 tag of a language (2 or 3 letters), an optional script (4 letters) and an optional
+  region (2 letters or 3 digits): `en`, `fa`, `ar`, `zh-Hant`, `pt-BR`, `es-419`. At most 12
+  characters, any letter case; Drive stores it in canonical case (`FA-ir` is kept as `fa-IR`).
+  Anything else (`english`, `en_US`, extensions such as `en-US-u-ca-gregory`, a number or null)
+  answers `400`. Only the drop-off takes it; `pickup.language` is refused.
+- Leave it out when unknown: the recipient then gets the Market's language
+  (`notifications.sms.language`, AU `en`).
+- A language the Market has no SMS texts for is not an error: the recipient gets the Market's
+  language. `fa-IR` uses the Market's `fa` texts when it has no `fa-IR` ones.
+- It applies to every SMS of the delivery (booked, on the way, arriving, delivered, failed) and
+  is kept when an operator books the delivery again. It is never in an event or a webhook.
+
 ## Response time
 
 The marketplace gives one attempt 2.5 s and makes at most two. Drive budgets **2 s at p95** for

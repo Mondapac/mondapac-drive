@@ -217,6 +217,8 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     // held out of automatic dispatch is a row that a dispatcher adds and removes.
     'dispatch.pauses': { table: ['INSERT', 'SELECT'], columnUpdate: ['ended_at', 'ended_by'] },
     'dispatch.courier_holds': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    // 20261216120200 (package 81): a month's paid routing count is added once and only goes up.
+    'dispatch.routing_usage': { table: ['INSERT', 'SELECT'], columnUpdate: ['elements'] },
     // 20261213050000 (package 65): a planned route changes its vehicle, courier and state; a
     // stop its order, state and (once done) its cleared drop-off point. DELETE for a deleted or
     // dissolved planned route and a stop moved off it.
@@ -225,6 +227,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
       columnUpdate: [
         'courier_id',
         'done_at',
+        'locked',
         'released_at',
         'started_at',
         'status',
@@ -402,7 +405,8 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
       columnUpdate: ['payouts_enabled', 'provider_state_at', 'updated_at'],
     },
     'payouts.provider_events': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
-    // 20261216100300: the pay boost an assignment carried, append-only.
+    // 20261216100300: the pay boost an assignment carried, append-only; 20261216120400 records
+    // every assignment, with or without a boost, still append-only.
     'payouts.assignment_boosts': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     // 20261026040000 (handoff 24): the payouts outbox and inbox, as every module's.
     'payouts.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },

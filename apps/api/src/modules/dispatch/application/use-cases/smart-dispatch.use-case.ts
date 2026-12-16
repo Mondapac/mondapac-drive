@@ -41,6 +41,7 @@ import { courierOf, isAdmin } from '../callers';
 import { accessDenied, jobNotFound, refusingBrokenRules, type DispatchFailure } from '../failure';
 import type {
   CourierAccounts,
+  CourierEmployment,
   CourierHoldRepository,
   DispatchJobRepository,
   DispatchPauseRepository,
@@ -59,6 +60,7 @@ export interface SmartDispatchDependencies {
   readonly holds: CourierHoldRepository;
   readonly settings: DispatchSettingsProvider;
   readonly couriers: CourierAccounts;
+  readonly employment: CourierEmployment;
   readonly outbox: OutboxWriter;
   readonly audit: AuditWriter;
   readonly unitOfWork: UnitOfWork;
@@ -351,13 +353,30 @@ const staleSuggestion = (): DispatchFailure => ({
   message: 'The suggestion changed; look at the board again',
 });
 
+const courierNotActive = (): DispatchFailure => ({
+  code: 'dispatch.courier-not-active',
+  message: 'The courier is not an active courier of this Market',
+});
+
+const employmentChanged = (): DispatchFailure => ({
+  code: 'dispatch.courier-employment-changed',
+  message: "The courier's employment type changed since the suggestion; look at the board again",
+});
+
+/** What the confirm's unit did: assigned or offered, or dropped the suggestion and refused. */
+type Confirmed =
+  { readonly job: DispatchJob } | { readonly refused: DispatchFailure; readonly job?: undefined };
+
 /**
  * A dispatcher confirms the smart dispatcher's suggestion in assisted mode (owner decision 1):
  * an employee in shift is assigned directly when the feature is on, anyone else gets the offer.
- * The courier must still be an active courier, free (no pending offer or assigned job) and not
- * kept out of automatic dispatch; if not, the suggestion is dropped (the next sweep, within
- * seconds, suggests again) and the confirm is refused as `dispatch.suggestion-stale`. Audited.
- * Rule `permissions [dispatch.job.assign]`, admins only.
+ * The courier is checked again at the confirm, not only when suggested (Hassan L3, package 81):
+ * still an active courier (`dispatch.courier-not-active`), still of the employment type they had
+ * (`dispatch.courier-employment-changed`), free (no pending offer or assigned job; the courier
+ * is locked first, Hassan L1) and not kept out of automatic dispatch
+ * (`dispatch.suggestion-stale`). On any of these the suggestion is dropped (committed: the next
+ * sweep, within seconds, suggests again) and the confirm refused. Audited. Rule
+ * `permissions [dispatch.job.assign]`, admins only.
  */
 export class ConfirmSuggestion extends UseCase<
   ConfirmSuggestionInput,
@@ -385,14 +404,19 @@ export class ConfirmSuggestion extends UseCase<
     if (!deliveryId.ok) return err(jobNotFound());
     const courierId = parseId<'Courier'>(input.courierId);
     if (!courierId.ok) return err(staleSuggestion());
-    const { jobs, holds, couriers, unitOfWork, clock, settings, outbox, audit, ids } = this.deps;
+    const { jobs, holds, couriers, employment, unitOfWork, clock, settings, outbox, audit, ids } =
+      this.deps;
     const { market } = context;
     const rules = settings.get(market.marketId);
-    const active = await couriers.isActive(context, courierId.value);
+    // Read from identity and fleet before the unit (no facade call inside it).
+    const [active, employmentType] = await Promise.all([
+      couriers.isActive(context, courierId.value),
+      employment.employmentOf(context, courierId.value),
+    ]);
     if (active === undefined) return err(accessDenied());
     const now = clock.now();
-    return unitOfWork.run(market, () =>
-      refusingBrokenRules(async () => {
+    const saved = await unitOfWork.run(market, () =>
+      refusingBrokenRules<Confirmed>(async () => {
         const job = await jobs.findByDelivery(market, deliveryId.value);
         if (job === undefined) return err(jobNotFound());
         const suggestion = job.suggestion;
@@ -403,16 +427,30 @@ export class ConfirmSuggestion extends UseCase<
         ) {
           return err(staleSuggestion());
         }
+        // The busy guard below reads after this lock: a racing offer or assignment of the same
+        // courier has committed by now, or waits for this unit.
+        await jobs.lockCouriers(market, [courierId.value]);
         const [busy, held] = await Promise.all([
           jobs.busyCouriers(market, [courierId.value], now),
           holds.held(market, [courierId.value]),
         ]);
-        if (!active || busy.size > 0 || held.size > 0 || job.stops === undefined) {
-          // Dropped, and due now: the sweep suggests a courier again.
+        // A suggestion made before package 81 knows the employment only from a direct action.
+        const wasEmployed = suggestion.employed ?? (suggestion.action === 'direct' ? true : null);
+        const refusal: DispatchFailure | null =
+          !active || employmentType === undefined
+            ? courierNotActive()
+            : wasEmployed !== null && wasEmployed !== (employmentType === 'employee')
+              ? employmentChanged()
+              : busy.size > 0 || held.size > 0 || job.stops === undefined
+                ? staleSuggestion()
+                : null;
+        if (refusal !== null) {
+          // Dropped, and due now: the sweep suggests a courier again. Committed (an `err` would
+          // roll it back), then refused below.
           const { suggestion: dropped, ...rest } = job;
           void dropped;
           await jobs.update(market, { ...rest, nextActionAt: now, version: job.version + 1 });
-          return err(staleSuggestion());
+          return ok<Confirmed>({ refused: refusal });
         }
         const candidate = {
           courierId: suggestion.courierId,
@@ -444,9 +482,11 @@ export class ConfirmSuggestion extends UseCase<
             },
           }),
         );
-        return ok(change.job);
+        return ok<Confirmed>({ job: change.job });
       }),
     );
+    if (!saved.ok) return saved;
+    return saved.value.job === undefined ? err(saved.value.refused) : ok(saved.value.job);
   }
 }
 

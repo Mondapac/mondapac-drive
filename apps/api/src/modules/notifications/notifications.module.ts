@@ -13,6 +13,7 @@ import { DeliveryModule } from '../delivery';
 import { IdentityModule } from '../identity';
 import { TrackingModule } from '../tracking';
 import {
+  ARRIVING_DELIVERIES,
   DELIVERY_CONTACTS,
   NOTIFICATION_SETTINGS,
   COURIER_SESSIONS,
@@ -24,6 +25,7 @@ import {
   WEBHOOK_SIGNER,
   WEBHOOK_SUBSCRIPTIONS,
   WEBHOOK_TRANSPORT,
+  type ArrivingDeliveries,
   type CourierSessions,
   type DeliveryContacts,
   type NotificationSettingsProvider,
@@ -50,6 +52,7 @@ import {
   RegisterPushDevice,
   RemovePushDevice,
 } from './application/use-cases/push-devices.use-case';
+import { QueueArrivingSms } from './application/use-cases/queue-arriving-sms.use-case';
 import { RecordDeliveryChange } from './application/use-cases/record-delivery-change.use-case';
 import {
   ListDeadWebhookCalls,
@@ -63,7 +66,11 @@ import { SubscribeToWebhooks } from './application/use-cases/subscribe-to-webhoo
 import { NOTIFICATIONS_PERMISSIONS } from './contracts/permissions';
 import { NOTIFICATIONS_AUDIT_ACTIONS } from './domain/audit';
 import { notificationsProviders } from './infrastructure/notifications-providers';
-import { smsDispatchJob, webhookDispatchJob } from './presentation/jobs/notifications.jobs';
+import {
+  arrivingSweepJob,
+  smsDispatchJob,
+  webhookDispatchJob,
+} from './presentation/jobs/notifications.jobs';
 import {
   AdminRecipientSmsController,
   AdminWebhookCallController,
@@ -260,6 +267,38 @@ function subscriptionChange<U>(
         }),
     },
     {
+      provide: QueueArrivingSms,
+      inject: [
+        USE_CASE_GATE,
+        ARRIVING_DELIVERIES,
+        DELIVERY_CONTACTS,
+        OUTBOUND_REPOSITORY,
+        NOTIFICATION_SETTINGS,
+        UNIT_OF_WORK,
+        ID_GENERATOR,
+        CLOCK,
+      ],
+      useFactory: (
+        gate: UseCaseGate,
+        arriving: ArrivingDeliveries,
+        contacts: DeliveryContacts,
+        outbound: OutboundRepository,
+        settings: NotificationSettingsProvider,
+        unitOfWork: UnitOfWork,
+        ids: IdGenerator,
+        clock: Clock,
+      ) =>
+        new QueueArrivingSms(gate, {
+          arriving,
+          contacts,
+          outbound,
+          settings,
+          unitOfWork,
+          ids,
+          clock,
+        }),
+    },
+    {
       provide: ResendWebhookCall,
       inject: [USE_CASE_GATE, OUTBOUND_REPOSITORY, AUDIT_WRITER, UNIT_OF_WORK, CLOCK],
       useFactory: (
@@ -376,10 +415,11 @@ function subscriptionChange<U>(
     ),
     registerJobsFrom(
       'notifications',
-      [DispatchWebhooks, DispatchSms],
-      (webhooks: DispatchWebhooks, sms: DispatchSms) => [
+      [DispatchWebhooks, DispatchSms, QueueArrivingSms],
+      (webhooks: DispatchWebhooks, sms: DispatchSms, arriving: QueueArrivingSms) => [
         webhookDispatchJob(webhooks),
         smsDispatchJob(sms),
+        arrivingSweepJob(arriving),
       ],
     ),
   ],

@@ -43,6 +43,14 @@ export function isApprovedStatement(request: RawStatementRequest, market: Market
         typeof values[2] === 'string'
       );
     }
+    if (sql === LOCK_COURIERS_TEXT) {
+      return (
+        values.length === 3 &&
+        values[0] === market.marketId &&
+        values[1] === market.tenantId &&
+        Array.isArray(values[2])
+      );
+    }
     return (
       sql === LOCK_STOCK_ITEMS_TEXT &&
       values.length === 3 &&
@@ -145,7 +153,26 @@ export interface NamedStatements {
     readonly params: { readonly issuerId: string };
     readonly row: SharedCertificationIssuer;
   };
+  /**
+   * Takes a transaction-level advisory lock per courier of the unit's Market and tenant, in
+   * ascending key order (no deadlock between two callers), held until the unit ends (package 81,
+   * Hassan L1). Dispatch takes it before its busy guard reads the courier's offers and jobs, so
+   * two units that would give one courier two offers or assignments run one after the other and
+   * the second sees the first's. One to {@link MAX_LOCKED_COURIERS} ids; answers the ids locked.
+   */
+  readonly 'dispatch.lock-couriers': {
+    readonly params: { readonly courierIds: readonly string[] };
+    readonly row: LockedCourier;
+  };
 }
+
+/** One courier locked by `dispatch.lock-couriers`. */
+export interface LockedCourier {
+  readonly courierId: string;
+}
+
+/** The most couriers one `dispatch.lock-couriers` call locks (a wave's candidates are far fewer). */
+export const MAX_LOCKED_COURIERS = 200;
 
 export type NamedStatementName = keyof NamedStatements;
 export type NamedStatementParams<K extends NamedStatementName> = NamedStatements[K]['params'];
@@ -314,6 +341,50 @@ const LOCK_STOCK_ITEMS_TEXT = lockStockItemsStatement(
   [],
 ).sql;
 
+/**
+ * The statement of `dispatch.lock-couriers`: Market and tenant first, then the ids. The key is a
+ * 64-bit hash of Market, tenant and courier (a collision only makes two couriers wait for each
+ * other). The keys are sorted in the subquery, which `OFFSET 0` keeps from being flattened, and
+ * locked one by one in that order.
+ */
+export function lockCouriersStatement(market: MarketContext, ids: readonly string[]): Prisma.Sql {
+  return Prisma.sql`
+    SELECT k.courier_id
+      FROM (SELECT c.id::text AS courier_id,
+                   hashtextextended(${market.marketId}::text || '/' || ${market.tenantId}::text || '/dispatch.courier/' || c.id::text, 0) AS lock_key
+              FROM unnest(${ids}::uuid[]) AS c(id)
+             ORDER BY lock_key, courier_id
+            OFFSET 0) AS k
+     CROSS JOIN LATERAL (SELECT pg_advisory_xact_lock(k.lock_key)) AS l
+     ORDER BY k.lock_key, k.courier_id`;
+}
+
+const LOCK_COURIERS_TEXT = lockCouriersStatement(
+  { marketId: 'XX', tenantId: 'x' } as MarketContext,
+  [],
+).sql;
+
+async function lockCouriers(
+  runner: RawRunner,
+  market: MarketContext,
+  params: NamedStatementParams<'dispatch.lock-couriers'>,
+): Promise<LockedCourier[]> {
+  const name = 'dispatch.lock-couriers';
+  if (!Array.isArray(params.courierIds)) {
+    throw new NamedStatementRefusedError(name, 'ids-malformed');
+  }
+  const ids = [...new Set(params.courierIds as readonly unknown[])];
+  if (ids.length === 0) throw new NamedStatementRefusedError(name, 'ids-empty');
+  if (ids.length > MAX_LOCKED_COURIERS) throw new NamedStatementRefusedError(name, 'ids-too-many');
+  if (!ids.every((id): id is string => typeof id === 'string' && UUID.test(id))) {
+    throw new NamedStatementRefusedError(name, 'ids-malformed');
+  }
+  const rows = (await runner.query(lockCouriersStatement(market, ids))) as {
+    courier_id: string;
+  }[];
+  return rows.map((row) => ({ courierId: row.courier_id }));
+}
+
 /** Runs one named statement on the open read-write unit's transaction. */
 export async function runNamedStatement<K extends NamedStatementName>(
   runner: RawRunner,
@@ -345,6 +416,12 @@ export async function runNamedStatement<K extends NamedStatementName>(
         runner,
         market,
         params as NamedStatementParams<'certification.share-issuer'>,
+      );
+    case 'dispatch.lock-couriers':
+      return await lockCouriers(
+        runner,
+        market,
+        params as NamedStatementParams<'dispatch.lock-couriers'>,
       );
     default:
       throw new Error('Unknown named statement');

@@ -1,4 +1,11 @@
-import type { Id, MarketContext, MarketId, Temporal } from '@mondapac-drive/shared-kernel';
+import type {
+  GeoPoint,
+  Id,
+  MarketContext,
+  MarketId,
+  Temporal,
+} from '@mondapac-drive/shared-kernel';
+import type { VehicleType } from '../domain/courier';
 import type { DispatchRoute } from '../domain/route';
 import type { PlanParcel, PlannerSettings } from '../domain/route-planning';
 
@@ -60,3 +67,22 @@ export interface PlannerSettingsProvider {
   serviceAreas(marketId: MarketId): readonly string[];
 }
 export const PLANNER_SETTINGS = Symbol('PlannerSettingsProvider');
+
+/** A line the panel draws on a map: along the roads, or straight between the points. */
+export interface MapLine {
+  readonly source: 'road' | 'straight';
+  readonly points: readonly GeoPoint[];
+}
+
+/**
+ * The line through points in order for a vehicle (package 81): never throws, falls back to the
+ * straight line. Bound to platform routing's road lines (self-hosted OSRM).
+ */
+export interface MapLines {
+  lineThrough(
+    market: MarketContext,
+    points: readonly GeoPoint[],
+    vehicle: VehicleType,
+  ): Promise<MapLine>;
+}
+export const MAP_LINES = Symbol('DispatchMapLines');

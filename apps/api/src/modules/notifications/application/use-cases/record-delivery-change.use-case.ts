@@ -28,7 +28,7 @@ import type {
 } from '../ports';
 
 /** The longest order reference an SMS row keeps (its column); a message shows at most 32. */
-const MAX_STORED_REFERENCE = 128;
+export const MAX_STORED_REFERENCE = 128;
 
 /** One consumed delivery event: its envelope's id and time, and the payload's ids and codes. */
 export interface DeliveryEventInput {
