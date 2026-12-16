@@ -24,3 +24,12 @@ export type { TravelBudget, TravelSource, TravelTimeMatrix } from './travel-time
 // Road lines for the panel's maps (package 81): OSRM's road geometry or the straight line.
 export { ROAD_LINES, MAX_ROAD_LINE_POINTS } from './road-lines';
 export type { LineSource, RoadLine, RoadLines } from './road-lines';
+// Road matrices for the scheduled planner (handoff 83): OSRM's table or a fallback reason.
+export { ROAD_MATRICES, MAX_ROAD_MATRIX_POINTS } from './road-matrix';
+export type {
+  RoadMatrices,
+  RoadMatrix,
+  RoadMatrixAnswer,
+  RoadMatrixFallback,
+  RoadMatrixState,
+} from './road-matrix';

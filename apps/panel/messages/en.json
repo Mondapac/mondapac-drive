@@ -3126,7 +3126,8 @@
       "sms-arriving": "Courier arriving SMS",
       "smart-batch": "Batch matching",
       "smart-soon-free": "Couriers about to finish",
-      "smart-stacking": "Two orders together (stacking)"
+      "smart-stacking": "Two orders together (stacking)",
+      "road-matrix": "Route order on road times"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3207,7 +3208,13 @@
       "smart-stacking-max-orders": "Orders together, most",
       "smart-stacking-radius": "Pickups apart, most",
       "smart-stacking-detour": "Delay to the first order, most",
-      "smart-stacking-pickup-extra": "Time a second pickup takes"
+      "smart-stacking-pickup-extra": "Time a second pickup takes",
+      "road-matrix-state": "Order and time routes on the roads",
+      "road-matrix-timeout": "Road time wait (milliseconds)",
+      "road-matrix-max-points": "Most places in one road time request",
+      "road-matrix-cache": "Keep road times for",
+      "road-matrix-max-calls": "Most road time requests per page",
+      "road-matrix-concurrency": "Road time requests at once"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3287,7 +3294,13 @@
       "smart-stacking-max-orders": "How many on-demand orders one courier may carry together. 1 turns stacking off.",
       "smart-stacking-radius": "How far apart the two pickups may be. 0 means the same place only.",
       "smart-stacking-detour": "How much later the first order may arrive because of the second pickup.",
-      "smart-stacking-pickup-extra": "Minutes a second pickup at the same place adds (find, check, load)."
+      "smart-stacking-pickup-extra": "Minutes a second pickup at the same place adds (find, check, load).",
+      "road-matrix-state": "Off: routes are ordered and timed on straight lines times the road factor. Shadow: routes keep that order, and the planner shows the road time beside each route with the minutes a road order would save. On: auto-plan and every change order the stops and estimate arrival times on road times from the self-hosted road router. If it is unavailable, slow or a route has too many stops, that route uses straight lines. Free: no paid service is used. Routes locked by hand are never re-planned.",
+      "road-matrix-timeout": "How long the planner waits for road times before it uses straight lines for that route.",
+      "road-matrix-max-points": "Pickups and drop-offs asked together, at most 100. A bigger auto-plan is asked route by route.",
+      "road-matrix-cache": "How long road times are reused for the same places. 0 asks every time.",
+      "road-matrix-max-calls": "How many routes one planner page or auto-plan asks road times for. Routes past it use straight lines.",
+      "road-matrix-concurrency": "How many road time requests wait on the road router at the same time; more wait their turn. Protects the router."
     },
     "day": {
       "mon": "Monday",
@@ -3369,6 +3382,11 @@
         "on": "On"
       },
       "smart-stacking": {
+        "off": "Off",
+        "shadow": "Shadow (compare only)",
+        "on": "On"
+      },
+      "road-matrix-state": {
         "off": "Off",
         "shadow": "Shadow (compare only)",
         "on": "On"
@@ -4709,6 +4727,13 @@
         "OPEN": "To collect",
         "COLLECTED": "Collected",
         "FINISHED": "Delivered"
+      },
+      "estimate": {
+        "road": "Road times",
+        "straight": "Straight-line times",
+        "shadow": "On roads: {minutes} min, {km} km",
+        "saves": "a road order saves {minutes} min",
+        "shadow-late": "{count, plural, one {# late on roads} other {# late on roads}}"
       }
     },
     "move": {

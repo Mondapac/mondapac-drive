@@ -144,6 +144,15 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('dispatch.planner.roadLines', 'toggle', 'road-lines'),
     field('dispatch.planner.roadLineTimeoutMs', 'count', 'road-line-timeout'),
     field('dispatch.planner.roadLineCacheSeconds', 'seconds', 'road-line-cache'),
+    {
+      ...field('dispatch.planner.roadMatrix.state', 'choice', 'road-matrix-state'),
+      choices: FEATURE_STATES,
+    },
+    field('dispatch.planner.roadMatrix.timeoutMs', 'count', 'road-matrix-timeout'),
+    field('dispatch.planner.roadMatrix.maxPoints', 'count', 'road-matrix-max-points'),
+    field('dispatch.planner.roadMatrix.cacheSeconds', 'seconds', 'road-matrix-cache'),
+    field('dispatch.planner.roadMatrix.maxCallsPerRequest', 'count', 'road-matrix-max-calls'),
+    field('dispatch.planner.roadMatrix.concurrency', 'count', 'road-matrix-concurrency'),
     field('payouts.earnings.coldChainBonus.ambient', 'money', 'bonus-ambient'),
     field('payouts.earnings.coldChainBonus.chilled', 'money', 'bonus-chilled'),
     field('payouts.earnings.coldChainBonus.frozen', 'money', 'bonus-frozen'),
@@ -330,6 +339,17 @@ export function cardsOf(
             'dispatch.planner.roadLines',
             'dispatch.planner.roadLineTimeoutMs',
             'dispatch.planner.roadLineCacheSeconds',
+          ),
+        ),
+        ...card(
+          'road-matrix',
+          named(
+            'dispatch.planner.roadMatrix.state',
+            'dispatch.planner.roadMatrix.timeoutMs',
+            'dispatch.planner.roadMatrix.maxPoints',
+            'dispatch.planner.roadMatrix.cacheSeconds',
+            'dispatch.planner.roadMatrix.maxCallsPerRequest',
+            'dispatch.planner.roadMatrix.concurrency',
           ),
         ),
       ];

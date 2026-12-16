@@ -145,6 +145,11 @@ const PLANNER_INTEGERS = [
   'serviceMinutesPerStop',
   'roadLineTimeoutMs',
   'roadLineCacheSeconds',
+  'roadMatrix.timeoutMs',
+  'roadMatrix.maxPoints',
+  'roadMatrix.cacheSeconds',
+  'roadMatrix.maxCallsPerRequest',
+  'roadMatrix.concurrency',
 ] as const;
 const PLANNER_BOOLEANS = ['lockManualEdits', 'roadLines'] as const;
 const PLANNER_NUMBERS = ['averageSpeedKmh', 'roadFactor'] as const;
@@ -228,6 +233,7 @@ export function leavesOf(
     case 'planner':
       return [
         { path: 'dispatch.planner.windows', kind: 'list' },
+        { path: 'dispatch.planner.roadMatrix.state', kind: 'text' },
         ...PLANNER_INTEGERS.map((leaf) => integer(`dispatch.planner.${leaf}`)),
         ...PLANNER_NUMBERS.map((leaf) => ({
           path: `dispatch.planner.${leaf}`,

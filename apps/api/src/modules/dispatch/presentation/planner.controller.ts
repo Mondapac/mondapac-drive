@@ -83,6 +83,9 @@ const routeBody = (view: RouteView) => {
     distanceMetres: estimate.distanceMetres,
     minutes: estimate.minutes,
     lateDeliveryIds: estimate.lateDeliveryIds,
+    // Handoff 83: `road` (self-hosted OSRM matrix) or `straight`; in shadow, the road estimate.
+    estimateSource: estimate.source,
+    shadow: view.shadow,
     load,
   };
 };

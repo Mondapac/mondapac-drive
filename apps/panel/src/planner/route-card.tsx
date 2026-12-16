@@ -9,6 +9,7 @@ import { shortId } from '../shared/short-id.ts';
 import {
   clock,
   editable,
+  estimateBadge,
   etasOf,
   kilograms,
   kilometres,
@@ -18,6 +19,7 @@ import {
   moveTargets,
   orderedStops,
   type PlannerWindow,
+  type RoadMatrixState,
   type Route,
 } from './model.ts';
 import { ParcelLine, type MoveChoice } from './parcel-line.tsx';
@@ -82,6 +84,7 @@ export function RouteCard({
   onDragStart,
   onDragEnd,
   onAssign,
+  roadMatrix,
 }: {
   readonly route: Route;
   readonly position: number;
@@ -97,10 +100,13 @@ export function RouteCard({
   readonly onDrop: (routeId: string) => void;
   readonly onDragStart: (deliveryId: string) => void;
   readonly onDragEnd: () => void;
+  /** The Market's road matrix state (handoff 83): off shows no estimate badge. */
+  readonly roadMatrix?: RoadMatrixState;
   readonly onAssign: (route: Route, courierId: string, vehicle: string) => Promise<boolean>;
 }) {
   const t = useTranslations('planner');
   const format = useFormatter();
+  const badge = estimateBadge(route, roadMatrix);
   const locale = useLocale();
   const [courierId, setCourierId] = useState(route.courierId ?? '');
   const [vehicle, setVehicle] = useState<string>(route.vehicle);
@@ -171,6 +177,37 @@ export function RouteCard({
             t('route.minutes', { minutes: format.number(route.minutes) }),
           ].join(' · ')}
         </p>
+        {badge === null ? null : (
+          <p className="flex flex-wrap items-center gap-2 text-sm">
+            <Badge tone={badge.source === 'road' ? 'success' : 'neutral'}>
+              {t(`route.estimate.${badge.source}`)}
+            </Badge>
+            {badge.shadow === null ? null : (
+              <span className="text-fg-muted">
+                {[
+                  t('route.estimate.shadow', {
+                    minutes: format.number(badge.shadow.minutes),
+                    km: format.number(kilometres(badge.shadow.distanceMetres)),
+                  }),
+                  ...(badge.shadow.savedMinutes > 0
+                    ? [
+                        t('route.estimate.saves', {
+                          minutes: format.number(badge.shadow.savedMinutes),
+                        }),
+                      ]
+                    : []),
+                  ...(badge.shadow.lateDeliveryIds.length > 0
+                    ? [
+                        t('route.estimate.shadow-late', {
+                          count: badge.shadow.lateDeliveryIds.length,
+                        }),
+                      ]
+                    : []),
+                ].join(' · ')}
+              </span>
+            )}
+          </p>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <LoadBar
             label={t('route.weight', {

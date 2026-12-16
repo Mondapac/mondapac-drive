@@ -73,6 +73,7 @@ import { DISPATCH_PERMISSIONS } from './contracts/permissions';
 import { DISPATCH_AUDIT_ACTIONS } from './domain/audit-actions';
 import { DISPATCH_EVENTS } from './domain/events/dispatch-events';
 import { dispatchProviders } from './infrastructure/dispatch-providers';
+import { plannerRoadMatrixProviders } from './infrastructure/planner-road-matrix.providers';
 import { CourierOffersController, DispatcherController } from './presentation/dispatch.controller';
 import { DispatchBoardController } from './presentation/dispatch-board.controller';
 import { SuggestCouriers } from './application/use-cases/suggest-couriers.use-case';
@@ -88,8 +89,12 @@ import { CourierRouteController, PlannerController } from './presentation/planne
 import {
   MAP_LINES,
   type MapLines,
+  PLANNER_MATRICES,
+  PLANNER_METRICS,
   PLANNER_READS,
   PLANNER_SETTINGS,
+  type PlannerMatrices,
+  type PlannerMetrics,
   ROUTE_REPOSITORY,
   type PlannerReads,
   type PlannerSettingsProvider,
@@ -232,6 +237,8 @@ const plannerUseCases = [
         UNIT_OF_WORK,
         ID_GENERATOR,
         CLOCK,
+        PLANNER_MATRICES,
+        PLANNER_METRICS,
       ],
       useFactory: (
         routes: RouteRepository,
@@ -244,6 +251,8 @@ const plannerUseCases = [
         unitOfWork: UnitOfWork,
         ids: IdGenerator,
         clock: Clock,
+        matrices: PlannerMatrices,
+        metrics: PlannerMetrics,
       ): PlannerDependencies => ({
         routes,
         jobs,
@@ -255,6 +264,8 @@ const plannerUseCases = [
         unitOfWork,
         ids,
         clock,
+        matrices,
+        metrics,
       }),
     },
     ...plannerUseCases,
@@ -269,6 +280,7 @@ const plannerUseCases = [
       ) => new ViewRouteLine(gate, { routes, lines, unitOfWork } satisfies RouteLineDependencies),
     },
     ...dispatchProviders,
+    ...plannerRoadMatrixProviders,
     registerPermissions('dispatch', DISPATCH_PERMISSIONS),
     registerAuditActions('dispatch', DISPATCH_AUDIT_ACTIONS),
     PersistenceModule.outboxWriterFor('dispatch'),

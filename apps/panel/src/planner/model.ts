@@ -56,12 +56,45 @@ export interface Route {
   readonly distanceMetres: number;
   readonly minutes: number;
   readonly lateDeliveryIds: readonly string[];
+  /**
+   * Where the estimate comes from (handoff 83): road seconds from the self-hosted OSRM matrix,
+   * or straight lines. Absent from an older API: straight.
+   */
+  readonly estimateSource?: EstimateSource;
+  /** While the Market's road matrix is in shadow: the road estimate beside the straight one. */
+  readonly shadow?: ShadowEstimate | null;
   readonly load: {
     readonly weightGrams: number;
     readonly volumeLitres: number;
     readonly maxWeightGrams: number;
     readonly maxVolumeLitres: number;
   };
+}
+
+export type EstimateSource = 'road' | 'straight';
+
+/** The road estimate shown beside a straight-line route in shadow (handoff 83). */
+export interface ShadowEstimate {
+  readonly minutes: number;
+  readonly distanceMetres: number;
+  readonly lateDeliveryIds: readonly string[];
+  /** Road minutes the road order saves over the order the route keeps. */
+  readonly savedMinutes: number;
+}
+
+/** The road matrix state of the Market: off, shadow (road shown beside) or on. */
+export type RoadMatrixState = 'off' | 'shadow' | 'on';
+
+/**
+ * The route's estimate badge: `road` or `straight`, and in shadow the road minutes beside, or
+ * nothing when the Market's road matrix is off (the planner looks as it did).
+ */
+export function estimateBadge(
+  route: Pick<Route, 'estimateSource' | 'shadow'>,
+  state: RoadMatrixState | undefined,
+): { readonly source: EstimateSource; readonly shadow: ShadowEstimate | null } | null {
+  if (state === undefined || state === 'off') return null;
+  return { source: route.estimateSource ?? 'straight', shadow: route.shadow ?? null };
 }
 
 /**
@@ -94,6 +127,8 @@ export interface PlannerRules {
   readonly maxStopsPerRoute: number;
   readonly serviceMinutesPerStop: number;
   readonly averageSpeedKmh: number;
+  /** The Market's road matrix state (handoff 83); absent from an older API: off. */
+  readonly roadMatrix?: RoadMatrixState;
 }
 
 export interface PlannerDay {
