@@ -320,8 +320,9 @@ export class JobAdvancer {
         now,
       ),
     );
-    // A courier who carries a job stays a candidate only while they carry exactly what they
-    // carried when ranked, hold no offer, and are on no released route (handoff 82).
+    // A courier who carries a job stays a candidate only while dispatch holds exactly the
+    // assigned jobs it held when ranked (no new one, no pickup since), they hold no offer and
+    // are on no released route (handoff 82, Hassan H1).
     if (carrying.size > 0) {
       const committed = await this.jobs.commitments(
         market,
@@ -329,12 +330,12 @@ export class JobAdvancer {
         now,
       );
       for (const [courierId, why] of carrying) {
-        const carried = committed.assigned.get(courierId);
+        const assigned = committed.assigned.get(courierId)?.length ?? 0;
         if (
           committed.offered.has(courierId) ||
-          carried === undefined ||
-          carried.onRoute ||
-          carried.deliveryIds.length !== why.carrying
+          committed.onRoute.has(courierId) ||
+          why.assigned === undefined ||
+          assigned !== why.assigned
         ) {
           busy.add(courierId);
         }
@@ -461,6 +462,7 @@ export class JobAdvancer {
             busy: {
               kind: busy.kind,
               ...(busy.detourSeconds === undefined ? {} : { detourSeconds: busy.detourSeconds }),
+              ...(busy.assigned === undefined ? {} : { assigned: busy.assigned }),
             },
           }),
     };

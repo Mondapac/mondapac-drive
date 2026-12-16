@@ -23,14 +23,66 @@ const flag = (name, fallback) => {
   const index = args.indexOf(`--${name}`);
   return index === -1 ? fallback : args[index + 1];
 };
+const fail = (message) => {
+  process.stderr.write(`${message}\n`);
+  process.exit(1);
+};
+// Upper bounds keep a mistyped flag or a large recorded day from running for hours (Hassan L2).
+const LIMITS = { couriers: 2000, orders: 20000, sellers: 2000, hours: 24, 'radius-km': 100 };
 const number = (name, fallback) => {
   const value = Number(flag(name, String(fallback)));
-  if (!Number.isFinite(value) || value < 0) {
-    process.stderr.write(`--${name} must be a number\n`);
-    process.exit(1);
+  const max = LIMITS[name] ?? Number.MAX_SAFE_INTEGER;
+  if (!Number.isFinite(value) || value < 0 || value > max) {
+    fail(`--${name} must be a number from 0 to ${max}`);
   }
   return value;
 };
+const isPoint = (p) =>
+  p !== null &&
+  typeof p === 'object' &&
+  Number.isFinite(p.lat) &&
+  Number.isFinite(p.lng) &&
+  Math.abs(p.lat) <= 90 &&
+  Math.abs(p.lng) <= 180;
+const isId = (id) => typeof id === 'string' && id.length > 0 && id.length <= 100;
+function checkDay(value) {
+  if (value === null || typeof value !== 'object') fail('--day: expected an object');
+  const { couriers, orders } = value;
+  if (!Array.isArray(couriers) || couriers.length > LIMITS.couriers) {
+    fail(`--day: couriers must be an array of at most ${LIMITS.couriers}`);
+  }
+  if (!Array.isArray(orders) || orders.length > LIMITS.orders) {
+    fail(`--day: orders must be an array of at most ${LIMITS.orders}`);
+  }
+  couriers.forEach((c, i) => {
+    if (c === null || typeof c !== 'object' || !isId(c.id) || !isPoint(c.at)) {
+      fail(`--day: couriers[${i}] needs id and at { lat, lng }`);
+    }
+  });
+  orders.forEach((o, i) => {
+    if (
+      o === null ||
+      typeof o !== 'object' ||
+      !isId(o.id) ||
+      !Number.isFinite(o.atMs) ||
+      !isPoint(o.pickup) ||
+      !isPoint(o.dropoff) ||
+      (o.onDemand !== undefined && typeof o.onDemand !== 'boolean')
+    ) {
+      fail(`--day: orders[${i}] needs id, atMs, pickup, dropoff and optional onDemand`);
+    }
+  });
+  return {
+    couriers: couriers.map((c) => ({ id: c.id, at: { lat: c.at.lat, lng: c.at.lng } })),
+    orders: orders.map((o) => ({
+      id: o.id,
+      atMs: o.atMs,
+      pickup: { lat: o.pickup.lat, lng: o.pickup.lng },
+      dropoff: { lat: o.dropoff.lat, lng: o.dropoff.lng },
+      onDemand: o.onDemand ?? true,
+    })),
+  };
+}
 
 const market = flag('market');
 if (market === undefined || !/^[A-Z]{2}$/.test(market)) {
@@ -76,7 +128,13 @@ function regionCentre() {
 let day;
 const dayFile = flag('day');
 if (dayFile !== undefined) {
-  day = JSON.parse(readFileSync(path.resolve(dayFile), 'utf8'));
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(path.resolve(dayFile), 'utf8'));
+  } catch (error) {
+    fail(`--day: cannot read ${dayFile}: ${error instanceof Error ? error.message : error}`);
+  }
+  day = checkDay(parsed);
 } else {
   const centreFlag = flag('centre');
   const centre = centreFlag

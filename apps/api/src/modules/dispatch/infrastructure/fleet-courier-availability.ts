@@ -65,7 +65,15 @@ export class FleetCourierAvailability implements CourierAvailability {
         serviceAreaCodes: [needs.serviceAreaCode],
         idleSince: courier.idleSince,
         employed: courier.employed,
-        ...(courier.busy ? { busy: true } : {}),
+        ...(courier.busy
+          ? {
+              busy: true,
+              carrying: courier.openDeliveryIds.flatMap((id) => {
+                const parsed = parseId<'Delivery'>(id);
+                return parsed.ok ? [parsed.value] : [];
+              }),
+            }
+          : {}),
       });
     }
     return found;

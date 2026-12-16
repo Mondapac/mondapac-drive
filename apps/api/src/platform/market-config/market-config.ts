@@ -943,7 +943,8 @@ const smartSchema = z.strictObject({
     .strictObject({
       state: z.enum(FEATURE_STATES).default('shadow'),
       intervalSeconds: z.number().int().min(5).max(120).default(15),
-      maxJobs: z.number().int().min(2).max(200).default(50),
+      // At most 100 (Hassan M1): the matching runs in the sweep, every interval.
+      maxJobs: z.number().int().min(2).max(100).default(50),
     })
     .default({ state: 'shadow', intervalSeconds: 15, maxJobs: 50 }),
   /** Couriers whose only job is picked up and ends within `withinMinutes` (handoff 82). */

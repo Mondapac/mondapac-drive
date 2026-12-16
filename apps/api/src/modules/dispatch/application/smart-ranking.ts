@@ -237,8 +237,8 @@ export class SmartRanking {
         if (known.exclude.has(near.courierId) || known.committed.offered.has(near.courierId)) {
           return false;
         }
-        const carried = known.committed.assigned.get(near.courierId);
-        return carried !== undefined && !carried.onRoute && carried.deliveryIds.length > 0;
+        if (known.committed.onRoute.has(near.courierId)) return false;
+        return (byId.get(near.courierId)?.carrying?.length ?? 0) > 0;
       })
       .sort(
         (a, b) =>
@@ -248,10 +248,12 @@ export class SmartRanking {
       .slice(0, settings.candidateLimit);
     for (const near of nearest) {
       const courier = byId.get(near.courierId);
-      const carried = known.committed.assigned.get(near.courierId);
-      if (courier === undefined || carried === undefined || near.point === undefined) continue;
+      // Every delivery the courier carries, picked up or not (fleet, from delivery's events):
+      // the stacking cap and "only one job" count all of them (Hassan H1).
+      const carried = courier?.carrying ?? [];
+      if (courier === undefined || carried.length === 0 || near.point === undefined) continue;
       const jobs: CarriedJob[] = [];
-      for (const deliveryId of carried.deliveryIds) {
+      for (const deliveryId of carried) {
         const delivery = await this.facts.forDispatch(context, deliveryId);
         if (delivery === undefined) break;
         const before = BEFORE_PICKUP.includes(delivery.status);
@@ -266,7 +268,7 @@ export class SmartRanking {
         });
       }
       // A job dispatch could not read, or one in a state other than carrying: leave them out.
-      if (jobs.length !== carried.deliveryIds.length) continue;
+      if (jobs.length !== carried.length) continue;
       const vehicle = courier.vehicle.type;
       const why = busyCandidate({
         position: near.point,
@@ -280,6 +282,7 @@ export class SmartRanking {
         metres: straightLineMetres,
       });
       if (why === undefined) continue;
+      const assigned = known.committed.assigned.get(near.courierId)?.length ?? 0;
       found.set(near.courierId, {
         ranked: {
           courierId: courier.courierId,
@@ -287,7 +290,7 @@ export class SmartRanking {
           distanceMetres: near.distanceMetres,
           etaSeconds: why.etaSeconds,
         },
-        why,
+        why: { ...why, assigned },
       });
     }
     return found;

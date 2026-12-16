@@ -32,6 +32,8 @@ export interface AvailableCourier {
    * shadow, and never offered by the classic ranking.
    */
   readonly busy?: boolean;
+  /** The deliveries a busy courier carries now, picked up or not (fleet, handoff 82). */
+  readonly carrying?: readonly Id<'Delivery'>[];
 }
 
 /** A courier's last known distance from the pickup (tracking). */

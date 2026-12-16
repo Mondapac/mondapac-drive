@@ -495,7 +495,9 @@ export class PrismaDispatchJobRepository implements DispatchJobRepository {
     courierIds: readonly Id<'Courier'>[],
     now: Temporal.Instant,
   ): Promise<CourierCommitments> {
-    if (courierIds.length === 0) return { offered: new Set(), assigned: new Map() };
+    if (courierIds.length === 0) {
+      return { offered: new Set(), assigned: new Map(), onRoute: new Set() };
+    }
     const tx = this.prisma.tx(market);
     const scope = { marketId: market.marketId, tenantId: market.tenantId };
     const ids = [...new Set(courierIds)];
@@ -521,17 +523,14 @@ export class PrismaDispatchJobRepository implements DispatchJobRepository {
       }),
     ]);
     const onRoute = new Set(routes.flatMap((route) => route.courierId ?? []));
-    const assigned = new Map<string, { deliveryIds: Id<'Delivery'>[]; onRoute: boolean }>();
+    const assigned = new Map<string, Id<'Delivery'>[]>();
     for (const job of jobs) {
       if (job.assignedCourierId === null) continue;
-      const known = assigned.get(job.assignedCourierId) ?? {
-        deliveryIds: [],
-        onRoute: onRoute.has(job.assignedCourierId),
-      };
-      known.deliveryIds.push(job.deliveryId as Id<'Delivery'>);
+      const known = assigned.get(job.assignedCourierId) ?? [];
+      known.push(job.deliveryId as Id<'Delivery'>);
       assigned.set(job.assignedCourierId, known);
     }
-    return { offered: new Set(offers.map((offer) => offer.courierId)), assigned };
+    return { offered: new Set(offers.map((offer) => offer.courierId)), assigned, onRoute };
   }
 
   async lockCouriers(market: MarketContext, courierIds: readonly string[]): Promise<void> {

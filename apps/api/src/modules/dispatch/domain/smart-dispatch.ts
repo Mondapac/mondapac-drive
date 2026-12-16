@@ -388,7 +388,12 @@ export interface Suggestion {
    * The courier carries a job now (handoff 82): about to finish it (`soon-free`) or a second
    * job from the same pickup (`stacked`), with the delay to the first drop-off.
    */
-  readonly busy?: { readonly kind: BusyKind; readonly detourSeconds?: number };
+  readonly busy?: {
+    readonly kind: BusyKind;
+    readonly detourSeconds?: number;
+    /** Dispatch's assigned jobs of the courier when suggested (stale on any change). */
+    readonly assigned?: number;
+  };
   /** The courier batch matching chose for the job (handoff 82), shown in shadow and on. */
   readonly batchCourierId?: Id<'Courier'>;
   readonly at: Temporal.Instant;

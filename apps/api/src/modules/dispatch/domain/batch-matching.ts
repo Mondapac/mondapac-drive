@@ -6,7 +6,8 @@ import type { Id } from '@mondapac-drive/shared-kernel';
 // feature is a panel setting (`dispatch.smart.batch`, off | shadow | on).
 
 /**
- * The minimum-cost assignment of rows to columns (Hungarian method, O(n³), with potentials).
+ * The minimum-cost assignment of rows to columns (Hungarian method with potentials, rectangular:
+ * O(r² · c) for r ≤ c, so a few jobs against many couriers stay cheap; Hassan M1, package 82).
  * `cost[r][c]` may be any finite number; `Infinity` (or a non-finite value) means the pair is not
  * allowed. Answers, for each row, the column it gets, or -1 when it gets none (more rows than
  * columns, or no allowed column left). Deterministic: equal costs go to the lower index.
@@ -16,36 +17,38 @@ export function assignMinCost(cost: readonly (readonly number[])[]): number[] {
   if (rows === 0) return [];
   const cols = Math.max(0, ...cost.map((row) => row.length));
   if (cols === 0) return cost.map(() => -1);
-  // Square it: dummy rows and columns cost 0; a forbidden pair costs more than any whole
-  // assignment of allowed pairs, so it is chosen only when nothing else is left.
   const finite = cost.flatMap((row) => row.filter((value) => Number.isFinite(value)));
-  const spread =
+  // A forbidden pair costs more than any whole assignment of allowed pairs, so it is chosen only
+  // when nothing else is left (and then dropped below).
+  const forbidden =
     finite.length === 0 ? 1 : Math.max(...finite.map(Math.abs)) * 2 * Math.max(rows, cols) + 1;
-  const forbidden = spread;
-  const n = Math.max(rows, cols);
   const at = (r: number, c: number): number => {
-    if (r >= rows || c >= cols) return 0;
     const value = cost[r]?.[c];
     return value === undefined || !Number.isFinite(value) ? forbidden : value;
   };
-  // 1-based arrays of the classic formulation.
+  // The algorithm needs rows ≤ columns: with more rows, solve the transpose.
+  const transposed = rows > cols;
+  const n = transposed ? cols : rows;
+  const m = transposed ? rows : cols;
+  const a = (i: number, j: number) => (transposed ? at(j, i) : at(i, j));
+  // 1-based arrays of the classic formulation; p[j] is the row matched to column j.
   const u = new Array<number>(n + 1).fill(0);
-  const v = new Array<number>(n + 1).fill(0);
-  const p = new Array<number>(n + 1).fill(0);
-  const way = new Array<number>(n + 1).fill(0);
+  const v = new Array<number>(m + 1).fill(0);
+  const p = new Array<number>(m + 1).fill(0);
+  const way = new Array<number>(m + 1).fill(0);
   for (let i = 1; i <= n; i += 1) {
     p[0] = i;
     let j0 = 0;
-    const minv = new Array<number>(n + 1).fill(Number.POSITIVE_INFINITY);
-    const used = new Array<boolean>(n + 1).fill(false);
+    const minv = new Array<number>(m + 1).fill(Number.POSITIVE_INFINITY);
+    const used = new Array<boolean>(m + 1).fill(false);
     do {
       used[j0] = true;
       const i0 = p[j0] as number;
       let delta = Number.POSITIVE_INFINITY;
       let j1 = 0;
-      for (let j = 1; j <= n; j += 1) {
+      for (let j = 1; j <= m; j += 1) {
         if (used[j]) continue;
-        const reduced = at(i0 - 1, j - 1) - (u[i0] as number) - (v[j] as number);
+        const reduced = a(i0 - 1, j - 1) - (u[i0] as number) - (v[j] as number);
         if (reduced < (minv[j] as number)) {
           minv[j] = reduced;
           way[j] = j0;
@@ -55,7 +58,7 @@ export function assignMinCost(cost: readonly (readonly number[])[]): number[] {
           j1 = j;
         }
       }
-      for (let j = 0; j <= n; j += 1) {
+      for (let j = 0; j <= m; j += 1) {
         if (used[j]) {
           u[p[j] as number] = (u[p[j] as number] as number) + delta;
           v[j] = (v[j] as number) - delta;
@@ -72,15 +75,18 @@ export function assignMinCost(cost: readonly (readonly number[])[]): number[] {
     } while (j0 !== 0);
   }
   const answer = new Array<number>(rows).fill(-1);
-  for (let j = 1; j <= n; j += 1) {
-    const row = (p[j] as number) - 1;
-    const col = j - 1;
-    if (row < 0 || row >= rows || col >= cols) continue;
+  for (let j = 1; j <= m; j += 1) {
+    const i = (p[j] as number) - 1;
+    if (i < 0) continue;
+    const [row, col] = transposed ? [j - 1, i] : [i, j - 1];
     const value = cost[row]?.[col];
     if (value !== undefined && Number.isFinite(value)) answer[row] = col;
   }
   return answer;
 }
+
+/** The candidates each job of a batch brings, cheapest first (Hassan M1: bounds the matrix). */
+export const BATCH_CANDIDATES_PER_JOB = 10;
 
 /** One job of a batch: its candidates with the cost of giving each the job (minutes). */
 export interface BatchJob {
@@ -90,7 +96,8 @@ export interface BatchJob {
 
 /**
  * The courier each job of a batch gets (handoff 82): the assignment with the lowest sum of
- * costs, a courier given to one job at most. A job with no candidate left gets none. Jobs are
+ * costs, a courier given to one job at most, each job bringing its {@link BATCH_CANDIDATES_PER_JOB}
+ * cheapest couriers. A job with no candidate left gets none. Jobs are
  * taken in the order given, at most `maxJobs` (the rest keep their own ranking), and couriers
  * ordered by id, so the answer never depends on how the inputs were read.
  */
@@ -98,7 +105,13 @@ export function batchAssign(
   jobs: readonly BatchJob[],
   options: { readonly maxJobs: number },
 ): Map<Id<'DispatchJob'>, Id<'Courier'>> {
-  const taken = jobs.slice(0, Math.max(0, options.maxJobs));
+  const taken = jobs.slice(0, Math.max(0, options.maxJobs)).map((job) => ({
+    jobId: job.jobId,
+    candidates: [...job.candidates]
+      .filter((candidate) => Number.isFinite(candidate.cost))
+      .sort((a, b) => a.cost - b.cost || (a.courierId < b.courierId ? -1 : 1))
+      .slice(0, BATCH_CANDIDATES_PER_JOB),
+  }));
   const couriers = [
     ...new Set(taken.flatMap((job) => job.candidates.map((candidate) => candidate.courierId))),
   ].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));

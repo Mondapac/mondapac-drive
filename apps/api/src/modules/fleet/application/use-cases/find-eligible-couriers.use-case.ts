@@ -57,6 +57,11 @@ export interface AvailableFleetCourier {
   readonly employed: boolean;
   /** Carries a delivery now (only with `includeBusy`). */
   readonly busy: boolean;
+  /**
+   * Every delivery the courier carries now, picked up or not, from delivery's events (only
+   * with `includeBusy`; empty otherwise): dispatch's cap on stacked jobs counts these.
+   */
+  readonly openDeliveryIds: readonly string[];
 }
 
 /** The most accounts one {@link FleetDirectory.payeeProfiles} call reads. */
@@ -142,6 +147,7 @@ export class FleetDirectory {
         idleSince: courier.idleSince ?? courier.createdAt,
         employed: courier.employmentType === 'employee',
         busy,
+        openDeliveryIds: query.includeBusy === true ? [...(courier.openDeliveryIds ?? [])] : [],
       });
     }
     return available.sort(

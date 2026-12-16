@@ -82,10 +82,8 @@ describe('dispatch commitments (database integration, handoff 82)', () => {
       expect(read.ok).toBe(true);
       if (!read.ok) return;
       expect([...read.value.offered]).toEqual([offered]);
-      expect(read.value.assigned.get(carrier)).toEqual({
-        deliveryIds: [first.deliveryId, second.deliveryId],
-        onRoute: false,
-      });
+      expect(read.value.assigned.get(carrier)).toEqual([first.deliveryId, second.deliveryId]);
+      expect(read.value.onRoute.size).toBe(0);
       expect(read.value.assigned.has(idle)).toBe(false);
 
       // An expired offer no longer commits the courier.

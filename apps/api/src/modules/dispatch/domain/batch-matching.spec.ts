@@ -52,6 +52,25 @@ describe('assignMinCost (Hungarian method)', () => {
     ).toEqual([0, 1]);
   });
 
+  it('matches a few rows against many columns, and many rows against a few', () => {
+    const wide = [Array.from({ length: 300 }, (_, c) => (c === 217 ? 1 : 50))];
+    expect(assignMinCost(wide)).toEqual([217]);
+    const tall = Array.from({ length: 300 }, (_, r) => [r === 42 ? 1 : 50]);
+    const picks = assignMinCost(tall);
+    expect(picks[42]).toBe(0);
+    expect(picks.filter((col) => col === 0)).toHaveLength(1);
+  });
+
+  it('stays fast at the largest batch (100 jobs, 1000 couriers)', () => {
+    const random = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const next = random(11);
+    const cost = Array.from({ length: 100 }, () => Array.from({ length: 1000 }, () => next() * 30));
+    const began = performance.now();
+    const picks = assignMinCost(cost);
+    expect(performance.now() - began).toBeLessThan(2000);
+    expect(new Set(picks).size).toBe(100);
+  });
+
   it('answers empty inputs', () => {
     expect(assignMinCost([])).toEqual([]);
     expect(assignMinCost([[], []])).toEqual([-1, -1]);

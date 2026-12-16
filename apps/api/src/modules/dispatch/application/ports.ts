@@ -62,9 +62,10 @@ export interface DispatchJobRepository {
    */
   lockCouriers(market: MarketContext, courierIds: readonly string[]): Promise<void>;
   /**
-   * What these couriers are committed to (handoff 82): those holding a pending, unexpired offer,
-   * and for each courier with assigned jobs, the deliveries of those jobs (oldest assignment
-   * first) and whether any of them belongs to a planned route (never stacked).
+   * What these couriers are committed to in dispatch (handoff 82): those holding a pending,
+   * unexpired offer; each courier's ASSIGNED (not yet collected) jobs' deliveries, oldest
+   * assignment first; and those on a released or started route (never stacked). Collected
+   * parcels are not here: fleet's open deliveries count those.
    */
   commitments(
     market: MarketContext,
@@ -105,10 +106,8 @@ export const COURIER_AVAILABILITY = Symbol('CourierAvailability');
 /** What a set of couriers is committed to in dispatch (handoff 82). */
 export interface CourierCommitments {
   readonly offered: ReadonlySet<string>;
-  readonly assigned: ReadonlyMap<
-    string,
-    { readonly deliveryIds: readonly Id<'Delivery'>[]; readonly onRoute: boolean }
-  >;
+  readonly assigned: ReadonlyMap<string, readonly Id<'Delivery'>[]>;
+  readonly onRoute: ReadonlySet<string>;
 }
 
 /** Couriers' last known distance from a point (tracking's `CourierPositions`). */

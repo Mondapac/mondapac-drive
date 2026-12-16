@@ -163,7 +163,7 @@ export class InMemoryDispatchJobs implements DispatchJobRepository {
   commitments(market: MarketContext, courierIds: readonly Id<'Courier'>[], now: Temporal.Instant) {
     const asked = new Set<string>(courierIds);
     const offered = new Set<string>();
-    const assigned = new Map<string, { deliveryIds: Id<'Delivery'>[]; onRoute: boolean }>();
+    const assigned = new Map<string, Id<'Delivery'>[]>();
     const jobs = [...this.jobs.values()]
       .filter((job) => job.marketId === market.marketId)
       .sort(
@@ -174,9 +174,7 @@ export class InMemoryDispatchJobs implements DispatchJobRepository {
     for (const job of jobs) {
       if (job.status === 'ASSIGNED' && job.assignment && asked.has(job.assignment.courierId)) {
         const id = job.assignment.courierId;
-        const known = assigned.get(id) ?? { deliveryIds: [], onRoute: this.onRoute.has(id) };
-        known.deliveryIds.push(job.deliveryId);
-        assigned.set(id, known);
+        assigned.set(id, [...(assigned.get(id) ?? []), job.deliveryId]);
       }
       for (const offer of job.offers) {
         if (
@@ -188,7 +186,8 @@ export class InMemoryDispatchJobs implements DispatchJobRepository {
         }
       }
     }
-    return Promise.resolve({ offered, assigned });
+    const onRoute = new Set([...this.onRoute].filter((id) => asked.has(id)));
+    return Promise.resolve({ offered, assigned, onRoute });
   }
 
   /** Each `lockCouriers` call's ids, in order. */

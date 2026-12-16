@@ -32,8 +32,13 @@ export interface BusyCandidate {
   readonly detourSeconds?: number;
   /** The delivery the courier carries now (the first, when more). */
   readonly withDeliveryId: Id<'Delivery'>;
-  /** How many jobs the courier carried when ranked: a change since makes the choice stale. */
+  /** How many deliveries the courier carried when ranked, picked up or not. */
   readonly carrying: number;
+  /**
+   * How many of them dispatch still held as assigned (not yet collected) when ranked: any
+   * change since (a new assignment, a pickup, a drop-off) makes the choice stale (Hassan H1).
+   */
+  readonly assigned?: number;
 }
 
 export interface SoonFreeSettings {

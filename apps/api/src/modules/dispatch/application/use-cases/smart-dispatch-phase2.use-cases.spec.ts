@@ -36,7 +36,12 @@ import {
 } from '../../../../../test/support/dispatch-markets';
 import { openGate } from '../../../../../test/support/system-only-denial';
 import type { EventDelivery } from '../../../../platform/events/event-delivery';
-import { openDispatchJob, pendingOffers, recordAssignment } from '../../domain/dispatch-job';
+import {
+  openDispatchJob,
+  pendingOffers,
+  recordAssignment,
+  recordCollection,
+} from '../../domain/dispatch-job';
 import type { DispatchSettings } from '../../domain/dispatch-settings';
 import type { SmartSettings } from '../../domain/smart-dispatch';
 import { AdvanceDispatchJobs } from './advance-dispatch-jobs.use-case';
@@ -110,6 +115,7 @@ describe.each([
   const base = dispatchSettings.get(marketId);
 
   function setUp(smart: Partial<SmartSettings>, tweak: Partial<DispatchSettings> = {}) {
+    carried.clear();
     const current: DispatchSettings = {
       ...base,
       waveSize: 1,
@@ -176,11 +182,13 @@ describe.each([
   }
   type Setup = ReturnType<typeof setUp>;
 
+  /** The deliveries each courier carries, as fleet reports them (picked up or not). */
+  const carried = new Map<number, Id<'Delivery'>[]>();
   /** Courier n at `point` (distance as tracking would report it from P1). */
   const put = (t: Setup, n: number, point: GeoPoint, busy = false) =>
     t.couriers.put(
       market,
-      courier(n, busy ? { busy: true } : {}),
+      courier(n, busy ? { busy: true, carrying: carried.get(n) ?? [] } : {}),
       Math.round(Math.abs(point.lat - P1.lat) * 111_000),
       point,
     );
@@ -200,7 +208,10 @@ describe.each([
   const jobOf = async (t: Setup, n: number) => (await t.jobs.findByDelivery(market, delivery(n)))!;
   const offeredTo = async (t: Setup, n: number) =>
     pendingOffers(await jobOf(t, n)).map((offer) => offer.courierId);
-  /** Courier `who` carries delivery `n` (assigned in dispatch, in `status` in delivery). */
+  /**
+   * Courier `who` carries delivery `n`: in `status` in delivery, in fleet's open deliveries, and
+   * in dispatch ASSIGNED before the pickup or COLLECTED after it, as in production.
+   */
   const carrying = async (
     t: Setup,
     who: number,
@@ -226,7 +237,13 @@ describe.each([
       start,
       base,
     );
-    await t.jobs.insert(market, recordAssignment(job, courierId(who), start).job);
+    const assigned = recordAssignment(job, courierId(who), start).job;
+    const pickedUp = ['PICKED_UP', 'AT_DROPOFF'].includes(status);
+    await t.jobs.insert(
+      market,
+      pickedUp ? recordCollection(assigned, courierId(who), start).job : assigned,
+    );
+    carried.set(who, [...(carried.get(who) ?? []), delivery(n)]);
   };
 
   describe('batch matching', () => {
@@ -348,6 +365,18 @@ describe.each([
       t.jobs.onRoute.add(courierId(3));
       put(t, 1, north(P1, 100), true);
       put(t, 3, north(P1, 100), true);
+      put(t, 2, north(P1, -3000));
+      await book(t, 1, P1);
+
+      expect(await offeredTo(t, 1)).toEqual([courierId(2)]);
+    });
+
+    it('counts parcels already picked up: never past the most orders (Hassan H1)', async () => {
+      const t = setUp({ scoring: 'on', stacking: { ...quiet(base.smart).stacking, state: 'on' } });
+      // Job 50 picked up (COLLECTED in dispatch), job 51 from the same pickup not yet.
+      await carrying(t, 1, 50, 'PICKED_UP', P1, north(P1, 3000));
+      await carrying(t, 1, 51, 'ASSIGNED', P1, north(P1, 3000));
+      put(t, 1, north(P1, 50), true);
       put(t, 2, north(P1, -3000));
       await book(t, 1, P1);
 

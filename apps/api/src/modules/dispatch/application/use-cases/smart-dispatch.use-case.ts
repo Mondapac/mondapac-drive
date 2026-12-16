@@ -39,7 +39,7 @@ import {
   type DispatchPause,
 } from '../../domain/smart-dispatch';
 import { courierOf, isAdmin } from '../callers';
-import type { BusyKind } from '../../domain/busy-couriers';
+import { busyActs, type BusyKind } from '../../domain/busy-couriers';
 import type { DispatchSettings } from '../../domain/dispatch-settings';
 import { accessDenied, jobNotFound, refusingBrokenRules, type DispatchFailure } from '../failure';
 import type {
@@ -436,7 +436,7 @@ export class ConfirmSuggestion extends UseCase<
         const [busy, held] = await Promise.all([
           suggestion.busy === undefined
             ? jobs.busyCouriers(market, [courierId.value], now)
-            : stillCarrying(jobs, market, courierId.value, suggestion.busy.kind, rules, now),
+            : stillCarrying(jobs, market, courierId.value, suggestion.busy, rules, now),
           holds.held(market, [courierId.value]),
         ]);
         // A suggestion made before package 81 knows the employment only from a direct action.
@@ -629,26 +629,25 @@ export class ViewDirectAssignment extends UseCase<
 }
 
 /**
- * The busy guard for a suggested courier who carries a job (handoff 82): still a candidate while
- * they hold no offer, are on no released route, and carry one job (about to finish) or fewer
- * than the Market's stacking limit (stacked). Answers the courier as busy otherwise.
+ * The busy guard for a suggested courier who carries a job (handoff 82): still a candidate only
+ * while the feature that found them is on (Hassan L1), they hold no offer, are on no released
+ * route, and dispatch holds exactly the assigned jobs it held when suggesting (no new job, no
+ * pickup since: Hassan H1). Answers the courier as busy otherwise.
  */
 async function stillCarrying(
   jobs: DispatchJobRepository,
   market: MarketContext,
   courierId: Id<'Courier'>,
-  kind: BusyKind,
+  busy: { readonly kind: BusyKind; readonly assigned?: number },
   rules: DispatchSettings,
   now: Temporal.Instant,
 ): Promise<ReadonlySet<string>> {
   const committed = await jobs.commitments(market, [courierId], now);
-  const carried = committed.assigned.get(courierId);
   const fits =
+    busyActs(busy.kind, rules.smart) &&
     !committed.offered.has(courierId) &&
-    carried !== undefined &&
-    !carried.onRoute &&
-    (kind === 'stacked'
-      ? carried.deliveryIds.length < rules.smart.stacking.maxOrders
-      : carried.deliveryIds.length === 1);
+    !committed.onRoute.has(courierId) &&
+    busy.assigned !== undefined &&
+    (committed.assigned.get(courierId)?.length ?? 0) === busy.assigned;
   return fits ? new Set() : new Set([courierId]);
 }
