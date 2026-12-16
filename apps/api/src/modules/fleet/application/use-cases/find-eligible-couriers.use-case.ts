@@ -26,6 +26,12 @@ export interface EligibleCourierQuery {
   /** Chilled or frozen goods: a cold-chain capable courier with a cold box and its documents. */
   readonly coldChain: boolean;
   readonly serviceArea: string;
+  /**
+   * Also couriers who carry a delivery, marked `busy` (smart dispatch phase 2, handoff 82:
+   * couriers about to finish and stacking). Dispatch decides whether such a courier may take
+   * more; by default they are left out.
+   */
+  readonly includeBusy?: boolean;
 }
 
 /** A vehicle dispatch may give the courier the job in. */
@@ -49,6 +55,13 @@ export interface AvailableFleetCourier {
   readonly idleSince: Temporal.Instant;
   /** An employee rather than a contractor (dispatch's "prefer employed" setting). */
   readonly employed: boolean;
+  /** Carries a delivery now (only with `includeBusy`). */
+  readonly busy: boolean;
+  /**
+   * Every delivery the courier carries now, picked up or not, from delivery's events (only
+   * with `includeBusy`; empty otherwise): dispatch's cap on stacked jobs counts these.
+   */
+  readonly openDeliveryIds: readonly string[];
 }
 
 /** The most accounts one {@link FleetDirectory.payeeProfiles} call reads. */
@@ -104,14 +117,21 @@ export class FleetDirectory {
     };
     const found = await this.unitOfWork.run(
       context.market,
-      async () => ok(await this.couriers.findOnlineInArea(context.market, query.serviceArea)),
+      async () =>
+        ok(
+          await this.couriers.findOnlineInArea(context.market, query.serviceArea, {
+            withOnDelivery: query.includeBusy === true,
+          }),
+        ),
       { readOnly: true },
     );
     if (!found.ok) return [];
     const available: AvailableFleetCourier[] = [];
     for (const courier of found.value) {
-      // A courier who carries a delivery takes no other job until it is over.
-      if (courier.activeDeliveryId !== undefined) continue;
+      // A courier who carries a delivery takes no other job until it is over, unless dispatch
+      // asks for them to weigh a next or a second job (handoff 82).
+      const busy = courier.activeDeliveryId !== undefined || courier.shift === 'on_delivery';
+      if (busy && query.includeBusy !== true) continue;
       const vehicles = vehiclesForWork(courier, need, rules, now);
       if (vehicles.length === 0) continue;
       available.push({
@@ -126,6 +146,8 @@ export class FleetDirectory {
         // An online courier always has one (a database CHECK); defensive only.
         idleSince: courier.idleSince ?? courier.createdAt,
         employed: courier.employmentType === 'employee',
+        busy,
+        openDeliveryIds: query.includeBusy === true ? [...(courier.openDeliveryIds ?? [])] : [],
       });
     }
     return available.sort(

@@ -7,6 +7,7 @@ import {
   type Clock,
   type Id,
   type IdGenerator,
+  type MarketContext,
   type Result,
 } from '@mondapac-drive/shared-kernel';
 import type { AuditWriter } from '../../../../platform/audit/audit-writer';
@@ -38,6 +39,8 @@ import {
   type DispatchPause,
 } from '../../domain/smart-dispatch';
 import { courierOf, isAdmin } from '../callers';
+import { busyActs, type BusyKind } from '../../domain/busy-couriers';
+import type { DispatchSettings } from '../../domain/dispatch-settings';
 import { accessDenied, jobNotFound, refusingBrokenRules, type DispatchFailure } from '../failure';
 import type {
   CourierAccounts,
@@ -431,7 +434,9 @@ export class ConfirmSuggestion extends UseCase<
         // courier has committed by now, or waits for this unit.
         await jobs.lockCouriers(market, [courierId.value]);
         const [busy, held] = await Promise.all([
-          jobs.busyCouriers(market, [courierId.value], now),
+          suggestion.busy === undefined
+            ? jobs.busyCouriers(market, [courierId.value], now)
+            : stillCarrying(jobs, market, courierId.value, suggestion.busy, rules, now),
           holds.held(market, [courierId.value]),
         ]);
         // A suggestion made before package 81 knows the employment only from a direct action.
@@ -621,4 +626,28 @@ export class ViewDirectAssignment extends UseCase<
       declineReasons: direct ? this.deps.settings.get(market.marketId).smart.declineReasons : [],
     });
   }
+}
+
+/**
+ * The busy guard for a suggested courier who carries a job (handoff 82): still a candidate only
+ * while the feature that found them is on (Hassan L1), they hold no offer, are on no released
+ * route, and dispatch holds exactly the assigned jobs it held when suggesting (no new job, no
+ * pickup since: Hassan H1). Answers the courier as busy otherwise.
+ */
+async function stillCarrying(
+  jobs: DispatchJobRepository,
+  market: MarketContext,
+  courierId: Id<'Courier'>,
+  busy: { readonly kind: BusyKind; readonly assigned?: number },
+  rules: DispatchSettings,
+  now: Temporal.Instant,
+): Promise<ReadonlySet<string>> {
+  const committed = await jobs.commitments(market, [courierId], now);
+  const fits =
+    busyActs(busy.kind, rules.smart) &&
+    !committed.offered.has(courierId) &&
+    !committed.onRoute.has(courierId) &&
+    busy.assigned !== undefined &&
+    (committed.assigned.get(courierId)?.length ?? 0) === busy.assigned;
+  return fits ? new Set() : new Set([courierId]);
 }

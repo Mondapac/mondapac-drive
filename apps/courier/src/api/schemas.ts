@@ -84,6 +84,9 @@ export type ForcedOffline = z.infer<typeof forcedOffline>;
 export const courierStatus = z.object({
   shift: z.enum(SHIFT_STATES),
   activeDeliveryId: z.string().min(1).nullable(),
+  // Every delivery carried now, the active one first (two with stacking); older servers leave
+  // it out.
+  openDeliveryIds: z.array(z.string().min(1)).max(10).default([]),
   // Set until the courier next goes online; older servers leave it out.
   forcedOffline: forcedOffline.nullable().default(null),
 });

@@ -33,6 +33,7 @@ export class FleetCourierAvailability implements CourierAvailability {
   async findEligibleCouriers(
     context: CallContext,
     needs: DispatchRequirements,
+    options?: { readonly includeBusy?: boolean },
   ): Promise<readonly AvailableCourier[]> {
     const rates = this.markets.get(context.market.marketId).delivery.rateCard.vehicles;
     const vehicleTypes = VEHICLE_TYPES.filter(
@@ -43,6 +44,7 @@ export class FleetCourierAvailability implements CourierAvailability {
       vehicleTypes,
       coldChain: needs.temperature !== 'ambient',
       serviceArea: needs.serviceAreaCode,
+      ...(options?.includeBusy === true ? { includeBusy: true } : {}),
     });
     const found: AvailableCourier[] = [];
     for (const courier of couriers) {
@@ -63,6 +65,15 @@ export class FleetCourierAvailability implements CourierAvailability {
         serviceAreaCodes: [needs.serviceAreaCode],
         idleSince: courier.idleSince,
         employed: courier.employed,
+        ...(courier.busy
+          ? {
+              busy: true,
+              carrying: courier.openDeliveryIds.flatMap((id) => {
+                const parsed = parseId<'Delivery'>(id);
+                return parsed.ok ? [parsed.value] : [];
+              }),
+            }
+          : {}),
       });
     }
     return found;

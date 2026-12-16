@@ -79,7 +79,12 @@ export interface CourierRepository {
    */
   touch(market: MarketContext, actorIds: readonly string[]): Promise<void>;
   /** The active couriers who are online in a service area, with their vehicles and documents. */
-  findOnlineInArea(market: MarketContext, serviceAreaCode: string): Promise<CourierState[]>;
+  /** `withOnDelivery`: couriers on a delivery too (handoff 82: soon free, stacking). */
+  findOnlineInArea(
+    market: MarketContext,
+    serviceAreaCode: string,
+    options?: { readonly withOnDelivery?: boolean },
+  ): Promise<CourierState[]>;
 }
 export const COURIER_REPOSITORY = Symbol('CourierRepository');
 

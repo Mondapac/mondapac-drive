@@ -95,6 +95,9 @@ export class RegistrySmartDispatchMetrics implements SmartDispatchMetrics {
   readonly #etaError;
   readonly #ended;
   readonly #assigned;
+  readonly #busy;
+  readonly #batchJobs;
+  readonly #batchMatched;
 
   constructor(registry: MetricsRegistry) {
     this.#shadow = registry.counter(
@@ -134,9 +137,28 @@ export class RegistrySmartDispatchMetrics implements SmartDispatchMetrics {
       'Assignments by method and whether the courier is an employee',
       ['market', 'employed', 'method'],
     );
+    this.#busy = registry.counter(
+      'drive_dispatch_busy_chosen_total',
+      'Jobs given first to a courier who carried one (about to finish, or stacked)',
+      ['market', 'kind'],
+    );
+    this.#batchJobs = registry.counter(
+      'drive_dispatch_batch_jobs_total',
+      'Jobs taken into batch matching',
+      ['market'],
+    );
+    this.#batchMatched = registry.counter(
+      'drive_dispatch_batch_matched_total',
+      'Jobs batch matching gave a courier',
+      ['market'],
+    );
   }
 
-  shadowCompared(marketId: MarketId, feature: 'scoring' | 'direct', agreed: boolean): void {
+  shadowCompared(
+    marketId: MarketId,
+    feature: 'scoring' | 'direct' | 'batch' | 'soon-free' | 'stacked',
+    agreed: boolean,
+  ): void {
     this.#shadow.inc({ market: marketId, feature, agreed: String(agreed) });
   }
 
@@ -162,5 +184,14 @@ export class RegistrySmartDispatchMetrics implements SmartDispatchMetrics {
 
   assignedTo(marketId: MarketId, employed: boolean, method: 'offer' | 'direct' | 'manual'): void {
     this.#assigned.inc({ market: marketId, employed: String(employed), method });
+  }
+
+  busyChosen(marketId: MarketId, kind: 'soon-free' | 'stacked'): void {
+    this.#busy.inc({ market: marketId, kind });
+  }
+
+  batchRun(marketId: MarketId, jobs: number, matched: number): void {
+    this.#batchJobs.inc({ market: marketId }, jobs);
+    this.#batchMatched.inc({ market: marketId }, matched);
   }
 }

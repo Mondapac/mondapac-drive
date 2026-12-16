@@ -47,6 +47,16 @@ export interface JobSuggestion {
   readonly cost: SuggestionCost;
   /** Shadow only: who the current rules offered first (null: nobody yet). */
   readonly actualCourierId: string | null;
+  /**
+   * The courier carries a delivery now (handoff 82): about to finish it, or a second order from
+   * the same pickup with the delay it adds to the first. Older servers leave it out.
+   */
+  readonly busy?: {
+    readonly kind: 'soon-free' | 'stacked';
+    readonly detourSeconds?: number;
+  } | null;
+  /** The courier batch matching chose for the job (handoff 82). */
+  readonly batchCourierId?: string | null;
   readonly at: string;
 }
 

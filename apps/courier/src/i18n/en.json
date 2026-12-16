@@ -44,7 +44,9 @@
     "messages": "Messages",
     "messagesUnread": "Messages, new",
     "shiftToday": "Your shift today: {{time}}, {{area}}",
-    "forcedOffline": "Dispatch set you offline: {{reason}}"
+    "forcedOffline": "Dispatch set you offline: {{reason}}",
+    "alsoCarrying": "Also carrying: open delivery {{position}}",
+    "offerWithJob": "This offer comes on top of the delivery you carry now: a second order from the same pickup, or the next one near your drop-off."
   },
   "offer": {
     "title": "New delivery offer",

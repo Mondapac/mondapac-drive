@@ -127,6 +127,18 @@ const SMART_INTEGERS = [
   'reliabilityMaxMinutes',
 ] as const;
 
+/** Phase 2 (handoff 82): each feature's state, then its numbers. */
+const PHASE2_STATES = ['batch.state', 'soonFree.state', 'stacking.state'] as const;
+const PHASE2_INTEGERS = [
+  'batch.intervalSeconds',
+  'batch.maxJobs',
+  'soonFree.withinMinutes',
+  'stacking.maxOrders',
+  'stacking.pickupRadiusMetres',
+  'stacking.detourMaxMinutes',
+  'stacking.pickupExtraMinutes',
+] as const;
+
 const PLANNER_INTEGERS = [
   'cutOffMinutes',
   'maxStopsPerRoute',
@@ -200,6 +212,9 @@ export function leavesOf(
         { path: 'dispatch.smart.escalation', kind: 'json' },
         { path: 'dispatch.smart.areaModes', kind: 'json' },
         { path: 'dispatch.smart.windows', kind: 'list' },
+        // Phase 2 (handoff 82): batch matching, soon-free couriers, stacking.
+        ...PHASE2_STATES.map((leaf) => ({ path: `dispatch.smart.${leaf}`, kind: 'text' as const })),
+        ...PHASE2_INTEGERS.map((leaf) => integer(`dispatch.smart.${leaf}`)),
       ];
     // The cold-chain limit (and cold jobs first) in its own section, which a second admin
     // approves (Hassan L4, package 81): a looser limit risks food safety.

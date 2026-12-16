@@ -105,7 +105,12 @@ export function createMockCourierApi(options: MockOptions) {
   const settings = courierSettings.parse(options.settings ?? fixture.settings);
   const clock = options.clock;
   let signedIn = false;
-  let status: CourierStatus = { shift: 'offline', activeDeliveryId: null, forcedOffline: null };
+  let status: CourierStatus = {
+    shift: 'offline',
+    activeDeliveryId: null,
+    openDeliveryIds: [],
+    forcedOffline: null,
+  };
   let pending: Offer | null = null;
   let offerCount = 0;
   const jobs = new Map<string, Job>();
@@ -262,7 +267,12 @@ export function createMockCourierApi(options: MockOptions) {
     signOut() {
       signedIn = false;
       device = null;
-      status = { shift: 'offline', activeDeliveryId: null, forcedOffline: null };
+      status = {
+        shift: 'offline',
+        activeDeliveryId: null,
+        openDeliveryIds: [],
+        forcedOffline: null,
+      };
       pending = null;
       return Promise.resolve();
     },
@@ -312,7 +322,12 @@ export function createMockCourierApi(options: MockOptions) {
       const deliveryId = pending.deliveryId;
       const job = jobs.get(deliveryId)!;
       jobs.set(deliveryId, { ...job, courierId: 'mock-courier-1' });
-      status = { shift: 'on_delivery', activeDeliveryId: deliveryId, forcedOffline: null };
+      status = {
+        shift: 'on_delivery',
+        activeDeliveryId: deliveryId,
+        openDeliveryIds: [deliveryId],
+        forcedOffline: null,
+      };
       pending = null;
       return Promise.resolve({ deliveryId });
     },
@@ -356,7 +371,12 @@ export function createMockCourierApi(options: MockOptions) {
       direct.delete(deliveryId);
       declines.push({ deliveryId, reason });
       if (status.activeDeliveryId === deliveryId) {
-        status = { shift: 'online', activeDeliveryId: null, forcedOffline: null };
+        status = {
+          shift: 'online',
+          activeDeliveryId: null,
+          openDeliveryIds: [],
+          forcedOffline: null,
+        };
       }
       return Promise.resolve();
     },
@@ -414,7 +434,12 @@ export function createMockCourierApi(options: MockOptions) {
         });
       }
       if (event.type === 'delivered' || event.type === 'delivery_failed') {
-        status = { shift: 'online', activeDeliveryId: null, forcedOffline: null };
+        status = {
+          shift: 'online',
+          activeDeliveryId: null,
+          openDeliveryIds: [],
+          forcedOffline: null,
+        };
       }
       return Promise.resolve(updated);
     },
@@ -633,7 +658,12 @@ export function createMockCourierApi(options: MockOptions) {
       const job = jobs.get(deliveryId)!;
       jobs.set(deliveryId, { ...job, courierId: 'mock-courier-1' });
       direct.set(deliveryId, reasons);
-      status = { shift: 'on_delivery', activeDeliveryId: deliveryId, forcedOffline: null };
+      status = {
+        shift: 'on_delivery',
+        activeDeliveryId: deliveryId,
+        openDeliveryIds: [deliveryId],
+        forcedOffline: null,
+      };
       return deliveryId;
     },
     /** The direct assignments the courier declined, in order. */

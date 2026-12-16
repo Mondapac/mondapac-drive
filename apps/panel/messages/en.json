@@ -3124,6 +3124,9 @@
       "auto-plan": "Auto-plan and manual changes",
       "road-lines": "Road lines on the maps",
       "sms-arriving": "Courier arriving SMS",
+      "smart-batch": "Batch matching",
+      "smart-soon-free": "Couriers about to finish",
+      "smart-stacking": "Two orders together (stacking)",
       "road-matrix": "Route order on road times"
     },
     "field": {
@@ -3196,6 +3199,16 @@
       "sms-arriving": "Courier arriving",
       "sms-arriving-enabled": "Send the courier arriving SMS",
       "sms-arriving-radius": "Distance from the drop-off",
+      "smart-batch": "Match waiting orders together",
+      "smart-batch-interval": "Every",
+      "smart-batch-max-jobs": "Orders per batch, most",
+      "smart-soon-free": "Offer couriers about to finish",
+      "smart-soon-free-within": "Finishing within",
+      "smart-stacking": "Give a second order from the same pickup",
+      "smart-stacking-max-orders": "Orders together, most",
+      "smart-stacking-radius": "Pickups apart, most",
+      "smart-stacking-detour": "Delay to the first order, most",
+      "smart-stacking-pickup-extra": "Time a second pickup takes",
       "road-matrix-state": "Order and time routes on the roads",
       "road-matrix-timeout": "Road time wait (milliseconds)",
       "road-matrix-max-points": "Most places in one road time request",
@@ -3272,6 +3285,16 @@
       "sms-arriving": "Sent once, when the courier comes within the distance of the drop-off.",
       "sms-arriving-enabled": "One more SMS per delivery, so it costs more.",
       "sms-arriving-radius": "In a straight line, from 100 to 5000 metres.",
+      "smart-batch": "Instead of giving each waiting order the best courier left one after another, all orders waiting at the same moment are matched to couriers together, so the total travel is lowest. Off: not used. Shadow: computed and shown on the dispatch board, but it acts on nothing. On: used for real.",
+      "smart-batch-interval": "How often waiting orders are matched together. A new order waits at most this long for its first offer.",
+      "smart-batch-max-jobs": "The most orders matched in one batch; the rest use their own ranking.",
+      "smart-soon-free": "A courier whose parcel is on board and whose drop-off is only a few minutes away can be offered the next order, counted from after that drop-off. Off: not used. Shadow: computed and shown on the dispatch board, but it acts on nothing. On: used for real.",
+      "smart-soon-free-within": "How close to their drop-off a courier must be to count as about to finish.",
+      "smart-stacking": "A courier who has not yet picked up an on-demand order can get a second one from the same or a nearby pickup, and carries both. Never for scheduled orders. Off: not used. Shadow: computed and shown on the dispatch board, but it acts on nothing. On: used for real.",
+      "smart-stacking-max-orders": "How many on-demand orders one courier may carry together. 1 turns stacking off.",
+      "smart-stacking-radius": "How far apart the two pickups may be. 0 means the same place only.",
+      "smart-stacking-detour": "How much later the first order may arrive because of the second pickup.",
+      "smart-stacking-pickup-extra": "Minutes a second pickup at the same place adds (find, check, load).",
       "road-matrix-state": "Off: routes are ordered and timed on straight lines times the road factor. Shadow: routes keep that order, and the planner shows the road time beside each route with the minutes a road order would save. On: auto-plan and every change order the stops and estimate arrival times on road times from the self-hosted road router. If it is unavailable, slow or a route has too many stops, that route uses straight lines. Free: no paid service is used. Routes locked by hand are never re-planned.",
       "road-matrix-timeout": "How long the planner waits for road times before it uses straight lines for that route.",
       "road-matrix-max-points": "Pickups and drop-offs asked together, at most 100. A bigger auto-plan is asked route by route.",
@@ -3344,6 +3367,21 @@
         "on": "On"
       },
       "smart-employee-direct": {
+        "off": "Off",
+        "shadow": "Shadow (compare only)",
+        "on": "On"
+      },
+      "smart-batch": {
+        "off": "Off",
+        "shadow": "Shadow (compare only)",
+        "on": "On"
+      },
+      "smart-soon-free": {
+        "off": "Off",
+        "shadow": "Shadow (compare only)",
+        "on": "On"
+      },
+      "smart-stacking": {
         "off": "Off",
         "shadow": "Shadow (compare only)",
         "on": "On"
@@ -4156,7 +4194,10 @@
       "reliability": "Reliability",
       "total": "Total cost",
       "minutes": "{value} min",
-      "lower-wins": "The lowest total wins."
+      "lower-wins": "The lowest total wins.",
+      "stacked": "Carries a delivery from the same pickup now: this would be a second order, about {minutes} min later for the first.",
+      "soon-free": "Finishing a delivery nearby: the time to pickup counts from after that drop-off.",
+      "batch": "Batch matching would give this delivery to {name}."
     },
     "mode": {
       "chip": "{mode}: {cause}",
