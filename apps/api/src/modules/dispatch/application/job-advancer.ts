@@ -26,11 +26,14 @@ import {
   type JobChange,
   type OfferStops,
 } from '../domain/dispatch-job';
+import { busyActs, type BusyCandidate } from '../domain/busy-couriers';
 import type { DispatchSettings } from '../domain/dispatch-settings';
+import type { RankedCandidate } from '../domain/matching';
 import { JOB_EXHAUSTED } from '../domain/events/dispatch-events';
 import {
   effectiveMode,
   payBoostFor,
+  type DispatchMode,
   type DispatchPause,
   type EffectiveMode,
   type ScoredCandidate,
@@ -60,6 +63,59 @@ import {
 
 /** What advancing one job did. */
 export type Advanced = 'unchanged' | 'advanced' | 'stale';
+
+/** A job read and ranked, before its unit (handoff 82: the batch ranks all due jobs first). */
+export interface PlannedAdvance {
+  readonly jobId: Id<'DispatchJob'>;
+  readonly mode: DispatchMode;
+  /** The due wave waits for the next batch. */
+  readonly hold: boolean;
+  readonly settings: DispatchSettings;
+  readonly now: Temporal.Instant;
+  readonly stops?: OfferStops;
+  readonly ranking?: Ranking;
+}
+
+/** Batch matching's answer for one job (handoff 82). */
+export interface BatchHint {
+  readonly state: 'shadow' | 'on';
+  /** The courier the batch gave the job; absent when it gave none. */
+  readonly pick?: Id<'Courier'>;
+  /** The couriers the batch gave other jobs. */
+  readonly taken: ReadonlySet<string>;
+}
+
+/** The smart order less couriers who carry a job whose feature is only in shadow. */
+export function actingSmart(
+  ranking: Ranking,
+  settings: DispatchSettings,
+): readonly ScoredCandidate[] | undefined {
+  const busy = ranking.busy;
+  if (ranking.smart === undefined || busy === undefined || busy.size === 0) return ranking.smart;
+  return ranking.smart.filter((candidate) => {
+    const why = busy.get(candidate.courierId);
+    return why === undefined || busyActs(why.kind, settings.smart);
+  });
+}
+
+/**
+ * An order with the batch's courier first (from the smart order when the order lacks them) and
+ * without the couriers the batch gave other jobs.
+ */
+export function pinBatch(
+  order: readonly RankedCandidate[],
+  smart: readonly ScoredCandidate[],
+  batch: BatchHint,
+): RankedCandidate[] {
+  const rest = order.filter(
+    (candidate) => candidate.courierId !== batch.pick && !batch.taken.has(candidate.courierId),
+  );
+  if (batch.pick === undefined) return rest;
+  const inOrder = order.find((candidate) => candidate.courierId === batch.pick);
+  const scored = smart.find((candidate) => candidate.courierId === batch.pick);
+  const pick = inOrder ?? (scored === undefined ? undefined : asCandidate(scored));
+  return pick === undefined ? rest : [pick, ...rest];
+}
 
 /** The mode a job runs in now: its area's, a time window's, a pause's or its own. */
 export function modeOf(
@@ -111,12 +167,31 @@ export class JobAdvancer {
     @Inject(SMART_DISPATCH_METRICS) private readonly metrics: SmartDispatchMetrics,
   ) {}
 
-  /** `pauses`: the Market's active pauses when the caller read them already (the sweep). */
+  /**
+   * `pauses`: the Market's active pauses when the caller read them already (the sweep).
+   * `holdWave`: a due wave waits for the next batch (handoff 82); offer timeouts and the rest
+   * still run. Unset: waits exactly when batch matching is on.
+   */
   async advance(
     context: CallContext,
     jobId: Id<'DispatchJob'>,
-    known?: { readonly pauses: readonly DispatchPause[] },
+    known?: { readonly pauses: readonly DispatchPause[]; readonly holdWave?: boolean },
   ): Promise<Advanced> {
+    const planned = await this.plan(context, jobId, known);
+    if (planned === 'unchanged') return 'unchanged';
+    return this.commit(context, planned);
+  }
+
+  /**
+   * Reads the job and, when a wave is due in automatic or assisted mode, ranks its couriers:
+   * the half of {@link advance} before the unit, which the batch takes for every due job first
+   * (handoff 82). `unchanged` when there is nothing to do.
+   */
+  async plan(
+    context: CallContext,
+    jobId: Id<'DispatchJob'>,
+    known?: { readonly pauses: readonly DispatchPause[]; readonly holdWave?: boolean },
+  ): Promise<PlannedAdvance | 'unchanged'> {
     const { market } = context;
     const settings = this.settings.get(market.marketId);
     const now = this.clock.now();
@@ -141,10 +216,12 @@ export class JobAdvancer {
       if (mode === 'assisted' && found.suggestion?.kind === 'assisted') return 'unchanged';
     }
     const manual = mode === 'manual';
+    // With batch matching on, a wave waits for the batch unless the batch itself asks.
+    const hold = (known?.holdWave ?? settings.smart.batch.state === 'on') && mode === 'automatic';
     const resume = (job: DispatchJob) => (manual ? job : resumeOffering(job, now));
     const preview = sweep(resume(found), now, settings);
-    if (!preview.changed && !preview.waveDue) return 'unchanged';
-    const waveWanted = preview.waveDue && !manual;
+    if (!preview.changed && (!preview.waveDue || hold)) return 'unchanged';
+    const waveWanted = preview.waveDue && !manual && !hold;
     const stops =
       waveWanted && preview.job.stops === undefined
         ? await this.stopsFor(context, preview.job)
@@ -154,7 +231,27 @@ export class JobAdvancer {
           smart: smartWanted(settings) || mode === 'assisted',
         })
       : undefined;
+    return {
+      jobId,
+      mode,
+      hold,
+      settings,
+      now,
+      ...(stops === undefined ? {} : { stops }),
+      ...(ranking === undefined ? {} : { ranking }),
+    };
+  }
 
+  /** The half of {@link advance} in the unit, with the batch's choice when there is one. */
+  async commit(
+    context: CallContext,
+    planned: PlannedAdvance,
+    batch?: BatchHint,
+  ): Promise<Advanced> {
+    const { market } = context;
+    const { jobId, mode, settings, now, stops, ranking } = planned;
+    const manual = mode === 'manual';
+    const resume = (job: DispatchJob) => (manual ? job : resumeOffering(job, now));
     try {
       const saved = await this.unitOfWork.run(market, async () => {
         const job = await this.jobs.findById(market, jobId);
@@ -168,13 +265,19 @@ export class JobAdvancer {
         if (swept.waveDue && manual) {
           change = { job: holdForDispatcher(swept.job), events: swept.events };
           changed = true;
-        } else if (swept.waveDue && ranking !== undefined && ready.stops !== undefined) {
+        } else if (
+          swept.waveDue &&
+          !planned.hold &&
+          ranking !== undefined &&
+          ready.stops !== undefined
+        ) {
           const decided = this.decide(
             ready,
             await this.stillFree(market, ranking, now),
             mode === 'assisted' ? 'assisted' : 'automatic',
             settings,
             now,
+            batch,
           );
           change = { job: decided.job, events: [...swept.events, ...decided.events] };
           changed = true;
@@ -209,7 +312,35 @@ export class JobAdvancer {
     const ids = candidateIds(ranking);
     if (ids.length === 0) return ranking;
     await this.jobs.lockCouriers(market, ids);
-    const busy = await this.jobs.busyCouriers(market, ids, now);
+    const carrying: ReadonlyMap<string, BusyCandidate> = ranking.busy ?? new Map();
+    const busy = new Set<string>(
+      await this.jobs.busyCouriers(
+        market,
+        ids.filter((id) => !carrying.has(id)),
+        now,
+      ),
+    );
+    // A courier who carries a job stays a candidate only while dispatch holds exactly the
+    // assigned jobs it held when ranked (no new one, no pickup since), they hold no offer and
+    // are on no released route (handoff 82, Hassan H1).
+    if (carrying.size > 0) {
+      const committed = await this.jobs.commitments(
+        market,
+        [...carrying.keys()] as Id<'Courier'>[],
+        now,
+      );
+      for (const [courierId, why] of carrying) {
+        const assigned = committed.assigned.get(courierId)?.length ?? 0;
+        if (
+          committed.offered.has(courierId) ||
+          committed.onRoute.has(courierId) ||
+          why.assigned === undefined ||
+          assigned !== why.assigned
+        ) {
+          busy.add(courierId);
+        }
+      }
+    }
     return busy.size === 0 ? ranking : withoutCouriers(ranking, busy);
   }
 
@@ -220,9 +351,12 @@ export class JobAdvancer {
     mode: 'automatic' | 'assisted',
     settings: DispatchSettings,
     now: Temporal.Instant,
+    batch?: BatchHint,
   ): JobChange {
     const { smart } = settings;
     const marketId = job.marketId;
+    // Couriers who carry a job act only with their feature on; in shadow they are shown only.
+    const acting = actingSmart(ranking, settings);
     const smartTop = ranking.smart?.[0];
     const nextId = () => this.ids.next<'DispatchOffer'>();
     const wave = (candidates: Parameters<typeof sendWave>[1]) =>
@@ -236,16 +370,18 @@ export class JobAdvancer {
       );
 
     if (mode === 'assisted') {
-      const pick: ScoredCandidate | undefined = smartTop;
+      const pick: ScoredCandidate | undefined = acting?.[0];
       // Nobody to suggest: the round still counts, so the job is exhausted to a dispatcher in time.
       if (pick === undefined) return wave([]);
-      const suggestion = this.suggestionOf('assisted', pick, settings, now);
+      const suggestion = this.suggestionOf('assisted', pick, ranking, settings, now);
       this.metrics.etaSource(marketId, pick.cost.etaKind);
       return { job: holdWithSuggestion(job, suggestion), events: [] };
     }
 
-    const scoring = smart.scoring === 'on' && ranking.smart !== undefined;
-    const order = scoring ? (ranking.smart ?? []).map(asCandidate) : ranking.classic;
+    const scoring = smart.scoring === 'on' && acting !== undefined;
+    let order = scoring ? (acting ?? []).map(asCandidate) : ranking.classic;
+    // Batch matching on: the batch's courier first; couriers it gave other jobs left out.
+    if (batch?.state === 'on') order = pinBatch(order, acting ?? [], batch);
     const first = order[0];
     const firstScored =
       first === undefined ? undefined : ranking.smart?.find((s) => s.courierId === first.courierId);
@@ -257,21 +393,44 @@ export class JobAdvancer {
       change = wave(order);
     }
     if (firstScored !== undefined) this.metrics.etaSource(marketId, firstScored.cost.etaKind);
+    if (first !== undefined && ranking.busy?.has(first.courierId) === true) {
+      this.metrics.busyChosen(marketId, ranking.busy.get(first.courierId)?.kind ?? 'soon-free');
+    }
 
     // Shadow: show what the feature in shadow would have done, and count agreement.
-    if (
+    const batchPick =
+      batch?.pick === undefined
+        ? undefined
+        : ranking.smart?.find((s) => s.courierId === batch.pick);
+    const shadowBusy =
       smartTop !== undefined &&
-      (smart.scoring === 'shadow' || smart.employeeDirect === 'shadow')
+      ranking.busy?.has(smartTop.courierId) === true &&
+      !busyActs(ranking.busy.get(smartTop.courierId)?.kind ?? 'soon-free', smart);
+    const shadowTop = batch?.state === 'shadow' && batchPick !== undefined ? batchPick : smartTop;
+    if (
+      shadowTop !== undefined &&
+      (smart.scoring === 'shadow' ||
+        smart.employeeDirect === 'shadow' ||
+        batch?.state === 'shadow' ||
+        shadowBusy)
     ) {
       const shadow = {
-        ...this.suggestionOf('shadow', smartTop, settings, now),
+        ...this.suggestionOf('shadow', shadowTop, ranking, settings, now),
         actualCourierId: first?.courierId ?? null,
+        ...(batch?.pick === undefined ? {} : { batchCourierId: batch.pick }),
       };
-      if (smart.scoring === 'shadow') {
+      if (smart.scoring === 'shadow' && smartTop !== undefined) {
         this.metrics.shadowCompared(marketId, 'scoring', smartTop.courierId === first?.courierId);
       }
-      if (smart.employeeDirect === 'shadow') {
+      if (smart.employeeDirect === 'shadow' && smartTop !== undefined) {
         this.metrics.shadowCompared(marketId, 'direct', !smartTop.employed);
+      }
+      if (batch?.state === 'shadow' && batch.pick !== undefined) {
+        this.metrics.shadowCompared(marketId, 'batch', batch.pick === first?.courierId);
+      }
+      if (shadowBusy && smartTop !== undefined) {
+        const kind = ranking.busy?.get(smartTop.courierId)?.kind ?? 'soon-free';
+        this.metrics.shadowCompared(marketId, kind, smartTop.courierId === first?.courierId);
       }
       if (change.job.status === 'OFFERING') {
         change = { job: withShadow(change.job, shadow), events: change.events };
@@ -283,9 +442,11 @@ export class JobAdvancer {
   private suggestionOf(
     kind: Suggestion['kind'],
     pick: ScoredCandidate,
+    ranking: Ranking,
     settings: DispatchSettings,
     now: Temporal.Instant,
   ): Suggestion {
+    const busy = ranking.busy?.get(pick.courierId);
     return {
       kind,
       courierId: pick.courierId,
@@ -295,6 +456,15 @@ export class JobAdvancer {
       etaSeconds: pick.etaSeconds,
       cost: pick.cost,
       at: now,
+      ...(busy === undefined
+        ? {}
+        : {
+            busy: {
+              kind: busy.kind,
+              ...(busy.detourSeconds === undefined ? {} : { detourSeconds: busy.detourSeconds }),
+              ...(busy.assigned === undefined ? {} : { assigned: busy.assigned }),
+            },
+          }),
     };
   }
 

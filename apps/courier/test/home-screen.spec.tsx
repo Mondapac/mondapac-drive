@@ -194,3 +194,26 @@ it('carries on going online when the courier comes back from allowing location',
   expect(harness.tracking.start).toHaveBeenCalledTimes(1);
   expect(onWentOnline).toHaveBeenCalledTimes(1);
 });
+
+it('shows an offer on top of the delivery carried, and opens each delivery carried (handoff 82)', async () => {
+  const harness = await createHarness();
+  await harness.api.setShift('online');
+  const offer = await harness.api.currentOffer();
+  jest.spyOn(harness.api, 'currentOffer').mockResolvedValue(offer);
+  jest.spyOn(harness.api, 'status').mockResolvedValue({
+    shift: 'on_delivery',
+    activeDeliveryId: 'd-1',
+    openDeliveryIds: ['d-1', 'd-2'],
+    forcedOffline: null,
+  });
+  const handlers = await renderHome(harness);
+  await screen.findByText('Continue active delivery');
+  await press('Also carrying: open delivery 2');
+  expect(handlers.onOpenJob).toHaveBeenCalledWith('d-2');
+  await screen.findByText('New delivery offer');
+  expect(
+    screen.getByText(
+      'This offer comes on top of the delivery you carry now: a second order from the same pickup, or the next one near your drop-off.',
+    ),
+  ).toBeOnTheScreen();
+});

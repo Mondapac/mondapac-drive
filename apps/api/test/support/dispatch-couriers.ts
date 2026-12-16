@@ -41,8 +41,16 @@ export class InMemoryCouriers implements CourierAvailability, CourierProximity {
     );
   }
 
-  findEligibleCouriers(context: CallContext): Promise<readonly AvailableCourier[]> {
-    return Promise.resolve(this.#available.get(context.market.marketId) ?? []);
+  /** Couriers marked `busy` only with `includeBusy`, as fleet answers (handoff 82). */
+  findEligibleCouriers(
+    context: CallContext,
+    _needs?: unknown,
+    options?: { readonly includeBusy?: boolean },
+  ): Promise<readonly AvailableCourier[]> {
+    const all = this.#available.get(context.market.marketId) ?? [];
+    return Promise.resolve(
+      options?.includeBusy === true ? all : all.filter((courier) => courier.busy !== true),
+    );
   }
 
   nearestCouriers(

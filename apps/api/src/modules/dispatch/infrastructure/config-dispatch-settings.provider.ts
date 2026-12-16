@@ -18,6 +18,7 @@ export class ConfigDispatchSettingsProvider implements DispatchSettingsProvider 
       ...market.dispatch,
       timeZone: market.timezone,
       averageSpeedKmh: market.dispatch.planner.averageSpeedKmh,
+      serviceMinutesPerStop: market.dispatch.planner.serviceMinutesPerStop,
     });
   }
 }

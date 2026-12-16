@@ -61,6 +61,17 @@ export interface DispatchJobRepository {
    * second sees the first's. Read-write unit only; ids that are not ids are skipped.
    */
   lockCouriers(market: MarketContext, courierIds: readonly string[]): Promise<void>;
+  /**
+   * What these couriers are committed to in dispatch (handoff 82): those holding a pending,
+   * unexpired offer; each courier's ASSIGNED (not yet collected) jobs' deliveries, oldest
+   * assignment first; and those on a released or started route (never stacked). Collected
+   * parcels are not here: fleet's open deliveries count those.
+   */
+  commitments(
+    market: MarketContext,
+    courierIds: readonly Id<'Courier'>[],
+    now: Temporal.Instant,
+  ): Promise<CourierCommitments>;
   /** The job holding the offer of this id, or undefined. */
   findByOffer(
     market: MarketContext,
@@ -83,12 +94,21 @@ export const DISPATCH_JOB_REPOSITORY = Symbol('DispatchJobRepository');
  * `FleetDirectory.findEligibleCouriers`). Read before the unit of work opens.
  */
 export interface CourierAvailability {
+  /** With `includeBusy`, couriers who carry a delivery too, marked `busy` (handoff 82). */
   findEligibleCouriers(
     context: CallContext,
     needs: DispatchRequirements,
+    options?: { readonly includeBusy?: boolean },
   ): Promise<readonly AvailableCourier[]>;
 }
 export const COURIER_AVAILABILITY = Symbol('CourierAvailability');
+
+/** What a set of couriers is committed to in dispatch (handoff 82). */
+export interface CourierCommitments {
+  readonly offered: ReadonlySet<string>;
+  readonly assigned: ReadonlyMap<string, readonly Id<'Delivery'>[]>;
+  readonly onRoute: ReadonlySet<string>;
+}
 
 /** Couriers' last known distance from a point (tracking's `CourierPositions`). */
 export interface CourierProximity {
@@ -387,7 +407,15 @@ export const COURIER_HOLDS = Symbol('CourierHoldRepository');
 /** Smart dispatch's monitoring (handoff 80, package 58 registry). Counts and seconds only. */
 export interface SmartDispatchMetrics {
   /** A shadow choice was compared with what dispatch did. */
-  shadowCompared(marketId: MarketId, feature: 'scoring' | 'direct', agreed: boolean): void;
+  shadowCompared(
+    marketId: MarketId,
+    feature: 'scoring' | 'direct' | 'batch' | 'soon-free' | 'stacked',
+    agreed: boolean,
+  ): void;
+  /** A courier who carries a job was given the next (handoff 82). */
+  busyChosen(marketId: MarketId, kind: 'soon-free' | 'stacked'): void;
+  /** A batch matched this many jobs (handoff 82). */
+  batchRun(marketId: MarketId, jobs: number, matched: number): void;
   /** A wave, suggestion or direct assignment went out on this ETA source. */
   etaSource(marketId: MarketId, kind: 'straight' | 'osrm' | 'google'): void;
   /** Road routing failed and dispatch fell back to the straight line. */

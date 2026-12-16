@@ -81,6 +81,21 @@ export function followJob(current: CourierJob | undefined, report: DeliveryRepor
  * The delivery a courier is on now: of their open jobs, the one they were given first (then by
  * delivery id), so the answer is stable while a dispatcher's extra assignment waits behind it.
  */
+/** Every open job's delivery, oldest assignment first (the active one first, handoff 82). */
+export function openDeliveriesOf(jobs: readonly CourierJob[]): Id<'Delivery'>[] {
+  return jobs
+    .filter(
+      (job): job is CourierJob & { readonly assignedAt: Temporal.Instant } =>
+        !job.ended && job.courierAccountId !== undefined && job.assignedAt !== undefined,
+    )
+    .sort(
+      (a, b) =>
+        a.assignedAt.epochMilliseconds - b.assignedAt.epochMilliseconds ||
+        (a.deliveryId < b.deliveryId ? -1 : a.deliveryId > b.deliveryId ? 1 : 0),
+    )
+    .map((job) => job.deliveryId);
+}
+
 export function activeDeliveryOf(jobs: readonly CourierJob[]): Id<'Delivery'> | undefined {
   const open = jobs.filter(
     (job): job is CourierJob & { readonly assignedAt: Temporal.Instant } =>

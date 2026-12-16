@@ -157,6 +157,39 @@ export class InMemoryDispatchJobs implements DispatchJobRepository {
     return Promise.resolve(busy as ReadonlySet<string>);
   }
 
+  /** Couriers on a released route (stand-in for the routes table). */
+  readonly onRoute = new Set<string>();
+
+  commitments(market: MarketContext, courierIds: readonly Id<'Courier'>[], now: Temporal.Instant) {
+    const asked = new Set<string>(courierIds);
+    const offered = new Set<string>();
+    const assigned = new Map<string, Id<'Delivery'>[]>();
+    const jobs = [...this.jobs.values()]
+      .filter((job) => job.marketId === market.marketId)
+      .sort(
+        (a, b) =>
+          (a.assignment?.at.epochMilliseconds ?? 0) - (b.assignment?.at.epochMilliseconds ?? 0) ||
+          (a.id < b.id ? -1 : 1),
+      );
+    for (const job of jobs) {
+      if (job.status === 'ASSIGNED' && job.assignment && asked.has(job.assignment.courierId)) {
+        const id = job.assignment.courierId;
+        assigned.set(id, [...(assigned.get(id) ?? []), job.deliveryId]);
+      }
+      for (const offer of job.offers) {
+        if (
+          offer.status === 'PENDING' &&
+          asked.has(offer.courierId) &&
+          offer.expiresAt.epochMilliseconds > now.epochMilliseconds
+        ) {
+          offered.add(offer.courierId);
+        }
+      }
+    }
+    const onRoute = new Set([...this.onRoute].filter((id) => asked.has(id)));
+    return Promise.resolve({ offered, assigned, onRoute });
+  }
+
   /** Each `lockCouriers` call's ids, in order. */
   readonly locked: string[][] = [];
   /** Runs when a lock is taken: a test changes the jobs here, as a racing unit would have. */
@@ -578,6 +611,14 @@ export class RecordingMetrics implements SmartDispatchMetrics {
   assignedTo(marketId: string, employed: boolean, method: string) {
     this.lines.push(`assigned ${marketId} ${employed} ${method}`);
   }
+
+  busyChosen(marketId: string, kind: string) {
+    this.lines.push(`busy ${marketId} ${kind}`);
+  }
+
+  batchRun(marketId: string, jobs: number, matched: number) {
+    this.lines.push(`batch ${marketId} ${jobs} ${matched}`);
+  }
 }
 
 /** The smart dispatch fakes a JobAdvancer needs, for tests that leave them at their defaults. */
@@ -622,6 +663,7 @@ export function makeAdvancer(
     smart.metrics,
     unitOfWork,
     clock,
+    facts,
   );
   return new JobAdvancer(
     jobs,

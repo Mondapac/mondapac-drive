@@ -55,6 +55,9 @@ const boardJobBody = (job: BoardJob) => ({
           etaSeconds: job.suggestion.etaSeconds,
           cost: job.suggestion.cost,
           actualCourierId: job.suggestion.actualCourierId ?? null,
+          // Handoff 82: the courier carries a job now; the courier batch matching chose.
+          busy: job.suggestion.busy ?? null,
+          batchCourierId: job.suggestion.batchCourierId ?? null,
           at: job.suggestion.at.toString(),
         },
 });

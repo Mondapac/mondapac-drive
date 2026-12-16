@@ -38,4 +38,6 @@ export interface DispatchSettings {
   readonly timeZone: string;
   /** Average speed for a trip estimate (the planner's), km/h. */
   readonly averageSpeedKmh: number;
+  /** Minutes a stop takes (the planner's): a soon-free courier's drop-off (handoff 82). */
+  readonly serviceMinutesPerStop: number;
 }

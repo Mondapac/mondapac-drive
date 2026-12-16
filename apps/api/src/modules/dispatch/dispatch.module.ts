@@ -44,9 +44,11 @@ import {
   DISPATCH_SETTINGS,
   OFFER_EARNINGS,
   DISPATCH_PAUSES,
+  SMART_DISPATCH_METRICS,
   COURIER_HOLDS,
   type CourierHoldRepository,
   type DispatchPauseRepository,
+  type SmartDispatchMetrics,
   type CourierAccounts,
   type CourierEmployment,
   type CourierAvailability,
@@ -306,6 +308,7 @@ const plannerUseCases = [
         DISPATCH_SETTINGS,
         DISPATCH_PAUSES,
         AUDIT_WRITER,
+        SMART_DISPATCH_METRICS,
       ],
       useFactory: (
         gate: UseCaseGate,
@@ -316,6 +319,7 @@ const plannerUseCases = [
         settings: DispatchSettingsProvider,
         pauses: DispatchPauseRepository,
         audit: AuditWriter,
+        metrics: SmartDispatchMetrics,
       ) =>
         new AdvanceDispatchJobs(gate, {
           jobs,
@@ -325,6 +329,7 @@ const plannerUseCases = [
           settings,
           pauses,
           audit,
+          metrics,
         }),
     },
     {
