@@ -227,6 +227,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
       columnUpdate: [
         'courier_id',
         'done_at',
+        'locked',
         'released_at',
         'started_at',
         'status',

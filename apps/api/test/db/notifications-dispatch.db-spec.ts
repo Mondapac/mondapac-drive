@@ -712,23 +712,26 @@ describe('notifications (database integration)', () => {
         value: { arriving: 2, queued: 0 },
       });
       arrivingNow = [];
-      expect(
-        await outbound.insertSms(market, {
-          id: uuid(),
-          deliveryId,
-          kind: 'arriving',
-          eventId: uuid(),
-          reference: 'ORD-1',
-          status: 'pending',
-          attempts: 0,
-          nextAttemptAt: clock.now(),
-          lastErrorCode: null,
-          sentAt: null,
-          deadAt: null,
-          providerMessageId: null,
-          createdAt: clock.now(),
-        }),
-      ).toBe(0);
+      const again = await db.unitOfWork.run(market, async () =>
+        ok(
+          await outbound.insertSms(market, {
+            id: uuid(),
+            deliveryId,
+            kind: 'arriving',
+            eventId: uuid(),
+            reference: 'ORD-1',
+            status: 'pending',
+            attempts: 0,
+            nextAttemptAt: clock.now(),
+            lastErrorCode: null,
+            sentAt: null,
+            deadAt: null,
+            providerMessageId: null,
+            createdAt: clock.now(),
+          }),
+        ),
+      );
+      expect(again.ok && again.value).toBe(0);
       const known = await db.unitOfWork.run(market, async () =>
         ok(await outbound.deliveriesWithSms(market, 'arriving', [deliveryId, elsewhere, uuid()])),
       );

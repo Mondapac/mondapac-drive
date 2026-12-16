@@ -495,6 +495,7 @@ describe('delivery events (database integration)', () => {
         externalReference: expect.stringMatching(/^order-/) as unknown,
         dropoffPhone: '+61 400 000 000',
         recipientPin: expect.stringMatching(code === 'AU' ? /^[0-9]{4}$/ : /^[0-9]{6}$/) as unknown,
+        recipientLanguage: null,
       });
       const anonymous = testCallContext(marketOf(code), 'anonymous');
       await expect(view.forDispatch(anonymous, id as Id<'Delivery'>)).rejects.toThrow(/refused/);
