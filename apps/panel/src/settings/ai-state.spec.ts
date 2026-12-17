@@ -44,6 +44,48 @@ describe('Settings > AI state (handoff 84)', () => {
     expect(aiValue({ ...state, models: ['a', 'a', ''] }, AI_PATHS.models)).toBeUndefined();
   });
 
+  it('reads and writes each capability route list and the route kinds allowed outside (package 85)', () => {
+    const state = aiFrom(
+      leaves({
+        [AI_PATHS.outside]: ['anthropic-api'],
+        [AI_PATHS.routes]: {
+          'reporting.ops-summary': ['bedrock-mantle/anthropic.claude-haiku-5-5'],
+        },
+      }),
+    );
+    expect(state.outside).toEqual({
+      'bedrock-mantle': false,
+      'anthropic-api': true,
+      'openai-api': false,
+      'gemini-api': false,
+    });
+    expect(state.routes['reporting.ops-summary']).toEqual([
+      'bedrock-mantle/anthropic.claude-haiku-5-5',
+      '',
+      '',
+    ]);
+    expect(state.routes['delivery.delay-explanation']).toEqual(['', '', '']);
+    const next = {
+      ...state,
+      outside: { ...state.outside, 'gemini-api': true },
+      routes: {
+        ...state.routes,
+        'delivery.delay-explanation': ['', 'gemini-api/gemini-3.8-flash', ''],
+      },
+    };
+    expect(aiValue(next, AI_PATHS.outside)).toEqual(['anthropic-api', 'gemini-api']);
+    expect(aiValue(next, AI_PATHS.routes)).toEqual({
+      'reporting.ops-summary': ['bedrock-mantle/anthropic.claude-haiku-5-5'],
+      'delivery.delay-explanation': ['gemini-api/gemini-3.8-flash'],
+    });
+    expect(
+      aiValue(
+        { ...state, routes: { 'reporting.ops-summary': ['a/b', 'a/b', ''] } },
+        AI_PATHS.routes,
+      ),
+    ).toBeUndefined();
+  });
+
   it('shows micro-dollars as dollars and back, never through a float', () => {
     expect(displayOf('usd', 2_000_000, 'USD')).toBe('2.00');
     expect(displayOf('usd', 1_500, 'USD')).toBe('0.0015');

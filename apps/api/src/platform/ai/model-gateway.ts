@@ -43,6 +43,8 @@ export class ModelGateway {
     this.#keys = {
       'anthropic-api': config.aiModels.anthropicApiKey,
       'bedrock-mantle': config.aiModels.bedrockApiKey,
+      'openai-api': config.aiModels.openAiApiKey,
+      'gemini-api': config.aiModels.geminiApiKey,
     };
     if (this.#killed) {
       new Logger('ModelGateway').warn({

@@ -22,6 +22,7 @@ export class GatewayAiStatusReader implements AiStatusReader {
       killSwitch: overview.killSwitch,
       keys: overview.keys,
       models: overview.models,
+      routes: overview.routes,
       capabilities: overview.capabilities.map((capability) => ({
         id: capability.id,
         dataCategories: capability.dataCategories,

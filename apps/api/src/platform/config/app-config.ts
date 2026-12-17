@@ -160,6 +160,7 @@ export interface AppConfig {
   readonly metrics: { readonly port: number; readonly host: string } | null;
   /**
    * The AI model routes' keys and the kill switch (`AI_ANTHROPIC_API_KEY`, `AI_BEDROCK_API_KEY`,
+   * `AI_OPENAI_API_KEY`, `AI_GEMINI_API_KEY`,
    * `AI_KILL_SWITCH`; handoff 84). Keys print as a marker only; read by platform/ai alone.
    */
   readonly aiModels: AiModelsConfig;

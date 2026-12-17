@@ -6,9 +6,27 @@
  * families and never types a model id or a price.
  */
 
-/** How a route is reached; each has one adapter in `platform/ai`. */
-export const ROUTE_KINDS = ['anthropic-api', 'bedrock-mantle'] as const;
+/**
+ * How a route is reached; each has one adapter in `platform/ai`. The order is the order a
+ * Market's model family list expands to (the region-pinned route of a family first).
+ */
+export const ROUTE_KINDS = ['bedrock-mantle', 'anthropic-api', 'openai-api', 'gemini-api'] as const;
 export type RouteKind = (typeof ROUTE_KINDS)[number];
+
+/** The company that runs the model of each route kind (one server key per route kind). */
+export const ROUTE_PROVIDER = {
+  'anthropic-api': 'anthropic',
+  'bedrock-mantle': 'anthropic',
+  'openai-api': 'openai',
+  'gemini-api': 'google',
+} as const satisfies Record<RouteKind, string>;
+export type ModelProviderName = (typeof ROUTE_PROVIDER)[RouteKind];
+
+/**
+ * OpenAI's data residency prefixes that process the request in the region, not only store it
+ * (`<prefix>.api.openai.com`); a row records one as its region, or null for the global host.
+ */
+export const OPENAI_PROCESSING_REGIONS = ['au', 'us', 'eu', 'jp', 'in'] as const;
 
 /** The check of a route's contract; absent, the row is not usable. */
 export interface DataTermsCheck {
@@ -23,16 +41,26 @@ export interface DataTermsCheck {
 }
 
 export interface RouteRow {
-  /** `<route>/<model>`, unique. */
+  /** `<route>/<model>` ({@link routeIdOf}), unique. */
   readonly id: string;
-  readonly provider: 'anthropic';
+  readonly provider: ModelProviderName;
   readonly route: RouteKind;
   /** The model, the same on every route (`claude-haiku-5-5`): a Market's list names it. */
   readonly family: string;
   /** The exact model version id sent on this route. */
   readonly model: string;
-  /** The processing region; null is never usable in a Market that pins its data residency. */
+  /**
+   * The processing region the route is pinned to: a cloud region (`ap-southeast-2`) or a
+   * provider's residency area (OpenAI `au`). Null: the provider does not pin it (global
+   * processing), so the row runs in a Market only when an admin allows that route kind outside
+   * the Market's regions (Settings > AI).
+   */
   readonly region: string | null;
+  /**
+   * Where the data is processed, in words, as the panel shows it next to the route (data, not a
+   * translation key): `Sydney, Australia`, `Global (mostly United States)`.
+   */
+  readonly location: string;
   /** The no-retention and no-training check, or null while it is not done. */
   readonly dataTerms: DataTermsCheck | null;
   /** List price in US dollars per million tokens, from the provider's price page. */
@@ -57,8 +85,8 @@ export function priceOf(row: RouteRow): ModelTokenPrice {
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-/** At most 20 characters, so a Market's list stays short. */
-export const FAMILY = /^[a-z0-9][a-z0-9.-]{0,19}$/;
+/** At most 40 characters (`gemini-3.5-flash-lite`). */
+export const FAMILY = /^[a-z0-9][a-z0-9.-]{0,39}$/;
 const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,199}$/;
 const REGION = /^[a-z]{2}(?:-[a-z]+)+-\d$/;
 /**
@@ -68,21 +96,43 @@ const REGION = /^[a-z]{2}(?:-[a-z]+)+-\d$/;
  */
 const BEDROCK_MODEL = /^(?:au\.)?anthropic\./;
 
+/**
+ * A row's id: `<route>/<model>`, or `<route>/<region>/<model>` for an OpenAI residency row (the
+ * same model on the global host and on a residency host are two routes).
+ */
+export function routeIdOf(row: Pick<RouteRow, 'route' | 'model' | 'region'>): string {
+  return row.route === 'openai-api' && row.region !== null
+    ? `${row.route}/${row.region}/${row.model}`
+    : `${row.route}/${row.model}`;
+}
+
 /** Why a row is invalid, or null. Checked once, when the catalogue is loaded. */
 export function routeRowProblem(row: RouteRow): string | null {
-  if (row.id !== `${row.route}/${row.model}`) return `${row.id}: the id is "<route>/<model>"`;
+  if (row.id !== routeIdOf(row)) return `${row.id}: the id is ${routeIdOf(row)}`;
   if (!(ROUTE_KINDS as readonly string[]).includes(row.route)) return `${row.id}: unknown route`;
-  if (row.provider !== 'anthropic') return `${row.id}: unknown provider`;
+  if (row.provider !== ROUTE_PROVIDER[row.route]) return `${row.id}: wrong provider for the route`;
   if (!FAMILY.test(row.family)) return `${row.id}: the family is lowercase a-z 0-9 . -`;
   if (!MODEL.test(row.model)) return `${row.id}: invalid model id`;
   if (row.route === 'bedrock-mantle' && !BEDROCK_MODEL.test(row.model)) {
     return `${row.id}: a Bedrock model id is "anthropic." or "au.anthropic." (no cross-region profile)`;
   }
-  // Anthropic's own API is one host with no region control: its rows record none.
-  if (row.route === 'anthropic-api' && row.region !== null) {
-    return `${row.id}: an anthropic-api row records no region`;
+  // Anthropic's own API and the Gemini API are one global host each: their rows record none.
+  if ((row.route === 'anthropic-api' || row.route === 'gemini-api') && row.region !== null) {
+    return `${row.id}: a ${row.route} row records no region`;
   }
-  if (row.region !== null && !REGION.test(row.region)) return `${row.id}: invalid region`;
+  if (row.route === 'bedrock-mantle' && (row.region === null || !REGION.test(row.region))) {
+    return `${row.id}: a Bedrock row records its AWS region`;
+  }
+  if (
+    row.route === 'openai-api' &&
+    row.region !== null &&
+    !(OPENAI_PROCESSING_REGIONS as readonly string[]).includes(row.region)
+  ) {
+    return `${row.id}: an openai-api region is one of ${OPENAI_PROCESSING_REGIONS.join(', ')}`;
+  }
+  if (row.location.trim() === '' || row.location.length > 60) {
+    return `${row.id}: the location is 1 to 60 characters`;
+  }
   for (const price of [row.inputUsdPerMTok, row.outputUsdPerMTok]) {
     if (!Number.isFinite(price) || price <= 0 || price > 1000) {
       return `${row.id}: a price is above 0 and at most 1000 US dollars per million tokens`;
@@ -126,7 +176,12 @@ export class RouteCatalogue {
     return [...new Set(this.#rows.map((row) => row.family))].sort();
   }
 
-  /** The rows of a family, in route order: the provider's own API first, the fallback next. */
+  /** The row of an id, or undefined. */
+  row(id: string): RouteRow | undefined {
+    return this.#rows.find((row) => row.id === id);
+  }
+
+  /** The rows of a family, in route order: the region-pinned route first. */
   routesOf(family: string): RouteRow[] {
     return this.#rows
       .filter((row) => row.family === family)

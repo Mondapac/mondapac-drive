@@ -1,6 +1,7 @@
 # ADR-0002: AI as an assistive capability (AI gateway lite)
 
-**Status:** Accepted (2026-12-16, chosen by the project owner; handoff 84)
+**Status:** Accepted (2026-12-16, chosen by the project owner; handoff 84). Points 1 and 5
+amended by ADR-0003 (more providers; outside the region by admin choice).
 
 ## Context
 

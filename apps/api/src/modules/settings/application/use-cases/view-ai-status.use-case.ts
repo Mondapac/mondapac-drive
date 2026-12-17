@@ -6,13 +6,27 @@ import { ACCESS_DENIED, adminOf, type SettingsFailure } from '../failure';
 /**
  * What the Settings > AI page shows next to the section's values (handoff 84): whether the
  * server's kill switch is set and which model keys are set (never a key), whether each approved
- * model can be called in the Market now and why not, each AI capability's status, and what AI
+ * model and route can be called in the Market now and why not, where each route processes data, each AI capability's status, and what AI
  * has cost today and this month, in US micro-dollars. Numbers and codes only.
  */
 export interface AiStatus {
   readonly killSwitch: boolean;
   readonly keys: Readonly<Record<string, boolean>>;
   readonly models: readonly { readonly family: string; readonly problem: string | null }[];
+  /**
+   * Every approved route (package 85): its provider, route kind and model, where it processes
+   * the data and whether that is in the Market's regions, and why it cannot be called now.
+   */
+  readonly routes: readonly {
+    readonly id: string;
+    readonly provider: string;
+    readonly route: string;
+    readonly family: string;
+    readonly model: string;
+    readonly location: string;
+    readonly inMarketRegion: boolean;
+    readonly problem: string | null;
+  }[];
   readonly capabilities: readonly {
     readonly id: string;
     readonly dataCategories: readonly string[];

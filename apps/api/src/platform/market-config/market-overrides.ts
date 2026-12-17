@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { Temporal, type Clock, type MarketId } from '@mondapac-drive/shared-kernel';
-import { AI_MODEL_FAMILIES } from '../ai/catalogue';
+import { AI_MODEL_FAMILIES, AI_ROUTE_IDS } from '../ai/catalogue';
+import { ROUTE_KINDS } from '../ai/catalogue/route-catalogue';
 import { checkMarketConfig, type MarketConfig } from './market-config';
 
 // Settings changed at run time (package 69): versioned per-Market values over the defaults of
@@ -294,8 +295,9 @@ export function leavesOf(
         integer('notifications.sms.arriving.radiusMetres'),
         { path: 'notifications.sms.translations', kind: 'json' },
       ];
-    // The Market's AI settings (handoff 84): one senior admin, audited. Where a model may process
-    // the data (`ai.routing`) is file only.
+    // The Market's AI settings (handoff 84): one senior admin, audited. The Market's own regions
+    // (`ai.routing`) are file only; which route kinds may process outside them, and each
+    // capability's routes in order, are settings (package 85, ADR-0003).
     case 'ai':
       return [
         { path: 'ai.stopped', kind: 'boolean' },
@@ -304,6 +306,8 @@ export function leavesOf(
         integer('ai.caps.marketMonthMicroUsd'),
         { path: 'ai.caps.capabilityDayMicroUsd', kind: 'json' },
         { path: 'ai.models.write', kind: 'list' },
+        { path: 'ai.outsideRegion', kind: 'list' },
+        { path: 'ai.routes', kind: 'json' },
       ];
     case 'service-areas':
       return areas.flatMap((area) => [
@@ -462,12 +466,39 @@ export function checkLeaves(
  * panel never types a model id, and a family outside the catalogue would never route anyway.
  */
 function aiModelIssues(values: Readonly<Record<string, unknown>>): string[] {
+  const issues: string[] = [];
   const list = values['ai.models.write'];
-  if (!Array.isArray(list)) return [];
-  return list
-    .filter((family) => typeof family !== 'string' || !AI_MODEL_FAMILIES.includes(family))
-    .slice(0, 3)
-    .map(() => 'ai.models.write: must name models of the approved catalogue');
+  if (Array.isArray(list)) {
+    issues.push(
+      ...list
+        .filter((family) => typeof family !== 'string' || !AI_MODEL_FAMILIES.includes(family))
+        .slice(0, 3)
+        .map(() => 'ai.models.write: must name models of the approved catalogue'),
+    );
+  }
+  // Package 85: a route kind of the catalogue, and catalogue routes only (never a typed host).
+  const outside = values['ai.outsideRegion'];
+  if (
+    Array.isArray(outside) &&
+    outside.some(
+      (kind) => typeof kind !== 'string' || !(ROUTE_KINDS as readonly string[]).includes(kind),
+    )
+  ) {
+    issues.push('ai.outsideRegion: must name route kinds of the approved catalogue');
+  }
+  const routes = values['ai.routes'];
+  if (typeof routes === 'object' && routes !== null && !Array.isArray(routes)) {
+    for (const list of Object.values(routes as Record<string, unknown>)) {
+      if (
+        !Array.isArray(list) ||
+        list.some((id) => typeof id !== 'string' || !AI_ROUTE_IDS.includes(id))
+      ) {
+        issues.push('ai.routes: must name routes of the approved catalogue');
+        break;
+      }
+    }
+  }
+  return issues;
 }
 
 /**

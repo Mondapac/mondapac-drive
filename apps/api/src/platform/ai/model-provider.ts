@@ -39,7 +39,7 @@ export interface ModelTurn {
 export interface ModelCredentials {
   readonly apiKey: string;
   readonly model: string;
-  /** The catalogue row's route kind (`anthropic-api`, `bedrock-mantle`). */
+  /** The catalogue row's route kind (`anthropic-api`, `bedrock-mantle`, `openai-api`, `gemini-api`). */
   readonly route: string;
   /** The catalogue row's processing region; a regional route is called there only. */
   readonly region: string | null;

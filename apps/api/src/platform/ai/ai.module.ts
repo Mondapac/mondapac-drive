@@ -8,6 +8,9 @@ import { registerJobsFrom } from '../scheduler/job-registry';
 import { UNIT_OF_WORK, type UnitOfWork } from '../unit-of-work/unit-of-work';
 import { AiGateway } from './ai-gateway';
 import { AnthropicMessagesProvider } from './anthropic-messages.provider';
+import { GeminiProvider } from './gemini.provider';
+import { OpenAiChatProvider } from './openai-chat.provider';
+import { RouteModelProvider } from './route-model-provider';
 import { CapabilityRegistry } from './capability-registry';
 import { checkedInCatalogue } from './catalogue';
 import { AI_ROUTE_CATALOGUE, type RouteCatalogue } from './catalogue/route-catalogue';
@@ -34,7 +37,18 @@ import { AI_USAGE_STORE, type AiUsageStore } from './usage/ai-usage-store';
 @Global()
 @Module({
   providers: [
-    { provide: MODEL_PROVIDER, useFactory: () => new AnthropicMessagesProvider() },
+    {
+      provide: MODEL_PROVIDER,
+      useFactory: () => {
+        const anthropic = new AnthropicMessagesProvider();
+        return new RouteModelProvider({
+          'anthropic-api': anthropic,
+          'bedrock-mantle': anthropic,
+          'openai-api': new OpenAiChatProvider(),
+          'gemini-api': new GeminiProvider(),
+        });
+      },
+    },
     { provide: AI_ROUTE_CATALOGUE, useFactory: () => checkedInCatalogue() },
     ModelGateway,
     {
