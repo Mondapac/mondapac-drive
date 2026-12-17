@@ -72,7 +72,7 @@ describe('GeminiProvider', () => {
         { role: 'model', parts: [{ text: 'Noted.' }] },
         { role: 'user', parts: [{ text: 'Why?' }] },
       ],
-      generationConfig: { maxOutputTokens: 300 },
+      generationConfig: { maxOutputTokens: 300, thinkingConfig: { thinkingLevel: 'low' } },
     });
   });
 

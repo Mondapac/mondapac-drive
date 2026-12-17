@@ -58,12 +58,24 @@ export class AiRouter {
             return row === undefined ? [] : [row];
           })
         : [...new Set(controls.models[spec.task] ?? [])].flatMap((family) =>
-            this.catalogue.routesOf(family),
+            this.#familyRows(family, controls),
           );
     return rows
       .filter((row) => this.rowProblem(row, controls) === null)
       .map((row) => ({ row, price: priceOf(row) }))
       .slice(0, MAX_ATTEMPTS);
+  }
+
+  /**
+   * A family's rows for a Market's model list: its in-region rows when it has any, else all of
+   * them (Hassan 85 M1). A failure of the in-region route never moves the call to the same model
+   * outside the region; an admin who wants that names the outside route in the capability's own
+   * list.
+   */
+  #familyRows(family: string, controls: AiMarketControls): RouteRow[] {
+    const rows = this.catalogue.routesOf(family);
+    const inside = rows.filter((row) => this.inMarketRegion(row, controls));
+    return inside.length > 0 ? inside : rows;
   }
 
   /** Every catalogue row, in catalogue order: the panel's route choices. */

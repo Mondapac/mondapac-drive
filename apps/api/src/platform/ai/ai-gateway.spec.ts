@@ -391,4 +391,24 @@ describe.each(['AU', 'ZZ'])('AiGateway in %s', (code) => {
     expect((await gateway.run(SPEC.id, callers.admin, REQUEST)).ok).toBe(false);
     expect(provider.calls).toHaveLength(0);
   });
+
+  it("keeps a family's calls in the region when it has an in-region route (no silent failover outside)", async () => {
+    const { gateway, provider } = setUp({
+      catalogue: new RouteCatalogue([
+        checkedRow('bedrock-mantle', 'fam-a', region),
+        checkedRow('anthropic-api', 'fam-a', region),
+      ]),
+      controls: controlsOf({
+        models: { write: ['fam-a'] },
+        residency: {
+          dataResidency: 'in-market-region',
+          regions: [region],
+          outsideRegion: ['anthropic-api'],
+        },
+      }),
+    });
+    provider.script.push(serverError(), serverError());
+    expect((await gateway.run(SPEC.id, callers.admin, REQUEST)).ok).toBe(false);
+    expect(provider.calls.map((call) => call.credentials.route)).toEqual(['bedrock-mantle']);
+  });
 });

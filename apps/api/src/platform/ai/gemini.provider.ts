@@ -48,7 +48,11 @@ export class GeminiProvider implements ModelProvider {
           role: message.role === 'assistant' ? 'model' : 'user',
           parts: [{ text: message.text }],
         })),
-        generationConfig: { maxOutputTokens: request.maxOutputTokens },
+        // Thinking at its lowest level (Hassan 85 M2): short answers, and less output billed.
+        generationConfig: {
+          maxOutputTokens: request.maxOutputTokens,
+          thinkingConfig: { thinkingLevel: 'low' },
+        },
       },
       signal,
     );

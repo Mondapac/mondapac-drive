@@ -337,6 +337,15 @@ export class AiGateway {
         break;
       }
 
+      if (!this.router.inMarketRegion(row, evaluation.controls)) {
+        // Processed outside the Market's regions, as an admin allowed (ADR-0003; Hassan 85 M1).
+        this.#logger.log({
+          msg: 'ai.route.outside-region',
+          capability: spec.id,
+          marketId,
+          route: row.id,
+        });
+      }
       const occurredAt = this.clock.now();
       const started = performance.now();
       const result = breaker.allow(marketId, row.id)

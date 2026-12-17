@@ -3669,7 +3669,7 @@
       "route-next": "Fallback route {n}",
       "route-none": "None",
       "route-option": "{model} · {route} · {location}",
-      "outside-help": "Routes that process data in this Market's region can run. A route that processes data elsewhere runs only when its provider is allowed here. Only operational figures go to a model in any case.",
+      "outside-help": "Routes that process data in this Market's region can run. A route that processes data elsewhere runs only when its provider is allowed here and you choose that route for a suggestion; a model with a route in the region never moves outside it on its own. Only operational figures go to a model in any case.",
       "outside-allow": "Allow {route} to process data outside this Market's region",
       "outside-where": "In region: {inside}. Outside: {outside}.",
       "none": "none"
