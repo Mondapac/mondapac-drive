@@ -32,7 +32,13 @@ describe('loadAppConfig', () => {
       redisUrl: null,
       paymentProvider: null,
       metrics: null,
-      aiModels: { killSwitch: false, anthropicApiKey: null, bedrockApiKey: null },
+      aiModels: {
+        killSwitch: false,
+        anthropicApiKey: null,
+        bedrockApiKey: null,
+        openAiApiKey: null,
+        geminiApiKey: null,
+      },
     });
   });
 

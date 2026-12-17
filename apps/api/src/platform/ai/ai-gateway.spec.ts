@@ -54,7 +54,8 @@ describe.each(['AU', 'ZZ'])('AiGateway in %s', (code) => {
       capabilities: { [SPEC.id]: true },
       caps: { marketDay: BIG_CAP, marketMonth: BIG_CAP, capabilityDay: { [SPEC.id]: BIG_CAP } },
       models: { write: ['fam-a', 'fam-b'] },
-      residency: { dataResidency: 'in-market-region', regions: [region] },
+      routes: {},
+      residency: { dataResidency: 'in-market-region', regions: [region], outsideRegion: [] },
       ...change,
     };
   }
@@ -64,7 +65,7 @@ describe.each(['AU', 'ZZ'])('AiGateway in %s', (code) => {
       controls?: AiMarketControls;
       catalogue?: RouteCatalogue;
       killSwitch?: boolean;
-      keys?: { anthropic?: boolean; bedrock?: boolean };
+      keys?: { anthropic?: boolean; bedrock?: boolean; openai?: boolean; gemini?: boolean };
     } = {},
   ) {
     const clock = new FixedClock(Temporal.Instant.from('2026-12-16T01:00:00Z'));
@@ -289,9 +290,22 @@ describe.each(['AU', 'ZZ'])('AiGateway in %s', (code) => {
   });
 
   it('shows the overview: keys set or not, each family problem, capabilities, spend', async () => {
-    const { gateway } = setUp({ keys: { anthropic: false, bedrock: true } });
+    const { gateway } = setUp({
+      keys: { anthropic: false, bedrock: true, openai: true, gemini: true },
+    });
     const overview = await gateway.overview(callers.admin);
-    expect(overview.keys).toEqual({ 'anthropic-api': false, 'bedrock-mantle': true });
+    expect(overview.keys).toEqual({
+      'anthropic-api': false,
+      'bedrock-mantle': true,
+      'openai-api': true,
+      'gemini-api': true,
+    });
+    expect(overview.routes.map((route) => [route.id, route.inMarketRegion, route.problem])).toEqual(
+      [
+        [`bedrock-mantle/anthropic.fam-a`, true, null],
+        [`bedrock-mantle/anthropic.fam-b`, true, null],
+      ],
+    );
     expect(overview.models).toEqual([
       { family: 'fam-a', problem: null },
       { family: 'fam-b', problem: null },
@@ -300,5 +314,81 @@ describe.each(['AU', 'ZZ'])('AiGateway in %s', (code) => {
       { id: SPEC.id, dataCategories: ['ops-report-aggregates'], status: { on: true } },
     ]);
     expect(JSON.stringify(overview)).not.toContain('test-bedrock-key');
+  });
+
+  it('runs a route outside the Market region only when an admin allows its route kind', async () => {
+    const catalogue = new RouteCatalogue([
+      checkedRow('anthropic-api', 'fam-a', region),
+      checkedRow('gemini-api', 'fam-b', region),
+    ]);
+    const closed = setUp({ catalogue });
+    expect(await closed.gateway.status(SPEC.id, callers.admin)).toEqual({
+      on: false,
+      reason: 'no-route',
+    });
+    const allowed = setUp({
+      catalogue,
+      controls: controlsOf({
+        residency: {
+          dataResidency: 'in-market-region',
+          regions: [region],
+          outsideRegion: ['anthropic-api'],
+        },
+      }),
+    });
+    allowed.provider.script.push('Answer from Claude.');
+    const run = await allowed.gateway.run(SPEC.id, callers.admin, REQUEST);
+    expect(run.ok && run.route).toEqual({
+      provider: 'anthropic',
+      model: 'fam-a',
+      route: 'anthropic-api',
+      attempt: 1,
+    });
+    // The Gemini row stays out: its route kind was not allowed outside the region.
+    const overview = await allowed.gateway.overview(callers.admin);
+    expect(
+      overview.routes.map((route) => [route.route, route.inMarketRegion, route.problem]),
+    ).toEqual([
+      ['anthropic-api', false, null],
+      ['gemini-api', false, 'region'],
+    ]);
+  });
+
+  it("tries the capability's own routes in the admin's order, before the task's models", async () => {
+    const outside = {
+      dataResidency: 'in-market-region' as const,
+      regions: [region],
+      outsideRegion: ['openai-api' as const, 'gemini-api' as const],
+    };
+    const { gateway, provider } = setUp({
+      catalogue: new RouteCatalogue([
+        checkedRow('bedrock-mantle', 'fam-a', region),
+        checkedRow('openai-api', 'fam-o', 'elsewhere'),
+        checkedRow('gemini-api', 'fam-g', region),
+      ]),
+      controls: controlsOf({
+        residency: outside,
+        routes: {
+          [SPEC.id]: ['gemini-api/fam-g', 'not-a-route/x', 'openai-api/fam-o'],
+        },
+      }),
+    });
+    provider.script.push(serverError(), 'From OpenAI.');
+    const run = await gateway.run(SPEC.id, callers.admin, REQUEST);
+    expect(provider.calls.map((call) => call.credentials.route)).toEqual([
+      'gemini-api',
+      'openai-api',
+    ]);
+    expect(run.ok && run.turn.text).toBe('From OpenAI.');
+    expect(run.ok && run.route.provider).toBe('openai');
+  });
+
+  it("is off when every one of the capability's own routes is unusable, never falling back to models", async () => {
+    const { gateway, provider } = setUp({
+      controls: controlsOf({ routes: { [SPEC.id]: ['gemini-api/fam-g'] } }),
+    });
+    expect(await gateway.status(SPEC.id, callers.admin)).toEqual({ on: false, reason: 'no-route' });
+    expect((await gateway.run(SPEC.id, callers.admin, REQUEST)).ok).toBe(false);
+    expect(provider.calls).toHaveLength(0);
   });
 });

@@ -6,6 +6,7 @@ import {
   type ModelStop,
   type ModelTurn,
 } from './model-provider';
+import { count, defaultFetch, failureOf, type Fetch } from './provider-http';
 
 const API_VERSION = '2023-06-01';
 const REGION = /^[a-z]{2}(?:-[a-z]+)+-\d$/;
@@ -36,19 +37,7 @@ function targetOf(credentials: ModelCredentials): { url: string; auth: Record<st
   }
 }
 
-/** The answers that say the request itself cannot be taken, on any route. */
-const REQUEST_REFUSED = new Set([400, 413, 422]);
-
-/** 429 a rate limit, 5xx a server error, 400/413/422 the request, anything else the route. */
-function failureOf(status: number): ModelProviderError {
-  if (status === 429) return new ModelProviderError('rate-limited');
-  if (status >= 500) return new ModelProviderError('server');
-  if (REQUEST_REFUSED.has(status)) return new ModelProviderError('client');
-  return new ModelProviderError('route');
-}
-
-/** The fetch this adapter uses; tests pass their own, so nothing leaves the process. */
-export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+export type { Fetch } from './provider-http';
 
 const STOPS: Readonly<Record<string, ModelStop>> = {
   end_turn: 'end',
@@ -56,9 +45,6 @@ const STOPS: Readonly<Record<string, ModelStop>> = {
   max_tokens: 'max-tokens',
   refusal: 'refusal',
 };
-
-const count = (value: unknown): number =>
-  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0;
 
 /**
  * The provider adapter for the Anthropic Messages API over plain HTTPS (no SDK, so no provider
@@ -68,7 +54,7 @@ const count = (value: unknown): number =>
  * {@link ModelProviderError}, with no provider text in the error.
  */
 export class AnthropicMessagesProvider implements ModelProvider {
-  constructor(private readonly fetchFn: Fetch = (url, init) => fetch(url, init)) {}
+  constructor(private readonly fetchFn: Fetch = defaultFetch) {}
 
   async call(
     credentials: ModelCredentials,

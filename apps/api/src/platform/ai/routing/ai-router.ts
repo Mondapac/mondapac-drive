@@ -25,11 +25,12 @@ export interface PlannedRoute {
 
 /**
  * The AI Gateway's router (lite copy of the marketplace's). For a capability in a Market it
- * builds the ordered list of routes a call may try: the Market's model families for the
- * capability's task type, each expanded to its catalogue rows (the provider's own API first, then
- * Bedrock). A row is kept only when it is usable now: the no-retention and no-training check is
- * recorded, its processing region is one of the Market's regions, its key is set, and it is not
- * past its retirement day. No row left: the capability is off (R8). Lite: no evaluation gate
+ * builds the ordered list of routes a call may try: the capability's own route list (Settings >
+ * AI), or the Market's model families for the capability's task type, each expanded to its
+ * catalogue rows (the region-pinned route first). A row is kept only when it is usable now: the
+ * no-retention and no-training check is recorded, it processes data in one of the Market's regions
+ * or an admin allowed its route kind outside them, its key is set, and it is not past its
+ * retirement day. No row left: the capability is off (R8). Lite: no evaluation gate
  * (Drive's admin capabilities are labelled suggestions checked by their schema), no saver model.
  */
 export class AiRouter {
@@ -43,17 +44,36 @@ export class AiRouter {
     this.breaker = new CircuitBreaker(clock);
   }
 
-  /** The routes of a capability in the Market, in the order to try, at most {@link MAX_ATTEMPTS}. */
+  /**
+   * The routes of a capability in the Market, in the order to try, at most {@link MAX_ATTEMPTS}:
+   * the capability's own route list when an admin set one (package 85), else its task type's
+   * model families, each expanded to its rows. Only usable rows are kept.
+   */
   plan(spec: CapabilitySpec, controls: AiMarketControls): PlannedRoute[] {
-    const families = [...new Set(controls.models[spec.task] ?? [])];
-    return families
-      .flatMap((family) =>
-        this.catalogue
-          .routesOf(family)
-          .filter((row) => this.rowProblem(row, controls) === null)
-          .map((row) => ({ row, price: priceOf(row) })),
-      )
+    const own = Object.hasOwn(controls.routes, spec.id) ? controls.routes[spec.id]! : [];
+    const rows =
+      own.length > 0
+        ? [...new Set(own)].flatMap((id) => {
+            const row = this.catalogue.row(id);
+            return row === undefined ? [] : [row];
+          })
+        : [...new Set(controls.models[spec.task] ?? [])].flatMap((family) =>
+            this.catalogue.routesOf(family),
+          );
+    return rows
+      .filter((row) => this.rowProblem(row, controls) === null)
+      .map((row) => ({ row, price: priceOf(row) }))
       .slice(0, MAX_ATTEMPTS);
+  }
+
+  /** Every catalogue row, in catalogue order: the panel's route choices. */
+  rows(): readonly RouteRow[] {
+    return this.catalogue.rows();
+  }
+
+  /** Whether the row processes data in one of the Market's regions. */
+  inMarketRegion(row: RouteRow, controls: AiMarketControls): boolean {
+    return row.region !== null && controls.residency.regions.includes(row.region);
   }
 
   /** Every model family of the route catalogue, sorted: the panel's choices. */
@@ -77,7 +97,10 @@ export class AiRouter {
     if (row.dataTerms === null) return 'not-checked';
     const { residency } = controls;
     if (residency.dataResidency !== 'in-market-region') return 'region';
-    if (row.region === null || !residency.regions.includes(row.region)) return 'region';
+    // Outside the Market's regions only when an admin allowed the route kind there (ADR-0003).
+    if (!this.inMarketRegion(row, controls) && !residency.outsideRegion.includes(row.route)) {
+      return 'region';
+    }
     if (!this.models.routeKeyConfigured(row.route)) return 'no-key';
     if (row.retiresOn !== null) {
       const today = this.clock.now().toZonedDateTimeISO('UTC').toPlainDate();

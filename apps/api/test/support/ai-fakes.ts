@@ -14,7 +14,12 @@ import {
 } from '@mondapac-drive/shared-kernel/testing';
 import type { AppConfig } from '../../src/platform/config/app-config';
 import { ProviderSecret } from '../../src/platform/config/payment-provider';
-import type { RouteRow } from '../../src/platform/ai/catalogue/route-catalogue';
+import {
+  ROUTE_PROVIDER,
+  routeIdOf,
+  type RouteKind,
+  type RouteRow,
+} from '../../src/platform/ai/catalogue/route-catalogue';
 import type {
   ModelCredentials,
   ModelProvider,
@@ -35,23 +40,29 @@ import type { UnitOfWork } from '../../src/platform/unit-of-work/unit-of-work';
 
 // Fakes of the AI gateway lite (handoff 84): no model and no database is reached.
 
-/** A checked route on each route kind in a test region (AU's Sydney and ZZ's synthetic one). */
+/**
+ * A checked route on each route kind in a test region (AU's Sydney and ZZ's synthetic one). An
+ * anthropic-api or gemini-api row records no region; an openai-api row records `au` in AU (its
+ * residency host) and none elsewhere.
+ */
 export function checkedRow(
-  route: 'anthropic-api' | 'bedrock-mantle',
+  route: RouteKind,
   family: string,
   region: string,
   /** A Bedrock model id prefix: `au.anthropic.` gives a second row of the family a distinct id. */
   bedrockPrefix: 'anthropic.' | 'au.anthropic.' = 'anthropic.',
 ): RouteRow {
   const model = route === 'bedrock-mantle' ? `${bedrockPrefix}${family}` : family;
+  const rowRegion =
+    route === 'bedrock-mantle' ? region : route === 'openai-api' && region === 'au' ? 'au' : null;
   return {
-    id: `${route}/${model}`,
-    provider: 'anthropic',
+    id: routeIdOf({ route, model, region: rowRegion }),
+    provider: ROUTE_PROVIDER[route],
     route,
     family,
     model,
-    // An anthropic-api row records no region: the test catalogue checks only routes it builds.
-    region: route === 'anthropic-api' ? null : region,
+    region: rowRegion,
+    location: rowRegion ?? 'Global',
     dataTerms: {
       noRetention: true,
       noTraining: true,
@@ -211,7 +222,12 @@ export class FakeAiUnitOfWork implements UnitOfWork {
 
 /** An app configuration with the AI keys set (or not) and the kill switch. */
 export function aiConfig(
-  keys: { anthropic?: boolean; bedrock?: boolean } = { anthropic: true, bedrock: true },
+  keys: { anthropic?: boolean; bedrock?: boolean; openai?: boolean; gemini?: boolean } = {
+    anthropic: true,
+    bedrock: true,
+    openai: true,
+    gemini: true,
+  },
   killSwitch = false,
 ): AppConfig {
   return {
@@ -219,6 +235,8 @@ export function aiConfig(
       killSwitch,
       anthropicApiKey: keys.anthropic ? new ProviderSecret('test-anthropic-key-0123456789') : null,
       bedrockApiKey: keys.bedrock ? new ProviderSecret('test-bedrock-key-0123456789') : null,
+      openAiApiKey: keys.openai ? new ProviderSecret('test-openai-key-0123456789') : null,
+      geminiApiKey: keys.gemini ? new ProviderSecret('test-gemini-key-0123456789') : null,
     },
   } as unknown as AppConfig;
 }

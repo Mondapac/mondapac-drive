@@ -534,11 +534,13 @@
     }
   },
   "ai": {
-    "routing": { "dataResidency": "in-market-region", "regions": ["ap-southeast-2"] },
+    "routing": { "dataResidency": "in-market-region", "regions": ["ap-southeast-2", "au"] },
     "stopped": false,
     "capabilities": {},
     "caps": { "marketDayMicroUsd": 0, "marketMonthMicroUsd": 0, "capabilityDayMicroUsd": {} },
-    "models": { "write": [] }
+    "models": { "write": [] },
+    "outsideRegion": ["anthropic-api"],
+    "routes": {}
   },
   "events": {
     "inboxRetentionDays": 30

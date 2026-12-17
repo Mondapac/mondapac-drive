@@ -4,7 +4,7 @@ import type { ActorContext, CallContext, Clock } from '@mondapac-drive/shared-ke
 import { CLOCK } from '../clock/clock.module';
 import type { CapabilitySpec } from './capability';
 import { CapabilityRegistry } from './capability-registry';
-import type { ModelTokenPrice } from './catalogue/route-catalogue';
+import { ROUTE_KINDS, type ModelTokenPrice, type RouteKind } from './catalogue/route-catalogue';
 import {
   AI_GATEWAY_CONTROLS,
   type AiGatewayControls,
@@ -114,14 +114,31 @@ function inAudience(spec: CapabilitySpec, actor: ActorContext): boolean {
 /** What the panel's Settings > AI page shows about the server side (never a key). */
 export interface GatewaySetup {
   readonly killSwitch: boolean;
-  readonly keys: { readonly 'anthropic-api': boolean; readonly 'bedrock-mantle': boolean };
+  readonly keys: Readonly<Record<RouteKind, boolean>>;
   readonly families: readonly string[];
+}
+
+/** One catalogue route as Settings > AI shows it (package 85): where it processes, and if usable. */
+export interface GatewayRouteView {
+  readonly id: string;
+  readonly provider: string;
+  readonly route: RouteKind;
+  readonly family: string;
+  readonly model: string;
+  /** Where the data is processed, in words (the catalogue's `location`). */
+  readonly location: string;
+  /** Processed in one of the Market's regions; false: outside them (or not pinned). */
+  readonly inMarketRegion: boolean;
+  /** Why it cannot be called in the Market now (null: it can). */
+  readonly problem: RouteProblem | null;
 }
 
 /** The Settings > AI page's read: setup, each model's readiness, each capability, the spend. */
 export interface GatewayOverview extends GatewaySetup {
   /** Each catalogue family and why it cannot be called in the Market now (null: it can). */
   readonly models: readonly { readonly family: string; readonly problem: RouteProblem | null }[];
+  /** Every catalogue route with its location and readiness in the Market. */
+  readonly routes: readonly GatewayRouteView[];
   readonly capabilities: readonly {
     readonly id: string;
     readonly dataCategories: readonly string[];
@@ -204,10 +221,9 @@ export class AiGateway {
   setup(): GatewaySetup {
     return {
       killSwitch: this.models.killSwitchSet(),
-      keys: {
-        'anthropic-api': this.models.routeKeyConfigured('anthropic-api'),
-        'bedrock-mantle': this.models.routeKeyConfigured('bedrock-mantle'),
-      },
+      keys: Object.fromEntries(
+        ROUTE_KINDS.map((route) => [route, this.models.routeKeyConfigured(route)]),
+      ) as Record<RouteKind, boolean>,
       families: this.router.families(),
     };
   }
@@ -233,6 +249,16 @@ export class AiGateway {
       models: this.router
         .families()
         .map((family) => ({ family, problem: this.router.familyProblem(family, controls) })),
+      routes: this.router.rows().map((row) => ({
+        id: row.id,
+        provider: row.provider,
+        route: row.route,
+        family: row.family,
+        model: row.model,
+        location: row.location,
+        inMarketRegion: this.router.inMarketRegion(row, controls),
+        problem: this.router.rowProblem(row, controls),
+      })),
       capabilities,
       spend: await this.usage.spend(context.market, ids),
     };
@@ -414,5 +440,10 @@ const CLOSED: AiMarketControls = Object.freeze({
   capabilities: Object.freeze({}),
   caps: Object.freeze({ marketDay: 0, marketMonth: 0, capabilityDay: Object.freeze({}) }),
   models: Object.freeze({}),
-  residency: Object.freeze({ dataResidency: 'in-market-region' as const, regions: [] }),
+  routes: Object.freeze({}),
+  residency: Object.freeze({
+    dataResidency: 'in-market-region' as const,
+    regions: [],
+    outsideRegion: [],
+  }),
 });

@@ -519,7 +519,9 @@
     "stopped": false,
     "capabilities": {},
     "caps": { "marketDayMicroUsd": 0, "marketMonthMicroUsd": 0, "capabilityDayMicroUsd": {} },
-    "models": { "write": [] }
+    "models": { "write": [] },
+    "outsideRegion": [],
+    "routes": {}
   },
   "events": {
     "inboxRetentionDays": 14

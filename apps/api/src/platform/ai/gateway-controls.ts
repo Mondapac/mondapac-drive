@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { CallContext } from '@mondapac-drive/shared-kernel';
 import { MarketRegistry } from '../market-config/market-registry';
 import type { CapabilityTask } from './capability';
+import type { RouteKind } from './catalogue/route-catalogue';
 
 /**
  * A Market's AI budget caps in US micro-dollars: the Market's day and month, and each
@@ -22,10 +23,17 @@ export const ZERO_CAPS: AiCaps = Object.freeze({
   capabilityDay: Object.freeze({}),
 });
 
-/** Where a model may process the Market's data (the Market file's `ai.routing`). */
+/** Where a model may process the Market's data. */
 export interface AiResidency {
   readonly dataResidency: 'in-market-region';
+  /** The Market's processing regions (the Market file's `ai.routing.regions`, file only). */
   readonly regions: readonly string[];
+  /**
+   * The route kinds an admin allows to process the data outside those regions (Settings > AI,
+   * package 85): a row of one of them is usable wherever it processes; any other row only in
+   * the Market's regions.
+   */
+  readonly outsideRegion: readonly RouteKind[];
 }
 
 /** What the gateway reads of a Market's AI settings before each `status` and `run`. */
@@ -37,6 +45,12 @@ export interface AiMarketControls {
   readonly caps: AiCaps;
   /** Per task type, the model families to try in order. A task type without a list: no route. */
   readonly models: Readonly<Partial<Record<CapabilityTask, readonly string[]>>>;
+  /**
+   * Per capability, the catalogue routes to try in order (Settings > AI, package 85): the admin's
+   * provider, route and fallback order. A capability with a list uses only it; one without uses
+   * its task type's model families.
+   */
+  readonly routes: Readonly<Record<string, readonly string[]>>;
   readonly residency: AiResidency;
 }
 
@@ -71,7 +85,8 @@ export class MarketConfigGatewayControls implements AiGatewayControls {
         capabilityDay: ai.caps.capabilityDayMicroUsd,
       },
       models: { write: ai.models.write },
-      residency: ai.routing,
+      routes: ai.routes,
+      residency: { ...ai.routing, outsideRegion: ai.outsideRegion },
     };
   }
 }

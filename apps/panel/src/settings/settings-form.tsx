@@ -57,7 +57,7 @@ import {
   translationsValue,
   type TranslationRow,
 } from './sms-translations.ts';
-import { AiEditor } from './ai-editor.tsx';
+import { AiEditor, type AiRouteOption } from './ai-editor.tsx';
 import { AI_PATHS, aiFrom, aiValue, type AiState } from './ai-state.ts';
 import { cardsOf, type FieldSpec } from './pages.ts';
 import { QuotePreview } from './quote-preview.tsx';
@@ -94,9 +94,12 @@ export function SettingsForm({
   tomorrowLocal,
   map = null,
   aiFamilies = [],
+  aiRoutes = [],
 }: {
   /** Settings > AI: the approved catalogue's model families. */
   readonly aiFamilies?: readonly string[];
+  /** Settings > AI: the approved catalogue's routes, with where each processes data. */
+  readonly aiRoutes?: readonly AiRouteOption[];
   /** The base map for drawing service area boundaries; null when the panel has none. */
   readonly map?: BoundaryMap | null;
   readonly page: SectionPage;
@@ -338,7 +341,15 @@ export function SettingsForm({
       const value = aiValue(ai, leaf.path);
       const fallback = aiValue(aiOf('defaultValue'), leaf.path);
       if (value === undefined)
-        bad[leaf.path] = t(`settings.ai.error.${leaf.path === AI_PATHS.models ? 'models' : 'cap'}`);
+        bad[leaf.path] = t(
+          `settings.ai.error.${
+            leaf.path === AI_PATHS.models
+              ? 'models'
+              : leaf.path === AI_PATHS.routes
+                ? 'routes'
+                : 'cap'
+          }`,
+        );
       else if (!same(value, fallback)) values[leaf.path] = value;
     }
     setWrong(bad);
@@ -615,10 +626,12 @@ export function SettingsForm({
               value={ai}
               onChange={setAi}
               families={aiFamilies}
+              routes={aiRoutes}
               disabled={locked}
               errors={{
                 capabilityDay: wrong[AI_PATHS.capabilityDay],
                 models: wrong[AI_PATHS.models],
+                routes: wrong[AI_PATHS.routes],
               }}
             />
           )}

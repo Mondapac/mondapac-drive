@@ -146,9 +146,16 @@ describe('AI gateway lite (database integration)', () => {
       expect(status.status).toBe(200);
       const body = status.body as {
         keys: Record<string, boolean>;
+        routes: { id: string; location: string }[];
         capabilities: { id: string; on: boolean; reason: string | null }[];
       };
-      expect(body.keys).toEqual({ 'anthropic-api': false, 'bedrock-mantle': true });
+      expect(body.keys).toEqual({
+        'anthropic-api': false,
+        'bedrock-mantle': true,
+        'openai-api': false,
+        'gemini-api': false,
+      });
+      expect(body.routes.length).toBeGreaterThan(0);
       expect(body.capabilities.map((c) => c.id).sort()).toEqual([
         'delivery.delay-explanation',
         'reporting.ops-summary',

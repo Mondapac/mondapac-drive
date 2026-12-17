@@ -680,6 +680,51 @@ describe.each([
     expect(ai.routing).toEqual(registry.defaults(market).ai.routing);
   });
 
+  it("sets the route kinds allowed outside the region and each capability's routes (package 85)", () => {
+    const { registry, overrides } = setup();
+    const defaults = registry.defaults(market);
+    overrides.set(market, [
+      entry('ai', {
+        'ai.outsideRegion': ['anthropic-api', 'openai-api'],
+        'ai.routes': {
+          'reporting.ops-summary': [
+            'bedrock-mantle/anthropic.claude-haiku-5-5',
+            'openai-api/gpt-6-luna',
+            'gemini-api/gemini-3.8-flash',
+          ],
+        },
+      }),
+    ]);
+    const { ai } = registry.get(market);
+    expect(ai.outsideRegion).toEqual(['anthropic-api', 'openai-api']);
+    expect(ai.routes['reporting.ops-summary']).toHaveLength(3);
+    expect(checkLeaves('ai', { 'ai.outsideRegion': ['example-api'] }, defaults, [])).toEqual([
+      'ai.outsideRegion: must name route kinds of the approved catalogue',
+    ]);
+    expect(
+      checkLeaves(
+        'ai',
+        { 'ai.routes': { 'reporting.ops-summary': ['openai-api/https://evil.example'] } },
+        defaults,
+        [],
+      ),
+    ).toEqual(['ai.routes: must name routes of the approved catalogue']);
+    // More than three routes, or one twice, is refused by the Market file's rules.
+    expect(
+      overrides.preview(
+        market,
+        defaults,
+        'ai',
+        {
+          'ai.routes': {
+            'reporting.ops-summary': ['openai-api/gpt-6-luna', 'openai-api/gpt-6-luna'],
+          },
+        },
+        [],
+      ),
+    ).not.toEqual([]);
+  });
+
   it('applies the emergency stop', () => {
     const { registry, overrides } = setup();
     overrides.set(market, [entry('ai', { 'ai.stopped': true })]);

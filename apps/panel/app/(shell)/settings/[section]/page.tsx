@@ -33,6 +33,8 @@ const AI_LABELS: Readonly<Record<string, string>> = {
   'ai.capabilities': 'capabilities',
   'ai.caps.capabilityDayMicroUsd': 'capability-day',
   'ai.models.write': 'models',
+  'ai.outsideRegion': 'outside-region',
+  'ai.routes': 'routes',
 };
 
 const STATUS_TONE: Readonly<Record<ChangeStatus, BadgeTone>> = {
@@ -237,6 +239,7 @@ export default async function SettingsSectionPage({
       <SettingsForm
         page={page}
         aiFamilies={aiStatus?.models.map((model) => model.family) ?? []}
+        aiRoutes={aiStatus?.routes ?? []}
         canEdit={canEdit}
         csrfToken={session.csrfToken}
         tomorrowLocal={tomorrowIn(zone, new Date())}

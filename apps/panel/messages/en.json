@@ -3137,7 +3137,8 @@
       "smart-batch": "Batch matching",
       "smart-soon-free": "Couriers about to finish",
       "smart-stacking": "Two orders together (stacking)",
-      "road-matrix": "Route order on road times"
+      "road-matrix": "Route order on road times",
+      "ai-residency": "Where data is processed"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3608,18 +3609,21 @@
       "capabilities-help": "Each suggestion is off until you switch it on and give it a day cap. Admins only, on a click; the answer is labelled and never changes a record.",
       "day-cap": "Spend cap per day (US$)",
       "day-cap-help": "0 allows nothing.",
-      "models-help": "The models to try, in order: the next one is tried when one fails. Only models of the approved list that process data in the Market region can run.",
+      "models-help": "For a suggestion without routes of its own: the models to try, in order. The next one is tried when one fails.",
       "model-first": "First model",
       "model-next": "Fallback model {n}",
       "model-none": "None",
       "error": {
         "models": "Choose each model once.",
-        "cap": "Enter each day cap in US dollars, like 0.50."
+        "cap": "Enter each day cap in US dollars, like 0.50.",
+        "routes": "Choose each route once."
       },
       "label": {
         "capabilities": "AI suggestions on or off",
         "capability-day": "AI day caps per suggestion",
-        "models": "AI models"
+        "models": "AI models",
+        "outside-region": "AI providers allowed outside the region",
+        "routes": "AI routes per suggestion"
       },
       "status": {
         "title": "Current state",
@@ -3635,15 +3639,20 @@
         "off": "off",
         "spent-today": "{amount} today",
         "spend": "Held or spent: {day} today, {month} this month.",
-        "data": "Only operational figures and timelines go to a model: never a name, phone, address, location, photo or money figure."
+        "data": "Only operational figures and timelines go to a model: never a name, phone, address, location, photo or money figure.",
+        "routes": "Routes and where they process data",
+        "processed-in": "processed in {location}",
+        "processed-outside": "outside the region: {location}"
       },
       "route": {
         "anthropic-api": "Anthropic API",
-        "bedrock-mantle": "Amazon Bedrock"
+        "bedrock-mantle": "Amazon Bedrock",
+        "openai-api": "OpenAI API",
+        "gemini-api": "Google Gemini API"
       },
       "problem": {
         "not-checked": "data terms not recorded yet",
-        "region": "not processed in this Market region",
+        "region": "processes outside this Market region and its provider is not allowed there",
         "no-key": "server key not set",
         "retired": "retired",
         "unknown-model": "unknown model"
@@ -3654,7 +3663,16 @@
         "off": "off",
         "no-route": "no usable model",
         "over-budget": "cap reached"
-      }
+      },
+      "routes-help": "Routes for this suggestion, in order: the provider, the model and where it processes data. The next route is tried when one fails. Leave all empty to use the models below.",
+      "route-first": "First route",
+      "route-next": "Fallback route {n}",
+      "route-none": "None",
+      "route-option": "{model} · {route} · {location}",
+      "outside-help": "Routes that process data in this Market's region can run. A route that processes data elsewhere runs only when its provider is allowed here. Only operational figures go to a model in any case.",
+      "outside-allow": "Allow {route} to process data outside this Market's region",
+      "outside-where": "In region: {inside}. Outside: {outside}.",
+      "none": "none"
     }
   },
   "security": {
