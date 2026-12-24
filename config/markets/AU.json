@@ -290,7 +290,7 @@
       "roadLineTimeoutMs": 1500,
       "roadLineCacheSeconds": 300,
       "roadMatrix": {
-        "state": "shadow",
+        "state": "on",
         "timeoutMs": 2000,
         "maxPoints": 100,
         "cacheSeconds": 300,
