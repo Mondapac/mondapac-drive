@@ -9,7 +9,7 @@ self-hosted OSRM's `table` service (`OSRM_URL`, no per-call cost; never Google).
 
 | Leaf | Default | Meaning |
 | --- | --- | --- |
-| `state` | `off` (AU file: `shadow`, ZZ: `on`) | `off`: straight lines as before. `shadow`: routes keep the straight-line order and times; the planner shows the road estimate beside each route and the minutes a road order would save. `on`: auto-plan and every hand change order and time routes on road seconds. |
+| `state` | `off` (AU file: `on` since 2026-12-24 after a week of shadow, ZZ: `on`) | `off`: straight lines as before. `shadow`: routes keep the straight-line order and times; the planner shows the road estimate beside each route and the minutes a road order would save. `on`: auto-plan and every hand change order and time routes on road seconds. |
 | `timeoutMs` | 2000 | How long one matrix call may take. |
 | `maxPoints` | 100 | Most distinct places in one call (OSRM's own table limit is 100). |
 | `cacheSeconds` | 300 | How long a matrix is reused for the same places, in this process. |
