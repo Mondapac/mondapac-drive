@@ -53,14 +53,25 @@ describe('delivery response time for the marketplace (database integration)', ()
   let provider: ResilientRoutingProvider;
   /** Extra delay the fake adds to every answer of a path, on top of its normal latency. */
   const stall = { geocode: 0, route: 0 };
+  /**
+   * When set, every answer of that path takes exactly this long (no varying latency on top), so
+   * a test of a timeout or a late answer does not depend on which call it happens to be.
+   */
+  const fixed: { geocode: number | null } = { geocode: null };
   let tick = 0;
-  /** Normal provider latency, 120 to 420 ms, varying from call to call. */
-  const latency = () => 120 + ((tick += 7) % 31) * 10;
+  /**
+   * The slowest normal answer of the Market under test: 60 % of its tighter budget, so normal
+   * latency never crosses a budget on a loaded CI runner (ZZ's route budget is 500 ms; a 420 ms
+   * answer plus runner load used to time out and open ZZ's breaker).
+   */
+  let slowestMs = 420;
+  /** Normal provider latency, 120 ms up to the Market's slowest, varying from call to call. */
+  const latency = () => Math.min(120 + ((tick += 7) % 31) * 10, slowestMs);
 
   beforeAll(async () => {
     await server.start();
     server.on(GEOCODE_PATH, (): FakeAnswer => ({
-      delayMs: latency() + stall.geocode,
+      delayMs: fixed.geocode ?? latency() + stall.geocode,
       body: {
         status: 'OK',
         results: [
@@ -97,6 +108,7 @@ describe('delivery response time for the marketplace (database integration)', ()
   afterEach(() => {
     stall.geocode = 0;
     stall.route = 0;
+    fixed.geocode = null;
   });
 
   describe.each(TEST_MARKETS)('in market %s', (code) => {
@@ -108,6 +120,7 @@ describe('delivery response time for the marketplace (database integration)', ()
     // One application per Market: the rate limiter counts per client address across Markets,
     // and these suites send more requests than ZZ's limit allows one origin in a minute.
     beforeAll(async () => {
+      slowestMs = Math.floor(0.6 * Math.min(budget.geocodeMs, budget.routeMs));
       ({ app } = await createTestApp({
         panelOrigins: true,
         env: { DATABASE_URL: testDatabaseUrl(), HOSTED_MARKETS: TEST_MARKETS.join(',') },
@@ -211,7 +224,12 @@ describe('delivery response time for the marketplace (database integration)', ()
     });
 
     it('answers 503 with Retry-After while geocoding stalls, and serves the retry', async () => {
-      stall.geocode = budget.geocodeMs;
+      // Late for the Market's budget, yet well inside the client's own timeout, so the late
+      // answer still lands in the cache for the retry (a varying latency on top could push it
+      // past the client timeout, and then nothing is cached).
+      const routing = markets.get(TEST_MARKET_IDS[TEST_MARKETS.indexOf(code)]!)!.routing!;
+      fixed.geocode = Math.round(budget.geocodeMs + (routing.timeoutMs - budget.geocodeMs) / 4);
+      expect(fixed.geocode).toBeGreaterThan(budget.geocodeMs);
       const body = bookingBody(`${randomUUID()} Slow Geocode St`);
       const first = await timed('/delivery/deliveries', body);
       expect(first.response.status).toBe(503);
