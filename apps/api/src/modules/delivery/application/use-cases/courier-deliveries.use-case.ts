@@ -20,6 +20,7 @@ import {
 } from '../deliveries';
 import { refusingBrokenRules, type DeliveryFailure } from '../failure';
 import type { ProofPhotoRepository, RecipientPins } from '../ports';
+import type { ReadySignalRepository } from '../ready-ports';
 import type { DeliveryRef } from './merchant-deliveries.use-case';
 
 /** The events a courier reports on its own assignment: progress, proof and the return. */
@@ -84,6 +85,11 @@ export type OfferedProof =
 export interface ReportAssignmentDependencies extends DeliveryAccessDependencies {
   readonly pins: RecipientPins;
   readonly photos: ProofPhotoRepository;
+  /**
+   * Package 101: a pickup reading over the cold-chain limit is refused, and recorded for the
+   * seller scorecard (and flagged for a dispatcher).
+   */
+  readonly readySignals?: ReadySignalRepository;
 }
 
 /** What the unit decided: the step was recorded, or a wrong PIN was counted. */
@@ -202,7 +208,12 @@ export class ReportAssignmentEvent extends UseCase<ReportInput, DeliveryState, D
         return ok({ kind: 'recorded', delivery: next });
       }),
     );
-    if (!decided.ok) return decided;
+    if (!decided.ok) {
+      if (decided.error.code === 'cold-chain.breach' && report.type === 'picked_up') {
+        await this.recordPickupBreach(context, input.deliveryId);
+      }
+      return decided;
+    }
     if (decided.value.kind === 'recorded') return ok(decided.value.delivery);
     const { attemptsLeft } = decided.value;
     return err(
@@ -214,6 +225,34 @@ export class ReportAssignmentEvent extends UseCase<ReportInput, DeliveryState, D
           },
     );
   }
+
+  private recordPickupBreach(
+    context: CallContext,
+    deliveryId: DeliveryRef['deliveryId'],
+  ): Promise<void> {
+    return recordPickupBreachIn(this.deps, context, deliveryId);
+  }
+}
+
+/**
+ * The courier's pickup reading was over the limit (package 101): the step stays refused, the
+ * breach is kept for the seller scorecard once, and a dispatcher sees the delivery flagged. In
+ * its own unit, after the refused one.
+ */
+async function recordPickupBreachIn(
+  deps: ReportAssignmentDependencies,
+  context: CallContext,
+  deliveryId: DeliveryRef['deliveryId'],
+): Promise<void> {
+  const { readySignals } = deps;
+  if (readySignals === undefined) return;
+  const { market } = context;
+  await deps.unitOfWork.run(market, async () => {
+    if (await readySignals.recordPickupColdBreach(market, deliveryId, deps.clock.now())) {
+      await deps.deliveries.raiseException(market, deliveryId, 'cold-chain-breach', 'AT_PICKUP');
+    }
+    return ok(undefined);
+  });
 }
 
 const PIN_LOCKED: DeliveryFailure = Object.freeze({

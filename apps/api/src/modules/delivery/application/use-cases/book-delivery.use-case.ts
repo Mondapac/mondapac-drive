@@ -13,10 +13,11 @@ import type { UnitOfWork } from '../../../../platform/unit-of-work/unit-of-work'
 import { BOOKING_CREATE } from '../../contracts/permissions';
 import { createDelivery, type DeliveryState, type Stop } from '../../domain/delivery';
 import { bookedEvent } from '../../domain/events/delivery-events';
+import { prepMinutesOf, readyFactsOf } from '../../domain/sellers-sla';
 import { ACCESS_DENIED, merchantOf } from '../deliveries';
 import { refusingBrokenRules, type DeliveryFailure } from '../failure';
 import type { DeliveryPricing, QuoteDeliveryInput } from '../pricing';
-import type { DeliveryRepository } from '../ports';
+import type { DeliveryRepository, MarketSettingsProvider } from '../ports';
 
 /** A stop as booked: its point may be left out, then it is geocoded from the address. */
 export type BookedStop = Omit<Stop, 'point' | 'suburb' | 'geocodePrecision'> & {
@@ -39,6 +40,11 @@ export interface BookDeliveryInput extends Omit<QuoteDeliveryInput, 'pickup' | '
    * reconciliation, never in an event and never shown to the courier.
    */
   readonly checkoutFee?: bigint;
+  /**
+   * The seller's expected prep minutes (package 101): the order is expected ready this long
+   * after booking. Absent, an on-demand booking takes the Market's default (`seller-sla`).
+   */
+  readonly prepMinutes?: number;
 }
 
 /** The stop as stored: the request's, at its point, with the geocoder's suburb if any. */
@@ -75,6 +81,8 @@ export interface BookDeliveryDependencies {
   readonly ids: IdGenerator;
   readonly clock: Clock;
   readonly outbox: OutboxWriter;
+  /** The Market's settings, for the seller SLA's prep minutes (package 101). */
+  readonly markets?: MarketSettingsProvider;
 }
 
 /**
@@ -140,6 +148,13 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
         quote,
         createdAt: this.deps.clock.now(),
       });
+      const sla = this.deps.markets?.get(market.marketId).sellers.sla;
+      const ready = readyFactsOf(
+        sla === undefined
+          ? (input.prepMinutes ?? null)
+          : prepMinutesOf(input.prepMinutes, delivery.mode, sla),
+        delivery.createdAt,
+      );
       return this.deps.unitOfWork.run(
         market,
         async (): Promise<Result<BookedDelivery, DeliveryFailure>> => {
@@ -149,6 +164,7 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
               delivery,
               input.checkoutFee,
               input.dropoff.language,
+              ready,
             )
           ) {
             await this.deps.outbox.append(context, [bookedEvent(delivery)]);

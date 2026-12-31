@@ -97,6 +97,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.operations.manage'],
       },
+      // Seller SLA and the order-ready signal (handoff 101): one admin, audited.
+      {
+        id: 'seller-sla',
+        labelKey: 'settings.hub.link.seller-sla',
+        keywordsKey: 'settings.hub.words.seller-sla',
+        descriptionKey: 'settings.hub.about.seller-sla',
+        href: '/settings/seller-sla',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
     ],
   },
   // Package 69: the Market's settings, as versioned changes over the Market file.
@@ -148,6 +158,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         keywordsKey: 'settings.hub.words.smart-dispatch',
         descriptionKey: 'settings.hub.about.smart-dispatch',
         href: '/settings/smart-dispatch',
+        view: ['settings.market.view'],
+        manage: ['settings.dispatch.manage'],
+      },
+      // Delay alerts and rescue (package 96): one dispatcher, audited.
+      {
+        id: 'eta-watch',
+        labelKey: 'settings.hub.link.eta-watch',
+        keywordsKey: 'settings.hub.words.eta-watch',
+        descriptionKey: 'settings.hub.about.eta-watch',
+        href: '/settings/eta-watch',
         view: ['settings.market.view'],
         manage: ['settings.dispatch.manage'],
       },

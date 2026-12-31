@@ -18,6 +18,8 @@ export type SettingSection =
   | 'cold-chain-dispatch'
   | 'sign-in'
   | 'ai'
+  | 'eta-watch'
+  | 'seller-sla'
   | 'places';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';

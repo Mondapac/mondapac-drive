@@ -18,6 +18,8 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     // Drive live map: couriers near a point, once and as a server-sent event stream.
     'tracking/admin/couriers/nearest',
     'tracking/admin/map/stream',
+    // Delay watch (package 96, dispatch.job.view): deliveries at risk or late (read-only).
+    'dispatch/admin/eta-watch',
   ]),
   PUT: new Set([
     // The signed-in admin's own display name (profile).
@@ -120,6 +122,8 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // once every round lapsed (both audited; dispatch.job.assign).
     'dispatch/admin/deliveries/:id/assign',
     'dispatch/admin/deliveries/:id/redispatch',
+    // Package 96: move a late delivery to another courier (dispatch.job.assign).
+    'dispatch/admin/deliveries/:id/rescue',
     // Drive notifications: send a dead-lettered webhook call again (audited; same body and
     // event id; notifications.webhook-call.resend).
     'notifications/admin/webhook-calls/:id/resend',
@@ -213,6 +217,8 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'delivery/admin/deliveries/:id/proof-photos/:id',
     // Drive dispatch board (handoff 63): the couriers to suggest for one delivery (read-only).
     'dispatch/admin/deliveries/:id/couriers',
+    // Package 96 (dispatch.job.assign): who could rescue a late delivery (read-only).
+    'dispatch/admin/deliveries/:id/rescue-options',
     // Package 81 (dispatch.route.view): a planned route's line on the planner map (read-only).
     'dispatch/admin/planner/routes/:id/line',
   ],

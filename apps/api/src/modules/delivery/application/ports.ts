@@ -11,6 +11,7 @@ import type { DeliveryException, DeliveryState, Stop } from '../domain/delivery'
 import type { DeliveryStatus } from '../domain/delivery-status';
 import type { MarketDeliverySettings } from '../domain/market-settings';
 import type { ServiceArea } from '../domain/service-area';
+import type { ReadyFacts } from '../domain/sellers-sla';
 import type { VehicleType } from '../domain/vehicle';
 
 /**
@@ -40,6 +41,7 @@ export interface DeliveryRepository {
     delivery: DeliveryState,
     checkoutFee?: bigint,
     recipientLanguage?: string,
+    ready?: ReadyFacts,
   ): Promise<boolean>;
   /**
    * The recipient's language tag from the booking (`dropoff.language`), or null (none given, or

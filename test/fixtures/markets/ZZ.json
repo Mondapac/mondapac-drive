@@ -188,7 +188,17 @@
       "maxAmount": 4000
     },
     "sellers": {
-      "latePickupMinutes": 8
+      "latePickupMinutes": 8,
+      "sla": {
+        "readyGating": "shadow",
+        "defaultPrepMinutes": 10,
+        "maxPrepMinutes": 90,
+        "offerLeadMinutes": 6,
+        "prepGraceMinutes": 3,
+        "prepOnTimeTargetPercent": 85,
+        "notReadyMaxPercent": 15,
+        "waitTargetMinutes": 4
+      }
     },
     "surcharges": {
       "peak": {
@@ -290,6 +300,25 @@
       }
     },
     "preferEmployed": false,
+    "etaWatch": {
+      "state": "on",
+      "intervalSeconds": 60,
+      "atRiskMinutes": 5,
+      "atRiskPercent": 10,
+      "coldAtRiskMinutes": 10,
+      "lateGraceMinutes": 0,
+      "unassignedAssumeMinutes": 5,
+      "maxDeliveries": 300,
+      "etaSource": "straight",
+      "notify": { "recipient": "on", "merchant": "on", "minDelayMinutes": 10 },
+      "autoRescue": {
+        "state": "on",
+        "minGainMinutes": 5,
+        "maxPerDelivery": 1,
+        "employeesOnly": true
+      },
+      "aiExplanation": false
+    },
     "smart": {
       "scoring": "on",
       "employeeLeadMinutes": 5,
@@ -368,7 +397,8 @@
         "on_the_way": "ZZ on the way {trackingUrl}",
         "arriving": "ZZ arriving {reference} {trackingUrl}",
         "delivered": "ZZ delivered {reference}",
-        "failed": "ZZ failed {reference}"
+        "failed": "ZZ failed {reference}",
+        "delayed": "ZZ delayed {reference} {newTime} {trackingUrl}"
       },
       "pinText": "ZZ PIN {pin}",
       "trackingPageUrl": "https://track.zz.example/t/{token}",
@@ -380,7 +410,8 @@
             "on_the_way": "سفارش در راه است {trackingUrl}",
             "arriving": "پیک نزدیک است {reference} {trackingUrl}",
             "delivered": "سفارش {reference} تحویل شد",
-            "failed": "تحویل سفارش {reference} انجام نشد"
+            "failed": "تحویل سفارش {reference} انجام نشد",
+            "delayed": "سفارش {reference} با تأخیر می رسد {newTime}"
           },
           "pinText": "رمز تحویل {pin}",
           "optOutText": "لغو با STOP"

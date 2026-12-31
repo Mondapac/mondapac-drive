@@ -10,6 +10,7 @@ import { systemClock } from '../platform/clock/clock';
 import { purgeProofPhotoCache } from '../pod/photo';
 import { MessagePushRouter } from '../push/MessagePushRouter';
 import { AppProviders, createQueryClient, useSession } from '../providers';
+import { PrefsProvider } from '../prefs/PrefsProvider';
 import { useTheme } from '../ui/theme';
 
 // A right-to-left language mirrors the layout. React Native applies a change on the next start,
@@ -29,20 +30,31 @@ function MessagePushHost() {
 
 export default function RootLayout() {
   const [queryClient] = useState(createQueryClient);
-  const palette = useTheme();
   useEffect(purgeProofPhotoCache, []);
   return (
     <SafeAreaProvider>
-      <AppProviders api={courierApi()} clock={systemClock} queryClient={queryClient}>
-        <StatusBar style={palette.scheme === 'dark' ? 'light' : 'dark'} />
-        <MessagePushHost />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: palette.background },
-          }}
-        />
-      </AppProviders>
+      {/* Outside AppProviders, so the courier's light or dark choice reaches the whole app. */}
+      <PrefsProvider>
+        <AppProviders api={courierApi()} clock={systemClock} queryClient={queryClient}>
+          <Themed />
+        </AppProviders>
+      </PrefsProvider>
     </SafeAreaProvider>
+  );
+}
+
+function Themed() {
+  const palette = useTheme();
+  return (
+    <>
+      <StatusBar style={palette.scheme === 'dark' ? 'light' : 'dark'} />
+      <MessagePushHost />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: palette.background },
+        }}
+      />
+    </>
   );
 }

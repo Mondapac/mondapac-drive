@@ -6,6 +6,7 @@ import {
   type MarketContext,
   type Money,
 } from '@mondapac-drive/shared-kernel';
+import type { ReadyFacts } from '../domain/sellers-sla';
 import type { Prisma } from '../../../generated/prisma/client';
 import type { PrismaService } from '../../../platform/persistence/prisma.service';
 import { StaleAggregateError } from '../../../platform/unit-of-work/errors';
@@ -372,6 +373,7 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
     delivery: DeliveryState,
     checkoutFee?: bigint,
     recipientLanguage?: string,
+    ready?: ReadyFacts,
   ): Promise<boolean> {
     const tx = this.prisma.tx(market);
     const scope = { marketId: market.marketId, tenantId: market.tenantId };
@@ -417,6 +419,8 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
           version: delivery.version,
           checkoutFeeAmount: checkoutFee ?? null,
           recipientLanguage: recipientLanguage ?? null,
+          prepMinutes: ready?.prepMinutes ?? null,
+          readyBy: ready?.readyBy == null ? null : toDate(ready.readyBy),
         },
       ],
       skipDuplicates: true,

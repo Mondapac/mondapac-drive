@@ -16,7 +16,7 @@ import {
 } from '@mondapac-drive/ui';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { callApi } from '../api/client.ts';
 import type { BaseMap } from '../live-map/base-style.ts';
 import { MapCanvas, type CourierTone } from '../live-map/map-canvas.tsx';
@@ -90,6 +90,8 @@ export interface DispatchBoardProps {
    */
   readonly fleetIds?: Readonly<Record<string, string>>;
   readonly csrfToken: string;
+  /** The delay watch strip (package 96), above the queues. */
+  readonly delays?: ReactNode;
 }
 
 const EXCEPTION_TONE: Readonly<Record<string, BadgeTone>> = {
@@ -141,6 +143,7 @@ export function DispatchBoard({
   can,
   fleetIds = {},
   csrfToken,
+  delays,
 }: DispatchBoardProps) {
   const t = useTranslations('dispatch-board');
   const root = useTranslations();
@@ -621,6 +624,7 @@ export function DispatchBoard({
         </section>
       )}
       {truncated ? <Banner tone="attention">{t('truncated')}</Banner> : null}
+      {delays}
       <Tabs
         label={t('queues')}
         activeId={queue}

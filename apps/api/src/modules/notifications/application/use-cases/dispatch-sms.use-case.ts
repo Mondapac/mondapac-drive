@@ -19,9 +19,10 @@ import {
 import {
   isAllowedRecipient,
   parsePhoneNumber,
+  localClockTime,
   renderSms,
+  smsTextsForKind,
   smsRetryPolicy,
-  smsTextsFor,
   trackingUrlFor,
   type SmsSettings,
 } from '../../domain/sms';
@@ -174,8 +175,9 @@ export class DispatchSms extends UseCase<
       return { result: { sent: false, errorCode: 'sms.recipient-region', retryable: false } };
     }
     // The recipient's language when the Market has texts in it, else the Market's own.
-    const texts = smsTextsFor(settings, contact?.recipientLanguage);
-    const token = texts.templates[message.kind].includes('{trackingUrl}')
+    // A translation without this kind's template (the delayed message) gives the Market's own.
+    const texts = smsTextsForKind(settings, message.kind, contact?.recipientLanguage);
+    const token = (texts.templates[message.kind] ?? '').includes('{trackingUrl}')
       ? await withinLookupTimeout(this.tracking.issue(context, message.deliveryId))
       : undefined;
     const pin = message.kind === 'booked' ? (contact?.recipientPin ?? undefined) : undefined;
@@ -183,6 +185,17 @@ export class DispatchSms extends UseCase<
       reference: message.reference,
       ...(token === undefined ? {} : { trackingUrl: trackingUrlFor(settings, token) }),
       ...(pin === undefined ? {} : { pin }),
+      ...(message.newEtaAt === undefined || message.newEtaAt === null
+        ? {}
+        : {
+            newTime: localClockTime(
+              message.newEtaAt,
+              this.settings.get(context.market.marketId).timeZone,
+              texts === settings
+                ? settings.language
+                : (contact?.recipientLanguage ?? settings.language),
+            ),
+          }),
     });
     if (!text.ok) {
       return {

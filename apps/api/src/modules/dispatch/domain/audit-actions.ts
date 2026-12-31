@@ -162,6 +162,24 @@ export const directDeclinedAudit = defineAuditAction({
   after: { status: status(), reason: auditField.enumOf(DECLINE_REASONS) },
 });
 
+/**
+ * A delivery at risk of being late was moved to another courier before pickup (handoff 96): by
+ * a dispatcher, or by the delay watch when automatic rescue is on (the system actor).
+ */
+export const jobRescuedAudit = defineAuditAction({
+  action: 'dispatch.job.rescued',
+  targetType: 'dispatch.job',
+  actors: ['authenticated', 'system'],
+  before: { status: status(), courierId: auditField.optional(auditField.id()) },
+  after: {
+    status: status(),
+    courierId: auditField.id(),
+    vehicle: auditField.enumOf(VEHICLE_TYPES),
+    automatic: auditField.boolean(),
+    gainMinutes: auditField.optional(auditField.integer()),
+  },
+});
+
 export const DISPATCH_AUDIT_ACTIONS = [
   automationPausedAudit,
   automationResumedAudit,
@@ -175,4 +193,5 @@ export const DISPATCH_AUDIT_ACTIONS = [
   routeReleasedAudit,
   routeDissolvedAudit,
   routeLockChangedAudit,
+  jobRescuedAudit,
 ] as const;
