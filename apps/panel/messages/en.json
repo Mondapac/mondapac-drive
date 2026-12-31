@@ -5175,7 +5175,8 @@
       "amount-help": "At most {max}.",
       "amount-signed-help": "Positive pays the courier, negative recovers. At most {max} either way.",
       "amount-bad": "Enter an amount, like 12.50.",
-      "amount-over": "At most {max}."
+      "amount-over": "At most {max}.",
+      "add-note": "Add note"
     },
     "resolve": {
       "title": "Resolve",

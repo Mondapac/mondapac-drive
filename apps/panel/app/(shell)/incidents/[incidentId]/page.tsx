@@ -137,7 +137,7 @@ export default async function IncidentPage({
                 {...common}
                 action="notes"
                 fields={{ note: true }}
-                label={t('incidents.action.note')}
+                label={t('incidents.action.add-note')}
                 title={t('incidents.action.note-title')}
                 done={t('incidents.action.note-done')}
               />
