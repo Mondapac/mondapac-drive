@@ -7,6 +7,7 @@ import type { PushDevice } from '../src/api/schemas';
 import { devicePush } from '../src/push/device-push';
 import { MessagePushRouter } from '../src/push/MessagePushRouter';
 import { messageIdOf, offerIdOf, onceEach, type PushService } from '../src/push/push-service';
+import { AccountScreen } from '../src/account/AccountScreen';
 import { HomeScreen, OFFER_POLL_MS, OFFER_POLL_PUSH_MS } from '../src/screens/HomeScreen';
 import { MARKETS } from './markets';
 import { createHarness, renderWith, type Harness } from './render';
@@ -28,14 +29,21 @@ function fakePush(device: PushDevice | null = DEVICE) {
   return { push, deliver: (offerId: string) => listener?.(offerId) };
 }
 
-async function renderHome(harness: Harness, push: PushService) {
+/** Home registers the device; the account tab, shown beside it, holds sign-out. */
+async function renderHome(harness: Harness, push: PushService, withAccount = false) {
   const handlers = {
     onOpenJob: jest.fn(),
     onOpenEarnings: jest.fn(),
     onNeedLocation: jest.fn(),
     onOfferPush: jest.fn(),
   };
-  await renderWith(harness, <HomeScreen {...handlers} push={push} />);
+  await renderWith(
+    harness,
+    <>
+      <HomeScreen {...handlers} push={push} />
+      {withAccount ? <AccountScreen /> : null}
+    </>,
+  );
   await screen.findByText('You are offline');
   return handlers;
 }
@@ -109,7 +117,7 @@ describe.each(MARKETS)('offer pushes in $marketId', (settings) => {
 it('stops pushes before the session ends on sign-out', async () => {
   const harness = await createHarness();
   const { push } = fakePush();
-  await renderHome(harness, push);
+  await renderHome(harness, push, true);
   await waitFor(() => expect(harness.mock.inspect.pushDevice()).toEqual(DEVICE));
   const order: string[] = [];
   jest.spyOn(harness.api, 'removePushDevice').mockImplementation(() => {
@@ -129,7 +137,7 @@ it('stops pushes before the session ends on sign-out', async () => {
 it('signs out even when the device cannot be removed', async () => {
   const harness = await createHarness();
   const { push } = fakePush();
-  await renderHome(harness, push);
+  await renderHome(harness, push, true);
   jest
     .spyOn(harness.api, 'removePushDevice')
     .mockRejectedValue(new ApiError(0, 'network.unavailable'));
