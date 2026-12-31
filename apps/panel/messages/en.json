@@ -62,7 +62,8 @@
     "sellers": "Sellers",
     "settlement": "Settlement",
     "planner": "Delivery planner",
-    "vehicles": "Vehicles"
+    "vehicles": "Vehicles",
+    "safety": "Safety"
   },
   "home": {
     "title": "Dashboard",
@@ -113,6 +114,10 @@
     "dead-webhooks": {
       "label": "Dead webhook calls",
       "scope": "Gave up after every retry; send again or fix"
+    },
+    "safety-alerts": {
+      "label": "Courier safety alerts",
+      "scope": "Open or acknowledged alerts"
     }
   },
   "showcase": {
@@ -1845,6 +1850,11 @@
         "pricing": "Rate card",
         "dispatch": "Dispatch settings",
         "operations": "Operations settings"
+      },
+      "safety": {
+        "view": "Courier safety",
+        "respond": "Safety response",
+        "zone": "Unsafe zones"
       }
     },
     "delivery": {
@@ -2105,6 +2115,19 @@
       "operations": {
         "manage": {
           "label": "Change service areas, operating hours and recipient messages"
+        }
+      }
+    },
+    "safety": {
+      "view": {
+        "label": "View safety alerts, reports and unsafe zones"
+      },
+      "respond": {
+        "label": "Respond to safety alerts and review reports, including emergency contacts"
+      },
+      "zone": {
+        "manage": {
+          "label": "Create and end unsafe zones"
         }
       }
     }
@@ -2886,6 +2909,25 @@
             "href": "/live-map"
           }
         ]
+      },
+      "safety": {
+        "title": "Courier safety",
+        "about": "Alerts from couriers, the safety problems they report and the places marked unsafe. An open emergency comes first: call the courier's emergency contact if you cannot reach them, and 000 or the local emergency number if they may be in danger.",
+        "good": [
+          "A courier's choice not to be sent to a place never affects their ranking or pay.",
+          "Shadow alerts are recorded only: nobody was asked or told.",
+          "The last shared position is removed once an alert is closed."
+        ],
+        "related": [
+          {
+            "label": "Courier safety settings",
+            "href": "/settings/safety"
+          },
+          {
+            "label": "Dispatch board",
+            "href": "/dispatch"
+          }
+        ]
       }
     },
     "tabbed": {}
@@ -2933,7 +2975,8 @@
         "smart-dispatch": "Smart dispatch",
         "dispatch-pay-boost": "Pay boost and paid routing",
         "cold-chain-dispatch": "Cold chain dispatch",
-        "ai": "AI suggestions"
+        "ai": "AI suggestions",
+        "safety": "Courier safety"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -2954,7 +2997,8 @@
         "smart-dispatch": "Which courier gets a delivery: features, weights, travel time estimates, and the mode per area and time",
         "dispatch-pay-boost": "A bonus added to an offer nobody accepts, and the travel-time source that may use paid Google routing (both need a second admin)",
         "cold-chain-dispatch": "The longest a chilled or frozen delivery may take from courier to door, and whether cold jobs go first (needs a second admin)",
-        "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop"
+        "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop",
+        "safety": "The emergency button, check-ins, safety reports, unsafe zones and long-stop checks for couriers"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -2975,7 +3019,8 @@
         "smart-dispatch": "smart dispatch scoring shadow assisted automatic manual eta employee fairness idle escalation decline mode area time window",
         "dispatch-pay-boost": "pay boost bonus offer round percent cap incentive eta travel time google osrm routing cost",
         "cold-chain-dispatch": "cold chain chilled frozen food safety minutes limit priority dispatch",
-        "ai": "ai, model, claude, summary, explanation, budget, cap, stop"
+        "ai": "ai, model, claude, summary, explanation, budget, cap, stop",
+        "safety": "safety, emergency, sos, check-in, unsafe, zone, long stop, night, on-call"
       }
     },
     "optional": "optional",
@@ -3077,7 +3122,10 @@
       "factor": "times",
       "choice": "choice",
       "metres": "m",
-      "usd": "US$"
+      "usd": "US$",
+      "hours": "hours",
+      "time": "24 h",
+      "emails": "email addresses"
     },
     "unit-error": {
       "money": "Enter an amount, like 12.50.",
@@ -3094,7 +3142,10 @@
       "factor": "Enter a number like 1.3.",
       "choice": "Choose one.",
       "metres": "Enter a whole number of metres, like 500.",
-      "usd": "Enter an amount in US dollars, like 2.50."
+      "usd": "Enter an amount in US dollars, like 2.50.",
+      "hours": "Enter a whole number of hours.",
+      "time": "Enter a time, like 20:00.",
+      "emails": "Enter email addresses like ops@example.com, separated by commas."
     },
     "card": {
       "vehicle": "Vehicle: {vehicle}",
@@ -3138,7 +3189,15 @@
       "smart-soon-free": "Couriers about to finish",
       "smart-stacking": "Two orders together (stacking)",
       "road-matrix": "Route order on road times",
-      "ai-residency": "Where data is processed"
+      "ai-residency": "Where data is processed",
+      "safety-emergency": "Emergency button",
+      "safety-check-in": "Check-ins",
+      "safety-reports": "Couriers' safety reports",
+      "safety-zones": "Unsafe zones",
+      "safety-long-stop": "Long stop checks",
+      "safety-night-drop": "Night drop-offs",
+      "safety-data": "Position data",
+      "sms-night-drop": "Night drop-off reminder"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3228,7 +3287,33 @@
       "road-matrix-max-points": "Most places in one road time request",
       "road-matrix-cache": "Keep road times for",
       "road-matrix-max-calls": "Most road time requests per page",
-      "road-matrix-concurrency": "Road time requests at once"
+      "road-matrix-concurrency": "Road time requests at once",
+      "safety-emergency-enabled": "Emergency button",
+      "safety-heartbeat": "Position sharing interval",
+      "safety-on-call": "On-call email addresses",
+      "safety-check-in-state": "Check-in timer",
+      "safety-night-start": "Night starts",
+      "safety-night-end": "Night ends",
+      "safety-check-in-interval": "Time between check-ins",
+      "safety-check-in-grace": "Grace time",
+      "safety-check-in-flagged": "Check in at flagged addresses",
+      "safety-reports-enabled": "Safety reports",
+      "safety-avoid-days": "\"Don't send me there\" lasts",
+      "safety-avoid-radius": "\"Don't send me there\" radius",
+      "safety-avoid-mode": "How dispatch treats an avoided place",
+      "safety-flag-days": "Flagged place lasts",
+      "safety-flag-radius": "Flagged place radius",
+      "safety-zones-enabled": "Unsafe zones",
+      "safety-zones-max-hours": "Longest zone",
+      "safety-zones-notice-radius": "Notice distance",
+      "safety-long-stop-state": "Long stop check",
+      "safety-still-minutes": "No movement for",
+      "safety-still-radius": "Movement ignored below",
+      "safety-stop-radius": "Distance that counts as at a stop",
+      "safety-answer-minutes": "Time to answer",
+      "safety-night-drop-enabled": "Outside light reminder",
+      "safety-night-drop-text": "Night drop-off reminder",
+      "safety-retention": "Keep shared positions for"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3317,7 +3402,33 @@
       "road-matrix-max-points": "Pickups and drop-offs asked together, at most 100. A bigger auto-plan is asked route by route.",
       "road-matrix-cache": "How long road times are reused for the same places. 0 asks every time.",
       "road-matrix-max-calls": "How many routes one planner page or auto-plan asks road times for. Routes past it use straight lines.",
-      "road-matrix-concurrency": "How many road time requests wait on the road router at the same time; more wait their turn. Protects the router."
+      "road-matrix-concurrency": "How many road time requests wait on the road router at the same time; more wait their turn. Protects the router.",
+      "safety-emergency-enabled": "Shows the emergency button in the courier app. Pressing it dials the emergency number and shares the position with the team.",
+      "safety-heartbeat": "How often the app sends the position during a job or an emergency. 0 stops the sending.",
+      "safety-on-call": "Who is mailed when an alert opens. Separate addresses with commas. Empty: nobody is mailed.",
+      "safety-check-in-state": "Asks a courier to confirm they are OK at night or at a flagged address.",
+      "safety-night-start": "Market local time. Night drop-off reminders and night check-ins use it.",
+      "safety-night-end": "Market local time, usually the next morning.",
+      "safety-check-in-interval": "Minutes until the courier must tap \"I'm OK\".",
+      "safety-check-in-grace": "Minutes after a missed check-in before an alert opens.",
+      "safety-check-in-flagged": "Also runs the timer at places the team flagged after a report, by day or night.",
+      "safety-reports-enabled": "Lets couriers report a safety problem at a stop.",
+      "safety-avoid-days": "Days the courier's choice holds. It never affects their ranking or pay.",
+      "safety-avoid-radius": "Metres around the reported stop that the choice covers.",
+      "safety-avoid-mode": "Offer it to this courier only when nobody else can take it, or never. Ranking and pay are unaffected either way.",
+      "safety-flag-days": "Days a place flagged by the team keeps needing a check-in.",
+      "safety-flag-radius": "Metres around a flagged stop.",
+      "safety-zones-enabled": "Stops new offers inside zones the team marks unsafe and shows couriers a notice.",
+      "safety-zones-max-hours": "The furthest ahead a zone may run, in hours.",
+      "safety-zones-notice-radius": "Couriers within this many metres of a zone see the notice.",
+      "safety-long-stop-state": "Notices a courier who has not moved while away from any stop, asks if they are OK, then alerts the team.",
+      "safety-still-minutes": "Minutes without movement before the courier is asked.",
+      "safety-still-radius": "Moving less than this many metres counts as standing still.",
+      "safety-stop-radius": "Within this many metres of a pickup or drop-off, standing still is expected.",
+      "safety-answer-minutes": "Minutes the courier has to answer before the team is alerted.",
+      "safety-night-drop-enabled": "Adds a reminder to the recipient SMS for night drop-offs. The wording is under Recipient messages.",
+      "safety-night-drop-text": "Added to the recipient SMS for drop-offs at night (night hours are set under Courier safety).",
+      "safety-retention": "Hours a position shared for safety is kept before it is deleted."
     },
     "day": {
       "mon": "Monday",
@@ -3407,6 +3518,20 @@
         "off": "Off",
         "shadow": "Shadow (compare only)",
         "on": "On"
+      },
+      "safety-check-in-state": {
+        "off": "Off",
+        "shadow": "Shadow (record only, couriers are not asked)",
+        "on": "On"
+      },
+      "safety-long-stop-state": {
+        "off": "Off",
+        "shadow": "Shadow (record only, couriers are not asked)",
+        "on": "On"
+      },
+      "safety-avoid-mode": {
+        "last": "Offer it last",
+        "exclude": "Never offer it"
       }
     },
     "windows": {
@@ -4968,6 +5093,213 @@
     "error": {
       "not-available": "AI suggestions are not available now. Everything else works as before.",
       "failed": "The AI could not answer now. Try again later."
+    }
+  },
+  "safety": {
+    "title": "Safety",
+    "intro": "Alerts and reports from couriers, and places marked unsafe.",
+    "no-access": {
+      "title": "You don't have access to courier safety",
+      "body": "Your role doesn't include courier safety."
+    },
+    "emergencies": "{count, plural, one {# open emergency} other {# open emergencies}}",
+    "show-emergencies": "Show emergencies",
+    "cancel": "Cancel",
+    "tabs": {
+      "label": "Courier safety",
+      "alerts": "Alerts",
+      "reports": "Reports",
+      "zones": "Unsafe zones",
+      "with-count": "{label} ({count})"
+    },
+    "kind": {
+      "emergency": "Emergency",
+      "missed-check-in": "Missed check-in",
+      "long-stop": "Long stop"
+    },
+    "status": {
+      "checking": "Asking the courier",
+      "open": "Open",
+      "acknowledged": "Acknowledged",
+      "resolved": "Resolved",
+      "cancelled": "Courier answered"
+    },
+    "shadow": "Shadow",
+    "says-safe": "Courier says they are safe",
+    "open-alert": "Open alert",
+    "no-delivery": "No delivery",
+    "label": {
+      "alert": "Alert",
+      "kind": "Kind",
+      "courier": "Courier",
+      "delivery": "Delivery",
+      "raised": "Raised",
+      "status": "Status",
+      "notified": "On-call mail",
+      "where": "Where",
+      "reason": "Reason",
+      "from": "From",
+      "until": "Until",
+      "by": "Created by",
+      "actions": "Actions"
+    },
+    "notified": {
+      "shadow": "Not sent (shadow)",
+      "no": "Not sent"
+    },
+    "alerts": {
+      "caption": "Safety alerts, emergencies first",
+      "filter": "Alert filter",
+      "active": "Active",
+      "shadow": "Shadow",
+      "closed": "Closed",
+      "every-kind": "Every kind",
+      "apply": "Show",
+      "shadow-about": "Recorded while a feature is in shadow: the courier was not asked and nobody was told.",
+      "empty": {
+        "active": "No active alerts",
+        "active-body": "New alerts appear here on their own.",
+        "shadow": "No shadow alerts",
+        "shadow-body": "Features set to shadow record their alerts here.",
+        "closed": "No closed alerts",
+        "closed-body": "Resolved and answered alerts are kept here."
+      }
+    },
+    "detail": {
+      "page-title": "Safety alert",
+      "title": "{kind}: {courier}",
+      "back": "All alerts",
+      "safe-at": "The courier said they are safe at {when}. Close the alert once you have confirmed it.",
+      "shadow": "A shadow alert: recorded only, nothing to act on.",
+      "contact": "Emergency contact",
+      "no-contact": "The courier has not added an emergency contact.",
+      "record": "Alert record",
+      "position": "Last shared position",
+      "no-position": "The courier has not shared a position yet.",
+      "position-closed": "The position is removed once an alert is closed.",
+      "position-at": "Shared at {when}.",
+      "position-accuracy": "Shared at {when}, accurate to about {metres} m.",
+      "map-label": "Map of the courier's last shared position",
+      "acknowledged": "Acknowledged",
+      "resolved": "Resolved",
+      "note": "What happened",
+      "by": "{when} by {who}"
+    },
+    "acknowledge": {
+      "button": "Acknowledge",
+      "done": "You acknowledged the alert."
+    },
+    "resolve": {
+      "button": "Resolve",
+      "title": "Resolve this alert",
+      "note": "What happened",
+      "help": "Kept with the alert. Up to 500 characters.",
+      "required": "Write what happened before resolving.",
+      "action": "Resolve alert",
+      "done": "The alert was resolved."
+    },
+    "report-kind": {
+      "aggressive-person": "Aggressive person",
+      "harassment": "Harassment",
+      "dangerous-animal": "Dangerous animal",
+      "unsafe-access": "Unsafe access",
+      "unsafe-area": "Unsafe area",
+      "other": "Other safety problem"
+    },
+    "stop": {
+      "pickup": "at the pickup",
+      "dropoff": "at the drop-off"
+    },
+    "report-status": {
+      "new": "New",
+      "reviewed": "Reviewed",
+      "dismissed": "Dismissed",
+      "all": "All"
+    },
+    "reports": {
+      "about": "\"Don't send me there\" is the courier's own choice. It never affects their ranking or pay, and reviewing a report does not change it.",
+      "filter": "Report status",
+      "by": "{courier}, {when}",
+      "note": "Courier wrote: {note}",
+      "avoid": "The courier asked not to be sent here again. This never affects their ranking or pay.",
+      "avoid-until": "The courier asked not to be sent here again until {until}. This never affects their ranking or pay.",
+      "flagged": "Place flagged: later jobs there need a check-in.",
+      "flagged-until": "Place flagged until {until}: jobs there need a check-in.",
+      "decided": "Decided by {who}, {when}.",
+      "delivery": "Delivery {id}",
+      "empty": "No reports here",
+      "empty-body": "Reports couriers send from a stop appear here."
+    },
+    "review": {
+      "button": "Review",
+      "title": "Review this report",
+      "decision": "Decision",
+      "reviewed": "Reviewed: a real concern",
+      "dismissed": "Dismissed: no action needed",
+      "flag": "Flag this place",
+      "flag-help": "Later jobs at this place need a check-in timer, for the days set in settings.",
+      "note": "Note",
+      "optional": "optional",
+      "action": "Save review",
+      "done": "The report was reviewed.",
+      "no-effect": "Neither decision affects the courier's ranking or pay."
+    },
+    "zones": {
+      "about": "No new offers go out inside an active zone, and couriers in or near it see a notice.",
+      "filter": "Zone filter",
+      "active": "Active",
+      "ended": "Ended",
+      "caption": "Unsafe zones",
+      "area": "Service area {code}",
+      "circle": "{radius} m around {point}",
+      "over": "Ended",
+      "ended-at": "Ended {when} by {who}",
+      "empty-active": "No unsafe zones",
+      "empty-active-body": "Mark an area unsafe to stop offers there for a while.",
+      "empty-ended": "No ended zones",
+      "empty-ended-body": "Zones that are over are listed here."
+    },
+    "zone-form": {
+      "button": "Mark area unsafe",
+      "title": "Mark an area unsafe",
+      "body": "Offers stop there until the time you set. Couriers inside get a notice.",
+      "shape": "Area type",
+      "shape-area": "A service area",
+      "shape-circle": "A circle on the map",
+      "area": "Service area",
+      "lat": "Latitude",
+      "lng": "Longitude",
+      "radius": "Radius in metres",
+      "point-help": "Decimal degrees, such as the numbers a map shows for a point.",
+      "reason": "Reason",
+      "reason-help": "Couriers see this in the notice.",
+      "until": "Until",
+      "until-help": "Time in {zone}.",
+      "action": "Create zone",
+      "done": "The zone is active.",
+      "error": {
+        "area": "Choose a service area.",
+        "lat": "Enter a latitude from -90 to 90.",
+        "lng": "Enter a longitude from -180 to 180.",
+        "radius": "Enter a whole number of metres.",
+        "reason": "Enter a reason.",
+        "until": "Choose a time later than now."
+      }
+    },
+    "end": {
+      "button": "End",
+      "plain": "End",
+      "title": "End this zone?",
+      "body": "Offers start again in {where} at once.",
+      "action": "End zone",
+      "keep": "Keep zone",
+      "done": "The zone was ended."
+    }
+  },
+  "safety-detail": {
+    "no-access": {
+      "title": "You don't have access to this alert",
+      "body": "Opening an alert shows the courier's emergency contact, which needs the right to respond to safety alerts."
     }
   }
 }

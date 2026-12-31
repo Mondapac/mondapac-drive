@@ -97,6 +97,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.operations.manage'],
       },
+      // Courier safety (package 91): emergency, check-ins, reports, unsafe zones; one admin.
+      {
+        id: 'safety',
+        labelKey: 'settings.hub.link.safety',
+        keywordsKey: 'settings.hub.words.safety',
+        descriptionKey: 'settings.hub.about.safety',
+        href: '/settings/safety',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
     ],
   },
   // Package 69: the Market's settings, as versioned changes over the Market file.

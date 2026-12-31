@@ -34,6 +34,7 @@ import {
   onboardingRules,
   payoutOnboardingLink,
 } from './schemas';
+import { httpSafetyApi } from '../safety/api';
 
 /** Statuses after which the courier has nothing left to do on a delivery. */
 const FINISHED: ReadonlySet<Job['status']> = new Set([
@@ -77,6 +78,21 @@ export const ROUTES = {
   referral: '/agents/courier/referral',
   balance: (limit: number) => `/payouts/courier/me/balance?limit=${Math.trunc(limit)}`,
   pushDevice: '/notifications/courier/me/push-device',
+  safetyStatus: (deliveryId: string | null) =>
+    deliveryId
+      ? `/safety/courier/status?deliveryId=${segment(deliveryId)}`
+      : '/safety/courier/status',
+  safetyHeartbeat: '/safety/courier/heartbeat',
+  safetyEmergency: '/safety/courier/emergency',
+  safetySafe: (id: string) => `/safety/courier/emergency/${segment(id)}/safe`,
+  safetyAlertOk: (id: string) => `/safety/courier/alerts/${segment(id)}/ok`,
+  safetyContact: '/safety/courier/contact',
+  safetyCheckIns: '/safety/courier/check-ins',
+  safetyCheckInOk: (id: string) => `/safety/courier/check-ins/${segment(id)}/ok`,
+  safetyCheckInEnd: (id: string) => `/safety/courier/check-ins/${segment(id)}/end`,
+  safetyReports: '/safety/courier/reports',
+  safetyAvoids: '/safety/courier/avoids',
+  safetyAvoid: (reportId: string) => `/safety/courier/avoids/${segment(reportId)}`,
 } as const;
 
 type Fetch = (input: string, init: RequestInit) => Promise<Response>;
@@ -206,6 +222,7 @@ export function createHttpCourierApi(options: Options): CourierApi {
   }
 
   return {
+    ...httpSafetyApi(call, ROUTES),
     signIn: async (input) => {
       const signedIn = await call('POST', ROUTES.signIn, courierSignedIn, input, {
         authenticated: false,

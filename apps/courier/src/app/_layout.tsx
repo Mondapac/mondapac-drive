@@ -10,6 +10,7 @@ import { systemClock } from '../platform/clock/clock';
 import { purgeProofPhotoCache } from '../pod/photo';
 import { MessagePushRouter } from '../push/MessagePushRouter';
 import { AppProviders, createQueryClient, useSession } from '../providers';
+import { SafetyHost } from '../safety/SafetyHost';
 import { useTheme } from '../ui/theme';
 
 // A right-to-left language mirrors the layout. React Native applies a change on the next start,
@@ -36,6 +37,7 @@ export default function RootLayout() {
       <AppProviders api={courierApi()} clock={systemClock} queryClient={queryClient}>
         <StatusBar style={palette.scheme === 'dark' ? 'light' : 'dark'} />
         <MessagePushHost />
+        <SafetyHost />
         <Stack
           screenOptions={{
             headerShown: false,

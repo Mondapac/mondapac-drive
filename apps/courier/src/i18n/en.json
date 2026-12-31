@@ -406,5 +406,76 @@
     "none": "You have no route right now.",
     "noneHint": "When dispatch releases a route, it shows here.",
     "refresh": "Refresh"
+  },
+  "safety": {
+    "imOk": "I'm OK",
+    "done": "Done",
+    "notice": "Take care: {{reason}}. Until {{until}}.",
+    "emergency": {
+      "button": "Emergency",
+      "confirmTitle": "Are you in danger?",
+      "confirmBody": "Your location goes to Mondapac operations, then your phone calls {{number}}.",
+      "confirmBodyNoNumber": "Your location goes to Mondapac operations. Then call your local emergency number.",
+      "slide": "Slide for emergency",
+      "sharing": "Sharing your location with Mondapac operations",
+      "unsent": "Not sent to Mondapac yet. Trying again.",
+      "refused": "Mondapac could not take your emergency. Call for help now.",
+      "callLocal": "Call your local emergency number now.",
+      "call": "Call {{number}}",
+      "imSafe": "I'm safe now",
+      "markedSafe": "You told us you're safe. Operations will close this alert."
+    },
+    "longStop": {
+      "title": "Are you OK?",
+      "body": "You haven't moved for a while. Let us know you're all right.",
+      "help": "I need help"
+    },
+    "checkIn": {
+      "title": "Safety check-in",
+      "night": "Asked for night deliveries.",
+      "flagged": "Asked because this address was flagged.",
+      "dueIn": "Due in {{time}}",
+      "overdue": "Check-in overdue"
+    },
+    "report": {
+      "open": "Report safety issue",
+      "title": "Report a safety issue",
+      "where": "Where did it happen?",
+      "what": "What happened?",
+      "note": "Note (optional)",
+      "avoid": "Don't send me there again",
+      "avoidNote": "This never affects your rating, offers or pay.",
+      "send": "Send report",
+      "sent": "Report sent. Operations will look at it.",
+      "kinds": {
+        "aggressive-person": "Aggressive person",
+        "harassment": "Harassment",
+        "dangerous-animal": "Dangerous animal",
+        "unsafe-access": "Unsafe access",
+        "unsafe-area": "Unsafe area",
+        "other": "Something else"
+      }
+    },
+    "settings": {
+      "open": "Safety settings",
+      "title": "Safety"
+    },
+    "contact": {
+      "title": "Emergency contact",
+      "hint": "Operations can call this person if something happens to you on the road.",
+      "name": "Name",
+      "phone": "Phone number",
+      "relation": "Relationship (optional)",
+      "save": "Save contact",
+      "saved": "Contact saved.",
+      "remove": "Remove contact"
+    },
+    "avoids": {
+      "title": "My blocked places",
+      "empty": "No blocked places. You can block one when you report a safety issue.",
+      "remove": "Unblock {{place}}",
+      "added": "Blocked {{date}}",
+      "until": "Blocked until {{date}}"
+    }
   }
 }

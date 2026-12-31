@@ -29,6 +29,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'service-areas',
   'operating-hours',
   'recipient-texts',
+  'safety',
   'rate-card',
   'surcharges',
   'dispatch-rules',
@@ -164,6 +165,42 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('ai.stopped', 'toggle', 'ai-stopped'),
     field('ai.caps.marketDayMicroUsd', 'usd', 'ai-market-day'),
     field('ai.caps.marketMonthMicroUsd', 'usd', 'ai-market-month'),
+    // Courier safety (package 91).
+    field('safety.emergency.enabled', 'toggle', 'safety-emergency-enabled'),
+    field('safety.emergency.heartbeatSeconds', 'seconds', 'safety-heartbeat'),
+    field('safety.emergency.onCallEmails', 'emails', 'safety-on-call'),
+    {
+      ...field('safety.checkIn.state', 'choice', 'safety-check-in-state'),
+      choices: FEATURE_STATES,
+    },
+    field('safety.checkIn.nightStart', 'time', 'safety-night-start'),
+    field('safety.checkIn.nightEnd', 'time', 'safety-night-end'),
+    field('safety.checkIn.intervalMinutes', 'minutes', 'safety-check-in-interval'),
+    field('safety.checkIn.graceMinutes', 'minutes', 'safety-check-in-grace'),
+    field('safety.checkIn.flaggedPlaces', 'toggle', 'safety-check-in-flagged'),
+    field('safety.reports.enabled', 'toggle', 'safety-reports-enabled'),
+    field('safety.reports.avoidDays', 'days', 'safety-avoid-days'),
+    field('safety.reports.avoidRadiusMetres', 'metres', 'safety-avoid-radius'),
+    {
+      ...field('safety.reports.avoidMode', 'choice', 'safety-avoid-mode'),
+      choices: ['last', 'exclude'],
+    },
+    field('safety.reports.flagDays', 'days', 'safety-flag-days'),
+    field('safety.reports.flagRadiusMetres', 'metres', 'safety-flag-radius'),
+    field('safety.zones.enabled', 'toggle', 'safety-zones-enabled'),
+    field('safety.zones.maxHours', 'hours', 'safety-zones-max-hours'),
+    field('safety.zones.noticeRadiusMetres', 'metres', 'safety-zones-notice-radius'),
+    {
+      ...field('safety.longStop.state', 'choice', 'safety-long-stop-state'),
+      choices: FEATURE_STATES,
+    },
+    field('safety.longStop.stillMinutes', 'minutes', 'safety-still-minutes'),
+    field('safety.longStop.stillRadiusMetres', 'metres', 'safety-still-radius'),
+    field('safety.longStop.stopRadiusMetres', 'metres', 'safety-stop-radius'),
+    field('safety.longStop.answerMinutes', 'minutes', 'safety-answer-minutes'),
+    field('safety.nightDrop.enabled', 'toggle', 'safety-night-drop-enabled'),
+    field('safety.nightDrop.text', 'text', 'safety-night-drop-text'),
+    field('safety.positionRetentionHours', 'hours', 'safety-retention'),
   ].map((spec) => [spec.path, spec]),
 );
 
@@ -325,6 +362,17 @@ export function cardsOf(
             'notifications.sms.templates.arriving',
           ].flatMap((path) => named(path)),
         ),
+        ...card('sms-night-drop', named('safety.nightDrop.text')),
+      ];
+    case 'safety':
+      return [
+        ...card('safety-emergency', having('safety.emergency.')),
+        ...card('safety-check-in', having('safety.checkIn.')),
+        ...card('safety-reports', having('safety.reports.')),
+        ...card('safety-zones', having('safety.zones.')),
+        ...card('safety-long-stop', having('safety.longStop.')),
+        ...card('safety-night-drop', named('safety.nightDrop.enabled')),
+        ...card('safety-data', named('safety.positionRetentionHours')),
       ];
     case 'service-areas':
       return card('areas', fields);

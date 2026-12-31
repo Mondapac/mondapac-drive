@@ -32,6 +32,7 @@ import { Button } from '../ui/Button';
 import { errorMessage } from '../ui/errors';
 import { Notice } from '../ui/Notice';
 import { Screen } from '../ui/Screen';
+import { JobSafetyBar } from '../safety/JobSafetyBar';
 import { Card } from '../ui/Card';
 import { SlideToConfirm } from '../ui/SlideToConfirm';
 import { StepBar } from '../ui/StepBar';
@@ -385,6 +386,7 @@ function JobSteps({
       footer={footer}
     >
       <StepBar step={STEP_NUMBER[step]} total={STEPS} />
+      <JobSafetyBar deliveryId={job.id} stage={status} />
       {stop && stopKind && (
         <LiveMap
           height={200}

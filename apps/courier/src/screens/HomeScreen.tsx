@@ -6,6 +6,7 @@ import { OfferCard } from '../components/OfferCard';
 import { formatMoney, formatTime, formatTimeRange } from '../domain/format';
 import { nextVisit, visitName } from '../components/VisitLabel';
 import { Card } from '../ui/Card';
+import { HomeSafetyBar } from '../safety/HomeSafetyBar';
 import { dateIn, formatShiftRange, shiftOn } from '../domain/shift-plan';
 import { useMessages } from '../messages/use-messages';
 import { LiveMap, type MapStop } from '../map/LiveMap';
@@ -274,6 +275,7 @@ export function HomeScreen({
         </>
       }
     >
+      <HomeSafetyBar />
       <LiveMap height={240} label={t('map.label')} stops={offerStops} />
       <View style={styles.hero}>
         <View style={styles.heroHead}>

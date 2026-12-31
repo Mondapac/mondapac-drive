@@ -44,6 +44,10 @@ export const EXTRA_PAGES = [
   '/sellers',
   '/billing',
   '/reports?range=30d',
+  // Package 91: courier safety (an alert's page is reached from the list) and its settings.
+  '/safety?tab=reports',
+  '/safety?tab=zones',
+  '/settings/safety',
 ];
 
 /**

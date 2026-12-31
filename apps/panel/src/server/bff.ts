@@ -79,6 +79,8 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     // AI gateway lite (handoff 84): the report's AI summary on a click (reporting.report.view,
     // admins). A labelled suggestion: never stored, changes nothing.
     'reporting/admin/report/ai-summary',
+    // Courier safety (package 91, safety.zone.manage): mark an area unsafe.
+    'safety/admin/zones',
   ]),
 };
 
@@ -188,6 +190,12 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'dispatch/admin/planner/routes/:id/delete',
     // Package 81 (dispatch.route.plan, audited): lock a planned route from auto-plan, or unlock.
     'dispatch/admin/planner/routes/:id/lock',
+    // Courier safety (package 91): acknowledge and resolve an alert, review a courier's report
+    // (safety.respond), and end an unsafe zone (safety.zone.manage).
+    'safety/admin/alerts/:id/acknowledge',
+    'safety/admin/alerts/:id/resolve',
+    'safety/admin/reports/:id/review',
+    'safety/admin/zones/:id/end',
   ],
   PUT: [
     'identity/admin/roles/:id',

@@ -28,6 +28,7 @@ import {
   type OnboardingRules,
 } from '../schemas';
 import fixture from './mock-market.json';
+import { createMockSafety } from '../../safety/mock';
 
 type FixtureOffer = (typeof fixture.offers)[number];
 
@@ -250,7 +251,18 @@ export function createMockCourierApi(options: MockOptions) {
     return BigInt(source?.earnings ?? '0');
   }
 
+  const safety = createMockSafety({
+    clock,
+    requireSession,
+    dialNumber: fixture.emergencyNumber,
+    // Suburb only, as the API names a place in a report.
+    placeOf: (deliveryId, stop) =>
+      jobs.get(deliveryId)?.[stop].address.split(',').pop()?.trim() ?? null,
+    sample: options.sampleHistory,
+  });
+
   const api: CourierApi = {
+    ...safety.api,
     signIn(input) {
       const parsed = signInInput.safeParse(input);
       if (!parsed.success) return Promise.reject(new ApiError(400, 'validation.failed'));
@@ -692,5 +704,5 @@ export function createMockCourierApi(options: MockOptions) {
       };
     },
   };
-  return { api, inspect };
+  return { api, inspect, safety };
 }
