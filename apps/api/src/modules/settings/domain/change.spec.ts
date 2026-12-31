@@ -91,6 +91,11 @@ describe('setting changes (package 69)', () => {
     expect(approve(pending, BOB, NOW, null)).toMatchObject({ status: 'approved', decidedBy: BOB });
   });
 
+  it('holds the incidents limits for a second admin (handoff 92)', () => {
+    expect(categoryOf('incidents')).toBe('operations');
+    expect(needsApproval('incidents')).toBe(true);
+  });
+
   it('holds recipient texts for a second admin too (Hassan M3)', () => {
     const pending = change('recipient-texts');
     expect(pending.status).toBe('pending');

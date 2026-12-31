@@ -303,6 +303,6 @@ describe.each(TEST_MARKETS)('the role catalogue in market %s (database, slice 10
       expect([role.state.marketId, role.state.scope]).toEqual([code, 'platform']);
     }
     const operator = read.value.all.find((role) => role.state.seedCode === 'operator')!;
-    expect(operator.state.permissionKeys).toHaveLength(26);
+    expect(operator.state.permissionKeys).toHaveLength(30);
   });
 });

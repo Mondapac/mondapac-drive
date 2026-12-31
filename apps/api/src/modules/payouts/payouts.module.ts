@@ -169,6 +169,6 @@ function useCase<U>(
       (recordBoost: RecordAssignmentBoost) => assignmentBoostSubscriptions(recordBoost),
     ),
   ],
-  exports: [EarningsQuote, DeliveryCourierCost, DriverEarnings],
+  exports: [EarningsQuote, DeliveryCourierCost, DriverEarnings, RecordAdjustment],
 })
 export class PayoutsModule {}

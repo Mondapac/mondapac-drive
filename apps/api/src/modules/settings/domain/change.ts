@@ -25,6 +25,7 @@ export const SETTING_SECTIONS = [
   'dispatch-pay-boost',
   'cold-chain-dispatch',
   'ai',
+  'incidents',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -83,7 +84,9 @@ export function needsApproval(section: SettingSection): boolean {
     section === 'surcharges' ||
     section === 'sign-in' ||
     section === 'dispatch-pay-boost' ||
-    section === 'cold-chain-dispatch'
+    section === 'cold-chain-dispatch' ||
+    // Incidents (handoff 92): the credit limits and approval threshold move money.
+    section === 'incidents'
   );
 }
 

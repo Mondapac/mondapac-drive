@@ -865,6 +865,59 @@
     }
   },
   {
+    "action": "incidents.courier.adjusted",
+    "targetType": "incidents.incident",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "amount": "money",
+      "courierId": "id",
+      "entryId": "id",
+      "recovery": "boolean",
+      "version": "integer"
+    }
+  },
+  {
+    "action": "incidents.credit.decided",
+    "targetType": "incidents.incident",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "credit": "money",
+      "creditStatus": "enumOf(pending|approved|rejected)",
+      "proposedBy": "id",
+      "version": "integer"
+    }
+  },
+  {
+    "action": "incidents.incident.resolved",
+    "targetType": "incidents.incident",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "credit": "optional(money)",
+      "creditStatus": "optional(enumOf(pending|approved|rejected))",
+      "resolution": "optional(enumOf(credit|no-credit))",
+      "status": "enumOf(open|investigating|resolved|closed)",
+      "type": "enumOf(damaged|missing-item|not-received|late|cold-chain-breach|courier-conduct|recipient-conduct|vehicle-accident|safety)",
+      "version": "integer"
+    }
+  },
+  {
+    "action": "incidents.incident.status-changed",
+    "targetType": "incidents.incident",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "status": "enumOf(open|investigating|resolved|closed)",
+      "version": "integer"
+    }
+  },
+  {
     "action": "notifications.recipient-sms.resent",
     "targetType": "notifications.sms",
     "targetId": "id",
@@ -896,7 +949,7 @@
     "actors": ["authenticated"],
     "before": null,
     "after": {
-      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled), max 3)",
+      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled|delivery.incident.opened|delivery.incident.resolved|delivery.incident.closed), max 3)",
       "secretVersion": "integer"
     }
   },
@@ -916,10 +969,10 @@
     "targetId": "id",
     "actors": ["authenticated"],
     "before": {
-      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled), max 3)"
+      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled|delivery.incident.opened|delivery.incident.resolved|delivery.incident.closed), max 3)"
     },
     "after": {
-      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled), max 3)"
+      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled|delivery.incident.opened|delivery.incident.resolved|delivery.incident.closed), max 3)"
     }
   },
   {
@@ -974,7 +1027,7 @@
     "after": {
       "effectiveFrom": "instant",
       "proposedBy": "id",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|incidents)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valuesDigest": "listOf(integer, max 8)"
     }
@@ -988,7 +1041,7 @@
     "after": {
       "effectiveFrom": "instant",
       "resetToDefaults": "boolean",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|incidents)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valueCount": "integer",
       "valuesDigest": "listOf(integer, max 8)"

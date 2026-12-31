@@ -47,7 +47,14 @@ const DELIVERY = {
 /** The identity and origin sections of the ZZ fixture: this spec checks the other sections. */
 const ZZ_FILE = JSON.parse(
   readFileSync(path.join(TEST_MARKET_CONFIG_DIRS[1], 'ZZ.json'), 'utf8'),
-) as { allowedOrigins: unknown; identity: unknown; agents: unknown; billing: unknown; ai: unknown };
+) as {
+  allowedOrigins: unknown;
+  identity: unknown;
+  agents: unknown;
+  billing: unknown;
+  incidents: { credit: { maxAmount: number } };
+  ai: unknown;
+};
 const DISPATCH = {
   offerTimeoutSeconds: 30,
   waveSize: 1,
@@ -165,6 +172,7 @@ const VALID = {
   payouts: PAYOUTS,
   agents: ZZ_FILE.agents,
   billing: ZZ_FILE.billing,
+  incidents: ZZ_FILE.incidents,
   ai: ZZ_FILE.ai,
   events: { inboxRetentionDays: 30 },
 };
@@ -380,6 +388,17 @@ describe('loadMarketConfigs', () => {
       'a cancellation share for a status that cannot be cancelled',
       { billing: { taxLabel: 'VAT', cancellationFeeBps: { 'picked-up': 100 } } },
       /billing\.cancellationFeeBps/,
+    ],
+    ['no incidents section', { incidents: undefined }, /incidents/],
+    [
+      'an incident approval threshold above the credit cap',
+      {
+        incidents: {
+          ...ZZ_FILE.incidents,
+          credit: { maxAmount: 100, approvalThreshold: 101 },
+        },
+      },
+      /incidents\.credit\.approvalThreshold/,
     ],
     ['no fleet section', { fleet: undefined }, /fleet/],
     [

@@ -28,7 +28,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'operator',
-    seedVersion: 12,
+    seedVersion: 13,
     nameKey: 'identity.role.operator',
     permissionKeys: [
       'identity.admin-account.view',
@@ -65,6 +65,12 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       'settings.market.view',
       // Package 65: see the scheduled-delivery planner and its routes.
       'dispatch.route.view',
+      // Handoff 92: the incident and claims centre (credits above the threshold are approved by
+      // the Platform Administrator: protected).
+      'incidents.incident.view',
+      'incidents.incident.manage',
+      'incidents.credit.propose',
+      'incidents.report.view',
     ],
   },
   {
@@ -74,7 +80,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'dispatcher',
-    seedVersion: 10,
+    seedVersion: 11,
     nameKey: 'identity.role.dispatcher',
     permissionKeys: [
       'identity.courier-account.view',
@@ -109,6 +115,9 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       // Package 65: plan scheduled deliveries into routes, name their couriers, release them.
       'dispatch.route.view',
       'dispatch.route.plan',
+      // Handoff 92: incidents on the road and at the door (no money).
+      'incidents.incident.view',
+      'incidents.incident.manage',
     ],
   },
 ];

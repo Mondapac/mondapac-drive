@@ -34,6 +34,7 @@ import {
   PrepareStatement,
   ViewStatement,
 } from './application/use-cases/statements.use-case';
+import { DeliveryCreditRoom } from './application/use-cases/credit-room.use-case';
 import { BILLING_PERMISSIONS } from './contracts/permissions';
 import { BILLING_AUDIT_ACTIONS } from './domain/audit-actions';
 import { BILLING_EVENTS } from './domain/events';
@@ -98,6 +99,7 @@ function useCase<U>(
 @Module({
   imports: [DeliveryModule],
   controllers: [AdminBillingController],
+  exports: [DeliveryCreditRoom],
   providers: [
     registerPermissions('billing', BILLING_PERMISSIONS),
     registerEvents('billing', BILLING_EVENTS),
@@ -113,6 +115,7 @@ function useCase<U>(
     useCase(ListStatementLines),
     useCase(PrepareStatement),
     useCase(IssueStatement),
+    useCase(DeliveryCreditRoom),
     registerSubscriptionsFrom(
       'billing',
       [RecordDeliveryFee, RecordCancellationFee, RecordCredit],

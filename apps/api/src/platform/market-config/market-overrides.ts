@@ -30,6 +30,7 @@ export const SETTING_SECTIONS = [
   'dispatch-pay-boost',
   'cold-chain-dispatch',
   'ai',
+  'incidents',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -308,6 +309,18 @@ export function leavesOf(
         { path: 'ai.models.write', kind: 'list' },
         { path: 'ai.outsideRegion', kind: 'list' },
         { path: 'ai.routes', kind: 'json' },
+      ];
+    // Incidents and claims (handoff 92): types on/off with their SLA hours, outside sources, and
+    // the money limits of an outcome. Two admins (the credit limits move money).
+    case 'incidents':
+      return [
+        { path: 'incidents.types', kind: 'json' },
+        { path: 'incidents.sources.courier', kind: 'boolean' },
+        { path: 'incidents.sources.merchant', kind: 'boolean' },
+        { path: 'incidents.sources.tracking', kind: 'boolean' },
+        integer('incidents.credit.maxAmount'),
+        integer('incidents.credit.approvalThreshold'),
+        integer('incidents.courierAdjustment.maxAmount'),
       ];
     case 'service-areas':
       return areas.flatMap((area) => [

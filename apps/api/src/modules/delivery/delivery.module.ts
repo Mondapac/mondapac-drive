@@ -1,3 +1,4 @@
+import { DeliveryIncidentFacts } from './application/use-cases/incident-facts.use-case';
 import { Module, type FactoryProvider } from '@nestjs/common';
 import { IdentityModule } from '../identity';
 import type { Clock, IdGenerator } from '@mondapac-drive/shared-kernel';
@@ -420,6 +421,7 @@ function sellerUseCase<U>(
     deliveryUseCase(DeliveryBillingView),
     deliveryUseCase(DeliveryReferences),
     deliveryUseCase(DeliveryReportView),
+    deliveryUseCase(DeliveryIncidentFacts),
     {
       provide: DeliveryRecipients,
       inject: [...DELIVERY_DEPENDENCIES, RECIPIENT_PINS],
@@ -453,6 +455,7 @@ function sellerUseCase<U>(
     DeliveryReferences,
     DeliveryBillingView,
     DeliveryReportView,
+    DeliveryIncidentFacts,
   ],
 })
 export class DeliveryModule {}

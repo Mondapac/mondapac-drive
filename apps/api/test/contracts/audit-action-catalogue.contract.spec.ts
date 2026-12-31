@@ -51,7 +51,8 @@ const SNAPSHOT = path.join(__dirname, 'audit-action-catalogue.snapshot.json');
  * verification codes, joins, rates, referrals, sales imports and statements; billing (package
  * 67) with an operator's preparing and issuing of a settlement statement.
  * verification codes, joins, rates, referrals, sales imports and statements; settings (handoff
- * 69) with Market setting changes and the second admin's decision on a price change.
+ * 69) with Market setting changes and the second admin's decision on a price change;
+ * incidents (package 92) with resolutions, credit decisions and courier adjustments.
  */
 const AUDITING_MODULES: readonly string[] = [
   'AgentsModule',
@@ -60,6 +61,7 @@ const AUDITING_MODULES: readonly string[] = [
   'DispatchModule',
   'FleetModule',
   'IdentityModule',
+  'IncidentsModule',
   'NotificationsModule',
   'PayoutsModule',
   'SettingsModule',
@@ -156,6 +158,11 @@ const MONEY_FIELD_ALLOW_LIST: readonly string[] = [
   // A statement's total: the sum of an agent's own commission lines (handoff 56).
   'agents.statement.created.after.total',
   'agents.statement.settled.after.total',
+  // An incident's merchant credit (refund of the delivery fee) and the courier adjustment an
+  // admin records on it, both within the Market caps (package 92).
+  'incidents.incident.resolved.after.credit',
+  'incidents.credit.decided.after.credit',
+  'incidents.courier.adjusted.after.amount',
 ];
 
 /** Every field of every action, as `<action>.<side>.<field>` with its kind. */
@@ -397,6 +404,7 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       ['DispatchModule', 'dispatch'],
       ['FleetModule', 'fleet'],
       ['IdentityModule', 'identity'],
+      ['IncidentsModule', 'incidents'],
       ['NotificationsModule', 'notifications'],
       ['PayoutsModule', 'payouts'],
       ['SettingsModule', 'settings'],
@@ -434,6 +442,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       ['FleetModule', 'writer'],
       ['IdentityModule', 'actions'],
       ['IdentityModule', 'writer'],
+      ['IncidentsModule', 'actions'],
+      ['IncidentsModule', 'writer'],
       ['NotificationsModule', 'actions'],
       ['NotificationsModule', 'writer'],
       ['PayoutsModule', 'actions'],
@@ -532,6 +542,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       `${path.join('modules', 'fleet', 'fleet.module.ts')}: registerAuditActions('fleet')`,
       `${path.join('modules', 'identity', 'identity.module.ts')}: auditWriterFor('identity')`,
       `${path.join('modules', 'identity', 'identity.module.ts')}: registerAuditActions('identity')`,
+      `${path.join('modules', 'incidents', 'incidents.module.ts')}: auditWriterFor('incidents')`,
+      `${path.join('modules', 'incidents', 'incidents.module.ts')}: registerAuditActions('incidents')`,
       `${path.join('modules', 'notifications', 'notifications.module.ts')}: auditWriterFor('notifications')`,
       `${path.join('modules', 'notifications', 'notifications.module.ts')}: registerAuditActions('notifications')`,
       `${path.join('modules', 'payouts', 'payouts.module.ts')}: auditWriterFor('payouts')`,

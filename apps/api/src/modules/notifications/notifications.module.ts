@@ -79,6 +79,7 @@ import {
   MerchantWebhookController,
 } from './presentation/notifications.controller';
 import { deliveryChangeSubscriptions } from './presentation/subscribers/delivery-change.subscriptions';
+import { incidentChangeSubscriptions } from './presentation/subscribers/incident-change.subscriptions';
 import { pushSubscriptions } from './presentation/subscribers/push.subscriptions';
 
 /** A merchant's change of its own subscription: the gate, the store, the signer, the audit. */
@@ -409,6 +410,8 @@ function subscriptionChange<U>(
         message: SendMessagePush,
       ) => [
         ...deliveryChangeSubscriptions(record),
+        // Handoff 92: incidents of the merchant's deliveries as `delivery.incident.*` webhooks.
+        ...incidentChangeSubscriptions(record),
         ...pushSubscriptions(push, forget),
         ...messagePushSubscriptions(message),
       ],

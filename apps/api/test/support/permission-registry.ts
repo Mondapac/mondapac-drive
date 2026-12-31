@@ -9,6 +9,7 @@ import { SETTINGS_PERMISSIONS } from '../../src/modules/settings/contracts/permi
 import { DELIVERY_PERMISSIONS } from '../../src/modules/delivery/contracts/permissions';
 import { DISPATCH_PERMISSIONS } from '../../src/modules/dispatch/contracts/permissions';
 import { FLEET_PERMISSIONS } from '../../src/modules/fleet/contracts/permissions';
+import { INCIDENTS_PERMISSIONS } from '../../src/modules/incidents/contracts/permissions';
 import { IDENTITY_PERMISSIONS } from '../../src/modules/identity/contracts/permissions';
 import { NOTIFICATIONS_PERMISSIONS } from '../../src/modules/notifications/contracts/permissions';
 import { PAYOUTS_PERMISSIONS } from '../../src/modules/payouts/contracts/permissions';
@@ -35,6 +36,7 @@ export function realPermissionRegistry(): PermissionRegistry {
   registry.register('billing', BILLING_PERMISSIONS);
   registry.register('reporting', REPORTING_PERMISSIONS);
   registry.register('settings', SETTINGS_PERMISSIONS);
+  registry.register('incidents', INCIDENTS_PERMISSIONS);
   registry.seal();
   return registry;
 }

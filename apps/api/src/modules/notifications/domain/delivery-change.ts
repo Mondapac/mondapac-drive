@@ -8,6 +8,10 @@ export const WEBHOOK_EVENT_TYPES = [
   'delivery.booked',
   'delivery.status-changed',
   'delivery.cancelled',
+  // Handoff 92: the incidents of the merchant's deliveries (from the incidents module).
+  'delivery.incident.opened',
+  'delivery.incident.resolved',
+  'delivery.incident.closed',
 ] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
 
@@ -40,6 +44,15 @@ export interface DeliveryChange {
   readonly previousStatus?: string;
   /** A failure or cancellation reason code, never free text. */
   readonly reason?: string;
+  /** For `delivery.incident.*`: the incident's id, type code and outcome code (handoff 92). */
+  readonly incident?: IncidentFacts;
+}
+
+/** What a `delivery.incident.*` webhook says of the incident: ids and codes, never its text. */
+export interface IncidentFacts {
+  readonly id: string;
+  readonly type: string;
+  readonly resolution?: string;
 }
 
 /** The recipient SMS a change sends, if any: booked, picked up, delivered or failed. */
@@ -70,6 +83,7 @@ export interface WebhookBody {
     readonly status: string;
     readonly previousStatus?: string;
     readonly reason?: string;
+    readonly incident?: IncidentFacts;
   };
 }
 
@@ -85,6 +99,7 @@ export function webhookBody(marketId: MarketId, change: DeliveryChange): Webhook
       status: change.status,
       ...(change.previousStatus === undefined ? {} : { previousStatus: change.previousStatus }),
       ...(change.reason === undefined ? {} : { reason: change.reason }),
+      ...(change.incident === undefined ? {} : { incident: change.incident }),
     },
   };
 }

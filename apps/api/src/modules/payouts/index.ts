@@ -11,3 +11,7 @@ export { DeliveryCourierCost } from './application/use-cases/delivery-courier-co
 // courier has been paid for any delivery yet.
 export { DriverEarnings } from './application/use-cases/driver-earnings.use-case';
 export type { DeliveryPay } from './application/use-cases/driver-earnings.use-case';
+// For incidents (handoff 92): an admin's adjustment of a courier's balance for an incident,
+// under payouts' own protected key (never automatic).
+export { RecordAdjustment } from './application/use-cases/record-adjustment.use-case';
+export type { AdjustmentInput } from './application/use-cases/record-adjustment.use-case';

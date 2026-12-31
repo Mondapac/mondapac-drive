@@ -108,6 +108,8 @@ const LEAD_KEYS = [
   'identity.courier-account.disable',
   'identity.courier-account.invite',
   'identity.courier-account.view',
+  'incidents.incident.manage',
+  'incidents.incident.view',
   'identity.platform-role.assign',
   'identity.platform-role.view',
   'notifications.recipient-sms.resend',
@@ -355,11 +357,11 @@ describe.each(TEST_MARKETS)('ListPlatformRoles in market %s (slice 10a)', (code)
       roleId: roleOf('operator'),
       kind: 'default',
       seedCode: 'operator',
-      permissionCount: 26,
+      permissionCount: 30,
       grantable: true,
     });
     expect(byId(items, roleOf('operator')).name).toBeNull();
-    expect(byId(items, roleOf('operator')).permissionKeys).toHaveLength(26);
+    expect(byId(items, roleOf('operator')).permissionKeys).toHaveLength(30);
     expect(byId(items, LEAD_ROLE)).toMatchObject({
       kind: 'custom',
       seedCode: null,

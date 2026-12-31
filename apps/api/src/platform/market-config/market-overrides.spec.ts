@@ -745,3 +745,47 @@ describe.each([
     ]);
   });
 });
+
+// Handoff 92: the incidents section (types, sources, money limits), two admins.
+describe.each([
+  ['AU', AU],
+  ['ZZ', ZZ],
+])('the incidents section in %s', (_code, market) => {
+  it('applies a change of a type and a limit', () => {
+    const { registry, overrides } = setup();
+    const defaults = registry.defaults(market);
+    const types = { ...defaults.incidents.types, late: { enabled: false, slaHours: 6 } };
+    overrides.set(market, [
+      entry('incidents', { 'incidents.types': types, 'incidents.credit.approvalThreshold': 100 }),
+    ]);
+    const config = registry.get(market);
+    expect(config.incidents.types.late).toEqual({ enabled: false, slaHours: 6 });
+    expect(config.incidents.credit.approvalThreshold).toBe(100);
+  });
+
+  it('refuses a threshold above the cap and an unknown type', () => {
+    const { registry, overrides } = setup();
+    const defaults = registry.defaults(market);
+    expect(
+      overrides.preview(
+        market,
+        defaults,
+        'incidents',
+        { 'incidents.credit.approvalThreshold': defaults.incidents.credit.maxAmount + 1 },
+        [],
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      overrides.preview(
+        market,
+        defaults,
+        'incidents',
+        { 'incidents.types': { ...defaults.incidents.types, theft: { enabled: true, slaHours: 1 } } },
+        [],
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(checkLeaves('incidents', { 'incidents.mode': 'on' }, defaults, [])).toEqual([
+      'incidents.mode: not a setting of incidents',
+    ]);
+  });
+});
