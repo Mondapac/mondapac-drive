@@ -181,19 +181,28 @@ export interface NewDispatchJob {
   readonly windowEnd?: Temporal.Instant;
   /** The delivery's aggregate version the job was opened from (its booking event). */
   readonly deliveryVersion: number;
+  /**
+   * Package 101: an on-demand delivery whose order is not ready yet, with ready gating on,
+   * offers no earlier than this (its ready time less the offer lead); the seller's ready signal
+   * releases it at once ({@link releaseOnReady}).
+   */
+  readonly notBefore?: Temporal.Instant;
 }
 
-/** Opens the dispatch job of a delivery. Offering starts at once, or the lead time before the window. */
+const later = (a: Temporal.Instant, b: Temporal.Instant): Temporal.Instant =>
+  Temporal.Instant.compare(a, b) >= 0 ? a : b;
+
+/**
+ * Opens the dispatch job of a delivery. Offering starts at once, the lead time before the
+ * window, or (ready gating, package 101) when the order is about to be ready.
+ */
 export function openDispatchJob(
   input: NewDispatchJob,
   now: Temporal.Instant,
   settings: Pick<DispatchSettings, 'scheduledLeadMinutes'>,
 ): DispatchJob {
   const scheduledOpen = input.windowStart?.subtract({ minutes: settings.scheduledLeadMinutes });
-  const opensAt =
-    scheduledOpen !== undefined && Temporal.Instant.compare(scheduledOpen, now) > 0
-      ? scheduledOpen
-      : now;
+  const opensAt = later(later(scheduledOpen ?? now, input.notBefore ?? now), now);
   const offering = opensAt === now;
   const plan: JobPlan | undefined =
     !offering && input.windowStart !== undefined && input.windowEnd !== undefined
@@ -223,6 +232,28 @@ const isDue = (at: Temporal.Instant | undefined, now: Temporal.Instant): boolean
 
 export function isOpen(job: DispatchJob): boolean {
   return job.status === 'WAITING' || job.status === 'OFFERING';
+}
+
+/**
+ * Whether a job is held back only by ready gating (package 101): an on-demand job (no window
+ * plan, no planned route) still WAITING for its opening time.
+ */
+export function isHeldForReady(job: DispatchJob, now: Temporal.Instant): boolean {
+  return (
+    job.status === 'WAITING' &&
+    job.plan === undefined &&
+    job.routeId === undefined &&
+    Temporal.Instant.compare(job.opensAt, now) > 0
+  );
+}
+
+/**
+ * The seller said the order is ready (package 101): a job held by ready gating opens now, so
+ * the next sweep sends its first wave. Any other job is unchanged (undefined).
+ */
+export function releaseOnReady(job: DispatchJob, now: Temporal.Instant): DispatchJob | undefined {
+  if (!isHeldForReady(job, now)) return undefined;
+  return { ...job, opensAt: now, nextActionAt: now, version: job.version + 1 };
 }
 
 export function pendingOffers(job: DispatchJob): Offer[] {

@@ -66,8 +66,9 @@ export function requirementsOf(delivery: DeliveryForDispatch): DispatchRequireme
  * requirements and the offer's stops come from delivery's read for dispatch. Idempotent per
  * delivery: a repeated booking event returns the job already opened. A delivery that no longer
  * waits for a courier (cancelled before the event arrived) opens nothing. An on-demand job
- * sends its first wave at once; a scheduled one waits until the Market's lead time before its
- * window. Rule `system`.
+ * sends its first wave at once, unless ready gating holds it until the order is about to be
+ * ready (package 101); a scheduled one waits until the Market's lead time before its window.
+ * Rule `system`.
  */
 export class OpenDispatchJob extends UseCase<
   OpenDispatchJobInput,
@@ -110,6 +111,9 @@ export class OpenDispatchJob extends UseCase<
             requirements: requirementsOf(delivery),
             stops: stopsOf(delivery, settings),
             deliveryVersion: input.deliveryVersion,
+            ...(delivery.offerNotBefore === undefined || delivery.window !== undefined
+              ? {}
+              : { notBefore: delivery.offerNotBefore }),
             ...(delivery.window === undefined
               ? {}
               : { windowStart: delivery.window.start, windowEnd: delivery.window.end }),
