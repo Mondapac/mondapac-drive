@@ -14,6 +14,18 @@ import { MarketNotHostedError, MarketRegistry } from './market-registry';
 
 const QQ = testMarketId('QQ');
 
+/** The seller SLA section (package 101). */
+const SELLER_SLA = {
+  readyGating: 'shadow',
+  defaultPrepMinutes: 0,
+  maxPrepMinutes: 120,
+  offerLeadMinutes: 8,
+  prepGraceMinutes: 5,
+  prepOnTimeTargetPercent: 90,
+  notReadyMaxPercent: 10,
+  waitTargetMinutes: 5,
+} as const;
+
 const DELIVERY = {
   rateCard: {
     vehicles: {
@@ -41,7 +53,10 @@ const DELIVERY = {
   },
   serviceLevel: { onDemandMinutes: 90, onTimeTargetPercent: 95 },
   credit: { maxAmount: 5000 },
-  sellers: { latePickupMinutes: 10 },
+  sellers: {
+    latePickupMinutes: 10,
+    sla: SELLER_SLA,
+  },
 };
 
 /** The identity and origin sections of the ZZ fixture: this spec checks the other sections. */
@@ -380,8 +395,25 @@ describe('loadMarketConfigs', () => {
     ],
     [
       'a zero late-pickup threshold',
-      delivery({ sellers: { latePickupMinutes: 0 } }),
+      delivery({ sellers: { latePickupMinutes: 0, sla: SELLER_SLA } }),
       /delivery\.sellers\.latePickupMinutes/,
+    ],
+    [
+      'a default prep time above the longest',
+      delivery({
+        sellers: {
+          latePickupMinutes: 10,
+          sla: { ...SELLER_SLA, defaultPrepMinutes: 130, maxPrepMinutes: 120 },
+        },
+      }),
+      /delivery\.sellers\.sla\.defaultPrepMinutes/,
+    ],
+    [
+      'an unknown ready-gating state',
+      delivery({
+        sellers: { latePickupMinutes: 10, sla: { ...SELLER_SLA, readyGating: 'always' } },
+      }),
+      /delivery\.sellers\.sla\.readyGating/,
     ],
     ['no billing section', { billing: undefined }, /billing/],
     [

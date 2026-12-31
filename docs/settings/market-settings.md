@@ -10,6 +10,7 @@ panel page each under `/settings/<section>`:
 | dispatch-rules, scheduling, service-level | dispatch (`settings.dispatch.manage`) | no |
 | operating-hours, service-areas | operations (`settings.operations.manage`, protected) | no |
 | recipient-texts | operations | yes |
+| seller-sla (package 101) | operations | no |
 
 - Every change is a row of `settings.changes`: values (leaf path to value, or null for back to
   the defaults), `effectiveFrom` (now, or up to 366 days ahead, entered in the Market zone), who
@@ -34,3 +35,13 @@ panel page each under `/settings/<section>`:
 
 Not yet: drawing service areas on a map (areas are turned on or off), courier pay, manual vs
 automatic dispatch mode.
+
+## Seller SLA (package 101)
+
+Section `seller-sla`, one admin with `settings.operations.manage`, audited: ready gating
+(`delivery.sellers.sla.readyGating`: `off`, `shadow`, `on`; AU and ZZ start in shadow), offer
+lead, default and longest prep minutes, the courier wait tolerance
+(`delivery.sellers.latePickupMinutes`, also the sellers view's late pickup), prep grace and the
+scorecard targets. While gating is on, dispatch opens an on-demand job `offerLeadMinutes` before
+the order's expected ready time (`delivery.order-ready.v1` opens it at once); a dispatcher may
+assign it by hand at any moment. Panel: `/settings/seller-sla`, scorecard at `/seller-scorecard`.

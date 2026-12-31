@@ -12,6 +12,8 @@ import type { DeliveryState } from '../../domain/delivery';
 import { isFinal, type DeliveryStatus } from '../../domain/delivery-status';
 import { FAILURE_REASONS, type FailureReason } from '../../domain/admin-operations';
 import type { Temperature } from '../../domain/parcel';
+import { offerNotBefore } from '../../domain/sellers-sla';
+import type { ReadySignalRepository } from '../ready-ports';
 import { waitingCharge } from '../../domain/pricing';
 import type { DeliveryMode } from '../../domain/schedule';
 import type { VehicleType } from '../../domain/vehicle';
@@ -55,6 +57,11 @@ export interface DeliveryForDispatch {
    * read): 0 until the courier reaches a stop.
    */
   readonly waitingSeconds: WaitingSeconds;
+  /**
+   * Package 101: while ready gating is on, the earliest instant an on-demand delivery's offers
+   * may go out (its ready time less the offer lead); absent means at once.
+   */
+  readonly offerNotBefore?: Temporal.Instant;
 }
 
 /** The merchant's reference of a delivery, for its webhook: nothing about the recipient. */
@@ -124,7 +131,10 @@ export class DeliveryDispatchView extends UseCase<
 
   constructor(
     gate: UseCaseGate,
-    private readonly deps: DeliveryAccessDependencies,
+    private readonly deps: DeliveryAccessDependencies & {
+      /** The order-ready facts (package 101); without them no offer is held back. */
+      readonly readySignals?: ReadySignalRepository;
+    },
   ) {
     super(gate);
   }
@@ -142,9 +152,32 @@ export class DeliveryDispatchView extends UseCase<
     input: DeliveryRef,
   ): Promise<Result<DeliveryForDispatch | undefined, DeliveryFailure>> {
     if (context.actor.kind !== 'system') return err(SYSTEM_ONLY);
-    const delivery = await find(this.deps, context, input.deliveryId);
+    const { market } = context;
+    const { readySignals } = this.deps;
+    const read = await this.deps.unitOfWork.run(
+      market,
+      async () =>
+        ok({
+          delivery: await this.deps.deliveries.findById(market, input.deliveryId),
+          ready: await readySignals?.find(market, input.deliveryId),
+        }),
+      { readOnly: true },
+    );
+    const delivery = read.ok ? read.value.delivery : undefined;
     if (delivery === undefined) return ok(undefined);
+    const now = this.deps.clock.now();
+    const ready = read.ok ? read.value.ready : undefined;
+    const notBefore =
+      ready === undefined
+        ? undefined
+        : offerNotBefore(
+            ready,
+            delivery.mode,
+            this.deps.markets.get(market.marketId).sellers.sla,
+            now,
+          );
     return ok({
+      ...(notBefore === undefined ? {} : { offerNotBefore: notBefore }),
       status: delivery.status,
       serviceAreaCode: delivery.serviceAreaCode,
       pickup: dispatchStop(delivery.pickup),
@@ -155,7 +188,7 @@ export class DeliveryDispatchView extends UseCase<
       temperature: delivery.parcel.temperature,
       vehicle: delivery.quote.vehicle,
       window: delivery.window,
-      waitingSeconds: waitingSecondsOf(delivery.history, this.deps.clock.now()),
+      waitingSeconds: waitingSecondsOf(delivery.history, now),
     });
   }
 }

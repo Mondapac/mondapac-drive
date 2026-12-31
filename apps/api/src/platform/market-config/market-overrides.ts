@@ -31,6 +31,7 @@ export const SETTING_SECTIONS = [
   'cold-chain-dispatch',
   'ai',
   'eta-watch',
+  'seller-sla',
   'payouts-instant',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
@@ -180,6 +181,17 @@ const PLANNER_INTEGERS = [
 ] as const;
 const PLANNER_BOOLEANS = ['lockManualEdits', 'roadLines'] as const;
 const PLANNER_NUMBERS = ['averageSpeedKmh', 'roadFactor'] as const;
+
+/** The seller SLA's numbers (handoff 101), in the order the panel shows them. */
+const SELLER_SLA_INTEGERS = [
+  'defaultPrepMinutes',
+  'maxPrepMinutes',
+  'offerLeadMinutes',
+  'prepGraceMinutes',
+  'prepOnTimeTargetPercent',
+  'notReadyMaxPercent',
+  'waitTargetMinutes',
+] as const;
 
 /** Cash out now (handoff 97): the fee, the limits and the settling time. */
 const INSTANT_INTEGERS = [
@@ -355,6 +367,13 @@ export function leavesOf(
         { path: 'ai.models.write', kind: 'list' },
         { path: 'ai.outsideRegion', kind: 'list' },
         { path: 'ai.routes', kind: 'json' },
+      ];
+    // The seller SLA (handoff 101): one admin (operations), audited; gating starts in shadow.
+    case 'seller-sla':
+      return [
+        { path: 'delivery.sellers.sla.readyGating', kind: 'text' },
+        integer('delivery.sellers.latePickupMinutes'),
+        ...SELLER_SLA_INTEGERS.map((leaf) => integer(`delivery.sellers.sla.${leaf}`)),
       ];
     // Cash out now (handoff 97): money, so a second admin approves.
     case 'payouts-instant':

@@ -1,12 +1,12 @@
 -- Safety: a blocked statement fails instead of queueing.
 SET lock_timeout = '5s';
 
--- Reverses 20270101097100_settings_payouts_instant_section. Fails while a change of the section
+-- Reverses 20270101101100_settings_seller_sla_section. Fails while a change of the section
 -- exists: changes are never deleted, so the down migration does not drop them.
 DO $refuse$
 BEGIN
-  IF EXISTS (SELECT FROM "settings"."changes" WHERE "section" = 'payouts-instant') THEN
-    RAISE EXCEPTION 'settings holds cash-out changes; the down migration keeps them';
+  IF EXISTS (SELECT FROM "settings"."changes" WHERE "section" = 'seller-sla') THEN
+    RAISE EXCEPTION 'settings holds seller SLA changes; the down migration keeps them';
   END IF;
 END
 $refuse$;
