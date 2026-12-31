@@ -4,7 +4,10 @@ import type { RetryPolicy } from './outbound-message';
 
 /** The words of the recipient SMS in one language. */
 export interface SmsTexts {
-  readonly templates: Readonly<Record<SmsKind, string>>;
+  /** Every kind's template; `delayed` may be missing from a translation (handoff 96). */
+  readonly templates: Readonly<Record<Exclude<SmsKind, 'delayed'>, string>> & {
+    readonly delayed?: string;
+  };
   /**
    * Added after the booked message when the delivery has a proof-of-delivery PIN; names
    * `{pin}`. The PIN is read from the delivery at the attempt and is never stored here.
@@ -65,9 +68,12 @@ export interface SmsValues {
   readonly trackingUrl?: string;
   /** The recipient's proof-of-delivery PIN: shown in the booked message only. */
   readonly pin?: string;
+  /** The new expected time, as the recipient's clock shows it (the delayed message). */
+  readonly newTime?: string;
 }
 
-export type SmsRenderError = 'sms.tracking-link-missing' | 'sms.pin-invalid';
+export type SmsRenderError =
+  'sms.tracking-link-missing' | 'sms.pin-invalid' | 'sms.template-missing';
 
 /** A PIN as a message may show it: 4 to 8 digits, nothing else. */
 const PIN = /^[0-9]{4,8}$/;
@@ -105,12 +111,14 @@ export function renderSms(
   values: SmsValues,
 ): Result<string, SmsRenderError> {
   const template = settings.templates[kind];
+  if (template === undefined) return err('sms.template-missing');
   if (template.includes('{trackingUrl}') && values.trackingUrl === undefined) {
     return err('sms.tracking-link-missing');
   }
   const filled = template
     .replaceAll('{reference}', safeReference(values.reference))
-    .replaceAll('{trackingUrl}', values.trackingUrl ?? '');
+    .replaceAll('{trackingUrl}', values.trackingUrl ?? '')
+    .replaceAll('{newTime}', values.newTime ?? '');
   if (kind !== 'booked' || values.pin === undefined) return ok(`${filled} ${settings.optOutText}`);
   if (!PIN.test(values.pin)) return err('sms.pin-invalid');
   const pinText = settings.pinText.replaceAll('{pin}', values.pin);
@@ -141,4 +149,35 @@ export function parsePhoneNumber(raw: string): PhoneNumber | undefined {
  */
 export function isAllowedRecipient(settings: SmsSettings, phone: PhoneNumber): boolean {
   return settings.allowedCallingCodes.some((code) => phone.startsWith(`+${code}`));
+}
+
+/**
+ * The texts for one message: the recipient's language (see {@link smsTextsFor}) when it has a
+ * template of `kind`, else the Market's own (a translation saved before the delayed message
+ * existed has none).
+ */
+export function smsTextsForKind(
+  settings: SmsSettings,
+  kind: SmsKind,
+  language?: string | null,
+): SmsTexts {
+  const texts = smsTextsFor(settings, language);
+  return texts.templates[kind] === undefined ? settings : texts;
+}
+
+/** A time as a recipient's clock shows it: hour and minute in the Market's zone and language. */
+export function localClockTime(
+  instant: { readonly epochMilliseconds: number },
+  timeZone: string,
+  language: string,
+): string {
+  let locale = language;
+  try {
+    Intl.DateTimeFormat.supportedLocalesOf([language]);
+  } catch {
+    locale = 'en';
+  }
+  return new Intl.DateTimeFormat(locale, { timeZone, hour: 'numeric', minute: '2-digit' }).format(
+    instant.epochMilliseconds,
+  );
 }

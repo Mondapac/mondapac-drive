@@ -228,6 +228,32 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     'dispatch.courier_holds': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     // 20261216120200 (package 81): a month's paid routing count is added once and only goes up.
     'dispatch.routing_usage': { table: ['INSERT', 'SELECT'], columnUpdate: ['elements'] },
+    // 20270101096000 (package 96): a delivery's watch row is added once and its check columns
+    // change; never deleted (whom it told stays told).
+    'dispatch.eta_watches': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: [
+        'auto_rescues',
+        'checked_at',
+        'closed',
+        'courier_id',
+        'due_at',
+        'leg_seconds',
+        'notified_merchant',
+        'notified_recipient',
+        'phase',
+        'predicted_at',
+        'rescue_at',
+        'rescue_courier_id',
+        'rescue_method',
+        'shadow_at',
+        'shadow_courier_id',
+        'shadow_gain_minutes',
+        'since',
+        'state',
+        'temperature',
+      ],
+    },
     // 20261213050000 (package 65): a planned route changes its vehicle, courier and state; a
     // stop its order, state and (once done) its cleared drop-off point. DELETE for a deleted or
     // dissolved planned route and a stop moved off it.

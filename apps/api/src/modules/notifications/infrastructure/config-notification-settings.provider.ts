@@ -10,7 +10,7 @@ export class ConfigNotificationSettingsProvider implements NotificationSettingsP
   constructor(private readonly markets: MarketRegistry) {}
 
   get(marketId: MarketId): NotificationSettings {
-    const { notifications, identity } = this.markets.get(marketId);
+    const { notifications, identity, timezone } = this.markets.get(marketId);
     const { webhooks, sms, push } = notifications;
     const { rotationOverlapMinutes, ...webhookRetry } = webhooks;
     // A Market without courier sessions has no courier to register a device; a day bounds it.
@@ -21,6 +21,7 @@ export class ConfigNotificationSettingsProvider implements NotificationSettingsP
       sms,
       offerPush: { title: push.offerTitle, body: push.offerBody },
       pushDeviceLifetimeSeconds: sessionMinutes * 60,
+      timeZone: timezone,
     };
   }
 }

@@ -299,6 +299,25 @@
       }
     },
     "preferEmployed": false,
+    "etaWatch": {
+      "state": "on",
+      "intervalSeconds": 60,
+      "atRiskMinutes": 5,
+      "atRiskPercent": 10,
+      "coldAtRiskMinutes": 10,
+      "lateGraceMinutes": 0,
+      "unassignedAssumeMinutes": 5,
+      "maxDeliveries": 300,
+      "etaSource": "osrm",
+      "notify": { "recipient": "off", "merchant": "off", "minDelayMinutes": 10 },
+      "autoRescue": {
+        "state": "shadow",
+        "minGainMinutes": 5,
+        "maxPerDelivery": 1,
+        "employeesOnly": true
+      },
+      "aiExplanation": false
+    },
     "smart": {
       "scoring": "shadow",
       "employeeLeadMinutes": 8,
@@ -377,7 +396,8 @@
         "on_the_way": "Your order {reference} is on the way. Track it: {trackingUrl}",
         "arriving": "Your courier is almost there with order {reference}. Track it: {trackingUrl}",
         "delivered": "Your order {reference} has been delivered.",
-        "failed": "We could not deliver your order {reference}. The sender will contact you."
+        "failed": "We could not deliver your order {reference}. The sender will contact you.",
+        "delayed": "Sorry, your order {reference} is running late. New estimated arrival: {newTime}. Track it: {trackingUrl}"
       },
       "pinText": "Your delivery PIN is {pin}.",
       "trackingPageUrl": "https://track.mondapac.com.au/t/{token}",
