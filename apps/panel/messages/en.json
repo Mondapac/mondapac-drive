@@ -2933,7 +2933,8 @@
         "smart-dispatch": "Smart dispatch",
         "dispatch-pay-boost": "Pay boost and paid routing",
         "cold-chain-dispatch": "Cold chain dispatch",
-        "ai": "AI suggestions"
+        "ai": "AI suggestions",
+        "scanning": "Parcel scanning"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -2954,7 +2955,8 @@
         "smart-dispatch": "Which courier gets a delivery: features, weights, travel time estimates, and the mode per area and time",
         "dispatch-pay-boost": "A bonus added to an offer nobody accepts, and the travel-time source that may use paid Google routing (both need a second admin)",
         "cold-chain-dispatch": "The longest a chilled or frozen delivery may take from courier to door, and whether cold jobs go first (needs a second admin)",
-        "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop"
+        "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop",
+        "scanning": "When couriers scan parcels, typed codes, labels and per-area or per-merchant rules"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -2975,7 +2977,8 @@
         "smart-dispatch": "smart dispatch scoring shadow assisted automatic manual eta employee fairness idle escalation decline mode area time window",
         "dispatch-pay-boost": "pay boost bonus offer round percent cap incentive eta travel time google osrm routing cost",
         "cold-chain-dispatch": "cold chain chilled frozen food safety minutes limit priority dispatch",
-        "ai": "ai, model, claude, summary, explanation, budget, cap, stop"
+        "ai": "ai, model, claude, summary, explanation, budget, cap, stop",
+        "scanning": "barcode, qr, label, parcel, custody, scan"
       }
     },
     "optional": "optional",
@@ -3138,7 +3141,9 @@
       "smart-soon-free": "Couriers about to finish",
       "smart-stacking": "Two orders together (stacking)",
       "road-matrix": "Route order on road times",
-      "ai-residency": "Where data is processed"
+      "ai-residency": "Where data is processed",
+      "scan-checks": "Scanning checks",
+      "scan-labels": "Parcels and labels"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3228,7 +3233,13 @@
       "road-matrix-max-points": "Most places in one road time request",
       "road-matrix-cache": "Keep road times for",
       "road-matrix-max-calls": "Most road time requests per page",
-      "road-matrix-concurrency": "Road time requests at once"
+      "road-matrix-concurrency": "Road time requests at once",
+      "scan-pickup": "Scan at pickup",
+      "scan-dropoff": "Scan at drop-off",
+      "scan-manual": "Couriers may type a code",
+      "scan-label-format": "Label format",
+      "scan-max-parcels": "Most parcels per delivery",
+      "scan-point-retention": "Keep the courier's position at a scan for"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3317,7 +3328,13 @@
       "road-matrix-max-points": "Pickups and drop-offs asked together, at most 100. A bigger auto-plan is asked route by route.",
       "road-matrix-cache": "How long road times are reused for the same places. 0 asks every time.",
       "road-matrix-max-calls": "How many routes one planner page or auto-plan asks road times for. Routes past it use straight lines.",
-      "road-matrix-concurrency": "How many road time requests wait on the road router at the same time; more wait their turn. Protects the router."
+      "road-matrix-concurrency": "How many road time requests wait on the road router at the same time; more wait their turn. Protects the router.",
+      "scan-pickup": "Required stops the pickup until every parcel is scanned.",
+      "scan-dropoff": "Required stops the delivery until every parcel is scanned.",
+      "scan-manual": "For a code the camera cannot read. The courier gives a reason, which is kept in the custody log.",
+      "scan-label-format": "The kind of code on the labels Drive prints.",
+      "scan-max-parcels": "Bookings with more parcels are refused. From 1 to 50.",
+      "scan-point-retention": "After this many days the position is cleared from the custody log (privacy). The scan itself is kept. From 1 to 365."
     },
     "day": {
       "mon": "Monday",
@@ -3407,6 +3424,20 @@
         "off": "Off",
         "shadow": "Shadow (compare only)",
         "on": "On"
+      },
+      "scan-pickup": {
+        "off": "Off",
+        "optional": "Optional",
+        "required": "Required"
+      },
+      "scan-dropoff": {
+        "off": "Off",
+        "optional": "Optional",
+        "required": "Required"
+      },
+      "scan-label-format": {
+        "qr": "QR code",
+        "code128": "Code 128 barcode"
       }
     },
     "windows": {
@@ -3673,6 +3704,33 @@
       "outside-allow": "Allow {route} to process data outside this Market's region",
       "outside-where": "In region: {inside}. Outside: {outside}.",
       "none": "none"
+    },
+    "scanning": {
+      "follow": "Follow the wider rule",
+      "mode": {
+        "off": "Off",
+        "optional": "Optional",
+        "required": "Required"
+      },
+      "pickup-for": "Pickup, {name}",
+      "dropoff-for": "Drop-off, {name}",
+      "areas": {
+        "title": "Rules by service area",
+        "help": "An area rule replaces the Market rule for deliveries in that area.",
+        "none": "This Market has no service areas.",
+        "name": "Area {area}"
+      },
+      "merchants": {
+        "title": "Rules by merchant",
+        "help": "A merchant rule replaces both the area rule and the Market rule.",
+        "none": "No merchant has its own rule.",
+        "add-label": "Merchant",
+        "choose": "Choose a merchant",
+        "id-label": "Merchant id",
+        "add": "Add merchant rule",
+        "pick-error": "Choose a merchant first.",
+        "id-error": "Enter the merchant id in full."
+      }
     }
   },
   "security": {
@@ -4968,6 +5026,94 @@
     "error": {
       "not-available": "AI suggestions are not available now. Everything else works as before.",
       "failed": "The AI could not answer now. Try again later."
+    }
+  },
+  "custody": {
+    "title": "Chain of custody",
+    "unavailable": "The custody record could not be loaded. Reload the page to try again.",
+    "labels": "Download labels (PDF)",
+    "manual-on": "Couriers may type a code the camera cannot read.",
+    "manual-off": "Codes can only be scanned with the camera.",
+    "stage": {
+      "pickup": "Pickup",
+      "dropoff": "Drop-off"
+    },
+    "mode": {
+      "off": "Scanning is off.",
+      "optional": "Scanning is optional.",
+      "required": "Every parcel must be scanned."
+    },
+    "guard": {
+      "clear": "Clear",
+      "blocked": "Blocked",
+      "off": "Not checked"
+    },
+    "why": {
+      "scan-required": "Parcels have not been scanned.",
+      "wrong-parcel": "The last scan was a parcel of another delivery."
+    },
+    "missing": "Missing:",
+    "no-parcels": "No parcels are recorded for this delivery.",
+    "parcels-caption": "Parcels of this delivery",
+    "parcel": "Parcel",
+    "code": "Code",
+    "source": "Code from",
+    "from": {
+      "merchant": "Merchant",
+      "drive": "Drive"
+    },
+    "parcel-n": "Parcel {n}:",
+    "all-parcels": "All parcels",
+    "log": "Custody log",
+    "log-empty": "Nothing has been recorded yet.",
+    "step": {
+      "labelled": "Parcel registered",
+      "scanned": "Scanned",
+      "wrong_parcel": "Wrong parcel scanned",
+      "override": "Guard overridden",
+      "handed_to_courier": "Handed to courier",
+      "handed_to_recipient": "Handed to recipient",
+      "returned_to_sender": "Returned to sender"
+    },
+    "method": {
+      "camera": "Camera scan",
+      "manual": "Typed by hand: {reason}"
+    },
+    "reason": "Reason: {reason}",
+    "actor": {
+      "courier": "Courier {name}",
+      "admin": "Admin {name}",
+      "merchant": "Merchant {name}",
+      "system": "System"
+    },
+    "no-location": "no location",
+    "attempt": "attempt {n}",
+    "override": {
+      "button": {
+        "pickup": "Override pickup scan",
+        "dropoff": "Override drop-off scan"
+      },
+      "body": {
+        "pickup": "The courier can then complete the pickup without the missing scans.",
+        "dropoff": "The courier can then complete the delivery despite the scan problem."
+      },
+      "reason": "Reason",
+      "help": "Kept in the custody log and the audit record.",
+      "action": "Override",
+      "done": {
+        "pickup": "Pickup scan overridden.",
+        "dropoff": "Drop-off scan overridden."
+      },
+      "no-permission": "A dispatcher can override this."
+    },
+    "error": {
+      "parcel": {
+        "override-not-needed": "This stage is no longer blocked.",
+        "reason-required": "Enter a reason."
+      },
+      "delivery": {
+        "not-found": "This delivery was not found."
+      }
     }
   }
 }

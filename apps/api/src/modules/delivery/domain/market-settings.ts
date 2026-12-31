@@ -1,4 +1,5 @@
 import type { MarketId } from '@mondapac-drive/shared-kernel';
+import type { ScanningSettings } from './parcel-scanning';
 import type { Temperature } from './parcel';
 import type { VehicleType } from './vehicle';
 
@@ -115,4 +116,6 @@ export interface MarketDeliverySettings {
   readonly cancellationFeeBps: Readonly<Record<string, number | undefined>>;
   /** The sellers view (config `delivery.sellers`): the wait at the pickup that makes it late. */
   readonly sellers: { readonly latePickupMinutes: number };
+  /** Parcel scanning and labels (config `delivery.scanning`, package 93); absent is none. */
+  readonly scanning?: ScanningSettings;
 }

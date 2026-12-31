@@ -23,6 +23,7 @@ import type {
   PayoutOnboardingLink,
   VehicleInput,
 } from './schemas';
+import type { DeliveryParcels, ScanInput, ScanResult } from '../scan/schemas';
 
 /** Proof the courier collected at the door. The server checks the PIN, never the app. */
 export type ProofInput = { kind: 'pin'; pin: string } | { kind: 'photo'; photoRef: string };
@@ -108,6 +109,10 @@ export interface CourierApi {
   registerPushDevice(device: PushDevice): Promise<void>;
   /** Stops offer pushes to this session's device; idempotent. */
   removePushDevice(): Promise<void>;
+  /** A job's parcels, the scanning rules of its stops and whether they hold it back. */
+  parcels(deliveryId: string): Promise<DeliveryParcels>;
+  /** Records parcel codes the courier scanned or typed at a stop (handoff 93). */
+  scanParcels(deliveryId: string, input: ScanInput): Promise<ScanResult>;
 }
 
 /**

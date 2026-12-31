@@ -29,6 +29,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'service-areas',
   'operating-hours',
   'recipient-texts',
+  'scanning',
   'rate-card',
   'surcharges',
   'dispatch-rules',
@@ -161,6 +162,22 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('payouts.earnings.waiting.perMinute', 'money', 'waiting-per-minute'),
     field('payouts.earnings.waiting.maxPaidMinutes', 'minutes', 'waiting-max'),
     // AI gateway lite (handoff 84): the emergency stop and the Market's caps in US dollars.
+    // Package 93: parcel scanning; the area and merchant overrides have their own editor.
+    {
+      ...field('delivery.scanning.pickup', 'choice', 'scan-pickup'),
+      choices: ['off', 'optional', 'required'],
+    },
+    {
+      ...field('delivery.scanning.dropoff', 'choice', 'scan-dropoff'),
+      choices: ['off', 'optional', 'required'],
+    },
+    field('delivery.scanning.allowManualEntry', 'toggle', 'scan-manual'),
+    {
+      ...field('delivery.scanning.labelFormat', 'choice', 'scan-label-format'),
+      choices: ['qr', 'code128'],
+    },
+    field('delivery.scanning.maxParcels', 'count', 'scan-max-parcels'),
+    field('delivery.scanning.pointRetentionDays', 'days', 'scan-point-retention'),
     field('ai.stopped', 'toggle', 'ai-stopped'),
     field('ai.caps.marketDayMicroUsd', 'usd', 'ai-market-day'),
     field('ai.caps.marketMonthMicroUsd', 'usd', 'ai-market-month'),
@@ -362,6 +379,22 @@ export function cardsOf(
             'dispatch.planner.roadMatrix.maxCallsPerRequest',
             'dispatch.planner.roadMatrix.concurrency',
           ),
+        ),
+      ];
+    case 'scanning':
+      return [
+        ...card(
+          'scan-checks',
+          named(
+            'delivery.scanning.pickup',
+            'delivery.scanning.dropoff',
+            'delivery.scanning.allowManualEntry',
+            'delivery.scanning.pointRetentionDays',
+          ),
+        ),
+        ...card(
+          'scan-labels',
+          named('delivery.scanning.labelFormat', 'delivery.scanning.maxParcels'),
         ),
       ];
     case 'courier-pay': {

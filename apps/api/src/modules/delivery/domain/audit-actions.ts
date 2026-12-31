@@ -1,6 +1,7 @@
 import { auditField, defineAuditAction } from '@mondapac-drive/shared-kernel';
 import type { AuditActionDefinition } from '@mondapac-drive/shared-kernel';
 import { CREDIT_SHARES, FAILURE_REASONS } from './admin-operations';
+import { SCAN_STAGES } from './parcel-scanning';
 
 // What delivery audits (platform/audit, package 64): an admin's changes to a delivery after
 // booking and an admin's look at a proof photo. Target: the delivery. No field holds a name,
@@ -83,6 +84,21 @@ export const sellerProfileUpdatedAudit = defineAuditAction({
   },
 });
 
+/**
+ * A dispatcher lifted a blocked parcel-scan guard (package 93): the stage, what blocked it and
+ * how many parcels were unscanned. The reason is in the custody log, not here.
+ */
+export const custodyOverriddenAudit = defineAuditAction({
+  action: 'delivery.custody.overridden',
+  targetType: TARGET,
+  actors: ['authenticated'],
+  after: {
+    stage: auditField.enumOf(SCAN_STAGES),
+    guard: auditField.enumOf(['parcel.scan-required', 'parcel.wrong-parcel'] as const),
+    missing: auditField.integer(),
+  },
+});
+
 export const DELIVERY_AUDIT_ACTIONS: readonly AuditActionDefinition[] = Object.freeze([
   dropoffEditedAudit,
   markedFailedAudit,
@@ -92,4 +108,5 @@ export const DELIVERY_AUDIT_ACTIONS: readonly AuditActionDefinition[] = Object.f
   creditRequestedAudit,
   proofPhotoViewedAudit,
   sellerProfileUpdatedAudit,
+  custodyOverriddenAudit,
 ]);

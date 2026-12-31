@@ -2,6 +2,7 @@ import { Badge, Banner, Card, LoadError, type BadgeTone } from '@mondapac-drive/
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
+import { namesFor } from '../../../../src/deliveries/names.ts';
 import { RolesNoAccess } from '../../../../src/roles/roles-page-gate.tsx';
 import { panelHostFor } from '../../../../src/server/bff.ts';
 import { panelConfig } from '../../../../src/server/config.ts';
@@ -35,6 +36,12 @@ const AI_LABELS: Readonly<Record<string, string>> = {
   'ai.models.write': 'models',
   'ai.outsideRegion': 'outside-region',
   'ai.routes': 'routes',
+};
+
+/** The history's names of Settings > Scanning's override leaves (package 93). */
+const SCANNING_LABELS: Readonly<Record<string, 'areas' | 'merchants'>> = {
+  'delivery.scanning.areas': 'areas',
+  'delivery.scanning.merchants': 'merchants',
 };
 
 const STATUS_TONE: Readonly<Record<ChangeStatus, BadgeTone>> = {
@@ -112,6 +119,11 @@ export default async function SettingsSectionPage({
     const read = await serverGet<AiStatus>('settings/admin/ai/status');
     aiStatus = read.kind === 'ok' ? read.body : null;
   }
+  // Settings > Scanning (package 93): merchant names for the per-merchant overrides.
+  const merchants =
+    page.section === 'scanning'
+      ? Object.fromEntries((await namesFor(new Set(keys))).merchants)
+      : {};
   const base = `settings/admin/${page.category}/changes`;
   const postcodes = new Map(page.context.areas.map((area) => [area.code, area.postcodes]));
   const labelOf = (path: string) => {
@@ -119,6 +131,8 @@ export default async function SettingsSectionPage({
     if (path === TRANSLATIONS_PATH) return t('settings.sms-translations.title');
     const aiId = AI_LABELS[path];
     if (aiId !== undefined) return t(`settings.ai.label.${aiId}`);
+    const scanning = SCANNING_LABELS[path];
+    if (scanning !== undefined) return t(`settings.scanning.${scanning}.title`);
     const smartId = SMART_IDS[path];
     if (smartId !== undefined) return t(`settings.smart.label.${smartId}`);
     const spec = fieldOf(path, postcodes);
@@ -244,6 +258,7 @@ export default async function SettingsSectionPage({
         csrfToken={session.csrfToken}
         tomorrowLocal={tomorrowIn(zone, new Date())}
         map={boundaryMap}
+        merchants={merchants}
       />
 
       <div className="mt-6">

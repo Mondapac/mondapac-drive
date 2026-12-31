@@ -90,6 +90,9 @@ importers:
       pino-http:
         specifier: ^11.0.0
         version: 11.0.0
+      qrcode-generator:
+        specifier: 2.0.4
+        version: 2.0.4
       rate-limiter-flexible:
         specifier: 11.2.1
         version: 11.2.1

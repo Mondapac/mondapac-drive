@@ -16,7 +16,10 @@ import { bookedEvent } from '../../domain/events/delivery-events';
 import { ACCESS_DENIED, merchantOf } from '../deliveries';
 import { refusingBrokenRules, type DeliveryFailure } from '../failure';
 import type { DeliveryPricing, QuoteDeliveryInput } from '../pricing';
-import type { DeliveryRepository } from '../ports';
+import type { DeliveryRepository, MarketSettingsProvider, ParcelCustodyRepository } from '../ports';
+import type { CustodyEntry } from '../../domain/custody';
+import { labelsFor } from '../../domain/parcel-labels';
+import { NO_SCANNING } from '../../domain/parcel-scanning';
 
 /** A stop as booked: its point may be left out, then it is geocoded from the address. */
 export type BookedStop = Omit<Stop, 'point' | 'suburb'> & { readonly point?: Stop['point'] };
@@ -37,6 +40,11 @@ export interface BookDeliveryInput extends Omit<QuoteDeliveryInput, 'pickup' | '
    * reconciliation, never in an event and never shown to the courier.
    */
   readonly checkoutFee?: bigint;
+  /**
+   * The parcels, each with the merchant's barcode or none (package 93): a parcel without one gets
+   * a Drive code and label. Absent: one Drive-labelled parcel.
+   */
+  readonly parcels?: readonly { readonly barcode?: string }[];
 }
 
 /** The stop as stored: the request's, at its point, with the geocoder's suburb if any. */
@@ -63,6 +71,9 @@ export interface BookDeliveryDependencies {
   readonly ids: IdGenerator;
   readonly clock: Clock;
   readonly outbox: OutboxWriter;
+  /** Parcel labels (package 93). */
+  readonly custody: ParcelCustodyRepository;
+  readonly markets: MarketSettingsProvider;
 }
 
 /**
@@ -122,6 +133,23 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
         quote,
         createdAt: this.deps.clock.now(),
       });
+      const maxParcels = (this.deps.markets.get(market.marketId).scanning ?? NO_SCANNING)
+        .maxParcels;
+      const labels = labelsFor(delivery.id, input.parcels, maxParcels);
+      const labelled: CustodyEntry[] = labels.map((label) => ({
+        id: this.deps.ids.next<'CustodyEvent'>(),
+        deliveryId: delivery.id,
+        attempt: 1,
+        step: 'labelled',
+        stage: null,
+        code: label.code,
+        parcelSeq: label.seq,
+        method: null,
+        reason: null,
+        actor: { kind: 'merchant', id: merchantId },
+        point: null,
+        at: delivery.createdAt,
+      }));
       return this.deps.unitOfWork.run(
         market,
         async (): Promise<Result<BookedDelivery, DeliveryFailure>> => {
@@ -133,6 +161,7 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
               input.dropoff.language,
             )
           ) {
+            await this.deps.custody.insertLabels(market, delivery.id, labels, labelled);
             await this.deps.outbox.append(context, [bookedEvent(delivery)]);
             return ok({ delivery, created: true });
           }

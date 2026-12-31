@@ -49,6 +49,7 @@ import {
   DISTANCE_PROVIDER,
   GEOCODER,
   MARKET_SETTINGS,
+  PARCEL_CUSTODY,
   PROOF_PHOTOS,
   RECIPIENT_PINS,
   type CourierAccounts,
@@ -59,6 +60,7 @@ import {
   type DistanceProvider,
   type Geocoder,
   type MarketSettingsProvider,
+  type ParcelCustodyRepository,
   type ProofPhotoRepository,
   type RecipientPins,
 } from './application/ports';
@@ -112,6 +114,15 @@ import {
   MerchantDeliveryController,
 } from './presentation/delivery.controller';
 import { dispatchSubscriptions } from './presentation/subscribers/dispatch.subscriptions';
+import { parcelCustodyProviders } from './infrastructure/parcel-custody-providers';
+import { PurgeCustodyPoints } from './application/use-cases/parcel-custody.use-case';
+import { purgeCustodyPointsJob } from './presentation/jobs/purge-custody-points.job';
+import { registerJobsFrom } from '../../platform/scheduler/job-registry';
+import {
+  AdminCustodyController,
+  CourierParcelController,
+  MerchantLabelController,
+} from './presentation/parcel-custody.controller';
 
 const pricingProvider: FactoryProvider<DeliveryPricing> = {
   provide: DeliveryPricing,
@@ -245,10 +256,15 @@ function sellerUseCase<U>(
     AdminDeliveryOverviewController,
     AdminDeliveryAiController,
     AdminSellerController,
+    // Package 93: parcel scans, custody and labels.
+    CourierParcelController,
+    AdminCustodyController,
+    MerchantLabelController,
   ],
   providers: [
     registerPermissions('delivery', DELIVERY_PERMISSIONS),
     ...deliveryProviders,
+    ...parcelCustodyProviders,
     pricingProvider,
     {
       provide: QuoteDelivery,
@@ -266,6 +282,8 @@ function sellerUseCase<U>(
         ID_GENERATOR,
         CLOCK,
         OUTBOX_WRITER,
+        PARCEL_CUSTODY,
+        MARKET_SETTINGS,
       ],
       useFactory: (
         gate: UseCaseGate,
@@ -275,14 +293,26 @@ function sellerUseCase<U>(
         ids: IdGenerator,
         clock: Clock,
         outbox: OutboxWriter,
-      ) => new BookDelivery(gate, { pricing, deliveries, unitOfWork, ids, clock, outbox }),
+        custody: ParcelCustodyRepository,
+        markets: MarketSettingsProvider,
+      ) =>
+        new BookDelivery(gate, {
+          pricing,
+          deliveries,
+          unitOfWork,
+          ids,
+          clock,
+          outbox,
+          custody,
+          markets,
+        }),
     },
     deliveryUseCase(ViewBooking),
     deliveryUseCase(CancelBooking),
     deliveryUseCase(ViewAssignment),
     {
       provide: ReportAssignmentEvent,
-      inject: [...DELIVERY_DEPENDENCIES, RECIPIENT_PINS, PROOF_PHOTOS],
+      inject: [...DELIVERY_DEPENDENCIES, RECIPIENT_PINS, PROOF_PHOTOS, PARCEL_CUSTODY],
       useFactory: (
         gate: UseCaseGate,
         deliveries: DeliveryRepository,
@@ -292,6 +322,7 @@ function sellerUseCase<U>(
         outbox: OutboxWriter,
         pins: RecipientPins,
         photos: ProofPhotoRepository,
+        custody: ParcelCustodyRepository,
       ) =>
         new ReportAssignmentEvent(gate, {
           deliveries,
@@ -301,6 +332,7 @@ function sellerUseCase<U>(
           outbox,
           pins,
           photos,
+          custody,
         }),
     },
     {
@@ -437,6 +469,10 @@ function sellerUseCase<U>(
     PersistenceModule.auditWriterFor('delivery'),
     registerAuditActions('delivery', DELIVERY_AUDIT_ACTIONS),
     registerEvents('delivery', DELIVERY_EVENTS),
+    // Package 93: courier positions in the custody log are cleared after the Market's retention.
+    registerJobsFrom('delivery', [PurgeCustodyPoints], (purge: PurgeCustodyPoints) => [
+      purgeCustodyPointsJob(purge),
+    ]),
     registerSubscriptionsFrom(
       'delivery',
       [RecordDispatchAssignment, RecordDispatchExhausted, RecordDispatchDecline],

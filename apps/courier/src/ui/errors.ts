@@ -26,6 +26,13 @@ const MESSAGES: Readonly<Record<string, TranslationKey>> = {
   'fleet.courier.not-active': 'errors.notEligible',
   'fleet.courier.suspended': 'errors.notEligible',
   'fleet.courier.offboarded': 'errors.notEligible',
+  'parcel.scan-required': 'scan.refusedRequired',
+  'parcel.wrong-parcel': 'scan.refusedWrong',
+  'parcel.manual-entry-off': 'scan.manualOff',
+  'parcel.reason-required': 'scan.reasonRequired',
+  'parcel.invalid-code': 'scan.unreadable',
+  'parcel.wrong-stage': 'scan.wrongStage',
+  'parcel.too-many-scans': 'scan.tooMany',
 };
 
 /** The courier-facing message for a failed call; never the raw server text. */

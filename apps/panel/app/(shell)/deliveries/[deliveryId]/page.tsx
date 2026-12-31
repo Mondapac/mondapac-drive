@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { adminNames } from '../../../../src/agents/reads.ts';
 import { ColdChainChart } from '../../../../src/deliveries/cold-chain-chart.tsx';
+import { CustodySection } from '../../../../src/deliveries/custody/custody-section.tsx';
 import { DeliveryActions } from '../../../../src/deliveries/delivery-actions.tsx';
 import { AiSuggestion } from '../../../../src/ai/ai-suggestion.tsx';
 import { aiAvailable } from '../../../../src/ai/load.ts';
@@ -175,6 +176,13 @@ export default async function DeliveryPage({
               merchantName={names.merchants.get(delivery.merchantId)}
               couriers={names.couriers}
               zone={zone}
+            />
+            <CustodySection
+              deliveryId={delivery.id}
+              names={{ courier: names.couriers, admin: admins, merchant: names.merchants }}
+              zone={zone}
+              canOverride={keys.has(OPERATIONS_PERMISSION.manage)}
+              csrfToken={session.csrfToken}
             />
           </div>
           <div className="flex flex-col gap-4">

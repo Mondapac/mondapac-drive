@@ -34,6 +34,7 @@ import {
   onboardingRules,
   payoutOnboardingLink,
 } from './schemas';
+import { deliveryParcels, scanResult } from '../scan/schemas';
 
 /** Statuses after which the courier has nothing left to do on a delivery. */
 const FINISHED: ReadonlySet<Job['status']> = new Set([
@@ -77,6 +78,8 @@ export const ROUTES = {
   referral: '/agents/courier/referral',
   balance: (limit: number) => `/payouts/courier/me/balance?limit=${Math.trunc(limit)}`,
   pushDevice: '/notifications/courier/me/push-device',
+  parcels: (id: string) => `/delivery/courier/deliveries/${segment(id)}/parcels`,
+  scans: (id: string) => `/delivery/courier/deliveries/${segment(id)}/scans`,
 } as const;
 
 type Fetch = (input: string, init: RequestInit) => Promise<Response>;
@@ -288,6 +291,9 @@ export function createHttpCourierApi(options: Options): CourierApi {
       await call('PUT', ROUTES.pushDevice, null, parsed.data);
     },
     removePushDevice: () => call('DELETE', ROUTES.pushDevice, null),
+    parcels: (deliveryId) => call('GET', () => ROUTES.parcels(deliveryId), deliveryParcels),
+    scanParcels: (deliveryId, input) =>
+      call('POST', () => ROUTES.scans(deliveryId), scanResult, input),
   };
 }
 

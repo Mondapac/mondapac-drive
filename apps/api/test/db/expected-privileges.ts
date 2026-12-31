@@ -118,6 +118,9 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     // Proof photos are append-only (20261026011000).
     'delivery.proof_photos': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    // Parcels and the custody log are append-only (20270101093000, package 93).
+    'delivery.parcels': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'delivery.custody_events': { table: ['INSERT', 'SELECT'], columnUpdate: ['lat', 'lng'] },
     'delivery.delivery_events': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     'delivery.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
     // 20261027050000 (handoff 35): DELETE for platform.inbox-retention.

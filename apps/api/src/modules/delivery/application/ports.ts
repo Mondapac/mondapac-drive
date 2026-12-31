@@ -1,3 +1,6 @@
+import type { CustodyEntry } from '../domain/custody';
+import type { ParcelLabel } from '../domain/parcel-labels';
+import type { ScanStage } from '../domain/parcel-scanning';
 import type {
   CallContext,
   GeoPoint,
@@ -351,3 +354,49 @@ export interface DelayExplainer {
   explain(context: CallContext, input: string): Promise<AiSuggestion>;
 }
 export const DELAY_EXPLAINER = Symbol('DELAY_EXPLAINER');
+
+/** Parcel labels and the chain of custody (package 93), inside the caller's unit of work. */
+export interface ParcelCustodyRepository {
+  /** Stores a new delivery's parcels and their `labelled` entries. */
+  insertLabels(
+    market: MarketContext,
+    deliveryId: Id<'Delivery'>,
+    labels: readonly ParcelLabel[],
+    entries: readonly CustodyEntry[],
+  ): Promise<void>;
+  /** The delivery's parcels in booking order; empty for a delivery booked before package 93. */
+  labelsOf(market: MarketContext, deliveryId: Id<'Delivery'>): Promise<ParcelLabel[]>;
+  append(market: MarketContext, entries: readonly CustodyEntry[]): Promise<void>;
+  /** The delivery's newest 500 custody entries, oldest first (the panel's log). */
+  entriesOf(market: MarketContext, deliveryId: Id<'Delivery'>): Promise<CustodyEntry[]>;
+  /**
+   * Every entry of one stage and attempt, oldest first: what the scan guard decides on. Bounded
+   * by the scan cap per stage and attempt, plus the dispatchers' overrides.
+   */
+  stageEntries(
+    market: MarketContext,
+    deliveryId: Id<'Delivery'>,
+    stage: ScanStage,
+    attempt: number,
+  ): Promise<CustodyEntry[]>;
+  /**
+   * Clears the position of up to `limit` entries recorded before `before` (retention of
+   * personal data); answers how many.
+   */
+  clearPointsBefore(
+    market: MarketContext,
+    before: Temporal.Instant,
+    limit: number,
+  ): Promise<number>;
+  /**
+   * The number of another active delivery of this courier that has a parcel with this code
+   * (stacked and multi-drop routes); undefined when none.
+   */
+  otherDeliveryWith(
+    market: MarketContext,
+    courierId: string,
+    code: string,
+    except: Id<'Delivery'>,
+  ): Promise<number | undefined>;
+}
+export const PARCEL_CUSTODY = Symbol('ParcelCustodyRepository');

@@ -191,7 +191,7 @@
       "notificationBody": "Sharing your location with Mondapac dispatch."
     },
     "camera": {
-      "ios": "The camera is used to take a photo as proof of delivery and of your courier documents."
+      "ios": "The camera is used to scan parcel codes and to take a photo as proof of delivery and of your courier documents."
     }
   },
   "errors": {
@@ -406,5 +406,40 @@
     "none": "You have no route right now.",
     "noneHint": "When dispatch releases a route, it shows here.",
     "refresh": "Refresh"
+  },
+  "scan": {
+    "title": "Parcels",
+    "count": "{{done}} of {{total}} scanned",
+    "parcel": "Parcel {{number}}",
+    "rowLabel": "Parcel {{number}}, {{code}}, {{state}}",
+    "stateScanned": "scanned",
+    "stateNotScanned": "not scanned",
+    "open": "Scan parcels",
+    "close": "Close camera",
+    "cameraLabel": "Parcel scanner",
+    "cameraHint": "Hold each parcel's barcode or QR code inside the frame.",
+    "cameraDenied": "Camera access is off. Allow the camera, or enter the code by hand if that is offered.",
+    "allowCamera": "Allow camera",
+    "manual": "Enter code by hand",
+    "code": "Parcel code",
+    "reason": "Why it can't be scanned",
+    "addByHand": "Add parcel",
+    "missing": "Still to scan: {{codes}}",
+    "required": "Scan every parcel before you confirm.",
+    "complete": "All parcels scanned.",
+    "wrong": "{{code}} is not for this delivery.",
+    "otherDelivery": "{{code}}: this parcel is for delivery #{{number}}.",
+    "unreadable": "That is not a parcel code.",
+    "notSaved": "The scan was not saved. Check your signal and send it again.",
+    "sendAgain": "Send again",
+    "loadFailed": "The parcel list could not be loaded.",
+    "refusedRequired": "Scan every parcel first. If a code won't scan, call dispatch: they can override.",
+    "refusedWrong": "A parcel from another delivery was scanned. Check what you are handing over, or call dispatch: they can override.",
+    "callDispatch": "Call dispatch",
+    "checkAgain": "Check again",
+    "manualOff": "Entering codes by hand is switched off. Call dispatch.",
+    "reasonRequired": "Say why the code can't be scanned.",
+    "wrongStage": "Scanning is closed at this step.",
+    "tooMany": "Too many scans at this stop. Call dispatch."
   }
 }

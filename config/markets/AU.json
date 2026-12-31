@@ -219,6 +219,16 @@
         "amount": 0,
         "dates": []
       }
+    },
+    "scanning": {
+      "pickup": "optional",
+      "dropoff": "optional",
+      "allowManualEntry": true,
+      "labelFormat": "qr",
+      "maxParcels": 20,
+      "pointRetentionDays": 30,
+      "areas": {},
+      "merchants": {}
     }
   },
   "routing": {
@@ -534,11 +544,20 @@
     }
   },
   "ai": {
-    "routing": { "dataResidency": "in-market-region", "regions": ["ap-southeast-2", "au"] },
+    "routing": {
+      "dataResidency": "in-market-region",
+      "regions": ["ap-southeast-2", "au"]
+    },
     "stopped": false,
     "capabilities": {},
-    "caps": { "marketDayMicroUsd": 0, "marketMonthMicroUsd": 0, "capabilityDayMicroUsd": {} },
-    "models": { "write": [] },
+    "caps": {
+      "marketDayMicroUsd": 0,
+      "marketMonthMicroUsd": 0,
+      "capabilityDayMicroUsd": {}
+    },
+    "models": {
+      "write": []
+    },
     "outsideRegion": ["anthropic-api"],
     "routes": {}
   },
