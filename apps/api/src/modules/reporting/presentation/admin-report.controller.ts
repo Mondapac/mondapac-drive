@@ -14,16 +14,21 @@ import {
   ExportReportWithMoney,
   ViewReport,
   ViewReportWithMoney,
-  type Report,
   type ReportExport,
   type ReportQuery,
+  type SectionedReport,
 } from '../application/use-cases/view-report.use-case';
 import {
   ReportSummaryAvailability,
   SummariseReport,
   type ReportSummary,
 } from '../application/use-cases/summarise-report.use-case';
-import { REPORT_RANGES, type ReportPeriod } from '../domain/report';
+import {
+  REPORT_RANGES,
+  REPORT_SECTIONS,
+  parseReportSections,
+  type ReportPeriod,
+} from '../domain/report';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -37,6 +42,8 @@ const reportQuery = z
       .regex(/^[A-Za-z0-9_-]{1,64}$/)
       .optional(),
     money: z.literal('include').optional(),
+    // Checked on its own below, with the marketplace's codes.
+    sections: z.unknown().optional(),
   })
   .refine(
     (query) => query.range !== 'custom' || (query.from !== undefined && query.to !== undefined),
@@ -46,12 +53,12 @@ const reportQuery = z
     },
   );
 
-function invalid(path: string): HttpException {
+function invalid(path: string, code = 'invalid_value'): HttpException {
   return new HttpException(
     {
       statusCode: 400,
       code: 'validation.failed',
-      details: { fields: [{ path, code: 'invalid_value' }] },
+      details: { fields: [{ path, code }] },
     },
     400,
   );
@@ -92,6 +99,8 @@ export function parseReportQuery(query: unknown): ReportQuery {
   const parsed = reportQuery.safeParse(query);
   if (!parsed.success) throw invalid(String(parsed.error.issues[0]?.path[0] ?? 'range'));
   const { range, from, to, area } = parsed.data;
+  const sections = parseReportSections(parsed.data.sections);
+  if (!sections.ok) throw invalid('sections', sections.error);
   const custom = range === 'custom';
   const fromDate = custom ? plainDate(from, 'from') : undefined;
   const toDate = custom ? plainDate(to, 'to') : undefined;
@@ -100,6 +109,7 @@ export function parseReportQuery(query: unknown): ReportQuery {
     ...(fromDate === undefined ? {} : { from: fromDate }),
     ...(toDate === undefined ? {} : { to: toDate }),
     ...(area === undefined ? {} : { serviceAreaCode: area }),
+    ...(sections.value === null ? {} : { sections: sections.value }),
   };
 }
 
@@ -115,8 +125,11 @@ const presentPeriod = (period: ReportPeriod) => ({
   lastDay: period.lastDay.toString(),
 });
 
-/** The report: instants as ISO strings, dates `YYYY-MM-DD`, money as minor units of `currency`. */
-export function presentReport(report: Report) {
+/**
+ * The report: instants as ISO strings, dates `YYYY-MM-DD`, money as minor units of `currency`. A
+ * part the query did not name is left out of the answer.
+ */
+export function presentReport(report: SectionedReport) {
   return {
     range: report.range,
     serviceAreaCode: report.serviceAreaCode,
@@ -128,13 +141,19 @@ export function presentReport(report: Report) {
     money: report.money,
     current: figures(report.current, report.money),
     previous: figures(report.previous, report.money),
-    series: report.series.map((bucket) => ({ ...bucket, start: iso(bucket.start) })),
-    byHour: report.byHour,
-    reasons: report.reasons,
-    areas: report.areas.map((row) => group(row, report.money)),
-    sellers: report.sellers.map((row) => group(row, report.money)),
-    dispatch: report.dispatch,
-    couriers: report.couriers,
+    ...(report.series === undefined
+      ? {}
+      : { series: report.series.map((bucket) => ({ ...bucket, start: iso(bucket.start) })) }),
+    ...(report.byHour === undefined ? {} : { byHour: report.byHour }),
+    ...(report.reasons === undefined ? {} : { reasons: report.reasons }),
+    ...(report.areas === undefined
+      ? {}
+      : { areas: report.areas.map((row) => group(row, report.money)) }),
+    ...(report.sellers === undefined
+      ? {}
+      : { sellers: report.sellers.map((row) => group(row, report.money)) }),
+    ...(report.dispatch === undefined ? {} : { dispatch: report.dispatch }),
+    ...(report.couriers === undefined ? {} : { couriers: report.couriers }),
     generatedAt: iso(report.generatedAt),
   };
 }
@@ -238,6 +257,13 @@ export class AdminReportController {
     required: false,
     enum: ['include'],
     description: 'Also the money figures (needs reporting.money.view); null otherwise',
+  })
+  @ApiQuery({
+    name: 'sections',
+    required: false,
+    description:
+      `Only these parts, a comma list of ${REPORT_SECTIONS.join(', ')}; left out: every part; empty: none. ` +
+      'The period and the KPI figures always come.',
   })
   async report(
     @Call() context: CallContext,
