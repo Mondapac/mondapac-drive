@@ -439,7 +439,7 @@ export function SettingsForm({
         />
       );
     }
-    if (spec.unit === 'text') {
+    if (spec.unit === 'text' || spec.unit === 'hosts') {
       const id = `${formId}-${spec.path}`;
       return (
         <div key={spec.path} className="flex flex-col gap-1.5">
@@ -449,7 +449,8 @@ export function SettingsForm({
           <textarea
             id={id}
             rows={3}
-            maxLength={400}
+            maxLength={spec.unit === 'hosts' ? 13_000 : 400}
+            dir={spec.unit === 'hosts' ? 'ltr' : undefined}
             value={String(shown[spec.path] ?? '')}
             disabled={locked}
             aria-describedby={`${id}-help`}
@@ -459,6 +460,11 @@ export function SettingsForm({
           <p id={`${id}-help`} className="text-sm text-fg-muted">
             {help}
           </p>
+          {wrong[spec.path] === undefined ? null : (
+            <p role="alert" className="text-sm text-critical-fg">
+              {wrong[spec.path]}
+            </p>
+          )}
         </div>
       );
     }

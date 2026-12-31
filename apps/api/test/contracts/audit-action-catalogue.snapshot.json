@@ -865,6 +865,18 @@
     }
   },
   {
+    "action": "merchant-api.key-profile.set",
+    "targetType": "merchant-api.key",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "merchantId": "id",
+      "requestsPerMinute": "integer",
+      "scopes": "listOf(enumOf(quotes-write|deliveries-read|deliveries-write|webhooks-read|webhooks-write), max 5)"
+    }
+  },
+  {
     "action": "notifications.recipient-sms.resent",
     "targetType": "notifications.sms",
     "targetId": "id",
@@ -974,7 +986,7 @@
     "after": {
       "effectiveFrom": "instant",
       "proposedBy": "id",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|merchant-api)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valuesDigest": "listOf(integer, max 8)"
     }
@@ -988,7 +1000,7 @@
     "after": {
       "effectiveFrom": "instant",
       "resetToDefaults": "boolean",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|merchant-api)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valueCount": "integer",
       "valuesDigest": "listOf(integer, max 8)"

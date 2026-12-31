@@ -25,6 +25,7 @@ export const SETTING_SECTIONS = [
   'dispatch-pay-boost',
   'cold-chain-dispatch',
   'ai',
+  'merchant-api',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 

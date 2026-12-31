@@ -9,6 +9,7 @@ import { payoutsSchema } from './payouts-config';
 import { agentsSchema } from './agents-config';
 import { billingSchema } from './billing-config';
 import { aiSchema } from './ai-config';
+import { merchantApiSchema } from './merchant-api-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 const TIME_ZONES = new Set(Intl.supportedValuesOf('timeZone'));
@@ -1204,6 +1205,8 @@ const marketSchema = z
      * data; the settings inside default to off and 0.
      */
     ai: aiSchema,
+    /** The public merchant API v1 and store plugins (package 104, merchant-api-config.ts). */
+    merchantApi: merchantApiSchema.optional(),
     events: eventsSchema,
   })
   .refine((market) => market.supportedLocales.includes(market.defaultLocale), {

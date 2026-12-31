@@ -30,6 +30,7 @@ export const SETTING_SECTIONS = [
   'dispatch-pay-boost',
   'cold-chain-dispatch',
   'ai',
+  'merchant-api',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -308,6 +309,22 @@ export function leavesOf(
         { path: 'ai.models.write', kind: 'list' },
         { path: 'ai.outsideRegion', kind: 'list' },
         { path: 'ai.routes', kind: 'json' },
+      ];
+    // The public merchant API v1 (package 104): one admin, audited. Whether the Market may be a
+    // sandbox, and its sandbox courier, are file only.
+    case 'merchant-api':
+      return [
+        { path: 'merchantApi.enabled', kind: 'boolean' },
+        { path: 'merchantApi.openSignUp', kind: 'boolean' },
+        integer('merchantApi.defaultRequestsPerMinute'),
+        integer('merchantApi.maxRequestsPerMinute'),
+        integer('merchantApi.idempotencyHours'),
+        integer('merchantApi.defaultPageSize'),
+        integer('merchantApi.maxPageSize'),
+        { path: 'merchantApi.sandbox.enabled', kind: 'boolean' },
+        { path: 'merchantApi.plugins.shopify', kind: 'boolean' },
+        { path: 'merchantApi.plugins.woocommerce', kind: 'boolean' },
+        { path: 'merchantApi.webhookHosts', kind: 'list' },
       ];
     case 'service-areas':
       return areas.flatMap((area) => [

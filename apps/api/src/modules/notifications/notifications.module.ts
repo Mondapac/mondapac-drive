@@ -423,5 +423,13 @@ function subscriptionChange<U>(
       ],
     ),
   ],
+  // The merchant's webhook use cases, for the public merchant API v1 (package 104).
+  exports: [
+    SubscribeToWebhooks,
+    ListWebhookSubscriptions,
+    ChangeWebhookEventTypes,
+    RotateWebhookSecret,
+    DisableWebhookSubscription,
+  ],
 })
 export class NotificationsModule {}

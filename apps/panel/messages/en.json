@@ -62,7 +62,8 @@
     "sellers": "Sellers",
     "settlement": "Settlement",
     "planner": "Delivery planner",
-    "vehicles": "Vehicles"
+    "vehicles": "Vehicles",
+    "api-clients": "API clients"
   },
   "home": {
     "title": "Dashboard",
@@ -2912,7 +2913,8 @@
         "pricing": "Pricing",
         "dispatch": "Dispatch",
         "couriers": "Couriers",
-        "ai": "AI assistant"
+        "ai": "AI assistant",
+        "integrations": "Integrations"
       },
       "link": {
         "admins": "Admins",
@@ -2933,7 +2935,8 @@
         "smart-dispatch": "Smart dispatch",
         "dispatch-pay-boost": "Pay boost and paid routing",
         "cold-chain-dispatch": "Cold chain dispatch",
-        "ai": "AI suggestions"
+        "ai": "AI suggestions",
+        "merchant-api": "Merchant API"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -2954,7 +2957,8 @@
         "smart-dispatch": "Which courier gets a delivery: features, weights, travel time estimates, and the mode per area and time",
         "dispatch-pay-boost": "A bonus added to an offer nobody accepts, and the travel-time source that may use paid Google routing (both need a second admin)",
         "cold-chain-dispatch": "The longest a chilled or frozen delivery may take from courier to door, and whether cold jobs go first (needs a second admin)",
-        "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop"
+        "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop",
+        "merchant-api": "The public API for other store systems: access, limits, sandbox and plugins"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -2975,7 +2979,8 @@
         "smart-dispatch": "smart dispatch scoring shadow assisted automatic manual eta employee fairness idle escalation decline mode area time window",
         "dispatch-pay-boost": "pay boost bonus offer round percent cap incentive eta travel time google osrm routing cost",
         "cold-chain-dispatch": "cold chain chilled frozen food safety minutes limit priority dispatch",
-        "ai": "ai, model, claude, summary, explanation, budget, cap, stop"
+        "ai": "ai, model, claude, summary, explanation, budget, cap, stop",
+        "merchant-api": "api, developer, shopify, woocommerce, webhook, sandbox, rate limit, integration"
       }
     },
     "optional": "optional",
@@ -3077,7 +3082,8 @@
       "factor": "times",
       "choice": "choice",
       "metres": "m",
-      "usd": "US$"
+      "usd": "US$",
+      "hosts": "host names"
     },
     "unit-error": {
       "money": "Enter an amount, like 12.50.",
@@ -3094,7 +3100,8 @@
       "factor": "Enter a number like 1.3.",
       "choice": "Choose one.",
       "metres": "Enter a whole number of metres, like 500.",
-      "usd": "Enter an amount in US dollars, like 2.50."
+      "usd": "Enter an amount in US dollars, like 2.50.",
+      "hosts": "Enter host names like shop.example.com, one per line, at most 50."
     },
     "card": {
       "vehicle": "Vehicle: {vehicle}",
@@ -3138,7 +3145,12 @@
       "smart-soon-free": "Couriers about to finish",
       "smart-stacking": "Two orders together (stacking)",
       "road-matrix": "Route order on road times",
-      "ai-residency": "Where data is processed"
+      "ai-residency": "Where data is processed",
+      "api-access": "Access",
+      "api-limits": "Limits",
+      "api-sandbox": "Sandbox",
+      "api-plugins": "Store plugins",
+      "api-hosts": "Webhook hosts"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3228,7 +3240,18 @@
       "road-matrix-max-points": "Most places in one road time request",
       "road-matrix-cache": "Keep road times for",
       "road-matrix-max-calls": "Most road time requests per page",
-      "road-matrix-concurrency": "Road time requests at once"
+      "road-matrix-concurrency": "Road time requests at once",
+      "api-enabled": "Public API",
+      "api-open-sign-up": "Open sign-up",
+      "api-default-limit": "Default requests per minute",
+      "api-max-limit": "Highest requests per minute",
+      "api-idempotency-hours": "Hours an idempotency key is kept",
+      "api-default-page": "Default page size",
+      "api-max-page": "Largest page size",
+      "api-sandbox": "Sandbox",
+      "api-shopify": "Shopify plugin",
+      "api-woocommerce": "WooCommerce plugin",
+      "api-webhook-hosts": "Allowed webhook hosts"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3317,7 +3340,18 @@
       "road-matrix-max-points": "Pickups and drop-offs asked together, at most 100. A bigger auto-plan is asked route by route.",
       "road-matrix-cache": "How long road times are reused for the same places. 0 asks every time.",
       "road-matrix-max-calls": "How many routes one planner page or auto-plan asks road times for. Routes past it use straight lines.",
-      "road-matrix-concurrency": "How many road time requests wait on the road router at the same time; more wait their turn. Protects the router."
+      "road-matrix-concurrency": "How many road time requests wait on the road router at the same time; more wait their turn. Protects the router.",
+      "api-enabled": "Off: every API call from a client is refused.",
+      "api-open-sign-up": "Outside stores may sign themselves up.",
+      "api-default-limit": "For keys without their own limit.",
+      "api-max-limit": "No key may be given more than this.",
+      "api-idempotency-hours": "A repeated request with the same key gets the same answer in this time.",
+      "api-default-page": "Rows of a list when the request names none.",
+      "api-max-page": "The most rows one request may ask for.",
+      "api-sandbox": "Test keys and a simulated courier. Works only where the Market file allows a sandbox.",
+      "api-shopify": "Offered in the panel and the docs.",
+      "api-woocommerce": "Offered in the panel and the docs.",
+      "api-webhook-hosts": "One host per line; its sub-domains are included. Empty: any public host."
     },
     "day": {
       "mon": "Monday",
@@ -4968,6 +5002,93 @@
     "error": {
       "not-available": "AI suggestions are not available now. Everything else works as before.",
       "failed": "The AI could not answer now. Try again later."
+    }
+  },
+  "api-clients": {
+    "title": "API clients",
+    "intro": "The merchants that use the API: their keys, access and webhooks.",
+    "table-caption": "API clients of the Market",
+    "unknown": "Unknown",
+    "separator": ", ",
+    "label": {
+      "client": "Client",
+      "status": "Status",
+      "keys": "Active keys",
+      "endpoints": "Webhook endpoints",
+      "added": "Added",
+      "access": "Access"
+    },
+    "search": {
+      "label": "Search by name",
+      "submit": "Search"
+    },
+    "sort": {
+      "label": "Sort by",
+      "name": "Name",
+      "keys": "Most keys",
+      "endpoints": "Most webhook endpoints",
+      "recent": "Newest first"
+    },
+    "empty": {
+      "title": "No API clients yet",
+      "body": "Add a merchant under Merchants, then issue it an API key.",
+      "search-title": "No client matches",
+      "search-body": "Try a shorter part of the name."
+    },
+    "no-access": {
+      "title": "You don't have access to API clients",
+      "body": "Your role doesn't include it."
+    },
+    "off": {
+      "title": "The public API is switched off",
+      "body": "Every call from a client is refused until it is switched on.",
+      "action": "Open Settings > Merchant API"
+    },
+    "tabs": {
+      "label": "Client sections",
+      "keys": "Keys",
+      "webhooks": "Webhook endpoints",
+      "status": "Status",
+      "integration": "Integration"
+    },
+    "scope": {
+      "quotes-write": "Request quotes",
+      "deliveries-read": "Read deliveries",
+      "deliveries-write": "Book and change deliveries",
+      "webhooks-read": "Read webhooks",
+      "webhooks-write": "Manage webhooks"
+    },
+    "access": {
+      "button": "Edit access",
+      "button-name": "Edit access of {label}",
+      "title": "Access of the key “{label}”",
+      "save": "Save access",
+      "done": "Access of the key “{label}” was saved.",
+      "scopes": "What this key may do",
+      "scopes-error": "Choose at least one.",
+      "limit": "Requests per minute",
+      "limit-help": "Leave empty to use the Market default.",
+      "limit-error": "Enter a whole number of at least 1, or leave it empty.",
+      "limit-error-max": "Enter a whole number from 1 to {max}, or leave it empty.",
+      "all-scopes": "All scopes",
+      "default-limit": "default limit",
+      "per-minute": "{count} requests a minute",
+      "unavailable": "Not available",
+      "load-error": "The access of these keys could not be read, so it cannot be changed now. Reload the page."
+    },
+    "status": {
+      "title": "Client status",
+      "active": "Suspending stops the client at once: every API key is revoked. Deliveries already booked stay as they are.",
+      "suspended": "This client is suspended. Reinstating it does not restore the old keys: issue new ones.",
+      "view-only": "Your role cannot change the status."
+    },
+    "integration": {
+      "title": "Integration",
+      "base-url": "API base path",
+      "docs": "Documentation",
+      "on": "Enabled",
+      "off": "Disabled",
+      "unknown": "Unknown"
     }
   }
 }

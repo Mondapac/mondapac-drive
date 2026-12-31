@@ -35,6 +35,7 @@ import {
   IssueOperatorTrackingLink,
   IssueTrackingLink,
 } from './application/use-cases/issue-tracking-link.use-case';
+import { IssueMerchantTrackingLink } from './application/use-cases/merchant-tracking-link.use-case';
 import { PurgeTrackingData } from './application/use-cases/purge-tracking-data.use-case';
 import { RecordLocationPing } from './application/use-cases/record-location-ping.use-case';
 import { TrackDelivery } from './application/use-cases/track-delivery.use-case';
@@ -63,6 +64,7 @@ const PUBLIC_USE_CASES = [
   TrackDelivery,
   IssueTrackingLink,
   FindArrivingDeliveries,
+  IssueMerchantTrackingLink,
 ];
 
 /** The provider of a use case over live positions: the gate, the store and the settings. */
@@ -198,6 +200,25 @@ function positionUseCase<U>(
           clock,
           audit,
         }),
+    },
+    {
+      provide: IssueMerchantTrackingLink,
+      inject: [
+        USE_CASE_GATE,
+        TRACKING_REPOSITORY,
+        TRACKING_SETTINGS,
+        TRACKING_TOKENS,
+        UNIT_OF_WORK,
+        CLOCK,
+      ],
+      useFactory: (
+        gate: UseCaseGate,
+        tracking: TrackingRepository,
+        settings: TrackingSettingsProvider,
+        tokens: TrackingTokens,
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+      ) => new IssueMerchantTrackingLink(gate, { tracking, settings, tokens, unitOfWork, clock }),
     },
     {
       provide: ViewTrackingLink,

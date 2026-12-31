@@ -5,6 +5,15 @@ import type { MarketSettingsProvider } from '../application/ports';
 import type { MarketDeliverySettings } from '../domain/market-settings';
 import type { ServiceArea } from '../domain/service-area';
 
+/** The sandbox courier of a Market whose file allows a sandbox and whose setting is on (104). */
+function sandboxOf(market: ReturnType<MarketRegistry['get']>): { sandboxCourierId?: string } {
+  const sandbox = market.merchantApi?.sandbox;
+  if (sandbox?.allowed !== true || !sandbox.enabled || sandbox.courierAccountId === undefined) {
+    return {};
+  }
+  return { sandboxCourierId: sandbox.courierAccountId };
+}
+
 /**
  * {@link MarketSettingsProvider} over the platform's Market configuration: the `delivery` and
  * `tax` sections and the conventions of `config/markets/<CODE>.json`, validated at start-up, and
@@ -40,6 +49,7 @@ export class ConfigMarketSettingsProvider implements MarketSettingsProvider {
       sellers: market.delivery.sellers,
       surcharges: market.delivery.surcharges,
       areaHours: market.delivery.areaHours,
+      ...sandboxOf(market),
       ...(market.delivery.operatingHours === undefined
         ? {}
         : { operatingHours: market.delivery.operatingHours }),

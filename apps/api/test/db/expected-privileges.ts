@@ -50,6 +50,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     fleet: ['USAGE'],
     reporting: ['USAGE'],
     settings: ['USAGE'],
+    merchant_api: ['USAGE'],
   },
   tables: {
     'platform.audit_log': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
@@ -517,6 +518,16 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     'billing.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
     'billing.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    // Package 104: key profiles are kept and only their scopes and limit change; idempotency
+    // keys get their first answer once and are deleted when expired or freed.
+    'merchant_api.key_profiles': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: ['requests_per_minute', 'scopes', 'updated_at', 'updated_by'],
+    },
+    'merchant_api.idempotency_keys': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['answer_body', 'answer_status', 'expires_at'],
+    },
     // Package 71: reporting's read model; facts change by later events, courier pay is written once.
     'reporting.delivery_facts': {
       table: ['INSERT', 'SELECT'],

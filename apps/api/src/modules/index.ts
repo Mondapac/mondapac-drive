@@ -6,6 +6,7 @@ import { DeliveryModule } from './delivery';
 import { DispatchModule } from './dispatch';
 import { FleetModule } from './fleet';
 import { IdentityModule } from './identity';
+import { MerchantApiModule } from './merchant-api';
 import { NotificationsModule } from './notifications';
 import { PayoutsModule } from './payouts';
 import { ReportingModule } from './reporting';
@@ -24,4 +25,5 @@ export const CORE_MODULES = [
   BillingModule,
   ReportingModule,
   SettingsModule,
+  MerchantApiModule,
 ];

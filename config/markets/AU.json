@@ -542,6 +542,18 @@
     "outsideRegion": ["anthropic-api"],
     "routes": {}
   },
+  "merchantApi": {
+    "enabled": true,
+    "openSignUp": false,
+    "defaultRequestsPerMinute": 120,
+    "maxRequestsPerMinute": 1200,
+    "idempotencyHours": 24,
+    "defaultPageSize": 25,
+    "maxPageSize": 100,
+    "sandbox": { "allowed": false, "enabled": false },
+    "plugins": { "shopify": true, "woocommerce": true },
+    "webhookHosts": []
+  },
   "events": {
     "inboxRetentionDays": 30
   }

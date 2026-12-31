@@ -96,6 +96,11 @@ import {
 import { CancelBooking, ViewBooking } from './application/use-cases/merchant-deliveries.use-case';
 import { QuoteDelivery } from './application/use-cases/quote-delivery.use-case';
 import {
+  ListBookings,
+  SimulateCourierStep,
+  UpdateBookingInstructions,
+} from './application/use-cases/merchant-api.use-case';
+import {
   DeliveryBillingView,
   DeliveryDispatchView,
   DeliveryReportView,
@@ -279,6 +284,10 @@ function sellerUseCase<U>(
     },
     deliveryUseCase(ViewBooking),
     deliveryUseCase(CancelBooking),
+    // The public merchant API v1 (package 104).
+    deliveryUseCase(ListBookings),
+    deliveryUseCase(UpdateBookingInstructions),
+    deliveryUseCase(SimulateCourierStep),
     deliveryUseCase(ViewAssignment),
     {
       provide: ReportAssignmentEvent,
@@ -453,6 +462,14 @@ function sellerUseCase<U>(
     DeliveryReferences,
     DeliveryBillingView,
     DeliveryReportView,
+    // The merchant's use cases, for the public merchant API v1 (package 104).
+    QuoteDelivery,
+    BookDelivery,
+    ViewBooking,
+    CancelBooking,
+    ListBookings,
+    UpdateBookingInstructions,
+    SimulateCourierStep,
   ],
 })
 export class DeliveryModule {}

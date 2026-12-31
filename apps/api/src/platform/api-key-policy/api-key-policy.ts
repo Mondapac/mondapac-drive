@@ -1,0 +1,29 @@
+import type { CallContext } from '@mondapac-drive/shared-kernel';
+
+// The port behind every route a merchant API key may call (package 104, Hassan H1): the public
+// API's own gate (the Market's API switch, the key's scope, its per-minute limit and the webhook
+// host allow-list) applies to the older merchant routes too, so a key cannot step around v1.
+// `platform/` declares it; the merchant-api module implements it (bound in `app.module.ts`).
+
+export const API_KEY_POLICY = Symbol('API_KEY_POLICY');
+
+export interface ApiKeyRequest {
+  /** The scope the route needs, such as `deliveries:read`. */
+  readonly scope: string;
+  /** A webhook URL the request would subscribe; its host must pass the Market's allow-list. */
+  readonly webhookUrl?: string;
+}
+
+export type ApiKeyAdmission =
+  | { readonly ok: true }
+  | {
+      readonly ok: false;
+      readonly status: number;
+      readonly code: string;
+      readonly message: string;
+      readonly retryAfterSeconds?: number;
+    };
+
+export interface ApiKeyPolicy {
+  admit(context: CallContext, request: ApiKeyRequest): Promise<ApiKeyAdmission>;
+}

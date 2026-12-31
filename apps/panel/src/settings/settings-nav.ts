@@ -255,6 +255,23 @@ export const settingsGroups: readonly SettingsGroup[] = [
       },
     ],
   },
+  // The public merchant API v1 and the store plugins (package 104).
+  {
+    id: 'integrations',
+    labelKey: 'settings.hub.group.integrations',
+    icon: 'link',
+    links: [
+      {
+        id: 'merchant-api',
+        labelKey: 'settings.hub.link.merchant-api',
+        keywordsKey: 'settings.hub.words.merchant-api',
+        descriptionKey: 'settings.hub.about.merchant-api',
+        href: '/settings/merchant-api',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
+    ],
+  },
 ];
 
 /** Every key that opens a settings page: the sidebar's Settings item shows with any one. */

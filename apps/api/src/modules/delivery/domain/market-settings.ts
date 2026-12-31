@@ -115,4 +115,10 @@ export interface MarketDeliverySettings {
   readonly cancellationFeeBps: Readonly<Record<string, number | undefined>>;
   /** The sellers view (config `delivery.sellers`): the wait at the pickup that makes it late. */
   readonly sellers: { readonly latePickupMinutes: number };
+  /**
+   * The courier account a sandbox Market's simulator records (config `merchantApi`, package
+   * 104): present only when the Market file allows a sandbox and the setting is on. Absent in a
+   * live Market, where no delivery is ever simulated.
+   */
+  readonly sandboxCourierId?: string;
 }

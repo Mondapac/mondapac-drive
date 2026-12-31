@@ -51,7 +51,8 @@ const SNAPSHOT = path.join(__dirname, 'audit-action-catalogue.snapshot.json');
  * verification codes, joins, rates, referrals, sales imports and statements; billing (package
  * 67) with an operator's preparing and issuing of a settlement statement.
  * verification codes, joins, rates, referrals, sales imports and statements; settings (handoff
- * 69) with Market setting changes and the second admin's decision on a price change.
+ * 69) with Market setting changes and the second admin's decision on a price change;
+ * merchant-api (package 104) with an admin setting the scopes and limit of an API key.
  */
 const AUDITING_MODULES: readonly string[] = [
   'AgentsModule',
@@ -60,6 +61,7 @@ const AUDITING_MODULES: readonly string[] = [
   'DispatchModule',
   'FleetModule',
   'IdentityModule',
+  'MerchantApiModule',
   'NotificationsModule',
   'PayoutsModule',
   'SettingsModule',
@@ -397,6 +399,7 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       ['DispatchModule', 'dispatch'],
       ['FleetModule', 'fleet'],
       ['IdentityModule', 'identity'],
+      ['MerchantApiModule', 'merchant-api'],
       ['NotificationsModule', 'notifications'],
       ['PayoutsModule', 'payouts'],
       ['SettingsModule', 'settings'],
@@ -434,6 +437,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       ['FleetModule', 'writer'],
       ['IdentityModule', 'actions'],
       ['IdentityModule', 'writer'],
+      ['MerchantApiModule', 'actions'],
+      ['MerchantApiModule', 'writer'],
       ['NotificationsModule', 'actions'],
       ['NotificationsModule', 'writer'],
       ['PayoutsModule', 'actions'],
@@ -532,6 +537,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       `${path.join('modules', 'fleet', 'fleet.module.ts')}: registerAuditActions('fleet')`,
       `${path.join('modules', 'identity', 'identity.module.ts')}: auditWriterFor('identity')`,
       `${path.join('modules', 'identity', 'identity.module.ts')}: registerAuditActions('identity')`,
+      `${path.join('modules', 'merchant-api', 'merchant-api.module.ts')}: auditWriterFor('merchant-api')`,
+      `${path.join('modules', 'merchant-api', 'merchant-api.module.ts')}: registerAuditActions('merchant-api')`,
       `${path.join('modules', 'notifications', 'notifications.module.ts')}: auditWriterFor('notifications')`,
       `${path.join('modules', 'notifications', 'notifications.module.ts')}: registerAuditActions('notifications')`,
       `${path.join('modules', 'payouts', 'payouts.module.ts')}: auditWriterFor('payouts')`,

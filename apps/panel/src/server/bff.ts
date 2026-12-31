@@ -193,6 +193,9 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'identity/admin/roles/:id',
     'fleet/admin/couriers/:id/tax-registration',
     'fleet/admin/couriers/:id/vehicles/:id/capacity',
+    // Public merchant API (package 104): the scopes and request limit of one API key
+    // (identity.merchant-api-key.issue, protected, audited).
+    'merchant-api/admin/merchants/:id/keys/:id/profile',
   ],
   DELETE: ['identity/admin/roles/:id'],
   GET: [

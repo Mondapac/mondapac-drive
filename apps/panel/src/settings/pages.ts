@@ -42,6 +42,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'dispatch-pay-boost',
   'courier-rules',
   'ai',
+  'merchant-api',
 ];
 
 export function isSettingPage(value: string): value is SettingSection {
@@ -164,6 +165,18 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('ai.stopped', 'toggle', 'ai-stopped'),
     field('ai.caps.marketDayMicroUsd', 'usd', 'ai-market-day'),
     field('ai.caps.marketMonthMicroUsd', 'usd', 'ai-market-month'),
+    // Public merchant API v1 and store plugins (package 104).
+    field('merchantApi.enabled', 'toggle', 'api-enabled'),
+    field('merchantApi.openSignUp', 'toggle', 'api-open-sign-up'),
+    field('merchantApi.defaultRequestsPerMinute', 'count', 'api-default-limit'),
+    field('merchantApi.maxRequestsPerMinute', 'count', 'api-max-limit'),
+    field('merchantApi.idempotencyHours', 'count', 'api-idempotency-hours'),
+    field('merchantApi.defaultPageSize', 'count', 'api-default-page'),
+    field('merchantApi.maxPageSize', 'count', 'api-max-page'),
+    field('merchantApi.sandbox.enabled', 'toggle', 'api-sandbox'),
+    field('merchantApi.plugins.shopify', 'toggle', 'api-shopify'),
+    field('merchantApi.plugins.woocommerce', 'toggle', 'api-woocommerce'),
+    field('merchantApi.webhookHosts', 'hosts', 'api-webhook-hosts'),
   ].map((spec) => [spec.path, spec]),
 );
 
@@ -363,6 +376,23 @@ export function cardsOf(
             'dispatch.planner.roadMatrix.concurrency',
           ),
         ),
+      ];
+    case 'merchant-api':
+      return [
+        ...card('api-access', named('merchantApi.enabled', 'merchantApi.openSignUp')),
+        ...card(
+          'api-limits',
+          named(
+            'merchantApi.defaultRequestsPerMinute',
+            'merchantApi.maxRequestsPerMinute',
+            'merchantApi.idempotencyHours',
+            'merchantApi.defaultPageSize',
+            'merchantApi.maxPageSize',
+          ),
+        ),
+        ...card('api-sandbox', named('merchantApi.sandbox.enabled')),
+        ...card('api-plugins', having('merchantApi.plugins.')),
+        ...card('api-hosts', named('merchantApi.webhookHosts')),
       ];
     case 'courier-pay': {
       const vehicles = [...new Set(fields.flatMap((spec) => PAY.exec(spec.path)?.[1] ?? []))];
