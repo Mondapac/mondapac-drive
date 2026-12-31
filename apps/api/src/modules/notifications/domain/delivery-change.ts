@@ -12,6 +12,9 @@ export const WEBHOOK_EVENT_TYPES = [
   'delivery.incident.opened',
   'delivery.incident.resolved',
   'delivery.incident.closed',
+  // The delay watch (handoff 96): the delivery is predicted late, with the new time. Only
+  // subscriptions that name it get it.
+  'delivery.delayed',
 ] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
 
@@ -21,9 +24,17 @@ export function isWebhookEventType(value: string): value is WebhookEventType {
 
 /**
  * The recipient SMS of a delivery, in lifecycle order. `arriving` comes from no delivery event:
- * the arriving sweep queues it when the courier nears the drop-off.
+ * the arriving sweep queues it when the courier nears the drop-off; `delayed` comes from
+ * dispatch's delay watch (handoff 96), with the new time.
  */
-export const SMS_KINDS = ['booked', 'on_the_way', 'arriving', 'delivered', 'failed'] as const;
+export const SMS_KINDS = [
+  'booked',
+  'on_the_way',
+  'arriving',
+  'delivered',
+  'failed',
+  'delayed',
+] as const;
 export type SmsKind = (typeof SMS_KINDS)[number];
 
 /**
@@ -44,6 +55,12 @@ export interface DeliveryChange {
   readonly previousStatus?: string;
   /** A failure or cancellation reason code, never free text. */
   readonly reason?: string;
+  /** A `delivery.delayed` change: when it was due and when it is now expected. */
+  readonly delay?: {
+    readonly dueAt: Temporal.Instant;
+    readonly predictedAt: Temporal.Instant;
+    readonly lateMinutes: number;
+  };
   /** For `delivery.incident.*`: the incident's id, type code and outcome code (handoff 92). */
   readonly incident?: IncidentFacts;
 }
@@ -58,6 +75,7 @@ export interface IncidentFacts {
 /** The recipient SMS a change sends, if any: booked, picked up, delivered or failed. */
 export function smsKindFor(change: DeliveryChange): SmsKind | undefined {
   if (change.type === 'delivery.booked') return 'booked';
+  if (change.type === 'delivery.delayed') return 'delayed';
   if (change.type !== 'delivery.status-changed') return undefined;
   switch (change.status) {
     case 'PICKED_UP':
@@ -84,6 +102,10 @@ export interface WebhookBody {
     readonly previousStatus?: string;
     readonly reason?: string;
     readonly incident?: IncidentFacts;
+    /** A `delivery.delayed` body: the due time, the new expected time and minutes late. */
+    readonly dueAt?: string;
+    readonly estimatedArrivalAt?: string;
+    readonly lateMinutes?: number;
   };
 }
 
@@ -100,6 +122,13 @@ export function webhookBody(marketId: MarketId, change: DeliveryChange): Webhook
       ...(change.previousStatus === undefined ? {} : { previousStatus: change.previousStatus }),
       ...(change.reason === undefined ? {} : { reason: change.reason }),
       ...(change.incident === undefined ? {} : { incident: change.incident }),
+      ...(change.delay === undefined
+        ? {}
+        : {
+            dueAt: change.delay.dueAt.toString(),
+            estimatedArrivalAt: change.delay.predictedAt.toString(),
+            lateMinutes: change.delay.lateMinutes,
+          }),
     },
   };
 }

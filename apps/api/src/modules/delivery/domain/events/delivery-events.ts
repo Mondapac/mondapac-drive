@@ -99,11 +99,28 @@ export const DELIVERY_CREDIT_REQUESTED = defineEvent({
   },
 });
 
+/**
+ * The seller said the order is ready for pickup (package 101). Its own aggregate, the signal, at
+ * version 1: it is not a step of the delivery and does not move the delivery's version, so it
+ * never races a courier's report. One per delivery. Dispatch releases a job that ready gating
+ * held back.
+ */
+export const DELIVERY_ORDER_READY = defineEvent({
+  type: 'delivery.order-ready.v1',
+  aggregateType: 'delivery-ready-signal',
+  payload: {
+    signalId: eventField.id(),
+    deliveryId: eventField.id(),
+    readyAt: eventField.instant(),
+  },
+});
+
 export const DELIVERY_EVENTS = [
   DELIVERY_BOOKED,
   DELIVERY_STATUS_CHANGED,
   DELIVERY_CANCELLED,
   DELIVERY_CREDIT_REQUESTED,
+  DELIVERY_ORDER_READY,
 ] as const;
 
 // The domain's status list and the event's codes must stay one to one.

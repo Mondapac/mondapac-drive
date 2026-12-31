@@ -47,6 +47,14 @@ export const EXTRA_PAGES = [
   // Package 92: incident rates and Settings > Incidents (the list is in the nav).
   '/incidents/report?days=30',
   '/settings/incidents',
+  // Package 108: the Reports group's pages come from reports/pages.ts, not a literal href.
+  '/reports/deliveries?range=30d',
+  '/reports/service?range=30d',
+  '/reports/dispatch?range=30d',
+  '/reports/couriers?range=30d',
+  '/reports/areas?range=30d',
+  '/reports/sellers?range=30d',
+  '/reports/money?range=30d',
 ];
 
 /**

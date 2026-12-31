@@ -1,10 +1,16 @@
 import 'server-only';
 import { serverGet } from '../server/server-fetch.ts';
-import { filterQuery, type DailyLines, type Report, type ReportFilter } from './report.ts';
+import { REPORT_EXPORT, REPORT_MONEY, REPORT_VIEW } from './pages.ts';
+import {
+  filterQuery,
+  sectionsPart,
+  type DailyLines,
+  type Report,
+  type ReportFilter,
+  type ReportSection,
+} from './report.ts';
 
-export const REPORT_VIEW = 'reporting.report.view';
-export const REPORT_EXPORT = 'reporting.report.export';
-export const REPORT_MONEY = 'reporting.money.view';
+export { REPORT_EXPORT, REPORT_MONEY, REPORT_VIEW };
 
 /** `&money=include` for a holder of the money key: the API refuses it to anyone else. */
 const moneyPart = (keys: ReadonlySet<string>) => (keys.has(REPORT_MONEY) ? '&money=include' : '');
@@ -23,12 +29,16 @@ async function load<T>(keys: ReadonlySet<string>, key: string, path: string): Pr
   return { kind: 'failed' };
 }
 
-/** The report of a filter (`reporting.report.view`). */
-export function loadReport(keys: ReadonlySet<string>, filter: ReportFilter) {
+/** The report of a filter with only the parts a page reads (`reporting.report.view`). */
+export function loadReport(
+  keys: ReadonlySet<string>,
+  filter: ReportFilter,
+  sections: readonly ReportSection[],
+) {
   return load<Report>(
     keys,
     REPORT_VIEW,
-    `reporting/admin/report${filterQuery(filter)}${moneyPart(keys)}`,
+    `reporting/admin/report${filterQuery(filter)}${sectionsPart(sections)}${moneyPart(keys)}`,
   );
 }
 

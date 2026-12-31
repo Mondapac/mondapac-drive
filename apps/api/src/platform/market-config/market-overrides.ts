@@ -32,6 +32,8 @@ export const SETTING_SECTIONS = [
   'cold-chain-dispatch',
   'ai',
   'incidents',
+  'eta-watch',
+  'seller-sla',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -122,6 +124,27 @@ const DISPATCH_LEAVES = [
   'onDemandTargetMinutes',
 ] as const;
 
+/** The delay watch (handoff 96): its states and sources, then its numbers. */
+const ETA_WATCH_TEXTS = [
+  'state',
+  'etaSource',
+  'notify.recipient',
+  'notify.merchant',
+  'autoRescue.state',
+] as const;
+const ETA_WATCH_INTEGERS = [
+  'intervalSeconds',
+  'atRiskMinutes',
+  'atRiskPercent',
+  'coldAtRiskMinutes',
+  'lateGraceMinutes',
+  'unassignedAssumeMinutes',
+  'maxDeliveries',
+  'notify.minDelayMinutes',
+  'autoRescue.minGainMinutes',
+  'autoRescue.maxPerDelivery',
+] as const;
+
 /** The smart dispatcher's weights (handoff 80), in minutes of ETA. */
 const SMART_INTEGERS = [
   'employeeLeadMinutes',
@@ -159,7 +182,18 @@ const PLANNER_INTEGERS = [
 const PLANNER_BOOLEANS = ['lockManualEdits', 'roadLines'] as const;
 const PLANNER_NUMBERS = ['averageSpeedKmh', 'roadFactor'] as const;
 
-const SMS_KINDS = ['booked', 'on_the_way', 'arriving', 'delivered', 'failed'] as const;
+/** The seller SLA's numbers (handoff 101), in the order the panel shows them. */
+const SELLER_SLA_INTEGERS = [
+  'defaultPrepMinutes',
+  'maxPrepMinutes',
+  'offerLeadMinutes',
+  'prepGraceMinutes',
+  'prepOnTimeTargetPercent',
+  'notReadyMaxPercent',
+  'waitTargetMinutes',
+] as const;
+
+const SMS_KINDS = ['booked', 'on_the_way', 'arriving', 'delivered', 'failed', 'delayed'] as const;
 
 /** The leaf of one area's opening hours. */
 const AREA_HOURS = /^delivery\.areaHours\.[a-z0-9-]{1,40}$/u;
@@ -220,6 +254,17 @@ export function leavesOf(
         // Phase 2 (handoff 82): batch matching, soon-free couriers, stacking.
         ...PHASE2_STATES.map((leaf) => ({ path: `dispatch.smart.${leaf}`, kind: 'text' as const })),
         ...PHASE2_INTEGERS.map((leaf) => integer(`dispatch.smart.${leaf}`)),
+      ];
+    // The delay watch and rescue (handoff 96): one admin, the dispatch key.
+    case 'eta-watch':
+      return [
+        ...ETA_WATCH_TEXTS.map((leaf) => ({
+          path: `dispatch.etaWatch.${leaf}`,
+          kind: 'text' as const,
+        })),
+        ...ETA_WATCH_INTEGERS.map((leaf) => integer(`dispatch.etaWatch.${leaf}`)),
+        { path: 'dispatch.etaWatch.autoRescue.employeesOnly', kind: 'boolean' },
+        { path: 'dispatch.etaWatch.aiExplanation', kind: 'boolean' },
       ];
     // The cold-chain limit (and cold jobs first) in its own section, which a second admin
     // approves (Hassan L4, package 81): a looser limit risks food safety.
@@ -326,6 +371,13 @@ export function leavesOf(
         integer('incidents.credit.maxAmount'),
         integer('incidents.credit.approvalThreshold'),
         integer('incidents.courierAdjustment.maxAmount'),
+      ];
+    // The seller SLA (handoff 101): one admin (operations), audited; gating starts in shadow.
+    case 'seller-sla':
+      return [
+        { path: 'delivery.sellers.sla.readyGating', kind: 'text' },
+        integer('delivery.sellers.latePickupMinutes'),
+        ...SELLER_SLA_INTEGERS.map((leaf) => integer(`delivery.sellers.sla.${leaf}`)),
       ];
     case 'service-areas':
       return areas.flatMap((area) => [

@@ -30,10 +30,12 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'operating-hours',
   'recipient-texts',
   'incidents',
+  'seller-sla',
   'rate-card',
   'surcharges',
   'dispatch-rules',
   'smart-dispatch',
+  'eta-watch',
   'cold-chain-dispatch',
   'scheduling',
   'service-level',
@@ -94,6 +96,7 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('delivery.scheduling.maxDaysAhead', 'days', 'max-days-ahead'),
     field('delivery.scheduling.minWindowMinutes', 'minutes', 'min-window'),
     field('notifications.sms.templates.booked', 'text', 'sms-booked'),
+    field('notifications.sms.templates.delayed', 'text', 'sms-delayed'),
     field('notifications.sms.templates.on_the_way', 'text', 'sms-on-the-way'),
     field('notifications.sms.templates.delivered', 'text', 'sms-delivered'),
     field('notifications.sms.templates.failed', 'text', 'sms-failed'),
@@ -172,6 +175,49 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('incidents.credit.maxAmount', 'money', 'incident-credit-max'),
     field('incidents.credit.approvalThreshold', 'money', 'incident-credit-threshold'),
     field('incidents.courierAdjustment.maxAmount', 'money', 'incident-adjustment-max'),
+    // Seller SLA and the order-ready signal (handoff 101).
+    {
+      ...field('delivery.sellers.sla.readyGating', 'choice', 'seller-ready-gating'),
+      choices: FEATURE_STATES,
+    },
+    field('delivery.sellers.sla.offerLeadMinutes', 'minutes', 'seller-offer-lead'),
+    field('delivery.sellers.sla.defaultPrepMinutes', 'minutes', 'seller-default-prep'),
+    field('delivery.sellers.sla.maxPrepMinutes', 'minutes', 'seller-max-prep'),
+    field('delivery.sellers.latePickupMinutes', 'minutes', 'seller-wait-tolerance'),
+    field('delivery.sellers.sla.prepGraceMinutes', 'minutes', 'seller-prep-grace'),
+    field('delivery.sellers.sla.prepOnTimeTargetPercent', 'count', 'seller-prep-target'),
+    field('delivery.sellers.sla.notReadyMaxPercent', 'count', 'seller-not-ready-max'),
+    field('delivery.sellers.sla.waitTargetMinutes', 'minutes', 'seller-wait-target'),
+    // Delay alerts and rescue (package 96).
+    { ...field('dispatch.etaWatch.state', 'choice', 'eta-watch-state'), choices: ['off', 'on'] },
+    field('dispatch.etaWatch.intervalSeconds', 'seconds', 'eta-watch-interval'),
+    field('dispatch.etaWatch.atRiskMinutes', 'minutes', 'eta-watch-risk-minutes'),
+    field('dispatch.etaWatch.atRiskPercent', 'percent', 'eta-watch-risk-percent'),
+    field('dispatch.etaWatch.coldAtRiskMinutes', 'minutes', 'eta-watch-cold-minutes'),
+    field('dispatch.etaWatch.lateGraceMinutes', 'minutes', 'eta-watch-grace'),
+    field('dispatch.etaWatch.unassignedAssumeMinutes', 'minutes', 'eta-watch-unassigned'),
+    field('dispatch.etaWatch.maxDeliveries', 'count', 'eta-watch-max'),
+    {
+      ...field('dispatch.etaWatch.etaSource', 'choice', 'eta-watch-source'),
+      choices: ['straight', 'osrm'],
+    },
+    {
+      ...field('dispatch.etaWatch.notify.recipient', 'choice', 'eta-watch-recipient'),
+      choices: ['off', 'on'],
+    },
+    {
+      ...field('dispatch.etaWatch.notify.merchant', 'choice', 'eta-watch-merchant'),
+      choices: ['off', 'on'],
+    },
+    field('dispatch.etaWatch.notify.minDelayMinutes', 'minutes', 'eta-watch-min-delay'),
+    {
+      ...field('dispatch.etaWatch.autoRescue.state', 'choice', 'eta-watch-auto'),
+      choices: FEATURE_STATES,
+    },
+    field('dispatch.etaWatch.autoRescue.minGainMinutes', 'minutes', 'eta-watch-min-gain'),
+    field('dispatch.etaWatch.autoRescue.maxPerDelivery', 'count', 'eta-watch-max-rescues'),
+    field('dispatch.etaWatch.autoRescue.employeesOnly', 'toggle', 'eta-watch-employees'),
+    field('dispatch.etaWatch.aiExplanation', 'toggle', 'eta-watch-ai'),
   ].map((spec) => [spec.path, spec]),
 );
 
@@ -345,6 +391,28 @@ export function cardsOf(
           ].flatMap((path) => named(path)),
         ),
       ];
+    case 'seller-sla':
+      return [
+        ...card(
+          'seller-ready',
+          named(
+            'delivery.sellers.sla.readyGating',
+            'delivery.sellers.sla.offerLeadMinutes',
+            'delivery.sellers.sla.defaultPrepMinutes',
+            'delivery.sellers.sla.maxPrepMinutes',
+          ),
+        ),
+        ...card(
+          'seller-targets',
+          named(
+            'delivery.sellers.latePickupMinutes',
+            'delivery.sellers.sla.prepGraceMinutes',
+            'delivery.sellers.sla.prepOnTimeTargetPercent',
+            'delivery.sellers.sla.notReadyMaxPercent',
+            'delivery.sellers.sla.waitTargetMinutes',
+          ),
+        ),
+      ];
     case 'service-areas':
       return card('areas', fields);
     case 'incidents': {
@@ -398,6 +466,18 @@ export function cardsOf(
           ),
         ),
       ];
+    case 'eta-watch': {
+      const who = having('dispatch.etaWatch.notify.');
+      const rescue = having('dispatch.etaWatch.autoRescue.');
+      return [
+        ...card(
+          'eta-watch',
+          fields.filter((spec) => !who.includes(spec) && !rescue.includes(spec)),
+        ),
+        ...card('eta-watch-who', who),
+        ...card('eta-watch-rescue', rescue),
+      ];
+    }
     case 'courier-pay': {
       const vehicles = [...new Set(fields.flatMap((spec) => PAY.exec(spec.path)?.[1] ?? []))];
       return [

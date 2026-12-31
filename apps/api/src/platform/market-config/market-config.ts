@@ -729,7 +729,35 @@ const deliverySchema = z.strictObject({
    * The sellers view (package 67): a pickup is late when the courier waited at the pickup longer
    * than `latePickupMinutes`.
    */
-  sellers: z.strictObject({ latePickupMinutes: z.number().int().min(1).max(240) }),
+  sellers: z.strictObject({
+    latePickupMinutes: z.number().int().min(1).max(240),
+    /**
+     * Seller SLA and the order-ready signal (package 101, settings section `seller-sla`).
+     * `readyGating`: `off` offers at once; `shadow` offers at once and the scorecard shows the
+     * wait gating would save; `on` holds an on-demand offer until `offerLeadMinutes` before the
+     * order's ready time (the seller's ready signal releases it at once). `defaultPrepMinutes` is
+     * the prep time of a booking that names none (0: no ready time). A seller's pickup is
+     * prepared on time when the ready signal came within the promised time plus
+     * `prepGraceMinutes`. The targets colour the scorecard: prep on time at least
+     * `prepOnTimeTargetPercent`, not ready at most `notReadyMaxPercent`, average courier wait at
+     * most `waitTargetMinutes`.
+     */
+    sla: z
+      .strictObject({
+        readyGating: z.enum(['off', 'shadow', 'on']),
+        defaultPrepMinutes: z.number().int().min(0).max(240),
+        maxPrepMinutes: z.number().int().min(1).max(240),
+        offerLeadMinutes: z.number().int().min(0).max(120),
+        prepGraceMinutes: z.number().int().min(0).max(60),
+        prepOnTimeTargetPercent: z.number().int().min(0).max(100),
+        notReadyMaxPercent: z.number().int().min(0).max(100),
+        waitTargetMinutes: z.number().int().min(0).max(120),
+      })
+      .refine((sla) => sla.defaultPrepMinutes <= sla.maxPrepMinutes, {
+        message: 'defaultPrepMinutes must be at most maxPrepMinutes',
+        path: ['defaultPrepMinutes'],
+      }),
+  }),
   /** When deliveries are taken (package 69); absent means always open. */
   operatingHours: operatingHoursSchema.optional(),
   /**
@@ -1012,6 +1040,71 @@ export type SmartDispatchConfig = z.infer<typeof smartSchema>;
 /** The defaults of `dispatch.smart`: a Market file without the block gets these. */
 export const DEFAULT_SMART_DISPATCH: SmartDispatchConfig = smartSchema.parse({});
 
+/** Whether the delay watch tells a party (recipient SMS, merchant webhook). */
+export const NOTIFY_STATES = ['off', 'on'] as const;
+
+/** Where the delay watch's travel times come from: never a paid source (handoff 96). */
+export const ETA_WATCH_SOURCES = ['straight', 'osrm'] as const;
+
+/**
+ * `dispatch.etaWatch` (handoff 96): the proactive delay watch. Every open delivery's predicted
+ * arrival is compared with the time it is due (on-demand: booking + `onDemandTargetMinutes`;
+ * scheduled: the window's end) and marked on track, at risk or late; at risk and late show on
+ * the dispatch board, may tell the recipient and the merchant, and may be rescued (moved to
+ * another courier before pickup). Every number is a panel setting (section `eta-watch`).
+ */
+const etaWatchSchema = z.strictObject({
+  /** The watch itself and its alerts on the board. */
+  state: z.enum(NOTIFY_STATES).default('on'),
+  /** How often the watch checks, at least. */
+  intervalSeconds: z.number().int().min(30).max(600).default(60),
+  /** At risk when the predicted arrival is within this many minutes of the due time. */
+  atRiskMinutes: z.number().int().min(0).max(120).default(5),
+  /** ...or when the spare time is under this share (percent) of the time left. */
+  atRiskPercent: z.number().int().min(0).max(100).default(10),
+  /** Chilled and frozen deliveries are flagged this early instead (cold-chain guard). */
+  coldAtRiskMinutes: z.number().int().min(0).max(120).default(10),
+  /** Late only when the predicted arrival is this many minutes past the due time. */
+  lateGraceMinutes: z.number().int().min(0).max(60).default(0),
+  /** The time assumed to find a courier for a delivery that has none yet. */
+  unassignedAssumeMinutes: z.number().int().min(0).max(60).default(5),
+  /** The most deliveries one check looks at. */
+  maxDeliveries: z.number().int().min(10).max(2000).default(300),
+  etaSource: z.enum(ETA_WATCH_SOURCES).default('osrm'),
+  notify: z
+    .strictObject({
+      /** An SMS to the recipient with the new time (once per delivery). */
+      recipient: z.enum(NOTIFY_STATES).default('off'),
+      /** A `delivery.delayed` webhook to the merchant's subscriptions that want it. */
+      merchant: z.enum(NOTIFY_STATES).default('off'),
+      /** Tell the recipient or the merchant only when predicted at least this late. */
+      minDelayMinutes: z.number().int().min(0).max(240).default(10),
+    })
+    .default({ recipient: 'off', merchant: 'off', minDelayMinutes: 10 }),
+  /**
+   * Moving an at-risk delivery, before pickup, to a courier who gets it there sooner.
+   * `shadow` records what it would do; `on` does it. A dispatcher's choice always wins.
+   */
+  autoRescue: z
+    .strictObject({
+      state: z.enum(FEATURE_STATES).default('shadow'),
+      /** Only when the new courier saves at least this many minutes. */
+      minGainMinutes: z.number().int().min(1).max(120).default(5),
+      /** The most automatic moves of one delivery. */
+      maxPerDelivery: z.number().int().min(1).max(3).default(1),
+      /** Move automatically to employees on shift only: a contractor never got an offer. */
+      employeesOnly: z.boolean().default(true),
+    })
+    .default({ state: 'shadow', minGainMinutes: 5, maxPerDelivery: 1, employeesOnly: true }),
+  /** Show the AI delay explanation (package 84) in the rescue panel, when AI is available. */
+  aiExplanation: z.boolean().default(false),
+});
+
+export type EtaWatchConfig = z.infer<typeof etaWatchSchema>;
+
+/** The defaults of `dispatch.etaWatch`: a Market file without the block gets these. */
+export const DEFAULT_ETA_WATCH: EtaWatchConfig = etaWatchSchema.parse({});
+
 const dispatchSchema = z.strictObject({
   offerTimeoutSeconds: z.number().int().min(5).max(600),
   waveSize: z.number().int().min(1).max(20),
@@ -1043,6 +1136,8 @@ const dispatchSchema = z.strictObject({
   planner: plannerSchema,
   /** Smart dispatch (handoff 80). Absent: the defaults (scoring and direct assignment in shadow). */
   smart: smartSchema.default(DEFAULT_SMART_DISPATCH),
+  /** The delay watch and rescue (handoff 96). Absent: the defaults (on, rescue in shadow). */
+  etaWatch: etaWatchSchema.default(DEFAULT_ETA_WATCH),
 });
 
 /** Whole seconds, bounded so a typo cannot disable a check. */

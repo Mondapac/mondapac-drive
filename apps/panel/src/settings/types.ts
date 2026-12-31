@@ -18,7 +18,9 @@ export type SettingSection =
   | 'cold-chain-dispatch'
   | 'sign-in'
   | 'ai'
-  | 'incidents';
+  | 'incidents'
+  | 'eta-watch'
+  | 'seller-sla';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
