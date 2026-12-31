@@ -114,6 +114,19 @@ import {
   MerchantDeliveryController,
 } from './presentation/delivery.controller';
 import { dispatchSubscriptions } from './presentation/subscribers/dispatch.subscriptions';
+import { READY_SIGNALS, type ReadySignalRepository } from './application/ready-ports';
+import {
+  MarkOrderReady,
+  ViewMerchantScorecards,
+  ViewOrderReadiness,
+  ViewSellerScorecards,
+  type ReadySignalDependencies,
+  type ScorecardDependencies,
+} from './application/use-cases/seller-sla.use-case';
+import {
+  AdminSellerSlaController,
+  MerchantSellerSlaController,
+} from './presentation/seller-sla.controller';
 import { parcelCustodyProviders } from './infrastructure/parcel-custody-providers';
 import { PurgeCustodyPoints } from './application/use-cases/parcel-custody.use-case';
 import { purgeCustodyPointsJob } from './presentation/jobs/purge-custody-points.job';
@@ -237,6 +250,50 @@ function sellerUseCase<U>(
   };
 }
 
+/** The provider of a ready-signal use case (package 101). */
+function readyUseCase<U>(
+  type: new (gate: UseCaseGate, deps: ReadySignalDependencies) => U,
+): FactoryProvider<U> {
+  return {
+    provide: type,
+    inject: [
+      USE_CASE_GATE,
+      READY_SIGNALS,
+      MARKET_SETTINGS,
+      UNIT_OF_WORK,
+      CLOCK,
+      ID_GENERATOR,
+      OUTBOX_WRITER,
+    ],
+    useFactory: (
+      gate: UseCaseGate,
+      readySignals: ReadySignalRepository,
+      markets: MarketSettingsProvider,
+      unitOfWork: UnitOfWork,
+      clock: Clock,
+      ids: IdGenerator,
+      outbox: OutboxWriter,
+    ) => new type(gate, { readySignals, markets, unitOfWork, clock, ids, outbox }),
+  };
+}
+
+/** The provider of a seller scorecard use case (package 101). */
+function scorecardUseCase<U>(
+  type: new (gate: UseCaseGate, deps: ScorecardDependencies) => U,
+): FactoryProvider<U> {
+  return {
+    provide: type,
+    inject: [USE_CASE_GATE, SELLER_READER, MARKET_SETTINGS, UNIT_OF_WORK, CLOCK],
+    useFactory: (
+      gate: UseCaseGate,
+      sellers: SellerReader,
+      markets: MarketSettingsProvider,
+      unitOfWork: UnitOfWork,
+      clock: Clock,
+    ) => new type(gate, { sellers, markets, unitOfWork, clock }),
+  };
+}
+
 /**
  * Delivery: quote, book and follow a delivery through its lifecycle, with cold-chain readings
  * and proof of delivery. Deliveries are stored in PostgreSQL through the platform's unit of work.
@@ -256,6 +313,8 @@ function sellerUseCase<U>(
     AdminDeliveryOverviewController,
     AdminDeliveryAiController,
     AdminSellerController,
+    MerchantSellerSlaController,
+    AdminSellerSlaController,
     // Package 93: parcel scans, custody and labels.
     CourierParcelController,
     AdminCustodyController,
@@ -312,7 +371,13 @@ function sellerUseCase<U>(
     deliveryUseCase(ViewAssignment),
     {
       provide: ReportAssignmentEvent,
-      inject: [...DELIVERY_DEPENDENCIES, RECIPIENT_PINS, PROOF_PHOTOS, PARCEL_CUSTODY],
+      inject: [
+        ...DELIVERY_DEPENDENCIES,
+        RECIPIENT_PINS,
+        PROOF_PHOTOS,
+        READY_SIGNALS,
+        PARCEL_CUSTODY,
+      ],
       useFactory: (
         gate: UseCaseGate,
         deliveries: DeliveryRepository,
@@ -322,6 +387,7 @@ function sellerUseCase<U>(
         outbox: OutboxWriter,
         pins: RecipientPins,
         photos: ProofPhotoRepository,
+        readySignals: ReadySignalRepository,
         custody: ParcelCustodyRepository,
       ) =>
         new ReportAssignmentEvent(gate, {
@@ -332,6 +398,7 @@ function sellerUseCase<U>(
           outbox,
           pins,
           photos,
+          readySignals,
           custody,
         }),
     },
@@ -400,6 +467,10 @@ function sellerUseCase<U>(
     sellerUseCase(ListSellers),
     sellerUseCase(ViewSeller),
     sellerUseCase(SaveSellerProfile),
+    readyUseCase(MarkOrderReady),
+    readyUseCase(ViewOrderReadiness),
+    scorecardUseCase(ViewSellerScorecards),
+    scorecardUseCase(ViewMerchantScorecards),
     operationsUseCase(CountDeliveries),
     operationsUseCase(ViewDeliveryDetail),
     {
@@ -448,7 +519,27 @@ function sellerUseCase<U>(
     deliveryUseCase(RecordDispatchAssignment),
     deliveryUseCase(RecordDispatchExhausted),
     deliveryUseCase(RecordDispatchDecline),
-    deliveryUseCase(DeliveryDispatchView),
+    {
+      provide: DeliveryDispatchView,
+      inject: [...DELIVERY_DEPENDENCIES, READY_SIGNALS],
+      useFactory: (
+        gate: UseCaseGate,
+        deliveries: DeliveryRepository,
+        markets: MarketSettingsProvider,
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+        outbox: OutboxWriter,
+        readySignals: ReadySignalRepository,
+      ) =>
+        new DeliveryDispatchView(gate, {
+          deliveries,
+          markets,
+          unitOfWork,
+          clock,
+          outbox,
+          readySignals,
+        }),
+    },
     deliveryUseCase(DeliveryBillingView),
     deliveryUseCase(DeliveryReferences),
     deliveryUseCase(DeliveryReportView),

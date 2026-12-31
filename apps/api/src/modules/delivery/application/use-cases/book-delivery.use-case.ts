@@ -13,6 +13,7 @@ import type { UnitOfWork } from '../../../../platform/unit-of-work/unit-of-work'
 import { BOOKING_CREATE } from '../../contracts/permissions';
 import { createDelivery, type DeliveryState, type Stop } from '../../domain/delivery';
 import { bookedEvent } from '../../domain/events/delivery-events';
+import { prepMinutesOf, readyFactsOf } from '../../domain/sellers-sla';
 import { ACCESS_DENIED, merchantOf } from '../deliveries';
 import { refusingBrokenRules, type DeliveryFailure } from '../failure';
 import type { DeliveryPricing, QuoteDeliveryInput } from '../pricing';
@@ -41,6 +42,10 @@ export interface BookDeliveryInput extends Omit<QuoteDeliveryInput, 'pickup' | '
    */
   readonly checkoutFee?: bigint;
   /**
+   * The seller's expected prep minutes (package 101): the order is expected ready this long
+   * after booking. Absent, an on-demand booking takes the Market's default (`seller-sla`).
+   */
+  readonly prepMinutes?: number;
    * The parcels, each with the merchant's barcode or none (package 93): a parcel without one gets
    * a Drive code and label. Absent: one Drive-labelled parcel.
    */
@@ -73,7 +78,8 @@ export interface BookDeliveryDependencies {
   readonly outbox: OutboxWriter;
   /** Parcel labels (package 93). */
   readonly custody: ParcelCustodyRepository;
-  readonly markets: MarketSettingsProvider;
+  /** The Market's settings, for the seller SLA's prep minutes (package 101). */
+  readonly markets?: MarketSettingsProvider;
 }
 
 /**
@@ -133,7 +139,14 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
         quote,
         createdAt: this.deps.clock.now(),
       });
-      const maxParcels = (this.deps.markets.get(market.marketId).scanning ?? NO_SCANNING)
+      const sla = this.deps.markets?.get(market.marketId).sellers.sla;
+      const ready = readyFactsOf(
+        sla === undefined
+          ? (input.prepMinutes ?? null)
+          : prepMinutesOf(input.prepMinutes, delivery.mode, sla),
+        delivery.createdAt,
+      );
+      const maxParcels = (this.deps.markets?.get(market.marketId).scanning ?? NO_SCANNING)
         .maxParcels;
       const labels = labelsFor(delivery.id, input.parcels, maxParcels);
       const labelled: CustodyEntry[] = labels.map((label) => ({
@@ -159,6 +172,7 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
               delivery,
               input.checkoutFee,
               input.dropoff.language,
+              ready,
             )
           ) {
             await this.deps.custody.insertLabels(market, delivery.id, labels, labelled);

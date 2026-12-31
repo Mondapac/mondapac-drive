@@ -62,6 +62,14 @@ model DeliveryDelivery {
   /// The recipient's language for the SMS, a BCP 47 tag in canonical case (`fa`, `pt-BR`) from
   /// the booking's `dropoff.language`; null when the booking named none (package 81).
   recipientLanguage  String?                                @map("recipient_language") @db.VarChar(12)
+  /// Package 101: the prep minutes promised at booking (or the Market's default); null when none.
+  prepMinutes        Int?                                   @map("prep_minutes")
+  /// When the order is expected ready: created_at + prep_minutes; null with prep_minutes.
+  readyBy            DateTime?                              @map("ready_by") @db.Timestamptz(6)
+  /// When the seller said the order is ready (written once); not part of the version.
+  readyAt            DateTime?                              @map("ready_at") @db.Timestamptz(6)
+  /// The first pickup reading over the cold-chain limit (written once); not part of the version.
+  pickupColdBreachAt DateTime?                              @map("pickup_cold_breach_at") @db.Timestamptz(6)
 
   events      DeliveryEvent[]
   proofPhotos DeliveryProofPhoto[]

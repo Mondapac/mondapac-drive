@@ -9,6 +9,8 @@ merchant API key (`Authorization: Bearer mk1_...`) and the Market header (`x-mar
 | `POST /delivery/quotes` | Live price at checkout. The marketplace sends postcodes only, the postcode standing in as the address, and reads `total`. |
 | `POST /delivery/deliveries` | Booking. Idempotent on (merchant, `externalReference`): a repeat answers 200 with the first delivery. |
 | `POST /delivery/deliveries/:id/cancel` | Cancel; 409 when no longer cancellable. |
+| `POST /delivery/deliveries/:id/ready` | The seller has the order ready (package 101, below). |
+| `GET /delivery/seller-scorecards` | The weekly seller scorecard, JSON or CSV (package 101, below). |
 
 `externalReference` is shown to the recipient on the public tracking page (`apps/track`) until
 the link expires: send an order number, never a name, phone or address.
@@ -55,6 +57,29 @@ wrong parcel and dispatcher override is kept in the delivery's chain of custody 
 page). A wrong parcel, or a missing scan where required, holds pickup or delivery until the
 courier scans the right parcels or a dispatcher overrides with a reason (audited). The courier's
 position at a scan is cleared after `scanning.pointRetentionDays`.
+
+## Prep time, order ready and the seller scorecard (package 101)
+
+- A booking may name the seller's expected prep minutes, `prepMinutes` (0 to 240, at most the
+  Market's `delivery.sellers.sla.maxPrepMinutes`; a longer one is `422 ready.prep-too-long`).
+  Absent, an on-demand booking takes the Market's `defaultPrepMinutes` (0: no expected ready
+  time). Drive expects the order ready `prepMinutes` after booking.
+- `POST /delivery/deliveries/:id/ready` (no body) says the seller has the order ready. Recorded
+  once: a repeat answers the first signal with `changed: false`. `409 ready.too-late` after the
+  pickup; another merchant's delivery is `404`. Answer:
+  `{ deliveryId, prepMinutes, readyBy, readyAt, changed }`.
+- Ready gating (settings section `seller-sla`, `off`, `shadow` or `on`; AU starts in shadow):
+  while on, an on-demand delivery with an expected ready time is offered to couriers only
+  `offerLeadMinutes` before that time, or at once when the ready signal comes. A dispatcher can
+  assign it by hand at any moment. Shadow offers at once and only measures.
+- `GET /delivery/seller-scorecards?week=YYYY-MM-DD[&format=csv]`: the weekly scorecard (Monday
+  to Sunday, Market zone; the current week when absent) of the merchant's own sellers: prep on
+  time against the promise, average courier wait at the pickup, orders not ready, wait before
+  ready, cold-chain readings over the limit at the pickup, waiting charges of the seller's fault
+  and of all pickups (minor units), courier pickup rating (null until couriers rate pickups,
+  package 95). A week ahead is `422 scorecard.week-ahead`.
+- Marketplace follow-up: send `prepMinutes` at booking, call `/ready` when the seller marks the
+  order packed, pull the scorecard weekly.
 
 ## Response time
 
