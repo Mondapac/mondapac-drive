@@ -1,15 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ShiftState } from '../api/schemas';
-import { OfferCard } from '../components/OfferCard';
+import { OfferCard, OfferTakeover } from '../components/OfferCard';
+import { EarningsPill } from '../goals/EarningsPill';
+import { usePrefs } from '../prefs/PrefsProvider';
+import { retryable } from '../outbox/outbox';
+import { haptics } from '../ui/haptics';
+import { Icon } from '../ui/Icon';
+import { IconButton } from '../ui/IconButton';
+import { MapStage } from '../ui/MapStage';
+import { OfflineBanner } from '../ui/OfflineBanner';
 import { formatMoney, formatTime, formatTimeRange } from '../domain/format';
 import { nextVisit, visitName } from '../components/VisitLabel';
 import { Card } from '../ui/Card';
 import { HomeSafetyBar } from '../safety/HomeSafetyBar';
 import { dateIn, formatShiftRange, shiftOn } from '../domain/shift-plan';
 import { useMessages } from '../messages/use-messages';
-import { LiveMap, type MapStop } from '../map/LiveMap';
+import type { MapStop } from '../map/LiveMap';
 import { offerArea } from '../components/OfferCard';
 import { devicePush } from '../push/device-push';
 import type { PushService } from '../push/push-service';
@@ -19,8 +27,7 @@ import { queryKeys, useOutbox, useServices, useSession, useSettings } from '../p
 import { Button } from '../ui/Button';
 import { errorMessage } from '../ui/errors';
 import { Notice } from '../ui/Notice';
-import { Screen } from '../ui/Screen';
-import { makeStyles, radius, space, text } from '../ui/theme';
+import { elevation, makeStyles, radius, space, text, useTheme } from '../ui/theme';
 
 /** How often the app asks for a new offer while online and offer pushes are off. */
 export const OFFER_POLL_MS = 5_000;
@@ -79,12 +86,14 @@ export function HomeScreen({
   onWentOnline,
 }: Props) {
   const { api, clock, tracking } = useServices();
-  const { session, signOut } = useSession();
+  const { session } = useSession();
   const settings = useSettings();
   const queryClient = useQueryClient();
   const { entries: waiting, outbox } = useOutbox();
 
   const styles = useStyles();
+  const palette = useTheme();
+  const { prefs } = usePrefs();
 
   const status = useQuery({ queryKey: queryKeys.status, queryFn: () => api.status() });
   // Today's takings in the status panel; the panel simply leaves them out if the call fails.
@@ -183,7 +192,9 @@ export function HomeScreen({
   const inRoute = routeData?.visits.some((visit) => visit.deliveryId === activeDeliveryId) ?? false;
   const locale = settings?.locale ?? 'en';
   const forced = shiftState === 'offline' ? (status.data?.forcedOffline ?? null) : null;
-  const error = shift.error ?? respond.error ?? status.error;
+  // No signal: the status cannot be read for a network reason (not a refusal).
+  const connectionLost = status.isError && retryable(status.error);
+  const error = shift.error ?? respond.error ?? (connectionLost ? null : status.error);
   const today = earnings.data && settings ? earnings.data : null;
   // An offer's stops are areas (suburb and postcode), shown as pins until the courier decides.
   const shown = working ? offer.data : null;
@@ -224,90 +235,128 @@ export function HomeScreen({
     : [];
 
   const shiftButton = activeDeliveryId ? null : online ? (
-    <Button
-      label={t('home.goOffline')}
-      variant="secondary"
-      busy={shift.isPending}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('home.goOffline')}
+      accessibilityState={{ busy: shift.isPending, disabled: shift.isPending }}
+      disabled={shift.isPending}
       testID="home-go-offline"
-      onPress={() => shift.mutate('offline')}
-    />
+      onPress={() => {
+        haptics.tap(prefs.vibration);
+        shift.mutate('offline');
+      }}
+      style={({ pressed }) => [styles.stop, pressed && styles.pressed]}
+    >
+      <Icon name="hand-back-left-outline" size={20} />
+      <Text style={styles.stopLabel}>{t('home.stopShort')}</Text>
+    </Pressable>
   ) : (
-    <Button
-      label={t('home.goOnline')}
-      busy={shift.isPending}
-      disabled={!status.data}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('home.goOnline')}
+      accessibilityState={{ busy: shift.isPending, disabled: !status.data || shift.isPending }}
+      disabled={!status.data || shift.isPending}
       testID="home-go-online"
-      onPress={() => shift.mutate('online')}
-    />
+      onPress={() => {
+        haptics.success(prefs.vibration);
+        shift.mutate('online');
+      }}
+      style={({ pressed }) => [
+        styles.go,
+        (!status.data || shift.isPending) && styles.inactive,
+        pressed && styles.pressed,
+      ]}
+    >
+      {shift.isPending ? (
+        <ActivityIndicator color={palette.primaryText} />
+      ) : (
+        <Text style={styles.goLabel}>{t('home.goOnlineShort')}</Text>
+      )}
+    </Pressable>
+  );
+
+  const topBar = (
+    <View style={styles.topBar} pointerEvents="box-none">
+      <View style={styles.topSide}>
+        {employee && (
+          <IconButton
+            icon="calendar-clock"
+            label={t('home.shifts')}
+            floating
+            testID="home-shifts"
+            onPress={() => onOpenShifts?.()}
+          />
+        )}
+      </View>
+      {today && settings ? (
+        <EarningsPill
+          today={today.today}
+          deliveries={today.deliveriesToday}
+          goal={prefs.dailyGoal}
+          locale={settings.locale}
+          onPress={onOpenEarnings}
+        />
+      ) : (
+        <View />
+      )}
+      <View style={[styles.topSide, styles.topEnd]}>
+        <IconButton
+          icon="message-text-outline"
+          label={unread > 0 ? t('home.messagesUnread') : t('home.messages')}
+          floating
+          badge={unread > 0}
+          testID="home-messages"
+          onPress={() => onOpenMessages?.()}
+        />
+      </View>
+    </View>
   );
 
   return (
-    <Screen
-      title={t('home.title')}
+    <MapStage
       testID="home-screen"
-      footer={
-        <>
-          {shiftButton}
-          <View style={styles.row}>
-            <Button
-              label={t('home.earnings')}
-              variant="secondary"
-              size="small"
-              grow
-              testID="home-earnings"
-              onPress={onOpenEarnings}
-            />
-            <Button
-              label={t('home.signOut')}
-              variant="secondary"
-              size="small"
-              grow
-              testID="home-sign-out"
-              onPress={() =>
-                // Offer pushes stop while the session is still valid, then the session ends.
-                void api
-                  .removePushDevice()
-                  .catch(() => undefined)
-                  .then(signOut)
-              }
-            />
-          </View>
-        </>
-      }
+      stops={offerStops}
+      top={topBar}
+      banner={connectionLost ? <OfflineBanner /> : undefined}
+      floating={shiftButton}
+      overlay={offerCard ? <OfferTakeover>{offerCard}</OfferTakeover> : undefined}
     >
       <HomeSafetyBar />
-      <LiveMap height={240} label={t('map.label')} stops={offerStops} />
-      <View style={styles.hero}>
-        <View style={styles.heroHead}>
-          <View
-            style={[styles.light, shiftState === 'offline' ? styles.lightOff : styles.lightOn]}
-          />
-          <Text accessibilityLiveRegion="polite" style={styles.shift} testID="home-shift-state">
-            {t(SHIFT_LABEL[shiftState])}
-          </Text>
-        </View>
-        {shiftState === 'offline' ? (
-          <Text style={styles.heroHint}>{t('home.offlineHint')}</Text>
-        ) : online && !activeDeliveryId && !offer.data ? (
-          <Text style={styles.heroHint}>{t('home.waiting')}</Text>
-        ) : null}
-        {employee && todaysShift && settings && plan.data && (
-          <Text style={styles.heroHint} testID="home-shift-today">
-            {t('home.shiftToday', {
-              time: formatShiftRange(todaysShift, settings.locale),
-              area: todaysShift.serviceAreaCode,
-            })}
-          </Text>
-        )}
-        {today && settings && (
-          <Text style={styles.today}>
-            {t('home.todaySummary', {
-              amount: formatMoney(today.today, settings.locale),
-              count: today.deliveriesToday,
-            })}
-          </Text>
-        )}
+      <View style={styles.statusRow} testID="home-shift-state-row">
+        <View style={[styles.light, shiftState === 'offline' ? styles.lightOff : styles.lightOn]} />
+        <Text
+          accessibilityRole="header"
+          accessibilityLiveRegion="polite"
+          style={styles.shift}
+          testID="home-shift-state"
+        >
+          {t(SHIFT_LABEL[shiftState])}
+        </Text>
       </View>
+      {shiftState === 'offline' ? (
+        <Text style={styles.hint}>{t('home.offlineHint')}</Text>
+      ) : online && !activeDeliveryId && !offer.data ? (
+        <View style={styles.searching}>
+          <ActivityIndicator color={palette.primary} />
+          <Text style={styles.hint}>{t('home.waiting')}</Text>
+        </View>
+      ) : null}
+      {employee && todaysShift && settings && plan.data && (
+        <Text style={styles.hint} testID="home-shift-today">
+          {t('home.shiftToday', {
+            time: formatShiftRange(todaysShift, settings.locale),
+            area: todaysShift.serviceAreaCode,
+          })}
+        </Text>
+      )}
+      {today && settings && (
+        <Text style={styles.today}>
+          {t('home.todaySummary', {
+            amount: formatMoney(today.today, settings.locale),
+            count: today.deliveriesToday,
+          })}
+        </Text>
+      )}
 
       {forced && (
         <View testID="home-forced-offline">
@@ -317,27 +366,6 @@ export function HomeScreen({
           />
         </View>
       )}
-      <View style={styles.row}>
-        {employee && (
-          <Button
-            label={t('home.shifts')}
-            variant="secondary"
-            size="small"
-            grow
-            testID="home-shifts"
-            onPress={() => onOpenShifts?.()}
-          />
-        )}
-        <Button
-          label={unread > 0 ? t('home.messagesUnread') : t('home.messages')}
-          variant="secondary"
-          size="small"
-          grow
-          badge={unread > 0}
-          testID="home-messages"
-          onPress={() => onOpenMessages?.()}
-        />
-      </View>
 
       {waiting.length > 0 ? (
         <>
@@ -356,6 +384,23 @@ export function HomeScreen({
       ) : null}
       {error && <Notice tone="danger" text={errorMessage(error)} />}
 
+      {activeDeliveryId && (!routeData || !inRoute) ? (
+        <Button
+          label={t('home.activeJob')}
+          testID="home-active-job"
+          onPress={() => onOpenJob(activeDeliveryId)}
+        />
+      ) : null}
+      {!inRoute &&
+        alsoCarrying.map((id, index) => (
+          <Button
+            key={id}
+            label={t('home.alsoCarrying', { position: index + 2 })}
+            variant="secondary"
+            testID={`home-also-carrying-${index + 2}`}
+            onPress={() => onOpenJob(id)}
+          />
+        ))}
       {routeData && (
         <Card label={t('home.routeTitle')}>
           <View testID="home-route">
@@ -392,45 +437,53 @@ export function HomeScreen({
           />
         </Card>
       )}
-      {activeDeliveryId && (!routeData || !inRoute) ? (
-        <Button
-          label={t('home.activeJob')}
-          testID="home-active-job"
-          onPress={() => onOpenJob(activeDeliveryId)}
-        />
-      ) : null}
-      {!inRoute &&
-        alsoCarrying.map((id, index) => (
-          <Button
-            key={id}
-            label={t('home.alsoCarrying', { position: index + 2 })}
-            variant="secondary"
-            testID={`home-also-carrying-${index + 2}`}
-            onPress={() => onOpenJob(id)}
-          />
-        ))}
-      {offerCard}
-    </Screen>
+    </MapStage>
   );
 }
 
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
-    hero: { backgroundColor: c.hero, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
-    heroHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    topSide: { width: 64, alignItems: 'flex-start' },
+    topEnd: { alignItems: 'flex-end' },
+    go: {
+      width: 92,
+      height: 92,
+      borderRadius: 46,
+      backgroundColor: c.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 5,
+      borderColor: c.surface,
+      ...elevation(c),
+    },
+    goLabel: { color: c.primaryText, fontSize: 26, fontWeight: '900', letterSpacing: 1 },
+    stop: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.sm,
+      minHeight: 48,
+      paddingHorizontal: space.lg,
+      borderRadius: radius.pill,
+      backgroundColor: c.surface,
+      ...elevation(c),
+    },
+    stopLabel: { fontSize: text.label, fontWeight: '800', color: c.text },
+    inactive: { opacity: 0.5 },
+    pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
+    statusRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     light: { width: 12, height: 12, borderRadius: 6 },
-    lightOn: { backgroundColor: c.scheme === 'dark' ? c.primary : '#7BE3B5' },
-    lightOff: { backgroundColor: c.heroMuted },
-    shift: { fontSize: text.heading, fontWeight: '800', color: c.heroText, letterSpacing: -0.4 },
-    heroHint: { fontSize: text.body, color: c.heroMuted },
+    lightOn: { backgroundColor: c.success },
+    lightOff: { backgroundColor: c.muted },
+    shift: { fontSize: text.heading, fontWeight: '800', color: c.text, letterSpacing: -0.4 },
+    searching: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    hint: { fontSize: text.body, color: c.muted, flexShrink: 1 },
     today: {
-      marginTop: space.sm,
       fontSize: text.label,
       fontWeight: '700',
-      color: c.heroText,
+      color: c.text,
       fontVariant: ['tabular-nums'],
     },
-    row: { flexDirection: 'row', gap: space.sm },
     routeTitle: { fontSize: text.heading, fontWeight: '800', color: c.text },
     routeMeta: { fontSize: text.body, color: c.muted, fontVariant: ['tabular-nums'] },
   }),

@@ -222,6 +222,18 @@
     }
   },
   {
+    "type": "dispatch.delivery-delayed.v1",
+    "aggregateType": "dispatch-eta-watch",
+    "fields": {
+      "deliveryId": "id",
+      "dueAt": "instant",
+      "predictedAt": "instant",
+      "lateMinutes": "integer",
+      "notifyRecipient": "boolean",
+      "notifyMerchant": "boolean"
+    }
+  },
+  {
     "type": "fleet.courier-messaged.v1",
     "aggregateType": "courier-message",
     "fields": {

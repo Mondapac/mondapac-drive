@@ -65,6 +65,23 @@ export const IDENTITY_OTHER_SESSIONS_SIGNED_OUT = defineEvent({
   payload: { accountId: eventField.id() },
 });
 
+/**
+ * The delay watch predicts a delivery late (dispatch, handoff 96): the times and whom to tell
+ * (the recipient by SMS, the merchant by `delivery.delayed` webhook), each once per delivery.
+ */
+export const DISPATCH_DELIVERY_DELAYED = defineEvent({
+  type: 'dispatch.delivery-delayed.v1',
+  aggregateType: 'dispatch-eta-watch',
+  payload: {
+    deliveryId: eventField.id(),
+    dueAt: eventField.instant(),
+    predictedAt: eventField.instant(),
+    lateMinutes: eventField.integer(),
+    notifyRecipient: eventField.boolean(),
+    notifyMerchant: eventField.boolean(),
+  },
+});
+
 export const CONSUMED_PUSH_EVENTS = [
   DISPATCH_OFFER_SENT,
   FLEET_COURIER_MESSAGED,

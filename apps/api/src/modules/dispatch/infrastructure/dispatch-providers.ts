@@ -67,6 +67,16 @@ import { TrackingCourierProximity } from './tracking-courier-proximity';
 import { SafetyCourierRules } from './safety-courier-rules';
 import { ReadDispatchSafety } from '../../safety';
 import { COURIER_SAFETY_RULES } from '../application/courier-safety';
+import {
+  COURIER_LOCATOR,
+  ETA_WATCH_METRICS,
+  ETA_WATCH_REPOSITORY,
+} from '../application/use-cases/rescue-ports';
+import {
+  PrismaEtaWatchRepository,
+  RegistryEtaWatchMetrics,
+  TrackingCourierLocator,
+} from './prisma-eta-watch.repository';
 
 /** The implementations of the dispatch ports. Only infrastructure/ reaches the persistence internals. */
 export const dispatchProviders: Provider[] = [
@@ -180,5 +190,21 @@ export const dispatchProviders: Provider[] = [
     provide: OFFER_EARNINGS,
     inject: [EarningsQuote],
     useFactory: (quote: EarningsQuote) => new PayoutsOfferEarnings(quote),
+  },
+  // The delay watch and rescue (handoff 96).
+  {
+    provide: ETA_WATCH_REPOSITORY,
+    inject: [PrismaService],
+    useFactory: (prisma: PrismaService) => new PrismaEtaWatchRepository(prisma),
+  },
+  {
+    provide: COURIER_LOCATOR,
+    inject: [CourierPositions],
+    useFactory: (positions: CourierPositions) => new TrackingCourierLocator(positions),
+  },
+  {
+    provide: ETA_WATCH_METRICS,
+    inject: [MetricsRegistry],
+    useFactory: (registry: MetricsRegistry) => new RegistryEtaWatchMetrics(registry),
   },
 ];

@@ -44,6 +44,14 @@ export const EXTRA_PAGES = [
   '/sellers',
   '/billing',
   '/reports?range=30d',
+  // Package 108: the Reports group's pages come from reports/pages.ts, not a literal href.
+  '/reports/deliveries?range=30d',
+  '/reports/service?range=30d',
+  '/reports/dispatch?range=30d',
+  '/reports/couriers?range=30d',
+  '/reports/areas?range=30d',
+  '/reports/sellers?range=30d',
+  '/reports/money?range=30d',
   // Package 91: courier safety (an alert's page is reached from the list) and its settings.
   '/safety?tab=reports',
   '/safety?tab=zones',

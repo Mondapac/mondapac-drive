@@ -1,5 +1,6 @@
-// The reports page's figures as the API sends them (GET reporting/admin/report, package 71), and
-// the pure rules the page and its CSV file are drawn with. No React here, so the rules are
+// The report's figures as the API sends them (GET reporting/admin/report, package 71; each page
+// of the Reports group asks only for its own parts, package 108), and the pure rules the pages
+// and the CSV file are drawn with. No React here, so the rules are
 // tested without rendering. Money is minor units of the report's currency.
 
 export const RANGES = ['today', '7d', '30d', 'custom'] as const;
@@ -69,12 +70,32 @@ export function filterQuery(filter: ReportFilter): string {
   return `?${params.toString()}`;
 }
 
-/** A link to the page with part of the filter changed. */
-export function reportHref(filter: ReportFilter, change: Partial<ReportFilter>): string {
+/** A link to a Reports page (its path, `/reports/<page>`) with part of the filter changed. */
+export function reportHref(
+  path: string,
+  filter: ReportFilter,
+  change: Partial<ReportFilter> = {},
+): string {
   const next = { ...filter, ...change };
-  if (next.range !== 'custom') return `/reports${filterQuery({ ...next, from: null, to: null })}`;
-  return `/reports${filterQuery(next)}`;
+  if (next.range !== 'custom') return `${path}${filterQuery({ ...next, from: null, to: null })}`;
+  return `${path}${filterQuery(next)}`;
 }
+
+/** The parts of the report a page may ask the API for; the KPI figures always come. */
+export const REPORT_SECTIONS = [
+  'series',
+  'by-hour',
+  'reasons',
+  'areas',
+  'sellers',
+  'dispatch',
+  'couriers',
+] as const;
+export type ReportSection = (typeof REPORT_SECTIONS)[number];
+
+/** `&sections=...` for the parts a page reads; empty when it reads the KPI figures only. */
+export const sectionsPart = (sections: readonly ReportSection[]): string =>
+  sections.length === 0 ? '&sections=' : `&sections=${sections.join(',')}`;
 
 export interface Figures {
   readonly booked: number;
@@ -144,25 +165,32 @@ export interface Report {
   };
   readonly current: Figures;
   readonly previous: Figures;
-  readonly series: readonly {
+  /** Present when the page asked for it (`sections`). */
+  readonly series?: readonly {
     readonly start: string;
     readonly booked: number;
     readonly delivered: number;
     readonly onTimePercent: number | null;
     readonly previousBooked: number;
   }[];
-  readonly byHour: readonly number[];
-  readonly reasons: {
+  /** Present when the page asked for it (`sections`). */
+  readonly byHour?: readonly number[];
+  /** Present when the page asked for it (`sections`). */
+  readonly reasons?: {
     readonly failed: readonly { readonly reason: string; readonly count: number }[];
     readonly cancelled: readonly { readonly reason: string; readonly count: number }[];
   };
-  readonly areas: readonly GroupFigures[];
-  readonly sellers: readonly GroupFigures[];
-  readonly dispatch: {
+  /** Present when the page asked for it (`sections`). */
+  readonly areas?: readonly GroupFigures[];
+  /** Present when the page asked for it (`sections`). */
+  readonly sellers?: readonly GroupFigures[];
+  /** Present when the page asked for it (`sections`). */
+  readonly dispatch?: {
     readonly outcomes: readonly { readonly outcome: string; readonly count: number }[];
     readonly offersPerDelivery: number | null;
   };
-  readonly couriers: {
+  /** Present when the page asked for it (`sections`). */
+  readonly couriers?: {
     readonly activeCouriers: number;
     readonly deliveriesPerCourier: number | null;
     readonly busyMinutesPerDelivery: number | null;

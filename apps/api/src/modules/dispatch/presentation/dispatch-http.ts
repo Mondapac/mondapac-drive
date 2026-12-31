@@ -21,6 +21,7 @@ const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'dispatch.not-direct': 409,
   'dispatch.not-open': 409,
   'dispatch.manual-only': 409,
+  'dispatch.rescue-not-possible': 409,
   'validation.failed': 400,
   'route.not-found': 404,
   'route.invalid': 400,

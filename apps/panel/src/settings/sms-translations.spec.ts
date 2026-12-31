@@ -105,6 +105,16 @@ describe('recipient texts page (package 81)', () => {
     ).toBeUndefined();
   });
 
+  it('takes the running-late text as optional', () => {
+    const [old] = translationsFrom({ fa: FA });
+    expect(old!.templates.delayed).toBe('');
+    expect(translationsValue([old!])).toEqual({ fa: FA });
+    const delayed = 'دیر می‌رسد {newTime}';
+    const value = translationsValue([{ ...old!, templates: { ...old!.templates, delayed } }]);
+    expect(value?.['fa']?.templates.delayed).toBe(delayed);
+    expect(translationsFrom(value)[0]!.templates.delayed).toBe(delayed);
+  });
+
   it('has every message the editor shows', () => {
     for (const key of [
       'title',
@@ -114,6 +124,7 @@ describe('recipient texts page (package 81)', () => {
       'language-help',
       'pin-text',
       'opt-out-text',
+      'delayed-optional',
       'remove',
       'add',
       'error',

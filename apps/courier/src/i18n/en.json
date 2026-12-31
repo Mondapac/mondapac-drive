@@ -46,7 +46,11 @@
     "shiftToday": "Your shift today: {{time}}, {{area}}",
     "forcedOffline": "Dispatch set you offline: {{reason}}",
     "alsoCarrying": "Also carrying: open delivery {{position}}",
-    "offerWithJob": "This offer comes on top of the delivery you carry now: a second order from the same pickup, or the next one near your drop-off."
+    "offerWithJob": "This offer comes on top of the delivery you carry now: a second order from the same pickup, or the next one near your drop-off.",
+    "goOnlineShort": "GO",
+    "stopShort": "Stop",
+    "onlineFor": "Finding offers near you",
+    "recenter": "Show my location"
   },
   "offer": {
     "title": "New delivery offer",
@@ -61,7 +65,9 @@
     "coldChain": "Cold chain: {{temperature}}",
     "area": "{{suburb}} {{postcode}}",
     "addressAfterAccept": "You see the full address once you accept.",
-    "payLabel": "Estimated pay"
+    "payLabel": "Estimated pay",
+    "incoming": "Incoming delivery",
+    "secondsShort": "{{seconds}}"
   },
   "temperature": {
     "ambient": "Ambient",
@@ -94,7 +100,11 @@
     "notes": "Notes: {{notes}}",
     "finished": "This delivery is finished.",
     "backHome": "Back to home",
-    "progress": "Step {{step}} of {{total}}"
+    "progress": "Step {{step}} of {{total}}",
+    "call": "Call",
+    "chooseApp": "Directions open in {{app}}",
+    "stopPickup": "Pickup",
+    "stopDropoff": "Drop-off"
   },
   "coldChain": {
     "title": "Cold-chain reading",
@@ -406,6 +416,73 @@
     "none": "You have no route right now.",
     "noneHint": "When dispatch releases a route, it shows here.",
     "refresh": "Refresh"
+  },
+  "sheet": {
+    "expand": "Show more",
+    "collapse": "Show less"
+  },
+  "goal": {
+    "pill": "Today {{amount}}, {{count}} deliveries. Open earnings",
+    "pillWithGoal": "Today {{amount}} of your {{goal}} goal, {{count}} deliveries. Open earnings",
+    "of": "of {{goal}} goal",
+    "reached": "Goal reached",
+    "title": "Daily earnings goal",
+    "none": "No goal set",
+    "label": "Goal for each day ({{currency}})",
+    "hint": "Only you see it. Leave it empty for no goal.",
+    "invalid": "Enter an amount, such as 150.",
+    "save": "Save goal"
+  },
+  "tabs": {
+    "home": "Home",
+    "earnings": "Earnings",
+    "messages": "Inbox",
+    "messagesUnread": "Inbox, new messages",
+    "account": "Account"
+  },
+  "connection": {
+    "lost": "No connection. Your updates are kept on the phone and sent when signal returns."
+  },
+  "account": {
+    "title": "Account",
+    "employee": "Employed courier",
+    "contractor": "Contractor courier",
+    "area": "Area {{area}}",
+    "status": {
+      "applicant": "Application in review",
+      "active": "Active",
+      "suspended": "Suspended",
+      "offboarded": "Offboarded"
+    },
+    "work": "Work",
+    "shifts": "My shifts",
+    "vehicles": "Vehicles",
+    "vehiclesCount": "{{count}} vehicle(s), {{active}} active",
+    "documents": "Documents",
+    "documentsOk": "All documents verified",
+    "documentsAttention": "{{count}} need attention",
+    "documentsExpiring": "{{count}} expire within 30 days",
+    "preferences": "Preferences",
+    "theme": "Appearance",
+    "themes": {
+      "system": "Same as phone",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "navApp": "Directions app",
+    "navApps": {
+      "default": "Phone's map app",
+      "google": "Google Maps",
+      "waze": "Waze"
+    },
+    "vibration": "Vibrate for offers and steps",
+    "keepAwake": "Keep screen on during deliveries",
+    "help": "Help",
+    "callSupport": "Call support",
+    "privacy": "Privacy policy",
+    "version": "App version {{version}}",
+    "signOut": "Sign out",
+    "pick": "Choose {{title}}"
   },
   "safety": {
     "imOk": "I'm OK",
