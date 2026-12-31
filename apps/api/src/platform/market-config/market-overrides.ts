@@ -30,6 +30,7 @@ export const SETTING_SECTIONS = [
   'dispatch-pay-boost',
   'cold-chain-dispatch',
   'ai',
+  'payouts-instant',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -42,6 +43,7 @@ export const PRICE_SECTIONS: ReadonlySet<SettingSection> = new Set([
   'courier-pay',
   'surcharges',
   'dispatch-pay-boost',
+  'payouts-instant',
 ]);
 
 /**
@@ -156,6 +158,18 @@ const PLANNER_INTEGERS = [
 ] as const;
 const PLANNER_BOOLEANS = ['lockManualEdits', 'roadLines'] as const;
 const PLANNER_NUMBERS = ['averageSpeedKmh', 'roadFactor'] as const;
+
+/** Cash out now (handoff 97): the fee, the limits and the settling time. */
+const INSTANT_INTEGERS = [
+  'feeFixed',
+  'feeBps',
+  'feeMinimum',
+  'minimum',
+  'maximum',
+  'dailyCap',
+  'perDay',
+  'settleMinutes',
+] as const;
 
 const SMS_KINDS = ['booked', 'on_the_way', 'arriving', 'delivered', 'failed'] as const;
 
@@ -308,6 +322,14 @@ export function leavesOf(
         { path: 'ai.models.write', kind: 'list' },
         { path: 'ai.outsideRegion', kind: 'list' },
         { path: 'ai.routes', kind: 'json' },
+      ];
+    // Cash out now (handoff 97): money, so a second admin approves.
+    case 'payouts-instant':
+      return [
+        { path: 'payouts.instant.state', kind: 'text' },
+        ...INSTANT_INTEGERS.map((leaf) => integer(`payouts.instant.${leaf}`)),
+        { path: 'payouts.instant.hours.from', kind: 'text' },
+        { path: 'payouts.instant.hours.to', kind: 'text' },
       ];
     case 'service-areas':
       return areas.flatMap((area) => [

@@ -46,7 +46,21 @@ export interface OfferToQuote {
  * no route reaches it. Rule `permissions [payouts.earnings.view]`, couriers only: the courier is
  * the session's.
  */
-export class EarningsQuote extends UseCase<OfferToQuote, Money | null, PayoutsFailure> {
+/**
+ * What an offer pays, part by part, before the courier accepts it (handoff 97): the parts before
+ * tax, the tax added (AU: GST for a registered contractor) and the total. Waiting time is not
+ * known before the delivery, so none is quoted.
+ */
+export interface OfferPay {
+  readonly base: Money;
+  readonly distance: Money;
+  readonly coldChain: Money;
+  readonly boost: Money;
+  readonly tax: Money;
+  readonly total: Money;
+}
+
+export class EarningsQuote extends UseCase<OfferToQuote, OfferPay | null, PayoutsFailure> {
   static override readonly access: AccessDeclaration = {
     name: 'payouts.quote-offer-earning',
     rule: { kind: 'permissions', allOf: [EARNINGS_VIEW.key] },
@@ -63,6 +77,11 @@ export class EarningsQuote extends UseCase<OfferToQuote, Money | null, PayoutsFa
 
   /** The quote, or null when there is none or the caller may not have one. */
   async forOffer(context: CallContext, offer: OfferToQuote): Promise<Money | null> {
+    return (await this.breakdownForOffer(context, offer))?.total ?? null;
+  }
+
+  /** The quote part by part, or null when there is none or the caller may not have one. */
+  async breakdownForOffer(context: CallContext, offer: OfferToQuote): Promise<OfferPay | null> {
     try {
       const quoted = await this.execute(context, offer);
       return quoted.ok ? quoted.value : null;
@@ -85,7 +104,7 @@ export class EarningsQuote extends UseCase<OfferToQuote, Money | null, PayoutsFa
   protected async handle(
     context: CallContext,
     offer: OfferToQuote,
-  ): Promise<Result<Money | null, PayoutsFailure>> {
+  ): Promise<Result<OfferPay | null, PayoutsFailure>> {
     const courierId = courierOf(context);
     if (courierId === null) return err(ACCESS_DENIED);
     const { payees, settings: provider, clock } = this.deps;
@@ -106,7 +125,15 @@ export class EarningsQuote extends UseCase<OfferToQuote, Money | null, PayoutsFa
         },
         offer.payBoost ?? null,
       );
-      return ok(addMoney(earning.total, payTaxOn(settings, payee, 'service', earning.total)));
+      const tax = payTaxOn(settings, payee, 'service', earning.total);
+      return ok({
+        base: earning.base,
+        distance: earning.distance,
+        coldChain: earning.coldChain,
+        boost: earning.boost,
+        tax,
+        total: addMoney(earning.total, tax),
+      });
     } catch (error) {
       if (error instanceof PayoutsDomainError) return ok(null);
       throw error;

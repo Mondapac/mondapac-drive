@@ -31,6 +31,11 @@ const transfer = z.object({
 /** What Drive writes into a transfer's metadata (RunPayouts); anything else is not Drive's. */
 const MARKET_ID = /^[A-Z][A-Z0-9_]{1,7}$/;
 const LINE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** An instant payout on a connected account (handoff 97): its id and Drive's metadata. */
+const payout = z.object({
+  id: ID,
+  metadata: z.record(z.string(), z.unknown()).optional(),
+});
 
 /** The metadata value `key` when it is text matching `pattern`. */
 function metadataOf(
@@ -127,6 +132,7 @@ function parseEvent(rawBody: Buffer): Result<ProviderEvent, WebhookRefusal> {
     if (!parsed.success) return err('payload-invalid');
     const marketId = metadataOf(parsed.data.metadata, 'marketId', MARKET_ID);
     const payoutLineId = metadataOf(parsed.data.metadata, 'payoutLineId', LINE_ID);
+    const instantPayoutId = metadataOf(parsed.data.metadata, 'instantPayoutId', LINE_ID);
     return ok({
       kind: 'transfer-reversed',
       id,
@@ -136,6 +142,21 @@ function parseEvent(rawBody: Buffer): Result<ProviderEvent, WebhookRefusal> {
       currency: parsed.data.currency.toUpperCase(),
       ...(marketId === undefined ? {} : { marketId }),
       ...(payoutLineId === undefined ? {} : { payoutLineId }),
+      ...(instantPayoutId === undefined ? {} : { instantPayoutId }),
+    });
+  }
+  if (type === 'payout.failed') {
+    const parsed = payout.safeParse(object);
+    if (!parsed.success) return err('payload-invalid');
+    const marketId = metadataOf(parsed.data.metadata, 'marketId', MARKET_ID);
+    const instantPayoutId = metadataOf(parsed.data.metadata, 'instantPayoutId', LINE_ID);
+    return ok({
+      kind: 'instant-payout-failed',
+      id,
+      type,
+      payoutId: parsed.data.id,
+      ...(marketId === undefined ? {} : { marketId }),
+      ...(instantPayoutId === undefined ? {} : { instantPayoutId }),
     });
   }
   return ok({ kind: 'ignored', id, type });

@@ -486,6 +486,19 @@
       "onTips": false,
       "businessIdRequired": true
     },
+    "instant": {
+      "state": "off",
+      "feeFixed": 0,
+      "feeBps": 150,
+      "feeMinimum": 50,
+      "minimum": 1000,
+      "maximum": 50000,
+      "dailyCap": 100000,
+      "perDay": 3,
+      "settleMinutes": 60,
+      "hours": { "from": "06:00", "to": "22:00" }
+    },
+    "statements": { "taxYearStartMonth": 7 },
     "provider": {
       "accountCountry": "AU",
       "onboardingReturnUrl": "https://drive.mondapac.com/courier/payouts/return",

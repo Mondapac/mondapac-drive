@@ -342,7 +342,17 @@ export class FakeOfferEarnings implements OfferEarnings {
   forOffer(context: CallContext, offer: OfferToPrice) {
     const { actor } = context;
     this.asked.push({ courier: actor.kind === 'authenticated' ? actor.accountId : null, offer });
-    return Promise.resolve(this.amount);
+    const amount = this.amount;
+    if (amount === null) return Promise.resolve(null);
+    const zero = { amount: 0n, currency: amount.currency } as Money;
+    return Promise.resolve({
+      base: amount,
+      distance: zero,
+      coldChain: zero,
+      boost: zero,
+      tax: zero,
+      total: amount,
+    });
   }
 }
 
