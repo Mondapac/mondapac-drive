@@ -27,7 +27,7 @@ export function EarningsScreen({
   onStatements,
   onDelivery,
 }: {
-  readonly onBack: () => void;
+  readonly onBack?: () => void;
   /** Opens the weekly and yearly statements (handoff 97). */
   readonly onStatements?: () => void;
   /** Opens one delivery's pay, part by part (handoff 97). */
@@ -61,14 +61,16 @@ export function EarningsScreen({
               void balance.refetch();
             }}
           />
-          <Button
-            label={t('common.back')}
-            variant="secondary"
-            size="small"
-            grow
-            testID="earnings-back"
-            onPress={onBack}
-          />
+          {onBack ? (
+            <Button
+              label={t('common.back')}
+              variant="secondary"
+              size="small"
+              grow
+              testID="earnings-back"
+              onPress={onBack}
+            />
+          ) : null}
         </View>
       }
     >

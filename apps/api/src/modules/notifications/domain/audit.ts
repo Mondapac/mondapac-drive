@@ -8,7 +8,14 @@ import { WEBHOOK_EVENT_TYPES, type SmsKind } from './delivery-change';
 // never a URL (it may carry a merchant's own token), a secret or a phone number.
 
 /** The SMS kinds as audit codes: `on_the_way` is `on-the-way`. */
-const SMS_KIND_CODES = ['booked', 'on-the-way', 'arriving', 'delivered', 'failed'] as const;
+const SMS_KIND_CODES = [
+  'booked',
+  'on-the-way',
+  'arriving',
+  'delivered',
+  'failed',
+  'delayed',
+] as const;
 export type SmsKindCode = (typeof SMS_KIND_CODES)[number];
 
 /** An SMS kind as its audit code. */
@@ -16,7 +23,10 @@ export function smsKindCode(kind: SmsKind): SmsKindCode {
   return kind === 'on_the_way' ? 'on-the-way' : kind;
 }
 
-const eventTypes = auditField.listOf(auditField.enumOf(WEBHOOK_EVENT_TYPES), 3);
+const eventTypes = auditField.listOf(
+  auditField.enumOf(WEBHOOK_EVENT_TYPES),
+  WEBHOOK_EVENT_TYPES.length,
+);
 const TARGET = 'notifications.webhook-subscription';
 
 /** A merchant subscribed an endpoint. Target: the subscription. */

@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useSession } from '../providers';
-import { HomeScreen } from '../screens/HomeScreen';
+import { useSession } from '../../providers';
+import { HomeScreen } from '../../screens/HomeScreen';
 
 export default function HomeRoute() {
   const router = useRouter();
@@ -10,9 +10,9 @@ export default function HomeRoute() {
   return (
     <HomeScreen
       onOpenJob={(id) => router.push({ pathname: '/job/[id]', params: { id } })}
-      onOpenEarnings={() => router.push('/earnings')}
+      onOpenEarnings={() => router.navigate('/earnings')}
       onOpenShifts={() => router.push('/shifts')}
-      onOpenMessages={() => router.push('/messages')}
+      onOpenMessages={() => router.navigate('/messages')}
       onOpenRoute={() => router.push('/route')}
       onNeedLocation={() => router.push('/location-permission')}
       onOfferPush={() => router.navigate('/home')}

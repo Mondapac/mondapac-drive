@@ -154,7 +154,7 @@ describe.each(MARKETS)('a shift with poor signal in $marketId', (settings) => {
     await screen.findByText(/Signing out now deletes the updates/);
     signal.on();
     await act(() => press('Send now'));
-    await screen.findByText('Today');
+    await screen.findByTestId('home-shift-state');
     expect(screen.queryByText(NO_SIGNAL)).toBeNull();
     expect(harness.mock.inspect.events()).toHaveLength(1);
   });

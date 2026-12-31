@@ -108,6 +108,25 @@ export const ROUTE_RELEASED = defineEvent({
   payload: { routeId: eventField.id(), courierId: eventField.id(), stops: eventField.integer() },
 });
 
+/**
+ * The delay watch (handoff 96) predicts a delivery late and the Market tells the recipient
+ * (SMS with the new time) or the merchant (`delivery.delayed` webhook), each at most once per
+ * delivery. Ids, times and minutes only; notifications reads the contact itself. The aggregate
+ * is the delivery's watch; its version counts the notices so far.
+ */
+export const DELIVERY_DELAYED = defineEvent({
+  type: 'dispatch.delivery-delayed.v1',
+  aggregateType: 'dispatch-eta-watch',
+  payload: {
+    deliveryId: eventField.id(),
+    dueAt: eventField.instant(),
+    predictedAt: eventField.instant(),
+    lateMinutes: eventField.integer(),
+    notifyRecipient: eventField.boolean(),
+    notifyMerchant: eventField.boolean(),
+  },
+});
+
 export const DISPATCH_EVENTS = [
   OFFER_SENT,
   OFFER_ACCEPTED,
@@ -119,4 +138,5 @@ export const DISPATCH_EVENTS = [
   ASSIGNMENT_DECLINED,
   JOB_EXHAUSTED,
   ROUTE_RELEASED,
+  DELIVERY_DELAYED,
 ] as const;
