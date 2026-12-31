@@ -10,7 +10,7 @@ import type { AdminAlert } from './types.ts';
 /**
  * The alerts of one filter, emergencies first. A live emergency carries a red bar as well as its
  * red label. The detail (contact, position) opens only for who may respond: the API's detail
- * read needs `safety.respond`.
+ * read needs `safety.alert.respond`.
  */
 export function AlertsTable({
   alerts,

@@ -28,7 +28,7 @@ export async function generateMetadata() {
 
 /**
  * One alert with the courier's emergency contact and last shared position. The API's read needs
- * `safety.respond`. Reads itself every 10 s until the alert is closed.
+ * `safety.alert.respond`. Reads itself every 10 s until the alert is closed.
  */
 export default async function SafetyAlertPage({
   params,

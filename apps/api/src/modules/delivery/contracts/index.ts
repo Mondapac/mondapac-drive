@@ -43,3 +43,5 @@ export type {
   DispatchStop,
 } from '../application/use-cases/system-reads.use-case';
 export type { WaitingSeconds } from '../domain/waiting-time';
+export { DeliverySafetyView } from '../application/use-cases/safety-read.use-case';
+export type { DeliveryForSafety, SafetyStop } from '../application/use-cases/safety-read.use-case';

@@ -114,6 +114,9 @@ const LEAD_KEYS = [
   'reporting.report.export',
   'reporting.money.view',
   'reporting.report.view',
+  'safety.alert.respond',
+  'safety.alert.view',
+  'safety.zone.manage',
   'settings.dispatch.manage',
   'settings.market.view',
   'tracking.link.issue',
@@ -355,11 +358,11 @@ describe.each(TEST_MARKETS)('ListPlatformRoles in market %s (slice 10a)', (code)
       roleId: roleOf('operator'),
       kind: 'default',
       seedCode: 'operator',
-      permissionCount: 26,
+      permissionCount: 28,
       grantable: true,
     });
     expect(byId(items, roleOf('operator')).name).toBeNull();
-    expect(byId(items, roleOf('operator')).permissionKeys).toHaveLength(26);
+    expect(byId(items, roleOf('operator')).permissionKeys).toHaveLength(28);
     expect(byId(items, LEAD_ROLE)).toMatchObject({
       kind: 'custom',
       seedCode: null,

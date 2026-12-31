@@ -515,10 +515,10 @@
     "actors": ["authenticated"],
     "before": null,
     "after": {
-      "fromWeek": "instant",
-      "toWeek": "instant",
       "copied": "integer",
-      "skipped": "integer"
+      "fromWeek": "instant",
+      "skipped": "integer",
+      "toWeek": "instant"
     }
   },
   {
@@ -528,9 +528,9 @@
     "actors": ["authenticated"],
     "before": null,
     "after": {
-      "week": "instant",
+      "couriers": "integer",
       "shifts": "integer",
-      "couriers": "integer"
+      "week": "instant"
     }
   },
   {
@@ -552,8 +552,8 @@
     "before": null,
     "after": {
       "courierId": "id",
-      "startsAt": "instant",
-      "minutes": "integer"
+      "minutes": "integer",
+      "startsAt": "instant"
     }
   },
   {
@@ -963,6 +963,71 @@
     }
   },
   {
+    "action": "safety.alert.acknowledged",
+    "targetType": "safety.alert",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "courierId": "id",
+      "kind": "enumOf(emergency|missed-check-in|long-stop)"
+    }
+  },
+  {
+    "action": "safety.alert.resolved",
+    "targetType": "safety.alert",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "courierId": "id",
+      "kind": "enumOf(emergency|missed-check-in|long-stop)"
+    }
+  },
+  {
+    "action": "safety.emergency.raised",
+    "targetType": "safety.alert",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "courierId": "id",
+      "withPosition": "boolean"
+    }
+  },
+  {
+    "action": "safety.report.reviewed",
+    "targetType": "safety.report",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "flagged": "boolean",
+      "status": "enumOf(new|reviewed|dismissed)"
+    }
+  },
+  {
+    "action": "safety.zone.created",
+    "targetType": "safety.zone",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "areaWide": "boolean",
+      "until": "instant"
+    }
+  },
+  {
+    "action": "safety.zone.ended",
+    "targetType": "safety.zone",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "endedAt": "instant"
+    }
+  },
+  {
     "action": "settings.change.decided",
     "targetType": "settings.change",
     "targetId": "id",
@@ -974,7 +1039,7 @@
     "after": {
       "effectiveFrom": "instant",
       "proposedBy": "id",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|safety)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valuesDigest": "listOf(integer, max 8)"
     }
@@ -988,7 +1053,7 @@
     "after": {
       "effectiveFrom": "instant",
       "resetToDefaults": "boolean",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|safety)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valueCount": "integer",
       "valuesDigest": "listOf(integer, max 8)"

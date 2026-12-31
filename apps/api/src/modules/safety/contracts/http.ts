@@ -181,7 +181,8 @@ export interface AdminAlert {
   readonly deliveryId: string | null;
   readonly raisedAt: string;
   /** The last position the courier shared, while the alert is not closed (null once closed). */
-  readonly lastPoint: (Point & { readonly accuracyMetres: number | null; readonly at: string }) | null;
+  readonly lastPoint:
+    (Point & { readonly accuracyMetres: number | null; readonly at: string }) | null;
   readonly courierSafeAt: string | null;
   readonly acknowledgedBy: string | null;
   readonly acknowledgedAt: string | null;
@@ -192,7 +193,7 @@ export interface AdminAlert {
   readonly notifiedAt: string | null;
 }
 
-/** GET /safety/admin/alerts/:id: the alert with the courier's emergency contact (safety.respond). */
+/** GET /safety/admin/alerts/:id: the alert with the courier's emergency contact (safety.alert.respond). */
 export interface AdminAlertDetail extends AdminAlert {
   readonly contact: EmergencyContact | null;
 }

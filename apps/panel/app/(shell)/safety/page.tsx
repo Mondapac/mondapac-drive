@@ -41,8 +41,8 @@ export async function generateMetadata() {
 type Items<T> = ServerGet<{ readonly items: readonly T[] }>;
 
 /**
- * Courier safety (package 91, `safety.view`): alerts, couriers' safety reports and unsafe zones.
- * Responding needs `safety.respond`, zones `safety.zone.manage`; the API checks every call again.
+ * Courier safety (package 91, `safety.alert.view`): alerts, couriers' safety reports and unsafe zones.
+ * Responding needs `safety.alert.respond`, zones `safety.zone.manage`; the API checks every call again.
  * The active alert list reads itself every 10 s, so a new emergency appears without a reload.
  */
 export default async function SafetyPage({

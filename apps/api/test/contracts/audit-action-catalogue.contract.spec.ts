@@ -51,7 +51,8 @@ const SNAPSHOT = path.join(__dirname, 'audit-action-catalogue.snapshot.json');
  * verification codes, joins, rates, referrals, sales imports and statements; billing (package
  * 67) with an operator's preparing and issuing of a settlement statement.
  * verification codes, joins, rates, referrals, sales imports and statements; settings (handoff
- * 69) with Market setting changes and the second admin's decision on a price change.
+ * 69) with Market setting changes and the second admin's decision on a price change; safety
+ * (package 91) with a courier's emergency and ops' actions on alerts, reports and unsafe zones.
  */
 const AUDITING_MODULES: readonly string[] = [
   'AgentsModule',
@@ -62,6 +63,7 @@ const AUDITING_MODULES: readonly string[] = [
   'IdentityModule',
   'NotificationsModule',
   'PayoutsModule',
+  'SafetyModule',
   'SettingsModule',
   'TrackingModule',
 ];
@@ -399,6 +401,7 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       ['IdentityModule', 'identity'],
       ['NotificationsModule', 'notifications'],
       ['PayoutsModule', 'payouts'],
+      ['SafetyModule', 'safety'],
       ['SettingsModule', 'settings'],
       ['TrackingModule', 'tracking'],
     ]);
@@ -438,6 +441,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       ['NotificationsModule', 'writer'],
       ['PayoutsModule', 'actions'],
       ['PayoutsModule', 'writer'],
+      ['SafetyModule', 'actions'],
+      ['SafetyModule', 'writer'],
       ['SettingsModule', 'actions'],
       ['SettingsModule', 'writer'],
       ['TrackingModule', 'actions'],
@@ -536,6 +541,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       `${path.join('modules', 'notifications', 'notifications.module.ts')}: registerAuditActions('notifications')`,
       `${path.join('modules', 'payouts', 'payouts.module.ts')}: auditWriterFor('payouts')`,
       `${path.join('modules', 'payouts', 'payouts.module.ts')}: registerAuditActions('payouts')`,
+      `${path.join('modules', 'safety', 'safety.module.ts')}: auditWriterFor('safety')`,
+      `${path.join('modules', 'safety', 'safety.module.ts')}: registerAuditActions('safety')`,
       `${path.join('modules', 'settings', 'settings.module.ts')}: auditWriterFor('settings')`,
       `${path.join('modules', 'settings', 'settings.module.ts')}: registerAuditActions('settings')`,
       `${path.join('modules', 'tracking', 'tracking.module.ts')}: auditWriterFor('tracking')`,

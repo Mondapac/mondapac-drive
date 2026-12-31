@@ -82,7 +82,7 @@ export const adminNav: NavConfig = {
       labelKey: 'nav.safety',
       href: '/safety',
       group: 'inbox',
-      anyOf: ['safety.view'],
+      anyOf: ['safety.alert.view'],
       badgeSource: 'safety-alerts',
     },
     // Dispatch board (handoff 63): first in the Dispatch group, beside the live map.

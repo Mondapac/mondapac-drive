@@ -9,6 +9,7 @@ import { payoutsSchema } from './payouts-config';
 import { agentsSchema } from './agents-config';
 import { billingSchema } from './billing-config';
 import { aiSchema } from './ai-config';
+import { safetySchema } from './safety-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 const TIME_ZONES = new Set(Intl.supportedValuesOf('timeZone'));
@@ -1204,6 +1205,8 @@ const marketSchema = z
      * data; the settings inside default to off and 0.
      */
     ai: aiSchema,
+    /** Courier safety (package 91, safety-config.ts); absent: the defaults. */
+    safety: safetySchema,
     events: eventsSchema,
   })
   .refine((market) => market.supportedLocales.includes(market.defaultLocale), {

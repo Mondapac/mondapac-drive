@@ -95,6 +95,7 @@ import {
 } from './application/use-cases/dispatch-link.use-case';
 import { CancelBooking, ViewBooking } from './application/use-cases/merchant-deliveries.use-case';
 import { QuoteDelivery } from './application/use-cases/quote-delivery.use-case';
+import { DeliverySafetyView } from './application/use-cases/safety-read.use-case';
 import {
   DeliveryBillingView,
   DeliveryDispatchView,
@@ -418,6 +419,7 @@ function sellerUseCase<U>(
     deliveryUseCase(RecordDispatchDecline),
     deliveryUseCase(DeliveryDispatchView),
     deliveryUseCase(DeliveryBillingView),
+    deliveryUseCase(DeliverySafetyView),
     deliveryUseCase(DeliveryReferences),
     deliveryUseCase(DeliveryReportView),
     {
@@ -453,6 +455,7 @@ function sellerUseCase<U>(
     DeliveryReferences,
     DeliveryBillingView,
     DeliveryReportView,
+    DeliverySafetyView,
   ],
 })
 export class DeliveryModule {}

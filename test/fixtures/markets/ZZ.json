@@ -523,6 +523,40 @@
     "outsideRegion": [],
     "routes": {}
   },
+  "safety": {
+    "emergency": {
+      "enabled": true,
+      "dialNumber": "999",
+      "heartbeatSeconds": 20,
+      "onCallEmails": []
+    },
+    "checkIn": {
+      "state": "shadow",
+      "nightStart": "20:00",
+      "nightEnd": "06:00",
+      "intervalMinutes": 15,
+      "graceMinutes": 5,
+      "flaggedPlaces": true
+    },
+    "reports": {
+      "enabled": true,
+      "avoidDays": 365,
+      "avoidRadiusMetres": 75,
+      "avoidMode": "last",
+      "flagDays": 180,
+      "flagRadiusMetres": 75
+    },
+    "zones": { "enabled": true, "maxHours": 72, "noticeRadiusMetres": 2000 },
+    "longStop": {
+      "state": "shadow",
+      "stillMinutes": 12,
+      "stillRadiusMetres": 60,
+      "stopRadiusMetres": 150,
+      "answerMinutes": 5
+    },
+    "nightDrop": { "enabled": true, "text": "Please turn on an outside light for your courier." },
+    "positionRetentionHours": 24
+  },
   "events": {
     "inboxRetentionDays": 14
   }

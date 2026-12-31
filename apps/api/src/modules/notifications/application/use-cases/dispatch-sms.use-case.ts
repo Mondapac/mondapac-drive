@@ -5,6 +5,7 @@ import {
   type Clock,
   type MarketContext,
   type Result,
+  type Temporal,
 } from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
 import type { UnitOfWork } from '../../../../platform/unit-of-work/unit-of-work';
@@ -60,7 +61,15 @@ export interface DispatchSmsDependencies {
   readonly settings: NotificationSettingsProvider;
   readonly unitOfWork: UnitOfWork;
   readonly clock: Clock;
+  /**
+   * Package 91: safety's outside-light reminder for a drop-off at this instant (night, setting
+   * on), added to the on-the-way and arriving texts; null for none. Absent: never.
+   */
+  readonly nightDropText?: (context: CallContext, at: Temporal.Instant) => Promise<string | null>;
 }
+
+/** The messages that announce the courier's coming: the ones a night reminder goes with. */
+const NIGHT_REMINDER_KINDS: ReadonlySet<string> = new Set(['on_the_way', 'arriving']);
 
 /**
  * Sends the due recipient SMS of one Market (the `notifications.sms-dispatch` job, rule
@@ -88,6 +97,7 @@ export class DispatchSms extends UseCase<
   private readonly settings: NotificationSettingsProvider;
   private readonly unitOfWork: UnitOfWork;
   private readonly clock: Clock;
+  private readonly nightDropText: DispatchSmsDependencies['nightDropText'];
 
   constructor(gate: UseCaseGate, deps: DispatchSmsDependencies) {
     super(gate);
@@ -98,6 +108,7 @@ export class DispatchSms extends UseCase<
     this.settings = deps.settings;
     this.unitOfWork = deps.unitOfWork;
     this.clock = deps.clock;
+    this.nightDropText = deps.nightDropText;
   }
 
   protected async handle(
@@ -189,7 +200,12 @@ export class DispatchSms extends UseCase<
         result: { sent: false, errorCode: text.error, retryable: text.error !== 'sms.pin-invalid' },
       };
     }
-    const sent = await this.sender.send(to, settings.senderId, text.value);
+    const reminder =
+      this.nightDropText !== undefined && NIGHT_REMINDER_KINDS.has(message.kind)
+        ? await this.nightDropText(context, this.clock.now()).catch(() => null)
+        : null;
+    const body = reminder === null ? text.value : `${text.value}\n${reminder}`;
+    const sent = await this.sender.send(to, settings.senderId, body);
     return sent.ok
       ? { result: { sent: true }, providerMessageId: sent.providerMessageId }
       : { result: { sent: false, errorCode: sent.errorCode, retryable: sent.retryable } };

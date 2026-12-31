@@ -116,7 +116,7 @@ export const COUNT_READS: readonly CountRead[] = [
   {
     id: 'safety-alerts',
     icon: 'shield-check',
-    key: 'safety.view',
+    key: 'safety.alert.view',
     path: () => 'safety/admin/summary',
     href: '/safety',
     tone: 'critical',

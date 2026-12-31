@@ -64,6 +64,9 @@ import { PrismaDispatchBoardReads } from './prisma-dispatch-board.reads';
 import { PrismaDispatchHealthReads } from './prisma-dispatch-health.reads';
 import { PrismaDispatchJobRepository } from './prisma-dispatch-job.repository';
 import { TrackingCourierProximity } from './tracking-courier-proximity';
+import { SafetyCourierRules } from './safety-courier-rules';
+import { ReadDispatchSafety } from '../../safety';
+import { COURIER_SAFETY_RULES } from '../application/courier-safety';
 
 /** The implementations of the dispatch ports. Only infrastructure/ reaches the persistence internals. */
 export const dispatchProviders: Provider[] = [
@@ -99,6 +102,12 @@ export const dispatchProviders: Provider[] = [
     provide: COURIER_EMPLOYMENT,
     inject: [FleetDirectory],
     useFactory: (fleet: FleetDirectory) => new FleetCourierEmployment(fleet),
+  },
+  {
+    // Package 91: unsafe zones and couriers' avoided places in automatic dispatch.
+    provide: COURIER_SAFETY_RULES,
+    inject: [ReadDispatchSafety],
+    useFactory: (read: ReadDispatchSafety) => new SafetyCourierRules(read),
   },
   {
     provide: COURIER_PROXIMITY,

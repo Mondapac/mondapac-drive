@@ -91,7 +91,7 @@ export interface SafetySummary {
 }
 
 export const SAFETY_KEYS = {
-  view: 'safety.view',
-  respond: 'safety.respond',
+  view: 'safety.alert.view',
+  respond: 'safety.alert.respond',
   zones: 'safety.zone.manage',
 } as const;

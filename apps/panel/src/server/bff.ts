@@ -191,7 +191,7 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // Package 81 (dispatch.route.plan, audited): lock a planned route from auto-plan, or unlock.
     'dispatch/admin/planner/routes/:id/lock',
     // Courier safety (package 91): acknowledge and resolve an alert, review a courier's report
-    // (safety.respond), and end an unsafe zone (safety.zone.manage).
+    // (safety.alert.respond), and end an unsafe zone (safety.zone.manage).
     'safety/admin/alerts/:id/acknowledge',
     'safety/admin/alerts/:id/resolve',
     'safety/admin/reports/:id/review',

@@ -1852,8 +1852,7 @@
         "operations": "Operations settings"
       },
       "safety": {
-        "view": "Courier safety",
-        "respond": "Safety response",
+        "alert": "Courier safety alerts and reports",
         "zone": "Unsafe zones"
       }
     },
@@ -2119,11 +2118,13 @@
       }
     },
     "safety": {
-      "view": {
-        "label": "View safety alerts, reports and unsafe zones"
-      },
-      "respond": {
-        "label": "Respond to safety alerts and review reports, including emergency contacts"
+      "alert": {
+        "view": {
+          "label": "View safety alerts, reports and unsafe zones"
+        },
+        "respond": {
+          "label": "Respond to safety alerts and review reports, including emergency contacts"
+        }
       },
       "zone": {
         "manage": {
