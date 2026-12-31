@@ -1,3 +1,4 @@
+import { GatesApiKeysInHandler } from '../../../platform/api-key-policy';
 import {
   Body,
   Controller,
@@ -107,6 +108,7 @@ const withSecret = ({ subscription, secret }: SubscriptionWithSecret) => ({
 @ApiBearerAuth()
 @RoutePopulation('merchant')
 @UseFilters(ProblemDetailsFilter)
+@GatesApiKeysInHandler()
 @Controller('v1')
 export class MerchantApiV1Controller {
   constructor(

@@ -11,6 +11,7 @@ import {
   Search,
 } from '@nestjs/common';
 import { NoMarketContext } from '../market-context/no-market-context.decorator';
+import { RequiresApiScope } from '../api-key-policy/api-scope.guard';
 import { routePopulationProblems } from './route-population.check';
 import { ReadsSession, RoutePopulation } from './route-population.decorator';
 
@@ -31,7 +32,16 @@ class GoodController {
 @Controller('class-session')
 class ClassSessionController {
   @Put()
+  @RequiresApiScope('deliveries:write')
   save(): void {}
+}
+
+@RoutePopulation('merchant')
+@Controller('ungated')
+class UngatedMerchantController {
+  @Get()
+  @ReadsSession()
+  read(): void {}
 }
 
 @Controller('missing')
@@ -84,6 +94,12 @@ describe('routePopulationProblems', () => {
     expect(
       routePopulationProblems([GoodController, ClassSessionController, ExemptSafeController]),
     ).toEqual([]);
+  });
+
+  it('refuses a merchant route an API key reaches without @RequiresApiScope (package 104)', () => {
+    expect(routePopulationProblems([UngatedMerchantController])).toEqual([
+      'UngatedMerchantController.read is a merchant route without @RequiresApiScope',
+    ]);
   });
 
   it('refuses a market-scoped controller without a population', () => {

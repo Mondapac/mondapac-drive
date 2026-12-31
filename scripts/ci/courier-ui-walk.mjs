@@ -209,9 +209,14 @@ async function main() {
     submit: { id: 'sign-in-submit', label: en.signIn.submit },
     goOnline: { id: 'home-go-online', label: en.home.goOnline },
     goOffline: { id: 'home-go-offline', label: en.home.goOffline },
-    earnings: { id: 'home-earnings', label: en.home.earnings },
+    // Earnings is a bottom tab since package 107 (home's old button kept for older builds).
+    earnings: [
+      { id: 'tab-earnings', label: en.tabs?.earnings },
+      { id: 'home-earnings', label: en.home.earnings },
+    ],
     earningsScreen: { id: 'earnings-screen', label: en.earnings.refresh },
     earningsBack: { id: 'earnings-back' },
+    homeTab: { id: 'tab-home', label: en.tabs?.home },
     offerTitle: { label: en.offer.title },
     accept: { id: 'offer-accept', label: en.offer.accept },
     acceptKnob: { id: 'offer-accept-knob' },
@@ -240,7 +245,7 @@ async function main() {
   await sleep(1000);
   screenshot('earnings');
   const { nodes: onEarnings } = dump();
-  const back = find(onEarnings, ID.earningsBack);
+  const back = find(onEarnings, ID.earningsBack) ?? find(onEarnings, ID.homeTab);
   if (back) tap(back);
   else adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
 

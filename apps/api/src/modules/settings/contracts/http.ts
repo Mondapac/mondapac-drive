@@ -19,6 +19,7 @@ export type SettingSection =
   | 'dispatch-pay-boost'
   | 'cold-chain-dispatch'
   | 'ai'
+  | 'eta-watch'
   | 'merchant-api';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';

@@ -7,6 +7,8 @@ import { readFleetSample } from '../../../src/couriers/roster-read.ts';
 import { namesFor } from '../../../src/deliveries/names.ts';
 import { readBoard } from '../../../src/dispatch-board/board-data.ts';
 import { DispatchBoard } from '../../../src/dispatch-board/dispatch-board.tsx';
+import { DelayStrip } from '../../../src/dispatch-board/rescue/delay-strip.tsx';
+import { readDelays } from '../../../src/dispatch-board/rescue/read.ts';
 import { NoAccess } from '../../../src/ops/no-access.tsx';
 import { NoticeProvider } from '../../../src/ops/notice.tsx';
 import { PERMISSION } from '../../../src/ops/types.ts';
@@ -51,7 +53,7 @@ export default async function DispatchBoardPage() {
   const host = panelHostFor(panelConfig(), (await headers()).get('host'));
   const map = mapConfig();
   const center = host === undefined ? undefined : map.centers[host.marketId];
-  const [read, names, fleet, areaPage] = await Promise.all([
+  const [read, names, fleet, areaPage, delays] = await Promise.all([
     readBoard(),
     namesFor(keys),
     keys.has('fleet.courier.message') ? readFleetSample() : Promise.resolve(null),
@@ -59,6 +61,7 @@ export default async function DispatchBoardPage() {
     keys.has('settings.market.view')
       ? serverGet<SectionPage>('settings/admin/sections/service-areas')
       : Promise.resolve(null),
+    readDelays(),
   ]);
   // A note to the assigned courier goes out as a fleet message, which takes the fleet id.
   const fleetIds = Object.fromEntries(
@@ -97,6 +100,15 @@ export default async function DispatchBoardPage() {
             }}
             fleetIds={fleetIds}
             csrfToken={session.csrfToken}
+            delays={
+              <DelayStrip
+                {...delays}
+                courierNames={Object.fromEntries(names.couriers)}
+                canAssign={keys.has(DISPATCH_PERMISSION.jobAssign)}
+                canOpenSettings={keys.has('settings.market.view')}
+                csrfToken={session.csrfToken}
+              />
+            }
           />
         </NoticeProvider>
       )}

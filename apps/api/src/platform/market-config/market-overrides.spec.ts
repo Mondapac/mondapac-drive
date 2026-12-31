@@ -515,6 +515,7 @@ describe.each([
       { path: 'notifications.sms.templates.arriving', kind: 'text' },
       { path: 'notifications.sms.templates.delivered', kind: 'text' },
       { path: 'notifications.sms.templates.failed', kind: 'text' },
+      { path: 'notifications.sms.templates.delayed', kind: 'text' },
       { path: 'notifications.sms.arriving.enabled', kind: 'boolean' },
       { path: 'notifications.sms.arriving.radiusMetres', kind: 'integer' },
       { path: 'notifications.sms.translations', kind: 'json' },

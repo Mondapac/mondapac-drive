@@ -13,7 +13,14 @@ import type { Response } from 'express';
 import { callContextOf } from '../call-context/call-context.decorator';
 import { API_KEY_POLICY, type ApiKeyPolicy } from './api-key-policy';
 
-const API_SCOPE = 'drive:api-scope';
+export const API_SCOPE = 'drive:api-scope';
+export const API_KEY_GATED_IN_HANDLER = 'drive:api-key-gated-in-handler';
+
+/**
+ * A merchant controller whose handlers run the merchant API gate themselves (`/v1`); the start-up
+ * route check then accepts its routes without {@link RequiresApiScope}.
+ */
+export const GatesApiKeysInHandler = () => SetMetadata(API_KEY_GATED_IN_HANDLER, true);
 
 interface ScopeMetadata {
   readonly scope: string;

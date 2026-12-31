@@ -25,6 +25,7 @@ export const SETTING_SECTIONS = [
   'dispatch-pay-boost',
   'cold-chain-dispatch',
   'ai',
+  'eta-watch',
   'merchant-api',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
@@ -55,6 +56,7 @@ export function categoryOf(section: SettingSection): SettingCategory {
     section === 'planner' ||
     section === 'weather' ||
     section === 'smart-dispatch' ||
+    section === 'eta-watch' ||
     section === 'cold-chain-dispatch'
   ) {
     return 'dispatch';

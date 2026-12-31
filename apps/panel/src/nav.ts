@@ -1,5 +1,6 @@
 import type { NavConfig } from '@mondapac-drive/ui';
 import { AGENT_PERMISSION } from './agents/types.ts';
+import { REPORTS_GROUP, reportNavItems } from './reports/pages.ts';
 import { SETTINGS_VIEW_KEYS } from './settings/settings-nav.ts';
 
 // The operations panel's nav (package 72, the owner-approved mockup, which copies the marketplace
@@ -8,7 +9,8 @@ import { SETTINGS_VIEW_KEYS } from './settings/settings-nav.ts';
 // to an admin who holds one of its keys; the API checks every call again. Items of a page that
 // has not shipped are absent, not disabled. Packages that add a page add its item to the group
 // it belongs to (append-only): dispatch board and planner to `dispatch`, sellers to
-// `deliveries`, shift plans to `couriers`, settlement to `money`, reports as their own item.
+// `deliveries`, shift plans to `couriers`, settlement to `money`; the Reports group lists its
+// pages from `reports/pages.ts` (package 108, the marketplace's Analytics group).
 export const adminNav: NavConfig = {
   groups: [
     { id: 'inbox', labelKey: 'nav.group.inbox', icon: 'inbox', compact: true, alwaysGroup: true },
@@ -16,6 +18,8 @@ export const adminNav: NavConfig = {
     { id: 'deliveries', labelKey: 'nav.group.deliveries', icon: 'package', alwaysGroup: true },
     { id: 'couriers', labelKey: 'nav.group.couriers', icon: 'users', alwaysGroup: true },
     { id: 'money', labelKey: 'nav.group.money', icon: 'wallet', alwaysGroup: true },
+    // Package 108: one page for each topic, as the marketplace admin's Analytics group.
+    { id: REPORTS_GROUP, labelKey: 'nav.group.reports', icon: 'bar-chart', alwaysGroup: true },
     { id: 'agents', labelKey: 'nav.group.agents', icon: 'briefcase' },
     { id: 'integrations', labelKey: 'nav.group.integrations', icon: 'link', alwaysGroup: true },
   ],
@@ -162,14 +166,8 @@ export const adminNav: NavConfig = {
       group: 'money',
       anyOf: ['billing.statement.view'],
     },
-    // Package 71: the reports, an item of their own after Money.
-    {
-      id: 'reports',
-      icon: 'bar-chart',
-      labelKey: 'nav.reports',
-      href: '/reports',
-      anyOf: ['reporting.report.view'],
-    },
+    // Package 108: the Reports group's pages, after Money (package 71's one Reports item).
+    ...reportNavItems(),
     {
       id: 'agents',
       icon: 'briefcase',
