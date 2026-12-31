@@ -34,6 +34,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'surcharges',
   'dispatch-rules',
   'smart-dispatch',
+  'eta-watch',
   'cold-chain-dispatch',
   'scheduling',
   'service-level',
@@ -94,6 +95,7 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('delivery.scheduling.maxDaysAhead', 'days', 'max-days-ahead'),
     field('delivery.scheduling.minWindowMinutes', 'minutes', 'min-window'),
     field('notifications.sms.templates.booked', 'text', 'sms-booked'),
+    field('notifications.sms.templates.delayed', 'text', 'sms-delayed'),
     field('notifications.sms.templates.on_the_way', 'text', 'sms-on-the-way'),
     field('notifications.sms.templates.delivered', 'text', 'sms-delivered'),
     field('notifications.sms.templates.failed', 'text', 'sms-failed'),
@@ -178,6 +180,36 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('delivery.sellers.sla.prepOnTimeTargetPercent', 'count', 'seller-prep-target'),
     field('delivery.sellers.sla.notReadyMaxPercent', 'count', 'seller-not-ready-max'),
     field('delivery.sellers.sla.waitTargetMinutes', 'minutes', 'seller-wait-target'),
+    // Delay alerts and rescue (package 96).
+    { ...field('dispatch.etaWatch.state', 'choice', 'eta-watch-state'), choices: ['off', 'on'] },
+    field('dispatch.etaWatch.intervalSeconds', 'seconds', 'eta-watch-interval'),
+    field('dispatch.etaWatch.atRiskMinutes', 'minutes', 'eta-watch-risk-minutes'),
+    field('dispatch.etaWatch.atRiskPercent', 'percent', 'eta-watch-risk-percent'),
+    field('dispatch.etaWatch.coldAtRiskMinutes', 'minutes', 'eta-watch-cold-minutes'),
+    field('dispatch.etaWatch.lateGraceMinutes', 'minutes', 'eta-watch-grace'),
+    field('dispatch.etaWatch.unassignedAssumeMinutes', 'minutes', 'eta-watch-unassigned'),
+    field('dispatch.etaWatch.maxDeliveries', 'count', 'eta-watch-max'),
+    {
+      ...field('dispatch.etaWatch.etaSource', 'choice', 'eta-watch-source'),
+      choices: ['straight', 'osrm'],
+    },
+    {
+      ...field('dispatch.etaWatch.notify.recipient', 'choice', 'eta-watch-recipient'),
+      choices: ['off', 'on'],
+    },
+    {
+      ...field('dispatch.etaWatch.notify.merchant', 'choice', 'eta-watch-merchant'),
+      choices: ['off', 'on'],
+    },
+    field('dispatch.etaWatch.notify.minDelayMinutes', 'minutes', 'eta-watch-min-delay'),
+    {
+      ...field('dispatch.etaWatch.autoRescue.state', 'choice', 'eta-watch-auto'),
+      choices: FEATURE_STATES,
+    },
+    field('dispatch.etaWatch.autoRescue.minGainMinutes', 'minutes', 'eta-watch-min-gain'),
+    field('dispatch.etaWatch.autoRescue.maxPerDelivery', 'count', 'eta-watch-max-rescues'),
+    field('dispatch.etaWatch.autoRescue.employeesOnly', 'toggle', 'eta-watch-employees'),
+    field('dispatch.etaWatch.aiExplanation', 'toggle', 'eta-watch-ai'),
   ].map((spec) => [spec.path, spec]),
 );
 
@@ -400,6 +432,18 @@ export function cardsOf(
           ),
         ),
       ];
+    case 'eta-watch': {
+      const who = having('dispatch.etaWatch.notify.');
+      const rescue = having('dispatch.etaWatch.autoRescue.');
+      return [
+        ...card(
+          'eta-watch',
+          fields.filter((spec) => !who.includes(spec) && !rescue.includes(spec)),
+        ),
+        ...card('eta-watch-who', who),
+        ...card('eta-watch-rescue', rescue),
+      ];
+    }
     case 'courier-pay': {
       const vehicles = [...new Set(fields.flatMap((spec) => PAY.exec(spec.path)?.[1] ?? []))];
       return [

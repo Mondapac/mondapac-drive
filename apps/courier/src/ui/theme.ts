@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react';
 import { useColorScheme } from 'react-native';
 
 /**
@@ -88,7 +89,18 @@ export const darkPalette: Palette = {
 };
 
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
-export const radius = { sm: 10, md: 14, lg: 22, pill: 999 } as const;
+export const radius = { sm: 10, md: 14, lg: 22, xl: 28, pill: 999 } as const;
+
+/** Raised surfaces over the map (sheet, floating pills): one shadow everywhere. */
+export function elevation(palette: Palette, level: 1 | 2 = 1) {
+  return {
+    shadowColor: palette.shadow,
+    shadowOpacity: palette.scheme === 'dark' ? 0.5 : level === 2 ? 0.22 : 0.14,
+    shadowRadius: level === 2 ? 18 : 10,
+    shadowOffset: { width: 0, height: level === 2 ? -4 : 3 },
+    elevation: level === 2 ? 16 : 6,
+  } as const;
+}
 export const text = {
   caption: 12,
   small: 13,
@@ -99,9 +111,18 @@ export const text = {
   display: 40,
 } as const;
 
-/** The palette for the phone's light or dark setting. */
+/**
+ * The courier's choice of look (Account, Preferences): follow the phone, or always light or
+ * dark. Provided by the preferences; outside them the phone decides.
+ */
+export const ThemeChoiceContext = createContext<'system' | 'light' | 'dark'>('system');
+
+/** The palette for the courier's choice, or the phone's light or dark setting. */
 export function useTheme(): Palette {
-  return useColorScheme() === 'dark' ? darkPalette : lightPalette;
+  const choice = useContext(ThemeChoiceContext);
+  const phone = useColorScheme();
+  const scheme = choice === 'system' ? phone : choice;
+  return scheme === 'dark' ? darkPalette : lightPalette;
 }
 
 /** Styles built from the palette, rebuilt only when the phone switches between light and dark. */

@@ -19,6 +19,8 @@ export interface NotificationSettings {
    * device never outlives the session that registered it.
    */
   readonly pushDeviceLifetimeSeconds: number;
+  /** The Market's IANA time zone: the delayed SMS shows the new time on the local clock. */
+  readonly timeZone: string;
 }
 export interface NotificationSettingsProvider {
   get(marketId: MarketId): NotificationSettings;
@@ -76,6 +78,8 @@ export interface SmsMessage extends OutboundMessage {
   readonly eventId: string;
   /** The merchant's order reference, for the template. */
   readonly reference: string;
+  /** The delayed message's new expected time (handoff 96); absent for every other kind. */
+  readonly newEtaAt?: Temporal.Instant | null;
   readonly providerMessageId: string | null;
   readonly createdAt: Temporal.Instant;
 }
