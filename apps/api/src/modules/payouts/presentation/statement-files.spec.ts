@@ -1,7 +1,7 @@
 import { money, Temporal } from '@mondapac-drive/shared-kernel';
 import type { CourierStatement } from '../application/use-cases/courier-statements.use-case';
 import { statementPeriod } from '../domain/statement';
-import { decimalOf, statementCsv, statementPdf, statementRows } from './statement-files';
+import { csvCell, decimalOf, statementCsv, statementPdf, statementRows } from './statement-files';
 
 // The statement files (handoff 97): decimals in the currency's places, CSV that no spreadsheet
 // reads as a formula, and a PDF whose cross-reference table points at its objects.
@@ -60,6 +60,14 @@ describe.each([
     expect(csv).toContain(`"'=HYPERLINK(""http://x"")"`);
     expect(csv).toContain('Gross pay before tax,');
     expect(csv.endsWith('\r\n')).toBe(true);
+  });
+
+  it('prefixes any cell a spreadsheet could run, but not a plain number (Hassan L2)', () => {
+    for (const cell of ['-1+2', ' =1', '\t=1', '@x', '+x', '=x']) {
+      expect(csvCell(cell).startsWith("'") || csvCell(cell).startsWith(`"'`)).toBe(true);
+    }
+    expect(csvCell('-12.50')).toBe('-12.50');
+    expect(csvCell('120')).toBe('120');
   });
 
   it('shows an employee deliveries and tips only', () => {

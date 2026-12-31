@@ -88,10 +88,12 @@ export function statementRows(statement: CourierStatement): string[][] {
 
 /**
  * A CSV cell: quoted when it holds a separator, a quote or a line break; a cell that a
- * spreadsheet would read as a formula (`=`, `+`, `-`, `@` and a letter) is prefixed with `'`.
+ * spreadsheet could read as a formula (starting, after any spaces, with `=`, `+`, `-`, `@`, a
+ * tab or a carriage return) is prefixed with `'`, unless the whole cell is a plain number.
  */
-function csvCell(text: string): string {
-  const safe = /^[=+@\t\r]/.test(text) || /^-[^0-9]/.test(text) ? `'${text}` : text;
+export function csvCell(text: string): string {
+  const formula = /^\s*[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text);
+  const safe = formula ? `'${text}` : text;
   return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 

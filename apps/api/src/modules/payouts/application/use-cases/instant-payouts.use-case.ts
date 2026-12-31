@@ -8,6 +8,7 @@ import {
   type MarketContext,
   type Money,
   type Result,
+  Temporal,
 } from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
 import { StaleAggregateError } from '../../../../platform/unit-of-work/errors';
@@ -62,6 +63,9 @@ interface Standing {
  * scheduled run has opened. A cash-out between a run's cutoff and its opening is refused: the
  * run pays the balance at its cutoff, which the cash-out would also take.
  */
+/** Cash-outs are refused from this many minutes before a weekly cutoff until its run opens. */
+export const INSTANT_CUTOFF_GUARD_MINUTES = 5;
+
 async function standingOf(
   deps: PayoutsDependencies,
   market: MarketContext,
@@ -86,7 +90,16 @@ async function standingOf(
     settings.currency,
   );
   const cutoff = latestCutoff(settings.schedule, settings.timezone, now);
-  const runPending = (await runs.findRunByCutoff(market, cutoff)) === undefined;
+  // A cutoff in the next few minutes counts as reached (Hassan M1): a cash-out that commits
+  // just before a cutoff could otherwise be read by neither the run nor its own balance check.
+  const soon = latestCutoff(
+    settings.schedule,
+    settings.timezone,
+    now.add({ minutes: INSTANT_CUTOFF_GUARD_MINUTES }),
+  );
+  const runPending =
+    Temporal.Instant.compare(soon, cutoff) > 0 ||
+    (await runs.findRunByCutoff(market, cutoff)) === undefined;
   const holdReason = holdReasonOf(settings, payee, account);
   return {
     context: {
@@ -329,9 +342,12 @@ async function sendStep(
       { readOnly: true },
     );
     if (!account.ok) return payout;
+    // A retry always asks the provider again under the same key (Hassan M2): an earlier attempt
+    // may have made the transfer without an answer, so a local refusal could pay twice.
     const payable =
-      account.value?.payoutsEnabled === true &&
-      account.value.providerAccountId === payout.destination;
+      payout.attempts > 0 ||
+      (account.value?.payoutsEnabled === true &&
+        account.value.providerAccountId === payout.destination);
     answer = payable
       ? await gateway.createTransfer({
           amount: payout.net,

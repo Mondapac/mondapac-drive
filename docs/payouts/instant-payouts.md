@@ -30,8 +30,14 @@ Statuses: `requested` -> `transferred` -> `paid`. A permanent refusal before the
 transfer the money is on the courier's Stripe balance, so the cash-out becomes `standard`
 (Stripe's normal schedule pays it, fee refunded). Five transient failures make it
 `unresolved` for an operator. A `payout.failed` webhook on a paid one makes it `standard` and
-refunds the fee. A cash-out is refused while a weekly run's cut-off has passed but the run is
-not yet open (`run-in-progress`), so the run never pays the same lines twice.
+refunds the fee. A cash-out is refused from 5 minutes before a run's cutoff until that run is
+open (`run-in-progress`), so the run never pays the same lines twice. A retry always asks
+Stripe again under the same idempotency key (never a local refusal), because a lost answer may
+hide a transfer that was made.
+
+Open (Hassan, package 97 review, low): an operator route to settle an `unresolved` cash-out
+(today it alerts and keeps the debits, so nothing is paid twice); the Connect webhook endpoint
+and its secret must be set for `payout.failed` to reach Drive.
 
 ## Statements
 

@@ -39,6 +39,7 @@ import {
 import { GetCourierBalance } from '../../src/modules/payouts/application/use-cases/get-courier-balance.use-case';
 import { HandleProviderWebhook } from '../../src/modules/payouts/application/use-cases/handle-provider-webhook.use-case';
 import {
+  INSTANT_CUTOFF_GUARD_MINUTES,
   INSTANT_GRACE_SECONDS,
   QuoteInstantPayout,
   RequestInstantPayout,
@@ -53,6 +54,7 @@ import {
   INSTANT_REQUEST,
 } from '../../src/modules/payouts/contracts/permissions';
 import type { Payee } from '../../src/modules/payouts/domain/payee';
+import { latestCutoff } from '../../src/modules/payouts/domain/payout-schedule';
 import type { InstantPayoutSettings } from '../../src/modules/payouts/domain/payout-settings';
 import { InMemoryPayeeDirectory } from '../../src/modules/payouts/infrastructure/in-memory-payee-directory';
 import { StripeWebhookVerifier } from '../../src/modules/payouts/infrastructure/stripe-webhook-verifier';
@@ -519,6 +521,25 @@ describe('cash out now (database integration)', () => {
       );
       expect(rows).toEqual([{ total: String(owed.amount - amount.amount), destination: account }]);
       expect(await w.balanceOf(courierId)).toEqual(w.m(0));
+    });
+
+    it('refuses a cash-out in the minutes before a cutoff, until its run opens (Hassan M1)', async () => {
+      const w = await world(code, week + 7);
+      instantChanges.set(w.market.marketId, { hours: { from: '00:00', to: '00:00' } });
+      const courierId = w.courier();
+      await w.readyAccount(courierId);
+      await w.earned(courierId, w.settings.instant.settleMinutes + 30);
+      // The next cutoff: the latest one a day (daily) or a week (weekly) on.
+      const ahead = clock.now().add({ hours: w.settings.schedule.cadence === 'weekly' ? 168 : 24 });
+      const next = latestCutoff(w.settings.schedule, w.settings.timezone, ahead);
+      clock.set(next.subtract({ minutes: INSTANT_CUTOFF_GUARD_MINUTES - 2 }));
+      expect(await w.cashOut(courierId, w.m(w.settings.instant.minimum))).toEqual(
+        err(expect.objectContaining({ code: 'payouts.instant-run-in-progress' })),
+      );
+      clock.set(next.add({ minutes: 1 }));
+      await openRun(w.system());
+      await w.earned(courierId, w.settings.instant.settleMinutes + 30);
+      expect((await w.cashOut(courierId, w.m(w.settings.instant.minimum))).ok).toBe(true);
     });
 
     it("states the week's pay, tax and cash-outs, and one delivery's pay part by part", async () => {

@@ -67,7 +67,11 @@ describe('the payouts section of a Market file', () => {
       { instant: { ...VALID.instant, state: 'maybe' } },
       'instant.state',
     ],
-    ['a cash-out fee above 20 %', { instant: { ...VALID.instant, feeBps: 2001 } }, 'instant.feeBps'],
+    [
+      'a cash-out fee above 20 %',
+      { instant: { ...VALID.instant, feeBps: 2001 } },
+      'instant.feeBps',
+    ],
     [
       'a cash-out minimum above its maximum',
       { instant: { ...VALID.instant, minimum: 60000 } },
@@ -83,7 +87,11 @@ describe('the payouts section of a Market file', () => {
       { instant: { ...VALID.instant, hours: { from: '6:00', to: '22:00' } } },
       'instant.hours.from',
     ],
-    ['a tax year starting in month 13', { statements: { taxYearStartMonth: 13 } }, 'statements.taxYearStartMonth'],
+    [
+      'a tax year starting in month 13',
+      { statements: { taxYearStartMonth: 13 } },
+      'statements.taxYearStartMonth',
+    ],
     ['a tax rate above 50 %', { tax: { ...VALID.tax, rateBps: 5001 } }, 'tax.rateBps'],
     [
       'a lower-case country',
