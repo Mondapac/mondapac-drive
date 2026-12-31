@@ -14,6 +14,7 @@ import { canDeclineDirect, canReportFailure, currentStop, nextStep } from '../do
 import { directionsUrl, webDirectionsUrl } from '../domain/navigation';
 import { ColdStrip } from '../components/ColdStrip';
 import { LiveMap } from '../map/LiveMap';
+import { PlaceNotes } from '../place-notes/PlaceNotes';
 import { DeclineDirectForm } from '../components/DeclineDirectForm';
 import { FailureForm } from '../components/FailureForm';
 import { ProofOfDelivery, proofReady, type ProofDraft } from '../components/ProofOfDelivery';
@@ -405,6 +406,7 @@ function JobSteps({
         />
       )}
       {stop && <StopCard stop={stop} />}
+      {stopKind && <PlaceNotes key={stopKind} deliveryId={job.id} stop={stopKind} />}
       {waitingNotice}
       {error && <Notice tone="danger" text={errorMessage(error)} />}
 

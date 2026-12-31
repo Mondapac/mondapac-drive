@@ -78,7 +78,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
     expect(worker.get(SubscriptionRegistry).names()).toEqual(api.get(SubscriptionRegistry).names());
   });
 
-  it("registers identity's mail and the delivery subscriptions of agents, billing, dispatch, fleet, notifications, reporting and tracking and seals the registry (P 6.4)", () => {
+  it("registers identity's mail and the delivery subscriptions of agents, billing, dispatch, fleet, notifications, places, reporting and tracking and seals the registry (P 6.4)", () => {
     const subscriptions = graphs.get('worker')!.get(SubscriptionRegistry);
 
     expect(subscriptions.names()).toEqual([
@@ -120,6 +120,8 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'notifications.signed-out-sessions',
       'payouts.assignment-boost',
       'payouts.delivery-earning',
+      'places.learn-from-handover',
+      'places.record-manual-arrival',
       'reporting.record-courier-assigned',
       'reporting.record-courier-assigned-v1',
       'reporting.record-courier-cost',
@@ -148,6 +150,8 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'fleet.track-delivery-progress',
       'notifications.delivery-status-changed',
       'payouts.delivery-earning',
+      'places.learn-from-handover',
+      'places.record-manual-arrival',
       'reporting.record-courier-cost',
       'reporting.record-delivery-status',
       'tracking.delivery-status-changed',

@@ -62,7 +62,8 @@
     "sellers": "Sellers",
     "settlement": "Settlement",
     "planner": "Delivery planner",
-    "vehicles": "Vehicles"
+    "vehicles": "Vehicles",
+    "places": "Places"
   },
   "home": {
     "title": "Dashboard",
@@ -927,7 +928,8 @@
       "delivery_failed": "Delivery failed",
       "return_started": "Return started",
       "returned": "Returned",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "arrival_undone": "Automatic arrival undone"
     },
     "empty": {
       "title": "No deliveries here",
@@ -977,7 +979,8 @@
       "lede": "Seller order {reference} · booked {booked}",
       "phone": "Phone",
       "call": "Call {name} on {phone}",
-      "map-straight": "Straight line (road routing unavailable)."
+      "map-straight": "Straight line (road routing unavailable).",
+      "reason-geofence": "Detected automatically"
     },
     "dispatch": {
       "title": "Dispatch",
@@ -2912,7 +2915,8 @@
         "pricing": "Pricing",
         "dispatch": "Dispatch",
         "couriers": "Couriers",
-        "ai": "AI assistant"
+        "ai": "AI assistant",
+        "places": "Places"
       },
       "link": {
         "admins": "Admins",
@@ -2933,7 +2937,8 @@
         "smart-dispatch": "Smart dispatch",
         "dispatch-pay-boost": "Pay boost and paid routing",
         "cold-chain-dispatch": "Cold chain dispatch",
-        "ai": "AI suggestions"
+        "ai": "AI suggestions",
+        "places": "Places and arrival"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -2954,7 +2959,8 @@
         "smart-dispatch": "Which courier gets a delivery: features, weights, travel time estimates, and the mode per area and time",
         "dispatch-pay-boost": "A bonus added to an offer nobody accepts, and the travel-time source that may use paid Google routing (both need a second admin)",
         "cold-chain-dispatch": "The longest a chilled or frozen delivery may take from courier to door, and whether cold jobs go first (needs a second admin)",
-        "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop"
+        "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop",
+        "places": "Automatic arrival at a stop, courier notes and access codes, learned pins and address warnings (needs a second admin)"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -2975,7 +2981,8 @@
         "smart-dispatch": "smart dispatch scoring shadow assisted automatic manual eta employee fairness idle escalation decline mode area time window",
         "dispatch-pay-boost": "pay boost bonus offer round percent cap incentive eta travel time google osrm routing cost",
         "cold-chain-dispatch": "cold chain chilled frozen food safety minutes limit priority dispatch",
-        "ai": "ai, model, claude, summary, explanation, budget, cap, stop"
+        "ai": "ai, model, claude, summary, explanation, budget, cap, stop",
+        "places": "places address geofence arrival radius notes gate door access code retention pin entrance parking warning"
       }
     },
     "optional": "optional",
@@ -3138,7 +3145,11 @@
       "smart-soon-free": "Couriers about to finish",
       "smart-stacking": "Two orders together (stacking)",
       "road-matrix": "Route order on road times",
-      "ai-residency": "Where data is processed"
+      "ai-residency": "Where data is processed",
+      "places-arrival": "Automatic arrival",
+      "places-notes": "Courier notes and access codes",
+      "places-pin": "Learned pin",
+      "places-warn": "Address warning"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3228,7 +3239,24 @@
       "road-matrix-max-points": "Most places in one road time request",
       "road-matrix-cache": "Keep road times for",
       "road-matrix-max-calls": "Most road time requests per page",
-      "road-matrix-concurrency": "Road time requests at once"
+      "road-matrix-concurrency": "Road time requests at once",
+      "places-arrival-mode": "Automatic arrival",
+      "places-arrival-radius": "Arrival distance from the stop",
+      "places-arrival-dwell": "Time inside that distance",
+      "places-arrival-accuracy": "Worst location accuracy accepted",
+      "places-arrival-undo": "Time to undo an automatic arrival",
+      "places-notes-enabled": "Courier notes",
+      "places-access-codes": "Gate and door codes",
+      "places-notes-retention": "Keep notes for",
+      "places-notes-length": "Longest note (characters)",
+      "places-pin-enabled": "Learn the pin from couriers",
+      "places-pin-min": "Handovers before a pin is used",
+      "places-pin-max": "Positions kept per address",
+      "places-pin-shift": "Furthest a handover may be from the address",
+      "places-warn": "Warn about uncertain addresses",
+      "places-warn-gap": "Pin distance that raises a warning",
+      "places-notes-per-courier": "Notes per courier per address in a day",
+      "places-notes-per-place": "Most notes kept on one address"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3317,7 +3345,24 @@
       "road-matrix-max-points": "Pickups and drop-offs asked together, at most 100. A bigger auto-plan is asked route by route.",
       "road-matrix-cache": "How long road times are reused for the same places. 0 asks every time.",
       "road-matrix-max-calls": "How many routes one planner page or auto-plan asks road times for. Routes past it use straight lines.",
-      "road-matrix-concurrency": "How many road time requests wait on the road router at the same time; more wait their turn. Protects the router."
+      "road-matrix-concurrency": "How many road time requests wait on the road router at the same time; more wait their turn. Protects the router.",
+      "places-arrival-mode": "Off: couriers tap Arrived themselves. Shadow: arrivals are detected and recorded for comparison only. On: the delivery is marked arrived automatically; the courier can still tap or undo.",
+      "places-arrival-radius": "From 10 to 500 metres, around the learned pin when there is one.",
+      "places-arrival-dwell": "The courier stays this long before it counts as arrived, from 0 to 600 seconds.",
+      "places-arrival-accuracy": "A position less accurate than this is ignored, from 5 to 200 metres.",
+      "places-arrival-undo": "From 0 to 900 seconds.",
+      "places-notes-enabled": "Couriers on a job can add the entrance, parking and a note to an address.",
+      "places-access-codes": "Couriers can save a code. It is stored encrypted and never shown in this panel. The courier at that stop can reveal it, and each reveal is recorded.",
+      "places-notes-retention": "Older notes are deleted each day. From 1 to 1825 days.",
+      "places-notes-length": "From 20 to 1000.",
+      "places-pin-enabled": "Uses where couriers handed over or collected, and their corrections.",
+      "places-pin-min": "From 1 to 50. One courier's correction may not move the pin by itself: it needs this many positions or a second courier's correction.",
+      "places-pin-max": "The newest ones, from 3 to 100.",
+      "places-pin-shift": "Handovers further from the booked point are ignored and corrections that far are refused. From 10 to 5000 metres.",
+      "places-warn": "Marks a stop located only by postcode, or whose pin is far from the booked point.",
+      "places-warn-gap": "From 10 to 5000 metres.",
+      "places-notes-per-courier": "From 1 to 20, counted over 24 hours.",
+      "places-notes-per-place": "From 1 to 500."
     },
     "day": {
       "mon": "Monday",
@@ -3406,6 +3451,11 @@
       "road-matrix-state": {
         "off": "Off",
         "shadow": "Shadow (compare only)",
+        "on": "On"
+      },
+      "places-arrival-mode": {
+        "off": "Off",
+        "shadow": "Shadow (record only)",
         "on": "On"
       }
     },
@@ -4968,6 +5018,140 @@
     "error": {
       "not-available": "AI suggestions are not available now. Everything else works as before.",
       "failed": "The AI could not answer now. Try again later."
+    }
+  },
+  "places": {
+    "title": "Places",
+    "detail-title": "Place",
+    "intro": "What couriers have learned about addresses: how to get in, where to park and where the door really is.",
+    "back": "Back to places",
+    "keep": "Keep it",
+    "not-recorded": "Not recorded",
+    "no-access": {
+      "title": "Places",
+      "body": "Your role does not include places. Ask an admin to change your role."
+    },
+    "search": {
+      "label": "Search by address or postcode",
+      "submit": "Search"
+    },
+    "pages": {
+      "label": "Pages of places",
+      "first": "First page",
+      "next": "Next page"
+    },
+    "empty": {
+      "title": "No places yet",
+      "body": "An address appears here once a courier adds something to it or a delivery there teaches its pin.",
+      "search-title": "No place matches",
+      "search-body": "Try part of the street name or the postcode."
+    },
+    "table-caption": "Remembered addresses",
+    "label": {
+      "address": "Address",
+      "building": "Building",
+      "entrance": "Entrance",
+      "parking": "Parking",
+      "pin": "Pin",
+      "notes": "Notes",
+      "access-code": "Access code",
+      "updated": "Updated"
+    },
+    "access": {
+      "title": "Getting in"
+    },
+    "code": {
+      "saved": "Saved",
+      "none": "None",
+      "hidden": "The code itself is never shown in this panel.",
+      "remove": "Remove access code",
+      "confirm-title": "Remove this access code?",
+      "confirm-body": "Couriers will no longer see a code for this address until one is added again.",
+      "removed": "Access code removed."
+    },
+    "notes": {
+      "title": "Courier notes ({count})",
+      "empty": "No notes for this address.",
+      "hidden": "Hidden",
+      "hide": "Hide note",
+      "hide-name": "Hide note from {when}",
+      "confirm-title": "Hide this note?",
+      "confirm-body": "Couriers will no longer see it.",
+      "done": "Note hidden.",
+      "by": "{name}, {when}"
+    },
+    "pin": {
+      "title": "Pin",
+      "none": "Booked point",
+      "booked-point": "No learned pin yet. Couriers are sent to the booked point.",
+      "samples": "{count, plural, =0 {No positions} one {# position} other {# positions}}",
+      "source": {
+        "learned": "Learned from handovers",
+        "corrected": "Corrected by a courier"
+      },
+      "forget": "Forget pin",
+      "confirm-title": "Forget this pin?",
+      "confirm-body": "The pin and the positions it was learned from are deleted. Couriers are sent to the booked point until a new pin is learned.",
+      "forgotten": "Pin forgotten.",
+      "corrections": "Courier corrections"
+    },
+    "check": {
+      "title": "Address check",
+      "badge": "Check address",
+      "low": "Check address",
+      "fine": "No warning",
+      "unavailable": "The address check cannot be read now.",
+      "stop": {
+        "pickup": "Pickup",
+        "dropoff": "Drop-off"
+      },
+      "reason": {
+        "postcode-only": "Located only by postcode, so the pin is the centre of the area.",
+        "pin-gap": "The pin learned from couriers is far from the booked point."
+      },
+      "gap": "Gap: {metres} m.",
+      "no-arrivals": "No automatic arrival recorded.",
+      "arrivals": {
+        "pickup": "Arrivals detected at pickup",
+        "dropoff": "Arrivals detected at drop-off"
+      },
+      "detected": {
+        "shadow": "Detected {when} (shadow, not applied)",
+        "on": "Arrived automatically {when}"
+      },
+      "tapped": "Courier tapped Arrived {when}",
+      "no-tap": "No courier tap recorded",
+      "undone": "Undone {when}",
+      "open": {
+        "pickup": "Open pickup place",
+        "dropoff": "Open drop-off place"
+      }
+    },
+    "summary": {
+      "title": "Automatic arrival, last {days} days",
+      "unavailable": "The arrival figures cannot be read now.",
+      "nothing": "Nothing detected yet.",
+      "advice": "Check the gap and the undone count before switching to On.",
+      "seconds": "{seconds} s",
+      "no-figure": "No data",
+      "mode": {
+        "off": "Off",
+        "shadow": "Shadow",
+        "on": "On"
+      },
+      "figure": {
+        "detected": "Arrivals detected",
+        "with-manual": "Also tapped by the courier",
+        "median": "Typical gap to the tap (median)",
+        "p90": "Gap, 9 in 10 within",
+        "applied": "Applied automatically",
+        "undone": "Undone by the courier"
+      }
+    },
+    "error": {
+      "places": {
+        "not-found": "This address or note is no longer there. Reload the page."
+      }
     }
   }
 }

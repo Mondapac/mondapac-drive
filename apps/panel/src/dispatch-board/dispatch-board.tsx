@@ -22,6 +22,7 @@ import type { BaseMap } from '../live-map/base-style.ts';
 import { MapCanvas, type CourierTone } from '../live-map/map-canvas.tsx';
 import { MapStream } from '../live-map/map-stream.ts';
 import type { MapDelivery, NearbyCourier } from '../live-map/model.ts';
+import { CheckAddressBadge } from '../places/low-confidence.tsx';
 import { ActionButton } from '../ops/action-button.tsx';
 import { messageFor } from '../ops/errors.ts';
 import { useNotice } from '../ops/notice.tsx';
@@ -740,6 +741,7 @@ export function DispatchBoard({
                           ) : null}
                         </span>
                       ) : null}
+                      <CheckAddressBadge deliveryId={row.id} />
                       <span className="truncate text-sm text-fg-muted" title={row.reference}>
                         {t('route', {
                           merchant: merchantNames[row.merchantId] ?? shortId(row.merchantId),
