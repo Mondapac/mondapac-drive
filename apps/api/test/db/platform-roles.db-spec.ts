@@ -184,7 +184,7 @@ describe.each(TEST_MARKETS)('the role catalogue in market %s (database, slice 10
     });
     // The operator holds keys the reader lacks (R1).
     expect(entry(await seededRole('operator'))).toMatchObject({
-      permissionCount: 26,
+      permissionCount: 30,
       grantable: false,
     });
     expect(entry(await seededRole('platform-administrator'))).toMatchObject({
