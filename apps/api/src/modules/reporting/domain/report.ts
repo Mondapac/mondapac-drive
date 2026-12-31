@@ -17,6 +17,53 @@ import {
 export const REPORT_RANGES = ['today', '7d', '30d', 'custom'] as const;
 export type ReportRange = (typeof REPORT_RANGES)[number];
 
+/**
+ * The parts of the report a page may ask for by name (package 108, the marketplace's Analytics
+ * structure: each page reads only what its cards show). The period, the KPI figures against the
+ * period before and the Market's settings always come; these are the heavier parts on top.
+ */
+export const REPORT_SECTIONS = [
+  'series',
+  'by-hour',
+  'reasons',
+  'areas',
+  'sellers',
+  'dispatch',
+  'couriers',
+] as const;
+export type ReportSection = (typeof REPORT_SECTIONS)[number];
+
+/** Why a `sections` list is refused, one code (the marketplace's `details.fields` codes). */
+export type SectionsRefusal = 'format' | 'required' | 'enum' | 'duplicate';
+
+const isSection = (name: string): name is ReportSection =>
+  (REPORT_SECTIONS as readonly string[]).includes(name);
+
+/**
+ * The `sections` query: a comma list of {@link REPORT_SECTIONS}. Left out: null, every section;
+ * empty: none (a page of KPI figures only). Refused: not one text (`format`, also the parameter given twice), an empty name (`required`),
+ * a name not in the set (`enum`), a name given twice (`duplicate`).
+ */
+export function parseReportSections(value: unknown):
+  | { readonly ok: true; readonly value: ReadonlySet<ReportSection> | null }
+  | {
+      readonly ok: false;
+      readonly error: SectionsRefusal;
+    } {
+  if (value === undefined) return { ok: true, value: null };
+  if (typeof value !== 'string') return { ok: false, error: 'format' };
+  if (value === '') return { ok: true, value: new Set() };
+  const names = value.split(',').map((name) => name.trim());
+  const wanted = new Set<ReportSection>();
+  for (const name of names) {
+    if (name === '') return { ok: false, error: 'required' };
+    if (!isSection(name)) return { ok: false, error: 'enum' };
+    if (wanted.has(name)) return { ok: false, error: 'duplicate' };
+    wanted.add(name);
+  }
+  return { ok: true, value: wanted };
+}
+
 /** The longest custom period, in days. */
 export const MAX_CUSTOM_DAYS = 92;
 /** How far back a custom period may start, in days before today. */

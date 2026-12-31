@@ -13,6 +13,8 @@ import {
   reportPeriod,
   reportReadFrom,
   reportSeries,
+  parseReportSections,
+  REPORT_SECTIONS,
   type ReportPeriod,
   type ReportRow,
 } from './report';
@@ -415,6 +417,25 @@ describe.each(MARKETS)('reports in market $code', ({ zone, level }) => {
         ['2026-12-11', 'north', 0, 1],
         ['2026-12-11', 'south', 1, 0],
       ]);
+    });
+  });
+
+  describe('sections a page asks for (package 108)', () => {
+    it('reads every part when none is named, and the named ones otherwise', () => {
+      expect(parseReportSections(undefined)).toEqual({ ok: true, value: null });
+      const named = parseReportSections('reasons, by-hour');
+      expect(named.ok && [...(named.value ?? [])]).toEqual(['reasons', 'by-hour']);
+      const all = parseReportSections(REPORT_SECTIONS.join(','));
+      expect(all.ok && all.value?.size).toBe(REPORT_SECTIONS.length);
+      const none = parseReportSections('');
+      expect(none.ok && none.value?.size).toBe(0);
+    });
+
+    it('refuses a list it cannot read, with one code', () => {
+      expect(parseReportSections(['areas', 'sellers'])).toEqual({ ok: false, error: 'format' });
+      expect(parseReportSections('areas,')).toEqual({ ok: false, error: 'required' });
+      expect(parseReportSections('areas,money')).toEqual({ ok: false, error: 'enum' });
+      expect(parseReportSections('areas,areas')).toEqual({ ok: false, error: 'duplicate' });
     });
   });
 });
