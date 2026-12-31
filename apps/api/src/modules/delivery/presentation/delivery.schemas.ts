@@ -112,6 +112,11 @@ export const createDeliveryBody = z.strictObject({
     ])
     .transform((value) => BigInt(value))
     .optional(),
+  /**
+   * The seller's expected prep minutes (package 101): the order is expected ready this long
+   * after booking. At most the Market's `seller-sla` longest (checked by the use case).
+   */
+  prepMinutes: z.number().int().min(0).max(240).optional(),
   ...shared,
 });
 

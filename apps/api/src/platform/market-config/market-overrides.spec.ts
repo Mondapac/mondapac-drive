@@ -747,3 +747,59 @@ describe.each([
     ]);
   });
 });
+
+describe.each([AU, ZZ])('the seller SLA section in %s (handoff 101)', (market) => {
+  it('lists the gating switch, the wait tolerance and the SLA numbers', () => {
+    const { registry } = setup();
+    const paths = leavesOf('seller-sla', registry.defaults(market), []).map((leaf) => leaf.path);
+    expect(paths).toEqual([
+      'delivery.sellers.sla.readyGating',
+      'delivery.sellers.latePickupMinutes',
+      'delivery.sellers.sla.defaultPrepMinutes',
+      'delivery.sellers.sla.maxPrepMinutes',
+      'delivery.sellers.sla.offerLeadMinutes',
+      'delivery.sellers.sla.prepGraceMinutes',
+      'delivery.sellers.sla.prepOnTimeTargetPercent',
+      'delivery.sellers.sla.notReadyMaxPercent',
+      'delivery.sellers.sla.waitTargetMinutes',
+    ]);
+  });
+
+  it('turns gating on at run time and refuses a state or a prep time the file forbids', () => {
+    const { registry, overrides } = setup();
+    const defaults = registry.defaults(market);
+    expect(defaults.delivery.sellers.sla.readyGating).toBe('shadow');
+    overrides.set(market, [
+      entry('seller-sla', {
+        'delivery.sellers.sla.readyGating': 'on',
+        'delivery.sellers.sla.offerLeadMinutes': 4,
+      }),
+    ]);
+    expect(registry.get(market).delivery.sellers.sla.readyGating).toBe('on');
+    expect(registry.get(market).delivery.sellers.sla.offerLeadMinutes).toBe(4);
+    expect(
+      overrides.preview(
+        market,
+        defaults,
+        'seller-sla',
+        { 'delivery.sellers.sla.readyGating': 'always' },
+        [],
+      ),
+    ).not.toEqual([]);
+    expect(
+      overrides.preview(
+        market,
+        defaults,
+        'seller-sla',
+        {
+          'delivery.sellers.sla.defaultPrepMinutes': 200,
+          'delivery.sellers.sla.maxPrepMinutes': 100,
+        },
+        [],
+      ),
+    ).not.toEqual([]);
+    expect(checkLeaves('seller-sla', { 'delivery.rateCard.minimumFare': 0 }, defaults, [])).toEqual(
+      ['delivery.rateCard.minimumFare: not a setting of seller-sla'],
+    );
+  });
+});

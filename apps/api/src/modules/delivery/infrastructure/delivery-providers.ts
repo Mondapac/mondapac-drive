@@ -26,6 +26,8 @@ import {
   type MarketSettingsProvider,
 } from '../application/ports';
 import { SELLER_PROFILES, SELLER_READER } from '../application/seller-ports';
+import { READY_SIGNALS } from '../application/ready-ports';
+import { PrismaReadySignalRepository } from './prisma-ready-signal.repository';
 import { PrismaSellerProfileRepository, PrismaSellerReader } from './prisma-seller.repositories';
 import { HmacRecipientPins, pinKey } from './hmac-recipient-pins';
 import { PrismaDeliveryActivityRepository } from './prisma-delivery-activity.repository';
@@ -60,6 +62,11 @@ export const deliveryProviders: Provider[] = [
     provide: SELLER_READER,
     inject: [PrismaService],
     useFactory: (prisma: PrismaService) => new PrismaSellerReader(prisma),
+  },
+  {
+    provide: READY_SIGNALS,
+    inject: [PrismaService],
+    useFactory: (prisma: PrismaService) => new PrismaReadySignalRepository(prisma),
   },
   {
     provide: SELLER_PROFILES,
