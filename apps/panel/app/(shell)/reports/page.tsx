@@ -19,6 +19,7 @@ import {
 } from '../../../src/dashboard/dashboard-charts.tsx';
 import { AiSuggestion } from '../../../src/ai/ai-suggestion.tsx';
 import { aiAvailable } from '../../../src/ai/load.ts';
+import { ForecastAccuracyCard } from '../../../src/forecast/accuracy-card.tsx';
 import { NoAccess } from '../../../src/ops/no-access.tsx';
 import { HourChart } from '../../../src/reports/report-charts.tsx';
 import { loadReport, REPORT_EXPORT, REPORT_VIEW } from '../../../src/reports/load.ts';
@@ -603,6 +604,7 @@ export default async function ReportsPage({
             </p>
           </>
         )}
+        <ForecastAccuracyCard keys={keys} />
       </div>
     </AdminShell>
   );

@@ -199,6 +199,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.dispatch.manage'],
       },
+      // Demand forecast and shift suggestions (handoff 100): one dispatcher, audited.
+      {
+        id: 'forecasting',
+        labelKey: 'settings.hub.link.forecasting',
+        keywordsKey: 'settings.hub.words.forecasting',
+        descriptionKey: 'settings.hub.about.forecasting',
+        href: '/settings/forecasting',
+        view: ['settings.market.view'],
+        manage: ['settings.dispatch.manage'],
+      },
     ],
   },
   // What couriers earn: two admins, like the rate card (owner decision 2026-12-13).

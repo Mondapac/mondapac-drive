@@ -13,3 +13,6 @@ export { courierSuspended, courierWentOffline, courierWentOnline } from './domai
 // For dispatch's smart ranking (handoff 80): acceptance, on-time and deliveries today.
 export { CourierRankingFacts } from './application/use-cases/courier-ranking-facts.use-case';
 export type { RankingFacts } from './application/use-cases/courier-ranking-facts.use-case';
+// For forecasting (handoff 100): planned shifts by area and time, and open-shift eligibility.
+export { ShiftCoverage } from './application/use-cases/shift-coverage.use-case';
+export type { PlannedSpan } from './application/use-cases/shift-coverage.use-case';

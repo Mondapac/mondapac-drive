@@ -79,6 +79,9 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     // AI gateway lite (handoff 84): the report's AI summary on a click (reporting.report.view,
     // admins). A labelled suggestion: never stored, changes nothing.
     'reporting/admin/report/ai-summary',
+    // Demand forecast (handoff 100): open a shift for gig couriers from a gap
+    // (forecasting.open-shift.manage, audited; only while the forecast is on).
+    'forecasting/admin/open-shifts',
   ]),
 };
 
@@ -188,6 +191,8 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'dispatch/admin/planner/routes/:id/delete',
     // Package 81 (dispatch.route.plan, audited): lock a planned route from auto-plan, or unlock.
     'dispatch/admin/planner/routes/:id/lock',
+    // Demand forecast (handoff 100): cancel an open shift before it starts (audited).
+    'forecasting/admin/open-shifts/:id/cancel',
   ],
   PUT: [
     'identity/admin/roles/:id',

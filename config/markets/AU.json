@@ -542,6 +542,20 @@
     "outsideRegion": ["anthropic-api"],
     "routes": {}
   },
+  "forecasting": {
+    "state": "shadow",
+    "horizonDays": 7,
+    "slotMinutes": 30,
+    "historyWeeks": 8,
+    "minHistoryWeeks": 3,
+    "recencyPercent": 80,
+    "deliveriesPerCourierHour": 2.5,
+    "bufferPercent": 15,
+    "minCouriers": 1,
+    "events": [],
+    "openShifts": { "minMinutes": 120, "maxPerCourierPerDay": 1, "claimCutoffMinutes": 30 },
+    "accuracyDays": 28
+  },
   "events": {
     "inboxRetentionDays": 30
   }

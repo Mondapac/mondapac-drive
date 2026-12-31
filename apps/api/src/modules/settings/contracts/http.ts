@@ -18,7 +18,8 @@ export type SettingSection =
   | 'smart-dispatch'
   | 'dispatch-pay-boost'
   | 'cold-chain-dispatch'
-  | 'ai';
+  | 'ai'
+  | 'forecasting';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
 

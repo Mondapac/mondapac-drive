@@ -25,6 +25,7 @@ export const SETTING_SECTIONS = [
   'dispatch-pay-boost',
   'cold-chain-dispatch',
   'ai',
+  'forecasting',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -54,7 +55,9 @@ export function categoryOf(section: SettingSection): SettingCategory {
     section === 'planner' ||
     section === 'weather' ||
     section === 'smart-dispatch' ||
-    section === 'cold-chain-dispatch'
+    section === 'cold-chain-dispatch' ||
+    // Demand forecast and open shifts (handoff 100): planning, one admin, audited.
+    section === 'forecasting'
   ) {
     return 'dispatch';
   }

@@ -78,7 +78,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
     expect(worker.get(SubscriptionRegistry).names()).toEqual(api.get(SubscriptionRegistry).names());
   });
 
-  it("registers identity's mail and the delivery subscriptions of agents, billing, dispatch, fleet, notifications, reporting and tracking and seals the registry (P 6.4)", () => {
+  it("registers identity's mail and the delivery subscriptions of agents, billing, dispatch, fleet, forecasting, notifications, reporting and tracking and seals the registry (P 6.4)", () => {
     const subscriptions = graphs.get('worker')!.get(SubscriptionRegistry);
 
     expect(subscriptions.names()).toEqual([
@@ -104,6 +104,8 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'fleet.track-offer-expired',
       'fleet.track-offer-sent',
       'fleet.track-offer-withdrawn',
+      'forecasting.record-booking',
+      'forecasting.record-cancellation',
       'identity.invitation-mail',
       'identity.link-mail',
       'identity.other-sessions-signed-out-mail',
@@ -135,6 +137,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
     expect(subscriptions.subscribersOf('delivery.booked.v1')).toEqual([
       'dispatch.open-job',
       'fleet.track-delivery-booked',
+      'forecasting.record-booking',
       'notifications.delivery-booked',
       'reporting.record-delivery-booked',
       'tracking.delivery-booked',
@@ -157,6 +160,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'dispatch.cancel-job',
       'dispatch.follow-route-cancel',
       'fleet.follow-delivery-cancelled',
+      'forecasting.record-cancellation',
       'notifications.delivery-cancelled',
       'reporting.record-delivery-cancelled',
       'tracking.delivery-cancelled',
