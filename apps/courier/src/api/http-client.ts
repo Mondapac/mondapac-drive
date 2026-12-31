@@ -298,9 +298,9 @@ export function createHttpCourierApi(options: Options): CourierApi {
       call('POST', ROUTES.instant, requestedInstant, { amount, key }),
     statement: (period) => call('GET', () => ROUTES.statement(period, 'json'), courierStatement),
     statementCsv: (period) =>
-      call('GET', () => ROUTES.statement(period, 'csv'), null, undefined, {
+      call<string>('GET', () => ROUTES.statement(period, 'csv'), null, undefined, {
         text: true,
-      }) as Promise<string>,
+      }),
     deliveryPay: (deliveryId) => call('GET', () => ROUTES.deliveryPay(deliveryId), deliveryPay),
     shiftPlan: () => call('GET', ROUTES.shiftPlan, courierShiftPlan),
     messages: () => call('GET', ROUTES.messages, courierMessages),
