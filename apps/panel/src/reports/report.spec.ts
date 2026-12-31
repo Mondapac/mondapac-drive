@@ -9,6 +9,7 @@ import {
   periodProblem,
   reportCsv,
   reportHref,
+  sectionsPart,
   type DailyLines,
   type Figures,
 } from './report.ts';
@@ -61,10 +62,17 @@ describe('the report filter', () => {
   it('builds the API query and the page links', () => {
     const custom = parseReportFilter({ range: 'custom', from: '2026-12-01', to: '2026-12-05' });
     expect(filterQuery(custom)).toBe('?range=custom&from=2026-12-01&to=2026-12-05');
-    expect(reportHref(custom, { range: '7d' })).toBe('/reports?range=7d');
-    expect(reportHref({ ...custom, area: 'north' }, {})).toBe(
-      '/reports?range=custom&from=2026-12-01&to=2026-12-05&area=north',
+    expect(reportHref('/reports/service', custom, { range: '7d' })).toBe(
+      '/reports/service?range=7d',
     );
+    expect(reportHref('/reports/areas', { ...custom, area: 'north' })).toBe(
+      '/reports/areas?range=custom&from=2026-12-01&to=2026-12-05&area=north',
+    );
+  });
+
+  it('asks the API only for the parts a page reads', () => {
+    expect(sectionsPart(['reasons', 'dispatch'])).toBe('&sections=reasons,dispatch');
+    expect(sectionsPart([])).toBe('&sections=');
   });
 
   it('names a custom period it will not ask for: out of order or over 92 days', () => {
