@@ -4,6 +4,7 @@ import { t, type TranslationKey } from '../i18n';
 const MESSAGES: Readonly<Record<string, TranslationKey>> = {
   'delivery.pin-wrong': 'errors.pinMismatch',
   'delivery.pin-locked': 'errors.pinLocked',
+  'delivery.photo-proof-required': 'errors.photoProofRequired',
   'delivery.proof-photo-unknown': 'errors.photoUnknown',
   'proof-photo.too-large': 'errors.photoRejected',
   'proof-photo.unsupported-type': 'errors.photoRejected',

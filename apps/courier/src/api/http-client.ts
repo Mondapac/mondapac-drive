@@ -22,6 +22,7 @@ import {
   offerAccepted,
   proofPhoto,
   pushDevice,
+  integrityStatus,
   type CourierStatus,
   type Job,
   courierMe,
@@ -77,6 +78,7 @@ export const ROUTES = {
   referral: '/agents/courier/referral',
   balance: (limit: number) => `/payouts/courier/me/balance?limit=${Math.trunc(limit)}`,
   pushDevice: '/notifications/courier/me/push-device',
+  integrityDevice: '/integrity/courier/device',
 } as const;
 
 type Fetch = (input: string, init: RequestInit) => Promise<Response>;
@@ -288,6 +290,12 @@ export function createHttpCourierApi(options: Options): CourierApi {
       await call('PUT', ROUTES.pushDevice, null, parsed.data);
     },
     removePushDevice: () => call('DELETE', ROUTES.pushDevice, null),
+    reportIntegrityDevice: (report) =>
+      call('POST', ROUTES.integrityDevice, integrityStatus, {
+        installId: report.installId,
+        mockReadings: report.mockReadings,
+        tampered: report.tampered,
+      }),
   };
 }
 

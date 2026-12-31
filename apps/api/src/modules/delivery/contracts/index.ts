@@ -43,3 +43,6 @@ export type {
   DispatchStop,
 } from '../application/use-cases/system-reads.use-case';
 export type { WaitingSeconds } from '../domain/waiting-time';
+// Handoff 99: where integrity plugs in "photo proof only" for a courier.
+export { PhotoProofPolicies } from './photo-proof-policy';
+export type { PhotoProofPolicy } from './photo-proof-policy';

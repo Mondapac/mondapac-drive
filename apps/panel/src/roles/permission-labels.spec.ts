@@ -29,6 +29,8 @@ const ADMIN_KEYS = [
   'fleet.shift-plan.manage',
   'fleet.document.review',
   'fleet.vehicle.manage',
+  'integrity.case.view',
+  'integrity.case.decide',
   'identity.admin-account.view',
   'identity.admin-account.invite',
   'identity.admin-account.disable',

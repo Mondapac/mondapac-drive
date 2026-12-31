@@ -108,6 +108,23 @@ export interface CourierApi {
   registerPushDevice(device: PushDevice): Promise<void>;
   /** Stops offer pushes to this session's device; idempotent. */
   removePushDevice(): Promise<void>;
+  /**
+   * Reports this install to fraud review (`POST /integrity/courier/device`, handoff 99): its
+   * random install id, mocked fixes since the last report, the root or jailbreak hint.
+   */
+  reportIntegrityDevice(report: IntegrityDeviceReport): Promise<IntegrityStatus>;
+}
+
+/** What the app reports about its install (handoff 99); never a hardware id or a location. */
+export interface IntegrityDeviceReport {
+  readonly installId: string;
+  readonly mockReadings: number;
+  readonly tampered: boolean;
+}
+
+/** Whether an admin's decision requires a photo for every delivery for now. */
+export interface IntegrityStatus {
+  readonly photoProofRequired: boolean;
 }
 
 /**

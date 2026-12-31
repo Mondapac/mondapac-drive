@@ -9,6 +9,7 @@ import { payoutsSchema } from './payouts-config';
 import { agentsSchema } from './agents-config';
 import { billingSchema } from './billing-config';
 import { aiSchema } from './ai-config';
+import { integritySchema } from './integrity-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 const TIME_ZONES = new Set(Intl.supportedValuesOf('timeZone'));
@@ -1204,6 +1205,11 @@ const marketSchema = z
      * data; the settings inside default to off and 0.
      */
     ai: aiSchema,
+    /**
+     * Fraud and integrity signals (handoff 99, integrity-config.ts): each signal's switch and
+     * score, the detectors' thresholds and the retention of their data.
+     */
+    integrity: integritySchema,
     events: eventsSchema,
   })
   .refine((market) => market.supportedLocales.includes(market.defaultLocale), {

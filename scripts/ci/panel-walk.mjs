@@ -52,6 +52,10 @@ export const EXTRA_PAGES = [
   '/reports/areas?range=30d',
   '/reports/sellers?range=30d',
   '/reports/money?range=30d',
+  // Package 99: fraud review tabs and its settings page.
+  '/integrity?tab=decided',
+  '/integrity?tab=tuning',
+  '/settings/integrity',
 ];
 
 /**

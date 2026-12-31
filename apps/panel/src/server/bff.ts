@@ -188,6 +188,8 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'dispatch/admin/planner/routes/:id/delete',
     // Package 81 (dispatch.route.plan, audited): lock a planned route from auto-plan, or unlock.
     'dispatch/admin/planner/routes/:id/lock',
+    // Fraud and integrity review (handoff 99): an admin's decision on a case, with a reason.
+    'integrity/admin/cases/:id/decision',
   ],
   PUT: [
     'identity/admin/roles/:id',

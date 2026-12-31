@@ -25,6 +25,7 @@ export const SETTING_SECTIONS = [
   'dispatch-pay-boost',
   'cold-chain-dispatch',
   'ai',
+  'integrity',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -60,7 +61,8 @@ export function categoryOf(section: SettingSection): SettingCategory {
   }
   // Sign-in (admin session times) is the Platform Administrator's operations key, and a second
   // admin approves it. The AI settings (handoff 84) are the operations key too: a senior admin,
-  // audited, one admin so the emergency stop works at once.
+  // audited, one admin so the emergency stop works at once. The integrity signals (handoff 99)
+  // are the operations key as well: one admin, audited; no signal ever acts on a courier alone.
   return 'operations';
 }
 

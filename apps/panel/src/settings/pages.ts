@@ -42,6 +42,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'dispatch-pay-boost',
   'courier-rules',
   'ai',
+  'integrity',
 ];
 
 export function isSettingPage(value: string): value is SettingSection {
@@ -57,6 +58,33 @@ const field = (path: string, unit: Unit, id: string): FieldSpec => ({
   labelKey: `settings.field.${id}`,
   helpKey: `settings.help.${id}`,
 });
+
+// Fraud and integrity signals (handoff 99): each signal's switch and score, then the thresholds.
+const INTEGRITY_SIGNAL = /^integrity\.signals\.([a-z-]+)\.(mode|score)$/u;
+const INTEGRITY_NUMBERS: readonly (readonly [string, Unit, string])[] = [
+  ['highScore', 'count', 'integrity-high-score'],
+  ['repeatHours', 'count', 'integrity-repeat-hours'],
+  ['photoProofDays', 'days', 'integrity-photo-proof-days'],
+  ['retentionDays', 'days', 'integrity-retention-days'],
+  ['mockMinReadings', 'count', 'integrity-mock-min-readings'],
+  ['maxSpeedKmh', 'count', 'integrity-max-speed'],
+  ['speedMinSeconds', 'seconds', 'integrity-speed-min-seconds'],
+  ['dropOffMaxMetres', 'metres', 'integrity-drop-off-max'],
+  ['lookbackMinutes', 'minutes', 'integrity-lookback'],
+  ['stopMinSeconds', 'seconds', 'integrity-stop-min-seconds'],
+  ['stopRadiusMetres', 'metres', 'integrity-stop-radius'],
+  ['deviceWindowHours', 'count', 'integrity-device-window'],
+  ['maxDevicesPerCourier', 'count', 'integrity-max-devices'],
+  ['boostWindowDays', 'days', 'integrity-boost-window'],
+  ['boostMinCount', 'count', 'integrity-boost-min'],
+  ['tipWindowDays', 'days', 'integrity-tip-window'],
+  ['tipMinCount', 'count', 'integrity-tip-min'],
+  ['notDeliveredWindowDays', 'days', 'integrity-not-delivered-window'],
+  ['notDeliveredMinCount', 'count', 'integrity-not-delivered-min'],
+];
+const INTEGRITY_FIXED: readonly FieldSpec[] = INTEGRITY_NUMBERS.map(([name, unit, id]) =>
+  field(`integrity.${name}`, unit, id),
+);
 
 const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
   [
@@ -164,6 +192,7 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('ai.stopped', 'toggle', 'ai-stopped'),
     field('ai.caps.marketDayMicroUsd', 'usd', 'ai-market-day'),
     field('ai.caps.marketMonthMicroUsd', 'usd', 'ai-market-month'),
+    ...INTEGRITY_FIXED,
   ].map((spec) => [spec.path, spec]),
 );
 
@@ -197,6 +226,12 @@ export function fieldOf(
       labelKey: `settings.field.${id}`,
       helpKey: `settings.help.${id}`,
     };
+  }
+  const signal = INTEGRITY_SIGNAL.exec(path);
+  if (signal !== null) {
+    return signal[2] === 'mode'
+      ? { ...field(path, 'choice', 'integrity-mode'), choices: FEATURE_STATES }
+      : field(path, 'count', 'integrity-score');
   }
   const area = AREA.exec(path);
   if (area !== null) {
@@ -364,6 +399,45 @@ export function cardsOf(
           ),
         ),
       ];
+    // One card per signal (its switch and score), then the shared numbers.
+    case 'integrity': {
+      const kinds = [
+        ...new Set(fields.flatMap((spec) => INTEGRITY_SIGNAL.exec(spec.path)?.[1] ?? [])),
+      ];
+      const numbers = (...names: string[]) => named(...names.map((name) => `integrity.${name}`));
+      return [
+        ...card(
+          'integrity-review',
+          numbers('highScore', 'repeatHours', 'photoProofDays', 'retentionDays'),
+        ),
+        ...kinds.flatMap((kind) => card(`integrity-${kind}`, having(`integrity.signals.${kind}.`))),
+        ...card(
+          'integrity-trips',
+          numbers(
+            'mockMinReadings',
+            'maxSpeedKmh',
+            'speedMinSeconds',
+            'dropOffMaxMetres',
+            'lookbackMinutes',
+            'stopMinSeconds',
+            'stopRadiusMetres',
+          ),
+        ),
+        ...card(
+          'integrity-accounts',
+          numbers(
+            'deviceWindowHours',
+            'maxDevicesPerCourier',
+            'boostWindowDays',
+            'boostMinCount',
+            'tipWindowDays',
+            'tipMinCount',
+            'notDeliveredWindowDays',
+            'notDeliveredMinCount',
+          ),
+        ),
+      ];
+    }
     case 'courier-pay': {
       const vehicles = [...new Set(fields.flatMap((spec) => PAY.exec(spec.path)?.[1] ?? []))];
       return [

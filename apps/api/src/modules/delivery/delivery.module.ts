@@ -1,5 +1,6 @@
 import { Module, type FactoryProvider } from '@nestjs/common';
 import { IdentityModule } from '../identity';
+import { PhotoProofPolicies } from './contracts/photo-proof-policy';
 import type { Clock, IdGenerator } from '@mondapac-drive/shared-kernel';
 import { registerPermissions, USE_CASE_GATE, type UseCaseGate } from '../../platform/authz';
 import { registerAuditActions } from '../../platform/audit/audit-action-catalogue';
@@ -282,7 +283,7 @@ function sellerUseCase<U>(
     deliveryUseCase(ViewAssignment),
     {
       provide: ReportAssignmentEvent,
-      inject: [...DELIVERY_DEPENDENCIES, RECIPIENT_PINS, PROOF_PHOTOS],
+      inject: [...DELIVERY_DEPENDENCIES, RECIPIENT_PINS, PROOF_PHOTOS, PhotoProofPolicies],
       useFactory: (
         gate: UseCaseGate,
         deliveries: DeliveryRepository,
@@ -292,6 +293,7 @@ function sellerUseCase<U>(
         outbox: OutboxWriter,
         pins: RecipientPins,
         photos: ProofPhotoRepository,
+        photoProof: PhotoProofPolicies,
       ) =>
         new ReportAssignmentEvent(gate, {
           deliveries,
@@ -301,6 +303,7 @@ function sellerUseCase<U>(
           outbox,
           pins,
           photos,
+          photoProof,
         }),
     },
     {
@@ -437,6 +440,7 @@ function sellerUseCase<U>(
     PersistenceModule.auditWriterFor('delivery'),
     registerAuditActions('delivery', DELIVERY_AUDIT_ACTIONS),
     registerEvents('delivery', DELIVERY_EVENTS),
+    PhotoProofPolicies,
     registerSubscriptionsFrom(
       'delivery',
       [RecordDispatchAssignment, RecordDispatchExhausted, RecordDispatchDecline],
@@ -448,6 +452,8 @@ function sellerUseCase<U>(
     ),
   ],
   exports: [
+    // Handoff 99: integrity plugs its "photo proof only" decision in here.
+    PhotoProofPolicies,
     DeliveryDispatchView,
     DeliveryRecipients,
     DeliveryReferences,

@@ -219,8 +219,9 @@ function JobSteps({
     onSuccess: (updated, temperatureCelsius) => settle(updated, temperatureCelsius),
     onError: (error) => {
       if (!(error instanceof ApiError)) return;
-      if (error.code === 'delivery.pin-locked') {
-        // PIN entry is closed for this delivery: the photo is the only proof left.
+      if (error.code === 'delivery.pin-locked' || error.code === 'delivery.photo-proof-required') {
+        // PIN entry is closed for this delivery (or an admin asked for photos, handoff 99): the
+        // photo is the only proof left.
         setPinLocked(true);
         changeProof({ kind: 'photo', photo: null });
       } else if (error.code === 'delivery.proof-photo-unknown') {

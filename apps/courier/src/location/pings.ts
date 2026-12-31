@@ -3,6 +3,8 @@ import type { LocationPing } from '../api/schemas';
 /** The fields of an expo-location fix that a ping uses. */
 export interface LocationFix {
   readonly timestamp: number;
+  /** Android: the OS marked the fix as coming from a mock location app. */
+  readonly mocked?: boolean;
   readonly coords: {
     readonly latitude: number;
     readonly longitude: number;

@@ -49,6 +49,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     tracking: ['USAGE'],
     fleet: ['USAGE'],
     reporting: ['USAGE'],
+    integrity: ['USAGE'],
     settings: ['USAGE'],
   },
   tables: {
@@ -564,6 +565,26 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
         'version',
       ],
     },
+    // Handoff 99: integrity's signals, cases and observations; written once but for a case,
+    // deleted by the retention purge.
+    'integrity.signals': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    'integrity.cases': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: [
+        'decided_at',
+        'decided_by',
+        'decision',
+        'last_signal_at',
+        'photo_proof_until',
+        'reason',
+        'score',
+        'signal_count',
+        'status',
+        'version',
+      ],
+    },
+    'integrity.observations': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    'integrity.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     // Prisma's own bookkeeping, owned by the migration role; nothing for the application.
     'public._prisma_migrations': { table: [], columnUpdate: [] },
   },

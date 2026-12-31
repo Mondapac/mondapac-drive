@@ -12,3 +12,6 @@ export { FindArrivingDeliveries } from './application/use-cases/find-arriving-de
 export type { ArrivingDeliveries } from './application/use-cases/find-arriving-deliveries.use-case';
 export type { NearbyQuery } from './application/use-cases/view-courier-positions.use-case';
 export type { LivePosition, NearbyCourier } from './domain/live-position';
+// Integrity's read of a delivered delivery's trail (handoff 99, rule `system`).
+export { DeliveryTrailForReview } from './application/use-cases/delivery-trail-for-review.use-case';
+export type { Breadcrumb } from './domain/breadcrumb';

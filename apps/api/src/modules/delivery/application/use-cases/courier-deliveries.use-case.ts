@@ -19,6 +19,7 @@ import {
 } from '../deliveries';
 import { refusingBrokenRules, type DeliveryFailure } from '../failure';
 import type { ProofPhotoRepository, RecipientPins } from '../ports';
+import type { PhotoProofPolicy } from '../../contracts/photo-proof-policy';
 import type { DeliveryRef } from './merchant-deliveries.use-case';
 
 /** The events a courier reports on its own assignment: progress, proof and the return. */
@@ -83,6 +84,8 @@ export type OfferedProof =
 export interface ReportAssignmentDependencies extends DeliveryAccessDependencies {
   readonly pins: RecipientPins;
   readonly photos: ProofPhotoRepository;
+  /** Integrity's "photo proof only" for a courier (handoff 99); absent, a PIN is accepted. */
+  readonly photoProof?: PhotoProofPolicy;
 }
 
 /** What the unit decided: the step was recorded, or a wrong PIN was counted. */
@@ -142,6 +145,10 @@ export class ReportAssignmentEvent extends UseCase<ReportInput, DeliveryState, D
     }
     const { market } = context;
     const settings = this.deps.markets.get(market.marketId);
+    // A reviewer asked this courier for photo proof (integrity, handoff 99): no PIN.
+    if (offered?.kind === 'pin' && (await this.deps.photoProof?.required(context)) === true) {
+      return err(PHOTO_PROOF_REQUIRED);
+    }
     const decided = await this.deps.unitOfWork.run(market, () =>
       refusingBrokenRules(async (): Promise<Result<ReportOutcome, DeliveryFailure>> => {
         const delivery = await this.deps.deliveries.findById(market, input.deliveryId);
@@ -208,6 +215,11 @@ export class ReportAssignmentEvent extends UseCase<ReportInput, DeliveryState, D
     );
   }
 }
+
+const PHOTO_PROOF_REQUIRED: DeliveryFailure = Object.freeze({
+  code: 'delivery.photo-proof-required',
+  message: 'Prove this delivery with a photo',
+});
 
 const PIN_LOCKED: DeliveryFailure = Object.freeze({
   code: 'delivery.pin-locked',

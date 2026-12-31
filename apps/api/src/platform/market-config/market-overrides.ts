@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { Temporal, type Clock, type MarketId } from '@mondapac-drive/shared-kernel';
 import { AI_MODEL_FAMILIES, AI_ROUTE_IDS } from '../ai/catalogue';
 import { ROUTE_KINDS } from '../ai/catalogue/route-catalogue';
+import { INTEGRITY_NUMBERS, INTEGRITY_SIGNAL_KINDS } from './integrity-config';
 import { checkMarketConfig, type MarketConfig } from './market-config';
 
 // Settings changed at run time (package 69): versioned per-Market values over the defaults of
@@ -30,6 +31,7 @@ export const SETTING_SECTIONS = [
   'dispatch-pay-boost',
   'cold-chain-dispatch',
   'ai',
+  'integrity',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -308,6 +310,16 @@ export function leavesOf(
         { path: 'ai.models.write', kind: 'list' },
         { path: 'ai.outsideRegion', kind: 'list' },
         { path: 'ai.routes', kind: 'json' },
+      ];
+    // Fraud and integrity signals (handoff 99): each signal's switch and score, the detectors'
+    // thresholds and the retention. One admin, audited.
+    case 'integrity':
+      return [
+        ...INTEGRITY_SIGNAL_KINDS.flatMap((kind) => [
+          { path: `integrity.signals.${kind}.mode`, kind: 'text' as const },
+          integer(`integrity.signals.${kind}.score`),
+        ]),
+        ...Object.keys(INTEGRITY_NUMBERS).map((name) => integer(`integrity.${name}`)),
       ];
     case 'service-areas':
       return areas.flatMap((area) => [
