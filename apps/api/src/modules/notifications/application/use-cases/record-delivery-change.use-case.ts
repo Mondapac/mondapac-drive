@@ -40,6 +40,11 @@ export interface DeliveryEventInput {
   readonly status: string;
   readonly previousStatus?: string;
   readonly reason?: string;
+  /** A `delivery.delayed` change (handoff 96): the times, and whom the Market tells. */
+  readonly delay?: NonNullable<DeliveryChange['delay']> & {
+    readonly notifyRecipient: boolean;
+    readonly notifyMerchant: boolean;
+  };
 }
 
 /** What one change queued: webhook calls written, and whether a recipient SMS was. */
@@ -103,14 +108,27 @@ export class RecordDeliveryChange extends UseCase<
       status: input.status,
       ...(input.previousStatus === undefined ? {} : { previousStatus: input.previousStatus }),
       ...(input.reason === undefined ? {} : { reason: input.reason }),
+      ...(input.delay === undefined
+        ? {}
+        : {
+            delay: {
+              dueAt: input.delay.dueAt,
+              predictedAt: input.delay.predictedAt,
+              lateMinutes: input.delay.lateMinutes,
+            },
+          }),
     };
     const body = JSON.stringify(webhookBody(market.marketId, change));
-    const kind = smsKindFor(change);
+    // A delay tells only whom the Market's delay watch names (dispatch decided it).
+    const kind = input.delay?.notifyRecipient === false ? undefined : smsKindFor(change);
+    const webhooks = input.delay?.notifyMerchant !== false;
     const done = await unitOfWork.runOnce(market, input.delivery, async () => {
       const now = clock.now();
-      const targets = (await subscriptions.activeOf(market, change.merchantId)).filter(
-        (subscription) => wants(subscription, change.type),
-      );
+      const targets = webhooks
+        ? (await subscriptions.activeOf(market, change.merchantId)).filter((subscription) =>
+            wants(subscription, change.type),
+          )
+        : [];
       const calls: WebhookCall[] = targets.map((subscription) => ({
         ...newOutboundMessage(now),
         id: ids.next<'WebhookCall'>(),
@@ -131,6 +149,7 @@ export class RecordDeliveryChange extends UseCase<
           kind,
           eventId: change.eventId,
           reference: change.externalReference.slice(0, MAX_STORED_REFERENCE),
+          newEtaAt: change.delay?.predictedAt ?? null,
           providerMessageId: null,
           createdAt: now,
         })) === 1;

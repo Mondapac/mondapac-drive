@@ -70,6 +70,8 @@ model NotificationsSmsMessage {
   nextAttemptAt     DateTime? @map("next_attempt_at") @db.Timestamptz(6)
   lastErrorCode     String?   @map("last_error_code") @db.VarChar(64)
   providerMessageId String?   @map("provider_message_id") @db.VarChar(64)
+  /// The delayed message's new expected time (handoff 96); null for every other kind.
+  newEtaAt          DateTime? @map("new_eta_at") @db.Timestamptz(6)
   createdAt         DateTime  @map("created_at") @db.Timestamptz(6)
   sentAt            DateTime? @map("sent_at") @db.Timestamptz(6)
   deadAt            DateTime? @map("dead_at") @db.Timestamptz(6)

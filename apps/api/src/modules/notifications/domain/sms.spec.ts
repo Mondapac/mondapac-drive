@@ -4,9 +4,11 @@ import { SMS_KINDS } from './delivery-change';
 import {
   isAllowedRecipient,
   parsePhoneNumber,
+  localClockTime,
   renderSms,
   safeReference,
   smsTextsFor,
+  smsTextsForKind,
   trackingUrlFor,
   type SmsSettings,
   type PhoneNumber,
@@ -23,12 +25,16 @@ describe.each(TEST_MARKET_IDS)('recipient SMS in %s', (marketId) => {
     if (!text.ok) return;
     expect(text.value.endsWith(` ${settings.optOutText}`)).toBe(true);
     expect(text.value).not.toMatch(/\{(reference|trackingUrl)\}/);
-    if (settings.templates[kind].includes('{reference}')) expect(text.value).toContain('ORD-1');
-    if (settings.templates[kind].includes('{trackingUrl}')) expect(text.value).toContain(link);
+    if ((settings.templates[kind] ?? '').includes('{reference}'))
+      expect(text.value).toContain('ORD-1');
+    if ((settings.templates[kind] ?? '').includes('{trackingUrl}'))
+      expect(text.value).toContain(link);
   });
 
   it('cannot send a template that needs the tracking link before tracking issued one', () => {
-    const needsLink = SMS_KINDS.find((kind) => settings.templates[kind].includes('{trackingUrl}'));
+    const needsLink = SMS_KINDS.find((kind) =>
+      (settings.templates[kind] ?? '').includes('{trackingUrl}'),
+    );
     expect(needsLink).toBeDefined();
     expect(renderSms(settings, needsLink!, { reference: 'ORD-1' })).toEqual({
       ok: false,
@@ -81,6 +87,7 @@ describe.each(TEST_MARKET_IDS)('recipient SMS in %s', (marketId) => {
         arriving: 'fa arriving {trackingUrl}',
         delivered: 'fa delivered {reference}',
         failed: 'fa failed {reference}',
+        delayed: 'fa delayed {newTime}',
       },
       pinText: 'fa PIN {pin}',
       optOutText: 'fa STOP',
@@ -165,4 +172,32 @@ describe('SMS values', () => {
       expect(parsePhoneNumber(raw)).toBeUndefined();
     },
   );
+});
+
+describe.each(TEST_MARKET_IDS)('the delayed SMS in %s (handoff 96)', (marketId) => {
+  const settings = notificationSettings.get(marketId).sms;
+
+  it('shows the new time and falls back to the Market texts when a translation has none', () => {
+    const fa = { ...settings, templates: { ...settings.templates } };
+    delete (fa.templates as { delayed?: string }).delayed;
+    const translated: SmsSettings = { ...settings, translations: { fa } };
+    expect(smsTextsForKind(translated, 'delayed', 'fa')).toBe(translated);
+    expect(smsTextsForKind(translated, 'booked', 'fa')).toBe(fa);
+    const text = renderSms(settings, 'delayed', {
+      reference: 'ORD-1',
+      trackingUrl: link,
+      newTime: '10:45 pm',
+    });
+    expect(text.ok && text.value).toContain('10:45 pm');
+    expect(renderSms(fa, 'delayed', { reference: 'ORD-1' })).toEqual({
+      ok: false,
+      error: 'sms.template-missing',
+    });
+  });
+
+  it('formats the new time on the Market clock', () => {
+    const at = { epochMilliseconds: Date.UTC(2026, 11, 31, 23, 45) };
+    expect(localClockTime(at, 'Australia/Brisbane', 'en')).toMatch(/9:45/);
+    expect(localClockTime(at, 'UTC', 'not a tag!')).toMatch(/11:45/);
+  });
 });

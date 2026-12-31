@@ -65,6 +65,8 @@ function subscribe(
   idOf: (notification: Notifications.Notification) => string | null,
   listener: (id: string, how: 'received' | 'opened') => void,
 ): () => void {
+  // The web preview has no notifications at all (expo-notifications throws there).
+  if (Platform.OS !== 'ios' && Platform.OS !== 'android') return () => undefined;
   const received = Notifications.addNotificationReceivedListener((notification) => {
     const id = idOf(notification);
     if (id) listener(id, 'received');

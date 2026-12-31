@@ -16,12 +16,17 @@ export interface MapStop {
 interface Props {
   /** The stops to frame together with the courier; none frames the courier alone. */
   readonly stops?: readonly MapStop[];
-  readonly height: number;
+  /** A fixed height in a screen, or omitted with `fill` to sit behind a whole screen. */
+  readonly height?: number;
+  /** Fills its parent edge to edge, without rounded corners (the driver-app layout). */
+  readonly fill?: boolean;
   /** Read out for the map as a whole. */
   readonly label: string;
 }
 
 const EDGE = { top: 48, right: 48, bottom: 48, left: 48 };
+/** Behind a sheet the lower half is covered: frame the stops in the upper part. */
+const EDGE_FILL = { top: 120, right: 56, bottom: 420, left: 56 };
 /** Roughly a suburb across, for the courier alone. */
 const NEARBY = { latitudeDelta: 0.03, longitudeDelta: 0.03 };
 
@@ -32,7 +37,7 @@ const toLatLng = (point: GeoPoint): LatLng => ({ latitude: point.lat, longitude:
  * and the stops of the offer or job. Nothing at all where the build has no map (see
  * `mapsAvailable`), so the screen reads the same without it.
  */
-export function LiveMap({ stops = [], height, label }: Props) {
+export function LiveMap({ stops = [], height, fill, label }: Props) {
   const styles = useStyles();
   const palette = useTheme();
   const map = useRef<MapView>(null);
@@ -43,7 +48,10 @@ export function LiveMap({ stops = [], height, label }: Props) {
     const coordinates = stops.map((stop) => toLatLng(stop.point));
     if (courier.current) coordinates.push(courier.current);
     if (coordinates.length > 1) {
-      map.current?.fitToCoordinates(coordinates, { edgePadding: EDGE, animated: true });
+      map.current?.fitToCoordinates(coordinates, {
+        edgePadding: fill ? EDGE_FILL : EDGE,
+        animated: true,
+      });
     } else if (coordinates[0]) {
       map.current?.animateToRegion({ ...coordinates[0], ...NEARBY }, 300);
     }
@@ -55,7 +63,11 @@ export function LiveMap({ stops = [], height, label }: Props) {
   if (!mapsAvailable()) return null;
   const dark = palette.scheme === 'dark';
   return (
-    <View style={[styles.frame, { height }]} accessible accessibilityLabel={label}>
+    <View
+      style={fill ? styles.fill : [styles.frame, { height }]}
+      accessible
+      accessibilityLabel={label}
+    >
       <MapView
         ref={map}
         style={StyleSheet.absoluteFill}
@@ -95,5 +107,6 @@ export function LiveMap({ stops = [], height, label }: Props) {
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
     frame: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: c.raised },
+    fill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: c.raised },
   }),
 );
