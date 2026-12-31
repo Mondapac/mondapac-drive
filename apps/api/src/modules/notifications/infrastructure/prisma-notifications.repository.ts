@@ -192,6 +192,7 @@ interface SmsRow extends MessageRow {
   readonly eventId: string;
   readonly reference: string;
   readonly providerMessageId: string | null;
+  readonly newEtaAt: Date | null;
   readonly createdAt: Date;
 }
 
@@ -204,6 +205,7 @@ function readSms(row: SmsRow): SmsMessage {
     eventId: row.eventId,
     reference: row.reference,
     providerMessageId: row.providerMessageId,
+    newEtaAt: row.newEtaAt === null ? null : toInstant(row.newEtaAt),
     createdAt: toInstant(row.createdAt),
   };
 }
@@ -242,6 +244,10 @@ export class PrismaOutboundRepository implements OutboundRepository {
           eventId: message.eventId,
           reference: message.reference,
           providerMessageId: message.providerMessageId,
+          newEtaAt:
+            message.newEtaAt === undefined || message.newEtaAt === null
+              ? null
+              : toDate(message.newEtaAt),
           createdAt: toDate(message.createdAt),
         },
       ],

@@ -1052,7 +1052,8 @@
         "suggestion-stale": "The suggestion changed; look again.",
         "courier-employment-changed": "This courier's employment type changed since the suggestion; look again.",
         "pause-not-found": "This pause no longer exists. The board shows what is paused now.",
-        "pause-ended": "This pause has already ended."
+        "pause-ended": "This pause has already ended.",
+        "rescue-not-possible": "This delivery can no longer be moved: it was collected or closed."
       },
       "credit": {
         "no-cold-chain-fee": "This delivery paid no cold-chain fee.",
@@ -2967,6 +2968,7 @@
         "dispatch-pay-boost": "Pay boost and paid routing",
         "cold-chain-dispatch": "Cold chain dispatch",
         "ai": "AI suggestions",
+        "eta-watch": "Delay alerts and rescue",
         "integrity": "Fraud signals"
       },
       "about": {
@@ -2989,6 +2991,7 @@
         "dispatch-pay-boost": "A bonus added to an offer nobody accepts, and the travel-time source that may use paid Google routing (both need a second admin)",
         "cold-chain-dispatch": "The longest a chilled or frozen delivery may take from courier to door, and whether cold jobs go first (needs a second admin)",
         "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop",
+        "eta-watch": "When a delivery counts as at risk or late, who is told, and whether it can move to another courier by itself",
         "integrity": "Which fraud signals run (off, shadow or on), their scores and thresholds, and how long the data is kept"
       },
       "words": {
@@ -3011,6 +3014,7 @@
         "dispatch-pay-boost": "pay boost bonus offer round percent cap incentive eta travel time google osrm routing cost",
         "cold-chain-dispatch": "cold chain chilled frozen food safety minutes limit priority dispatch",
         "ai": "ai, model, claude, summary, explanation, budget, cap, stop",
+        "eta-watch": "eta watch delay late at risk alert rescue reassign automatic shadow sms webhook cold chain",
         "integrity": "fraud, cheating, mock location, gps, fake, device, shared, account, boost, tip, review, integrity"
       }
     },
@@ -3175,6 +3179,9 @@
       "smart-stacking": "Two orders together (stacking)",
       "road-matrix": "Route order on road times",
       "ai-residency": "Where data is processed",
+      "eta-watch": "Watch",
+      "eta-watch-who": "Who is told",
+      "eta-watch-rescue": "Automatic rescue",
       "integrity-review": "Review",
       "integrity-trips": "Trip checks",
       "integrity-accounts": "Devices, accounts and pay",
@@ -3278,6 +3285,24 @@
       "road-matrix-cache": "Keep road times for",
       "road-matrix-max-calls": "Most road time requests per page",
       "road-matrix-concurrency": "Road time requests at once",
+      "eta-watch-state": "Delay watch",
+      "eta-watch-interval": "Check every",
+      "eta-watch-risk-minutes": "At risk within",
+      "eta-watch-risk-percent": "At risk under this share of time",
+      "eta-watch-cold-minutes": "Cold chain at risk within",
+      "eta-watch-grace": "Late after",
+      "eta-watch-unassigned": "Time to find a courier",
+      "eta-watch-max": "Deliveries per check",
+      "eta-watch-source": "Travel times from",
+      "eta-watch-ai": "AI delay explanation in the rescue panel",
+      "eta-watch-recipient": "Text the recipient",
+      "eta-watch-merchant": "Notify the merchant",
+      "eta-watch-min-delay": "Tell them only when late by at least",
+      "eta-watch-auto": "Automatic rescue",
+      "eta-watch-min-gain": "Move only when it saves at least",
+      "eta-watch-max-rescues": "Automatic moves per delivery",
+      "sms-delayed": "Running late",
+      "eta-watch-employees": "Automatic moves to employees only",
       "integrity-mode": "Mode",
       "integrity-score": "Score",
       "integrity-high-score": "High score",
@@ -3388,6 +3413,24 @@
       "road-matrix-cache": "How long road times are reused for the same places. 0 asks every time.",
       "road-matrix-max-calls": "How many routes one planner page or auto-plan asks road times for. Routes past it use straight lines.",
       "road-matrix-concurrency": "How many road time requests wait on the road router at the same time; more wait their turn. Protects the router.",
+      "eta-watch-state": "Compares each open delivery's expected arrival with its due time.",
+      "eta-watch-interval": "From 30 to 600 seconds.",
+      "eta-watch-risk-minutes": "A delivery is at risk when its expected arrival is within this many minutes of the due time. From 0 to 120.",
+      "eta-watch-risk-percent": "Also at risk when the spare time is under this share of the time left. From 0 to 100.",
+      "eta-watch-cold-minutes": "Chilled and frozen deliveries are flagged this early instead. From 0 to 120.",
+      "eta-watch-grace": "Minutes past the due time before a delivery counts as late. From 0 to 60.",
+      "eta-watch-unassigned": "Assumed for a delivery without a courier. From 0 to 60.",
+      "eta-watch-max": "From 10 to 2000.",
+      "eta-watch-source": "Neither choice costs anything per request.",
+      "eta-watch-ai": "Shows only while the AI delay explanation is available in the AI settings.",
+      "eta-watch-recipient": "An SMS with the new expected time.",
+      "eta-watch-merchant": "Sends the 'delivery.delayed' webhook.",
+      "eta-watch-min-delay": "From 0 to 240 minutes.",
+      "eta-watch-auto": "Off: only a dispatcher moves deliveries. Shadow: records what it would do and changes nothing. On: moves the delivery itself. A dispatcher's choice always wins.",
+      "eta-watch-min-gain": "From 1 to 120 minutes.",
+      "eta-watch-max-rescues": "From 1 to 3.",
+      "sms-delayed": "Sent by the delay watch when a delivery is running late. It may use '{reference}', '{trackingUrl}' and '{newTime}' (the new expected local time).",
+      "eta-watch-employees": "Move automatically only to employees on shift, because a contractor never got an offer. A dispatcher can still move a delivery to anyone.",
       "integrity-mode": "Off: not checked. Shadow: recorded for tuning only. On: adds to a review case. A person always decides.",
       "integrity-score": "Points this signal adds to the courier's case (0 to 100).",
       "integrity-high-score": "A case at or above this score is marked high in the review queue.",
@@ -3497,6 +3540,27 @@
       "road-matrix-state": {
         "off": "Off",
         "shadow": "Shadow (compare only)",
+        "on": "On"
+      },
+      "eta-watch-state": {
+        "off": "Off",
+        "on": "On"
+      },
+      "eta-watch-recipient": {
+        "off": "Off",
+        "on": "On"
+      },
+      "eta-watch-merchant": {
+        "off": "Off",
+        "on": "On"
+      },
+      "eta-watch-source": {
+        "straight": "Straight-line estimate",
+        "osrm": "Road routing (OSRM)"
+      },
+      "eta-watch-auto": {
+        "off": "Off",
+        "shadow": "Shadow (record only)",
         "on": "On"
       },
       "integrity-mode": {
@@ -3691,7 +3755,8 @@
       "remove": "Remove",
       "remove-name": "Remove language {language}",
       "add": "Add a language",
-      "error": "Give each language a code like fa or pt-BR, once, and fill in every text."
+      "error": "Give each language a code like fa or pt-BR, once, and fill in every text.",
+      "delayed-optional": "Optional. Left empty, the recipient gets the Market's own text."
     },
     "ai": {
       "capability": {
@@ -4439,6 +4504,80 @@
       "auto": "It resumes by itself at {time}.",
       "resume": "Resume",
       "resume-name": "Resume automatic dispatch for {scope}"
+    },
+    "delays": {
+      "label": "Delays",
+      "title": "Delays: {late} late, {atRisk} at risk",
+      "unavailable": "Delays could not be read. The rest of the board still works.",
+      "off": "Delay watch is off.",
+      "off-link": "Delay watch is off. Turn it on in settings",
+      "checked": "Checked at {time}.",
+      "not-checked": "Not checked yet.",
+      "empty": "Nothing is late or at risk.",
+      "auto": {
+        "off": "Automatic rescue is off.",
+        "shadow": "Automatic rescue is in shadow mode: it only records what it would do.",
+        "on": "Automatic rescue is on. A dispatcher's choice always wins."
+      },
+      "lateness": {
+        "late": "{minutes} min late",
+        "spare": "{minutes} min to spare",
+        "on-time": "No margin left",
+        "no-estimate": "No estimate"
+      },
+      "state": {
+        "late": "Late",
+        "at-risk": "At risk"
+      },
+      "phase": {
+        "awaiting-courier": "Waiting for a courier",
+        "to-pickup": "On the way to pickup",
+        "to-dropoff": "On the way to drop-off"
+      },
+      "cold-priority": "{temperature}, priority",
+      "due": "Due {due}.",
+      "due-expected": "Due {due}, expected {expected}.",
+      "courier": "Courier: {name}.",
+      "no-courier": "No courier yet.",
+      "since": "Flagged since {time}.",
+      "told": {
+        "recipient": "Recipient told",
+        "merchant": "Merchant told"
+      },
+      "shadow": "Shadow: would move to {name}, saving {minutes} min.",
+      "moved": {
+        "manual": "Moved to {name} by a dispatcher at {time}.",
+        "automatic": "Moved to {name} automatically at {time}."
+      },
+      "open-name": "Open delivery {number}",
+      "rescue": "Rescue",
+      "rescue-name": "Rescue delivery {number}"
+    },
+    "rescue": {
+      "title": "Rescue delivery {number}",
+      "loading": "Finding couriers…",
+      "retry": "Try again",
+      "close": "Close",
+      "reason": {
+        "collected": "The courier already collected the parcel, so it can no longer be moved.",
+        "not-open": "This delivery is no longer open."
+      },
+      "current": "Now with {name}: about {minutes} min to drop-off.",
+      "current-no-eta": "Now with {name}: no time estimate.",
+      "current-none": "No courier has this delivery yet.",
+      "candidates": "Move to",
+      "none": "No other courier can take it now. Close this and check again shortly.",
+      "suggested": "suggested",
+      "eta": "{minutes} min",
+      "saves": "saves {minutes} min",
+      "slower": "{minutes} min slower",
+      "same": "same time",
+      "cold-box": "cold box",
+      "no-cold-box": "no cold box",
+      "detail": "{vehicle}, {coldBox}, {km} km from pickup",
+      "choose": "Choose a courier",
+      "move": "Move to {name}",
+      "done": "Delivery {number} moved to {name}."
     }
   },
   "reports": {

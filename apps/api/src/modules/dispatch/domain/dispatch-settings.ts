@@ -1,4 +1,5 @@
 import type { MarketId } from '@mondapac-drive/shared-kernel';
+import type { EtaWatchSettings } from './eta-watch';
 import type { DispatchMode, SmartSettings } from './smart-dispatch';
 
 /**
@@ -34,6 +35,8 @@ export interface DispatchSettings {
   readonly preferEmployed: boolean;
   /** Smart dispatch (handoff 80). */
   readonly smart: SmartSettings;
+  /** The delay watch and rescue (handoff 96). */
+  readonly etaWatch: EtaWatchSettings;
   /** The Market's IANA time zone: time windows and "today" are local. */
   readonly timeZone: string;
   /** Average speed for a trip estimate (the planner's), km/h. */
