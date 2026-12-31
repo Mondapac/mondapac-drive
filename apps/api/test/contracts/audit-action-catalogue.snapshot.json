@@ -966,7 +966,7 @@
     "actors": ["authenticated"],
     "before": null,
     "after": {
-      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled|delivery.delayed), max 4)",
+      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled|delivery.incident.opened|delivery.incident.resolved|delivery.incident.closed|delivery.delayed), max 7)",
       "secretVersion": "integer"
     }
   },
@@ -986,10 +986,10 @@
     "targetId": "id",
     "actors": ["authenticated"],
     "before": {
-      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled|delivery.delayed), max 4)"
+      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled|delivery.incident.opened|delivery.incident.resolved|delivery.incident.closed|delivery.delayed), max 7)"
     },
     "after": {
-      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled|delivery.delayed), max 4)"
+      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled|delivery.incident.opened|delivery.incident.resolved|delivery.incident.closed|delivery.delayed), max 7)"
     }
   },
   {
@@ -1044,7 +1044,7 @@
     "after": {
       "effectiveFrom": "instant",
       "proposedBy": "id",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|incidents|eta-watch|seller-sla)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valuesDigest": "listOf(integer, max 8)"
     }
@@ -1058,7 +1058,7 @@
     "after": {
       "effectiveFrom": "instant",
       "resetToDefaults": "boolean",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|incidents|eta-watch|seller-sla)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valueCount": "integer",
       "valuesDigest": "listOf(integer, max 8)"
