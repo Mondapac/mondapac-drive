@@ -63,6 +63,7 @@
     "settlement": "Settlement",
     "planner": "Delivery planner",
     "vehicles": "Vehicles",
+    "seller-scorecard": "Seller scorecard",
     "reports-pages": {
       "deliveries": "Deliveries",
       "service": "Service quality",
@@ -2982,6 +2983,7 @@
         "dispatch-pay-boost": "Pay boost and paid routing",
         "cold-chain-dispatch": "Cold chain dispatch",
         "ai": "AI suggestions",
+        "seller-sla": "Seller SLA",
         "eta-watch": "Delay alerts and rescue",
         "communications": "Calls and chat"
       },
@@ -3005,6 +3007,7 @@
         "dispatch-pay-boost": "A bonus added to an offer nobody accepts, and the travel-time source that may use paid Google routing (both need a second admin)",
         "cold-chain-dispatch": "The longest a chilled or frozen delivery may take from courier to door, and whether cold jobs go first (needs a second admin)",
         "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop",
+        "seller-sla": "Seller prep targets, courier wait tolerance and holding offers until an order is ready",
         "eta-watch": "When a delivery counts as at risk or late, who is told, and whether it can move to another courier by itself",
         "communications": "Masked calling, delivery chat, quick replies and how long transcripts are kept"
       },
@@ -3028,6 +3031,7 @@
         "dispatch-pay-boost": "pay boost bonus offer round percent cap incentive eta travel time google osrm routing cost",
         "cold-chain-dispatch": "cold chain chilled frozen food safety minutes limit priority dispatch",
         "ai": "ai, model, claude, summary, explanation, budget, cap, stop",
+        "seller-sla": "seller, sla, scorecard, ready, prep, wait, not ready, gating",
         "eta-watch": "eta watch delay late at risk alert rescue reassign automatic shadow sms webhook cold chain",
         "communications": "phone, masking, messages, chat, quick replies, sms, blocked words, retention"
       }
@@ -3193,6 +3197,8 @@
       "smart-stacking": "Two orders together (stacking)",
       "road-matrix": "Route order on road times",
       "ai-residency": "Where data is processed",
+      "seller-ready": "Order ready signal",
+      "seller-targets": "Scorecard targets",
       "eta-watch": "Watch",
       "eta-watch-who": "Who is told",
       "eta-watch-rescue": "Automatic rescue",
@@ -3289,6 +3295,15 @@
       "road-matrix-cache": "Keep road times for",
       "road-matrix-max-calls": "Most road time requests per page",
       "road-matrix-concurrency": "Road time requests at once",
+      "seller-ready-gating": "Hold offers until the order is ready",
+      "seller-offer-lead": "Offer before the ready time",
+      "seller-default-prep": "Prep time when none is given",
+      "seller-max-prep": "Longest prep time",
+      "seller-wait-tolerance": "Courier wait tolerance",
+      "seller-prep-grace": "Prep grace",
+      "seller-prep-target": "Prepared on time, target %",
+      "seller-not-ready-max": "Not ready, most %",
+      "seller-wait-target": "Average courier wait, target",
       "eta-watch-state": "Delay watch",
       "eta-watch-interval": "Check every",
       "eta-watch-risk-minutes": "At risk within",
@@ -3409,6 +3424,15 @@
       "road-matrix-cache": "How long road times are reused for the same places. 0 asks every time.",
       "road-matrix-max-calls": "How many routes one planner page or auto-plan asks road times for. Routes past it use straight lines.",
       "road-matrix-concurrency": "How many road time requests wait on the road router at the same time; more wait their turn. Protects the router.",
+      "seller-ready-gating": "Off: offers go out as soon as an order is booked. Shadow: offers still go out at once, and the seller scorecard shows how long couriers waited for orders that were not ready, which is what holding would save. On: an on-demand order is offered only shortly before its expected ready time, or at once when the seller says it is ready. A dispatcher can always assign it by hand.",
+      "seller-offer-lead": "While holding is on, offers go out this many minutes before the order is expected ready, so the courier arrives about when it is ready.",
+      "seller-default-prep": "The prep time of an on-demand booking that names none. 0 gives such a booking no expected ready time, so it is never held.",
+      "seller-max-prep": "The longest prep time a booking may name. A longer one is refused.",
+      "seller-wait-tolerance": "A courier who waits at the pickup longer than this, for an order the seller had not marked ready, counts as a late pickup and an order not ready. Waiting charges of those pickups are the seller’s fault.",
+      "seller-prep-grace": "An order marked ready within its promised prep time plus these minutes counts as prepared on time.",
+      "seller-prep-target": "The share of orders a seller should prepare on time. Below it, the scorecard marks the seller.",
+      "seller-not-ready-max": "The largest share of pickups where the order may not be ready. Above it, the scorecard marks the seller.",
+      "seller-wait-target": "The longest average wait at a seller’s pickup. Above it, the scorecard marks the seller.",
       "eta-watch-state": "Compares each open delivery's expected arrival with its due time.",
       "eta-watch-interval": "From 30 to 600 seconds.",
       "eta-watch-risk-minutes": "A delivery is at risk when its expected arrival is within this many minutes of the due time. From 0 to 120.",
@@ -3521,6 +3545,11 @@
       "road-matrix-state": {
         "off": "Off",
         "shadow": "Shadow (compare only)",
+        "on": "On"
+      },
+      "seller-ready-gating": {
+        "off": "Off",
+        "shadow": "Shadow (measure only)",
         "on": "On"
       },
       "eta-watch-state": {
@@ -4871,6 +4900,59 @@
       "validation": {
         "failed": "Check the hours and notes. They are too long or use unsupported characters."
       }
+    },
+    "scorecard": {
+      "title": "Seller scorecard",
+      "intro": "How each seller prepares orders: prep time against the promise, how long couriers wait at the pickup, orders not ready, cold-chain readings over the limit at the pickup and the waiting charges that are the seller’s fault.",
+      "all-sellers": "All sellers",
+      "see": "See scorecard",
+      "export": "Download CSV",
+      "period": {
+        "label": "Period",
+        "week": "This week",
+        "last-week": "Last week",
+        "30": "Last 30 days",
+        "90": "Last 90 days",
+        "range": "From {first} to {last}."
+      },
+      "targets": "Targets: prepared on time at least {prep}%, not ready at most {notReady}%, average wait at most {wait} min. A wait over {tolerance} min for an order not marked ready counts as not ready.",
+      "gating": {
+        "off": "Holding offers until an order is ready is off: offers go out as soon as an order is booked.",
+        "shadow": "Holding offers until an order is ready is in shadow: offers go out at once, and “Wait before ready” shows what holding would save.",
+        "on": "Holding offers until an order is ready is on: an on-demand order is offered {lead} min before its expected ready time, or at once when the seller says it is ready.",
+        "settings": "Seller SLA settings"
+      },
+      "truncated": "This period has more bookings than the scorecard reads, so the newest ones are counted and older ones are left out. Pick a shorter period for exact figures.",
+      "caption": "Seller scorecard, sellers with most orders not ready first",
+      "empty": {
+        "title": "No seller figures yet",
+        "seller-title": "No figures for this seller",
+        "body": "No seller has a booking in this period. Try a longer period."
+      },
+      "col": {
+        "seller": "Seller",
+        "deliveries": "Deliveries",
+        "prep-on-time": "Prepared on time",
+        "prep": "Prep, actual vs promised",
+        "wait": "Average courier wait",
+        "not-ready": "Not ready at pickup",
+        "wait-before-ready": "Wait before ready",
+        "cold": "Cold chain over limit at pickup",
+        "seller-fault": "Waiting charged, seller’s fault",
+        "rating": "Courier pickup rating"
+      },
+      "target": {
+        "meets": "{value}, on target",
+        "misses": "{value}, misses target"
+      },
+      "percent": "{value}%",
+      "minutes": "{value} min",
+      "prep-vs-promise": "{actual} vs {promised} min",
+      "of-measured": "{onTime} of {measured} measured",
+      "of-pickups": "{notReady} of {pickups} pickups",
+      "of-charged": "of {total} charged",
+      "cold-breaches": "{count, plural, one {# reading} other {# readings}}",
+      "none": "None yet"
     }
   },
   "billing": {

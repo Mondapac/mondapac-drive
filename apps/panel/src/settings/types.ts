@@ -19,6 +19,7 @@ export type SettingSection =
   | 'sign-in'
   | 'ai'
   | 'eta-watch'
+  | 'seller-sla'
   | 'communications';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';

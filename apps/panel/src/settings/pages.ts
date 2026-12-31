@@ -29,6 +29,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'service-areas',
   'operating-hours',
   'recipient-texts',
+  'seller-sla',
   'communications',
   'rate-card',
   'surcharges',
@@ -167,6 +168,19 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('ai.stopped', 'toggle', 'ai-stopped'),
     field('ai.caps.marketDayMicroUsd', 'usd', 'ai-market-day'),
     field('ai.caps.marketMonthMicroUsd', 'usd', 'ai-market-month'),
+    // Seller SLA and the order-ready signal (handoff 101).
+    {
+      ...field('delivery.sellers.sla.readyGating', 'choice', 'seller-ready-gating'),
+      choices: FEATURE_STATES,
+    },
+    field('delivery.sellers.sla.offerLeadMinutes', 'minutes', 'seller-offer-lead'),
+    field('delivery.sellers.sla.defaultPrepMinutes', 'minutes', 'seller-default-prep'),
+    field('delivery.sellers.sla.maxPrepMinutes', 'minutes', 'seller-max-prep'),
+    field('delivery.sellers.latePickupMinutes', 'minutes', 'seller-wait-tolerance'),
+    field('delivery.sellers.sla.prepGraceMinutes', 'minutes', 'seller-prep-grace'),
+    field('delivery.sellers.sla.prepOnTimeTargetPercent', 'count', 'seller-prep-target'),
+    field('delivery.sellers.sla.notReadyMaxPercent', 'count', 'seller-not-ready-max'),
+    field('delivery.sellers.sla.waitTargetMinutes', 'minutes', 'seller-wait-target'),
     // Delay alerts and rescue (package 96).
     { ...field('dispatch.etaWatch.state', 'choice', 'eta-watch-state'), choices: ['off', 'on'] },
     field('dispatch.etaWatch.intervalSeconds', 'seconds', 'eta-watch-interval'),
@@ -384,6 +398,28 @@ export function cardsOf(
             'notifications.sms.arriving.radiusMetres',
             'notifications.sms.templates.arriving',
           ].flatMap((path) => named(path)),
+        ),
+      ];
+    case 'seller-sla':
+      return [
+        ...card(
+          'seller-ready',
+          named(
+            'delivery.sellers.sla.readyGating',
+            'delivery.sellers.sla.offerLeadMinutes',
+            'delivery.sellers.sla.defaultPrepMinutes',
+            'delivery.sellers.sla.maxPrepMinutes',
+          ),
+        ),
+        ...card(
+          'seller-targets',
+          named(
+            'delivery.sellers.latePickupMinutes',
+            'delivery.sellers.sla.prepGraceMinutes',
+            'delivery.sellers.sla.prepOnTimeTargetPercent',
+            'delivery.sellers.sla.notReadyMaxPercent',
+            'delivery.sellers.sla.waitTargetMinutes',
+          ),
         ),
       ];
     case 'service-areas':

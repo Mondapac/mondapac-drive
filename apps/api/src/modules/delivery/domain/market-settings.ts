@@ -2,6 +2,25 @@ import type { MarketId } from '@mondapac-drive/shared-kernel';
 import type { Temperature } from './parcel';
 import type { VehicleType } from './vehicle';
 
+/** Whether ready gating holds on-demand offers (`on`), only measures (`shadow`), or neither. */
+export type ReadyGating = 'off' | 'shadow' | 'on';
+
+/** The seller SLA (package 101, config `delivery.sellers.sla`); minutes and whole percents. */
+export interface SellerSlaSettings {
+  readonly readyGating: ReadyGating;
+  /** The prep time of a booking that names none; 0 gives such a booking no ready time. */
+  readonly defaultPrepMinutes: number;
+  /** The longest prep time a booking may name. */
+  readonly maxPrepMinutes: number;
+  /** Offers go out this many minutes before the ready time while gating is on. */
+  readonly offerLeadMinutes: number;
+  /** A ready signal within the promised time plus this counts as on time. */
+  readonly prepGraceMinutes: number;
+  readonly prepOnTimeTargetPercent: number;
+  readonly notReadyMaxPercent: number;
+  readonly waitTargetMinutes: number;
+}
+
 /** One vehicle's prices and limits. Money values are minor units of the Market's currency. */
 export interface VehicleRate {
   readonly baseFee: number;
@@ -113,6 +132,12 @@ export interface MarketDeliverySettings {
    * `billing.cancellationFeeBps`); a credit is only taken on a delivery that was billed.
    */
   readonly cancellationFeeBps: Readonly<Record<string, number | undefined>>;
-  /** The sellers view (config `delivery.sellers`): the wait at the pickup that makes it late. */
-  readonly sellers: { readonly latePickupMinutes: number };
+  /**
+   * The sellers view (config `delivery.sellers`): the wait at the pickup that makes it late, and
+   * the seller SLA of package 101 (settings section `seller-sla`).
+   */
+  readonly sellers: {
+    readonly latePickupMinutes: number;
+    readonly sla: SellerSlaSettings;
+  };
 }
