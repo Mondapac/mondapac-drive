@@ -78,6 +78,11 @@ const envSchema = z.object({
   // Courier payouts' payment provider (payment-provider.ts). Both unset: no provider calls.
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRETS: z.string().optional(),
+  // Handoff 90: the public base URL of this API as the voice provider reaches it (webhook
+  // signatures are computed over it). Unset: no masked calling; a dispatcher relays.
+  COMMUNICATIONS_WEBHOOK_BASE_URL: z
+    .url({ protocol: /^https?$/, error: 'must be an http(s) URL' })
+    .optional(),
   // Handoff 58: the internal metrics port (Prometheus text at /metrics). Unset: no metrics server.
   METRICS_PORT: z.coerce.number().int().min(1).max(65535).optional(),
   // The address it listens on: loopback unless the scraper runs on another host of a private
@@ -153,6 +158,8 @@ export interface AppConfig {
    * module's provider adapter alone.
    */
   readonly paymentProvider: PaymentProviderConfig | null;
+  /** `COMMUNICATIONS_WEBHOOK_BASE_URL`, or null: then masked calling does not run. */
+  readonly communicationsWebhookBaseUrl: string | null;
   /**
    * Where the internal metrics server listens (`METRICS_PORT`, `METRICS_HOST`), or null when
    * `METRICS_PORT` is unset: then no metrics server starts (`platform/metrics/`).
@@ -263,6 +270,7 @@ export function loadAppConfig(env: Record<string, string | undefined>): AppConfi
     clientAddressTrust: clientAddress.trust,
     edgeTrust: edge.edge,
     redisUrl: parsed.data.REDIS_URL ?? null,
+    communicationsWebhookBaseUrl: env.COMMUNICATIONS_WEBHOOK_BASE_URL ?? null,
     paymentProvider: paymentProvider.config,
     metrics:
       parsed.data.METRICS_PORT === undefined

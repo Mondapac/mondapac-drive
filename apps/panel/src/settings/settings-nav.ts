@@ -97,6 +97,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.operations.manage'],
       },
+      // Package 90: masked calls, delivery chat, quick replies and transcript retention.
+      {
+        id: 'communications',
+        labelKey: 'settings.hub.link.communications',
+        keywordsKey: 'settings.hub.words.communications',
+        descriptionKey: 'settings.hub.about.communications',
+        href: '/settings/communications',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
     ],
   },
   // Package 69: the Market's settings, as versioned changes over the Market file.

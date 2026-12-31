@@ -12,3 +12,4 @@ export { FindArrivingDeliveries } from './application/use-cases/find-arriving-de
 export type { ArrivingDeliveries } from './application/use-cases/find-arriving-deliveries.use-case';
 export type { NearbyQuery } from './application/use-cases/view-courier-positions.use-case';
 export type { LivePosition, NearbyCourier } from './domain/live-position';
+export { ResolveTrackingLink } from './application/use-cases/resolve-tracking-link.use-case';

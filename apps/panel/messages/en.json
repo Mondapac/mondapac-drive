@@ -62,7 +62,8 @@
     "sellers": "Sellers",
     "settlement": "Settlement",
     "planner": "Delivery planner",
-    "vehicles": "Vehicles"
+    "vehicles": "Vehicles",
+    "communications": "Calls and chat"
   },
   "home": {
     "title": "Dashboard",
@@ -1845,6 +1846,12 @@
         "pricing": "Rate card",
         "dispatch": "Dispatch settings",
         "operations": "Operations settings"
+      },
+      "communications": {
+        "transcript": "Chat transcripts and calls",
+        "chat": "Dispatch chat",
+        "report": "Reported messages",
+        "relay": "Relay requests"
       }
     },
     "delivery": {
@@ -2105,6 +2112,28 @@
       "operations": {
         "manage": {
           "label": "Change service areas, operating hours and recipient messages"
+        }
+      }
+    },
+    "communications": {
+      "transcript": {
+        "view": {
+          "label": "Read a delivery's chat and call log"
+        }
+      },
+      "chat": {
+        "dispatch": {
+          "label": "Write to couriers in the dispatch chat"
+        }
+      },
+      "report": {
+        "manage": {
+          "label": "See and resolve reported messages"
+        }
+      },
+      "relay": {
+        "manage": {
+          "label": "See and close relay requests"
         }
       }
     }
@@ -2933,7 +2962,8 @@
         "smart-dispatch": "Smart dispatch",
         "dispatch-pay-boost": "Pay boost and paid routing",
         "cold-chain-dispatch": "Cold chain dispatch",
-        "ai": "AI suggestions"
+        "ai": "AI suggestions",
+        "communications": "Calls and chat"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -2954,7 +2984,8 @@
         "smart-dispatch": "Which courier gets a delivery: features, weights, travel time estimates, and the mode per area and time",
         "dispatch-pay-boost": "A bonus added to an offer nobody accepts, and the travel-time source that may use paid Google routing (both need a second admin)",
         "cold-chain-dispatch": "The longest a chilled or frozen delivery may take from courier to door, and whether cold jobs go first (needs a second admin)",
-        "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop"
+        "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop",
+        "communications": "Masked calling, delivery chat, quick replies and how long transcripts are kept"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -2975,7 +3006,8 @@
         "smart-dispatch": "smart dispatch scoring shadow assisted automatic manual eta employee fairness idle escalation decline mode area time window",
         "dispatch-pay-boost": "pay boost bonus offer round percent cap incentive eta travel time google osrm routing cost",
         "cold-chain-dispatch": "cold chain chilled frozen food safety minutes limit priority dispatch",
-        "ai": "ai, model, claude, summary, explanation, budget, cap, stop"
+        "ai": "ai, model, claude, summary, explanation, budget, cap, stop",
+        "communications": "phone, masking, messages, chat, quick replies, sms, blocked words, retention"
       }
     },
     "optional": "optional",
@@ -3138,7 +3170,10 @@
       "smart-soon-free": "Couriers about to finish",
       "smart-stacking": "Two orders together (stacking)",
       "road-matrix": "Route order on road times",
-      "ai-residency": "Where data is processed"
+      "ai-residency": "Where data is processed",
+      "comms-masking": "Masked calling",
+      "comms-chat": "Delivery chat",
+      "comms-retention": "Keeping transcripts"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3228,7 +3263,19 @@
       "road-matrix-max-points": "Most places in one road time request",
       "road-matrix-cache": "Keep road times for",
       "road-matrix-max-calls": "Most road time requests per page",
-      "road-matrix-concurrency": "Road time requests at once"
+      "road-matrix-concurrency": "Road time requests at once",
+      "comms-masking": "Mask phone numbers on calls",
+      "comms-provider": "Call provider",
+      "comms-session": "Keep calls and chat open after the delivery ends",
+      "comms-code": "How long a call code works",
+      "comms-sms-relay": "Send courier messages to the recipient by SMS",
+      "comms-callback": "When a recipient calls the Drive number",
+      "comms-recipient-chat": "Chat between courier and recipient",
+      "comms-dispatcher-chat": "Chat between courier and dispatch",
+      "comms-max-length": "Longest message, in characters",
+      "comms-rate": "Messages one person may send in 10 minutes",
+      "comms-redact": "Hide contact details in messages",
+      "comms-retention": "Keep transcripts and call logs for"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3317,7 +3364,12 @@
       "road-matrix-max-points": "Pickups and drop-offs asked together, at most 100. A bigger auto-plan is asked route by route.",
       "road-matrix-cache": "How long road times are reused for the same places. 0 asks every time.",
       "road-matrix-max-calls": "How many routes one planner page or auto-plan asks road times for. Routes past it use straight lines.",
-      "road-matrix-concurrency": "How many road time requests wait on the road router at the same time; more wait their turn. Protects the router."
+      "road-matrix-concurrency": "How many road time requests wait on the road router at the same time; more wait their turn. Protects the router.",
+      "comms-masking": "Courier and recipient see only a Drive number.",
+      "comms-provider": "With no provider, a dispatcher passes calls on.",
+      "comms-sms-relay": "Sent from the Drive number.",
+      "comms-recipient-chat": "The recipient uses the tracking page.",
+      "comms-redact": "Phone numbers and email addresses are removed."
     },
     "day": {
       "mon": "Monday",
@@ -3407,6 +3459,14 @@
         "off": "Off",
         "shadow": "Shadow (compare only)",
         "on": "On"
+      },
+      "comms-provider": {
+        "twilio": "Twilio",
+        "none": "No provider"
+      },
+      "comms-callback": {
+        "dispatcher": "Put them through to dispatch",
+        "message": "Play a message"
       }
     },
     "windows": {
@@ -3673,6 +3733,40 @@
       "outside-allow": "Allow {route} to process data outside this Market's region",
       "outside-where": "In region: {inside}. Outside: {outside}.",
       "none": "none"
+    },
+    "comms": {
+      "label": {
+        "pool-numbers": "Drive pool numbers",
+        "blocked-words": "Blocked words",
+        "quick-replies": "Quick replies"
+      },
+      "pool": {
+        "label": "Numbers, one per line",
+        "help": "Drive's own numbers in international form, starting with +. Never a courier's or recipient's number."
+      },
+      "blocked": {
+        "label": "Words, one per line",
+        "help": "These words are replaced with stars in chat messages."
+      },
+      "quick": {
+        "help": "Ready-made messages couriers and recipients can send with one tap, in each language.",
+        "courier": "For couriers",
+        "recipient": "For recipients",
+        "none": "No quick replies yet.",
+        "language": "Language tag",
+        "language-help": "For example en or fa.",
+        "replies": "Replies in {language}",
+        "replies-help": "One reply per line, shown in this order.",
+        "add": "Add a language",
+        "add-name": "Add a language: {audience}",
+        "remove": "Remove language",
+        "remove-name": "Remove language {language}: {audience}"
+      },
+      "error": {
+        "pool-numbers": "Each number needs + and the country code, and may appear once.",
+        "blocked-words": "Check the blocked words.",
+        "quick-replies": "Each language needs a valid tag used once, and at least one reply."
+      }
     }
   },
   "security": {
@@ -4968,6 +5062,153 @@
     "error": {
       "not-available": "AI suggestions are not available now. Everything else works as before.",
       "failed": "The AI could not answer now. Try again later."
+    }
+  },
+  "communications": {
+    "title": "Calls and chat",
+    "intro": "Messages people reported, and calls a dispatcher has to pass on.",
+    "no-access": {
+      "title": "You don't have access to calls and chat",
+      "body": "Your role doesn't include it."
+    },
+    "tabs": {
+      "label": "Calls and chat lists",
+      "reports": "Reported messages",
+      "relays": "Relay requests"
+    },
+    "show": {
+      "label": "Which items to show",
+      "open": "Open",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "more": "Next page",
+    "delivery": "Delivery",
+    "delivery-link": "Delivery {id}",
+    "actions": "Actions",
+    "cancel": "Cancel",
+    "note": "Note (optional)",
+    "note-line": "Note: {note}",
+    "filtered": "Filtered",
+    "channel": {
+      "recipient": "Recipient chat",
+      "dispatch": "Dispatch chat"
+    },
+    "author": {
+      "courier": "Courier",
+      "recipient": "Recipient",
+      "dispatcher": "Dispatcher",
+      "system": "System"
+    },
+    "via": {
+      "app": "Courier app",
+      "web": "Tracking page",
+      "sms": "SMS",
+      "panel": "Panel"
+    },
+    "card": {
+      "title": "Conversation",
+      "unavailable": "The conversation could not be loaded. Reload the page to try again.",
+      "messages": "Messages",
+      "no-messages": "No messages on this delivery.",
+      "pool-number": "Drive number for this delivery:",
+      "no-pool-number": "No Drive number is set for this delivery.",
+      "session-open": "Calls through it are open.",
+      "session-closed": "Calls through it are closed."
+    },
+    "compose": {
+      "label": "Write to the courier",
+      "send": "Send to courier",
+      "required": "Write a message first."
+    },
+    "calls": {
+      "title": "Calls",
+      "empty": "No calls on this delivery.",
+      "direction": "Call",
+      "status": "Status",
+      "time": "Time",
+      "duration": "Duration",
+      "length": "{minutes} min {seconds} s",
+      "to": {
+        "courier-to-recipient": "Courier to recipient",
+        "recipient-callback": "Recipient calling back"
+      },
+      "state": {
+        "requested": "Code issued",
+        "connected": "Connected",
+        "completed": "Completed",
+        "missed": "Missed",
+        "failed": "Failed",
+        "forwarded": "Sent to dispatch",
+        "expired": "Code not used"
+      }
+    },
+    "reports": {
+      "message": "Message",
+      "why": "Reason",
+      "when": "Reported",
+      "outcome": "Resolved",
+      "written-by": "Written by: {author}",
+      "by": "Reported by: {who}",
+      "empty": {
+        "open": {
+          "title": "No reported messages",
+          "body": "A message reported by a courier or recipient shows here."
+        },
+        "resolved": {
+          "title": "Nothing resolved yet",
+          "body": "Reports you resolve show here."
+        }
+      }
+    },
+    "relays": {
+      "title": "Relay requests",
+      "all": "Open relay requests",
+      "why": "Reason",
+      "asked": "Asked",
+      "outcome": "Closed",
+      "status": {
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "reason": {
+        "provider-unavailable": "The call provider was not available",
+        "masking-off": "Masked calling is off",
+        "callback-forwarded": "The recipient called back"
+      },
+      "empty": {
+        "open": {
+          "title": "No calls waiting",
+          "body": "When a courier cannot reach a recipient through the Drive number, the request shows here."
+        },
+        "closed": {
+          "title": "Nothing closed yet",
+          "body": "Requests you close show here."
+        }
+      }
+    },
+    "resolve": {
+      "button": "Resolve",
+      "name": "Resolve report {id}",
+      "title": "Resolve this report",
+      "intro": "Mark the report as dealt with. The message stays in the transcript.",
+      "done": "Report resolved."
+    },
+    "close": {
+      "button": "Close",
+      "name": "Close relay request {id}",
+      "title": "Close this relay request",
+      "intro": "Close it once you have contacted the recipient.",
+      "done": "Relay request closed."
+    },
+    "error": {
+      "communications": {
+        "chat-closed": "Chat is closed for this delivery, or dispatch chat is turned off.",
+        "delivery-not-found": "This delivery was not found."
+      },
+      "validation": {
+        "failed": "Check the text: it may be too long."
+      }
     }
   }
 }

@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { chatHttp } from '../chat/chat-api';
 import {
   ApiError,
   type ActiveJobMemory,
@@ -288,6 +289,7 @@ export function createHttpCourierApi(options: Options): CourierApi {
       await call('PUT', ROUTES.pushDevice, null, parsed.data);
     },
     removePushDevice: () => call('DELETE', ROUTES.pushDevice, null),
+    ...chatHttp(call, segment),
   };
 }
 

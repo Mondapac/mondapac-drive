@@ -406,5 +406,47 @@
     "none": "You have no route right now.",
     "noneHint": "When dispatch releases a route, it shows here.",
     "refresh": "Refresh"
+  },
+  "chat": {
+    "title": "Delivery chat",
+    "message": "Message",
+    "callRecipient": "Call recipient",
+    "masked": "This call goes through a Mondapac number, so your number stays private. If asked for a code, enter {{code}} then #. It works once, until {{time}}.",
+    "dialFailed": "The phone app did not open. Call {{dial}} and enter {{code}} then #.",
+    "relay": "Dispatch will contact the recipient for you.",
+    "tabs": {
+      "recipient": "Recipient",
+      "dispatch": "Dispatch"
+    },
+    "authors": {
+      "you": "You",
+      "courier": "Courier",
+      "recipient": "Recipient",
+      "dispatcher": "Dispatch",
+      "system": "Automatic"
+    },
+    "empty": {
+      "recipient": "No messages with the recipient yet.",
+      "dispatch": "No messages with dispatch for this delivery yet."
+    },
+    "input": {
+      "recipient": "Message the recipient",
+      "dispatch": "Message dispatch"
+    },
+    "send": "Send",
+    "sms": "by SMS",
+    "filtered": "Filtered",
+    "off": "Chat is switched off. Call support if you need help.",
+    "closed": "This chat is closed. You can still read and report messages.",
+    "report": "Report",
+    "reportHint": "Press and hold to report this message.",
+    "reportReason": "Why are you reporting this message?",
+    "sendReport": "Send report",
+    "reported": "Report sent. Dispatch will review it.",
+    "errors": {
+      "closed": "This chat is closed.",
+      "gone": "This delivery is no longer yours.",
+      "throttled": "Too many messages. Wait a few minutes and try again."
+    }
   }
 }

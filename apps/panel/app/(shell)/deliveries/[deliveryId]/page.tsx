@@ -2,6 +2,8 @@ import { Badge, BackLink, Card, LoadError } from '@mondapac-drive/ui';
 import { notFound, redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { adminNames } from '../../../../src/agents/reads.ts';
+import { TranscriptCard } from '../../../../src/communications/transcript-card.tsx';
+import { COMMS_PERMISSION, type DeliveryTranscript } from '../../../../src/communications/types.ts';
 import { ColdChainChart } from '../../../../src/deliveries/cold-chain-chart.tsx';
 import { DeliveryActions } from '../../../../src/deliveries/delivery-actions.tsx';
 import { AiSuggestion } from '../../../../src/ai/ai-suggestion.tsx';
@@ -58,7 +60,7 @@ export default async function DeliveryPage({
       </AdminShell>
     );
   }
-  const [result, names, jobRead, admins, aiExplain] = await Promise.all([
+  const [result, names, jobRead, admins, aiExplain, transcriptRead] = await Promise.all([
     serverGet<DeliveryDetailBody>(`delivery/admin/deliveries/${deliveryId}`),
     namesFor(keys),
     keys.has(DISPATCH_PERMISSION.jobView)
@@ -67,6 +69,10 @@ export default async function DeliveryPage({
     adminNames(keys),
     // Handoff 84: "why is this delivery late" shows only while the API offers it.
     aiAvailable('delivery/admin/ai/delay-explanation/status'),
+    // Handoff 90: personal data, so only with its own key; the API audits the read.
+    keys.has(COMMS_PERMISSION.transcriptView)
+      ? serverGet<DeliveryTranscript>(`communications/admin/deliveries/${deliveryId}/transcript`)
+      : Promise.resolve(null),
   ]);
   if (result.kind === 'signed-out') redirect('/session-ended');
   if (result.kind === 'not-found') notFound();
@@ -176,6 +182,16 @@ export default async function DeliveryPage({
               couriers={names.couriers}
               zone={zone}
             />
+            {transcriptRead === null ? null : (
+              <TranscriptCard
+                deliveryId={delivery.id}
+                transcript={transcriptRead.kind === 'ok' ? transcriptRead.body : null}
+                zone={zone}
+                canWrite={keys.has(COMMS_PERMISSION.dispatchChat)}
+                canSeeRelays={keys.has(COMMS_PERMISSION.relayManage)}
+                csrfToken={session.csrfToken}
+              />
+            )}
           </div>
           <div className="flex flex-col gap-4">
             {job !== null ? (

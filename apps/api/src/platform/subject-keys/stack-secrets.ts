@@ -6,7 +6,11 @@
  * stack-secret-derivation.ts. Rotating the root changes them, which only resets counters and expires
  * pending invitation acceptances.
  */
-export const STACK_SECRET_LABELS = ['identity.throttle', 'platform.rate-limit'] as const;
+export const STACK_SECRET_LABELS = [
+  'identity.throttle',
+  'platform.rate-limit',
+  'communications.hmac',
+] as const;
 export type StackSecretLabel = (typeof STACK_SECRET_LABELS)[number];
 
 export interface StackSecrets {

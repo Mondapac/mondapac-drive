@@ -31,6 +31,7 @@ describe('loadAppConfig', () => {
       edgeTrust: null,
       redisUrl: null,
       paymentProvider: null,
+      communicationsWebhookBaseUrl: null,
       metrics: null,
       aiModels: {
         killSwitch: false,

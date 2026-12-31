@@ -2,7 +2,7 @@ import type { NestApplicationOptions } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { SwaggerModule } from '@nestjs/swagger';
 import type { Clock } from '@mondapac-drive/shared-kernel';
-import { json, type NextFunction, type Request, type Response } from 'express';
+import { json, urlencoded, type NextFunction, type Request, type Response } from 'express';
 import type { HttpLogger } from 'pino-http';
 import { buildOpenApiDocument } from './openapi';
 import { CLOCK } from './platform/clock/clock.module';
@@ -30,6 +30,10 @@ export const APP_OPTIONS = {
 
 /** The payouts provider webhook's path, `payouts/:market/provider-webhook`, with its Market. */
 const PROVIDER_WEBHOOK_PATH = /^\/payouts\/([A-Z][A-Z0-9_]{1,7})\/provider-webhook\/?$/;
+
+/** The voice provider's webhook paths, `communications/:market/twilio/*`, with their Market. */
+const TWILIO_WEBHOOK_PATH =
+  /^\/communications\/([A-Z][A-Z0-9_]{1,7})\/twilio\/(?:voice|voice\/code|voice\/status|sms)\/?$/;
 
 /** What Nest's own parser does with `rawBody: true`: keeps the bytes received. */
 function keepRawBody(request: Request & { rawBody?: Buffer }, _response: unknown, buffer: Buffer) {
@@ -80,6 +84,17 @@ export function configureApp(app: NestExpressApplication): void {
       return;
     }
     webhookParser(request, response, next);
+  });
+  // The voice provider posts form fields: parsed on its webhook paths of a hosted Market only.
+  const formParser = urlencoded({ extended: false, limit: '64kb', inflate: false });
+  app.use(function voiceWebhookParser(request: Request, response: Response, next: NextFunction) {
+    const market =
+      request.method === 'POST' ? TWILIO_WEBHOOK_PATH.exec(request.path)?.[1] : undefined;
+    if (market === undefined || !hosted.has(market)) {
+      next();
+      return;
+    }
+    formParser(request, response, next);
   });
   // JSON only, at most 64 KiB, objects and arrays only. No CORS middleware until origins exist.
   // inflate: false - a compressed body is refused with 415, never decompressed (Hassan L1).

@@ -9,6 +9,7 @@ import { payoutsSchema } from './payouts-config';
 import { agentsSchema } from './agents-config';
 import { billingSchema } from './billing-config';
 import { aiSchema } from './ai-config';
+import { communicationsSchema } from './communications-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 const TIME_ZONES = new Set(Intl.supportedValuesOf('timeZone'));
@@ -1205,6 +1206,8 @@ const marketSchema = z
      */
     ai: aiSchema,
     events: eventsSchema,
+    /** Number masking and chat (communications-config.ts). */
+    communications: communicationsSchema,
   })
   .refine((market) => market.supportedLocales.includes(market.defaultLocale), {
     message: 'supportedLocales must include defaultLocale',

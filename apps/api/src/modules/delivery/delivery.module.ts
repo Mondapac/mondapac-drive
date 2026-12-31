@@ -63,6 +63,7 @@ import {
   type RecipientPins,
 } from './application/ports';
 import { UploadProofPhoto } from './application/use-cases/upload-proof-photo.use-case';
+import { DeliveryContacts } from './contracts/delivery-contacts.contract';
 import {
   CancelDelivery,
   DispatchDelivery,
@@ -421,6 +422,12 @@ function sellerUseCase<U>(
     deliveryUseCase(DeliveryReferences),
     deliveryUseCase(DeliveryReportView),
     {
+      provide: DeliveryContacts,
+      inject: [DELIVERY_REPOSITORY, UNIT_OF_WORK],
+      useFactory: (deliveries: DeliveryRepository, unitOfWork: UnitOfWork) =>
+        new DeliveryContacts({ deliveries, unitOfWork }),
+    },
+    {
       provide: DeliveryRecipients,
       inject: [...DELIVERY_DEPENDENCIES, RECIPIENT_PINS],
       useFactory: (
@@ -453,6 +460,7 @@ function sellerUseCase<U>(
     DeliveryReferences,
     DeliveryBillingView,
     DeliveryReportView,
+    DeliveryContacts,
   ],
 })
 export class DeliveryModule {}

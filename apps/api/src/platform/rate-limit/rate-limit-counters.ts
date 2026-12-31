@@ -16,6 +16,7 @@ export const SUBJECT_LIMIT_WINDOWS = Object.freeze({
   'assistant-message': 600,
   'agents-message': 600,
   'agents-referral-link': 3600,
+  'communications-message': 600,
 } as const);
 export type SubjectLimitClass = keyof typeof SUBJECT_LIMIT_WINDOWS;
 

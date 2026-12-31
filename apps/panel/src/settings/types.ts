@@ -17,7 +17,8 @@ export type SettingSection =
   | 'dispatch-pay-boost'
   | 'cold-chain-dispatch'
   | 'sign-in'
-  | 'ai';
+  | 'ai'
+  | 'communications';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';

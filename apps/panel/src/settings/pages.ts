@@ -29,6 +29,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'service-areas',
   'operating-hours',
   'recipient-texts',
+  'communications',
   'rate-card',
   'surcharges',
   'dispatch-rules',
@@ -164,6 +165,25 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('ai.stopped', 'toggle', 'ai-stopped'),
     field('ai.caps.marketDayMicroUsd', 'usd', 'ai-market-day'),
     field('ai.caps.marketMonthMicroUsd', 'usd', 'ai-market-month'),
+    // Calls and chat (handoff 90); the lists and quick replies are the editor's.
+    field('communications.masking.enabled', 'toggle', 'comms-masking'),
+    {
+      ...field('communications.masking.provider', 'choice', 'comms-provider'),
+      choices: ['twilio', 'none'],
+    },
+    field('communications.masking.sessionMinutesAfterEnd', 'minutes', 'comms-session'),
+    field('communications.masking.callCodeSeconds', 'seconds', 'comms-code'),
+    field('communications.masking.smsRelay', 'toggle', 'comms-sms-relay'),
+    {
+      ...field('communications.masking.recipientCallback', 'choice', 'comms-callback'),
+      choices: ['dispatcher', 'message'],
+    },
+    field('communications.chat.recipientEnabled', 'toggle', 'comms-recipient-chat'),
+    field('communications.chat.dispatcherEnabled', 'toggle', 'comms-dispatcher-chat'),
+    field('communications.chat.maxLength', 'count', 'comms-max-length'),
+    field('communications.chat.messagesPer10Minutes', 'count', 'comms-rate'),
+    field('communications.chat.redactContactDetails', 'toggle', 'comms-redact'),
+    field('communications.transcriptRetentionDays', 'days', 'comms-retention'),
   ].map((spec) => [spec.path, spec]),
 );
 
@@ -262,6 +282,13 @@ export function cardsOf(
       ];
     case 'weather':
       return card('weather-switch', fields);
+    // Pool numbers, blocked words and quick replies are the editor's (settings-form).
+    case 'communications':
+      return [
+        ...card('comms-masking', having('communications.masking.')),
+        ...card('comms-chat', having('communications.chat.')),
+        ...card('comms-retention', named('communications.transcriptRetentionDays')),
+      ];
     case 'sign-in':
       return card('sessions', fields);
     // The capabilities, their caps and the models are the AI editor's (settings-form).

@@ -30,6 +30,7 @@ export const SETTING_SECTIONS = [
   'dispatch-pay-boost',
   'cold-chain-dispatch',
   'ai',
+  'communications',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -314,6 +315,24 @@ export function leavesOf(
         { path: `areas.${area.code}.deliveryEnabled`, kind: 'boolean' as const },
         { path: `areas.${area.code}.boundary`, kind: 'polygon' as const },
       ]);
+    case 'communications':
+      return [
+        { path: 'communications.masking.enabled', kind: 'boolean' },
+        { path: 'communications.masking.provider', kind: 'text' },
+        { path: 'communications.masking.poolNumbers', kind: 'list' },
+        integer('communications.masking.sessionMinutesAfterEnd'),
+        integer('communications.masking.callCodeSeconds'),
+        { path: 'communications.masking.smsRelay', kind: 'boolean' },
+        { path: 'communications.masking.recipientCallback', kind: 'text' },
+        { path: 'communications.chat.recipientEnabled', kind: 'boolean' },
+        { path: 'communications.chat.dispatcherEnabled', kind: 'boolean' },
+        integer('communications.chat.maxLength'),
+        integer('communications.chat.messagesPer10Minutes'),
+        { path: 'communications.chat.redactContactDetails', kind: 'boolean' },
+        { path: 'communications.chat.blockedWords', kind: 'list' },
+        { path: 'communications.chat.quickReplies', kind: 'json' },
+        integer('communications.transcriptRetentionDays'),
+      ];
   }
 }
 

@@ -164,7 +164,8 @@ const stop = z.object({
   /** Absent when the stop could not be geocoded; the app then navigates by address. */
   point: point.optional(),
   contactName: z.string(),
-  contactPhone: z.string(),
+  /** No longer sent to couriers: calls are masked (src/chat), so the app never dials it. */
+  contactPhone: z.string().optional(),
   notes: z.string().optional(),
 });
 export type Stop = z.infer<typeof stop>;

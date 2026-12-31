@@ -59,6 +59,14 @@ import {
 } from './sms-translations.ts';
 import { AiEditor, type AiRouteOption } from './ai-editor.tsx';
 import { AI_PATHS, aiFrom, aiValue, type AiState } from './ai-state.ts';
+import { CommunicationsEditor } from '../communications/settings-editor.tsx';
+import {
+  COMMS_IDS,
+  COMMS_PATHS,
+  commsFrom,
+  commsValue,
+  type CommsState,
+} from '../communications/settings-state.ts';
 import { cardsOf, type FieldSpec } from './pages.ts';
 import { QuotePreview } from './quote-preview.tsx';
 import type { SectionPage, SettingChange } from './types.ts';
@@ -152,6 +160,9 @@ export function SettingsForm({
   const aiOf = (pick: 'value' | 'defaultValue'): AiState => aiFrom((path) => leafOf(path)?.[pick]);
   const smartOf = (pick: 'value' | 'defaultValue'): SmartState =>
     smartFrom((path) => leafOf(path)?.[pick]);
+  const commsLeaves = page.leaves.filter((leaf) => leaf.path in COMMS_IDS);
+  const commsOf = (pick: 'value' | 'defaultValue'): CommsState =>
+    commsFrom((path) => leafOf(path)?.[pick]);
   const areaCodes = page.context.areas.map((area) => area.code);
   const boundariesOf = (pick: 'value' | 'defaultValue'): Boundaries =>
     Object.fromEntries(
@@ -192,6 +203,7 @@ export function SettingsForm({
   const [rules, setRules] = useState<CourierRules>(() => rulesOf('value'));
   const [smart, setSmart] = useState<SmartState>(() => smartOf('value'));
   const [ai, setAi] = useState<AiState>(() => aiOf('value'));
+  const [comms, setComms] = useState<CommsState>(() => commsOf('value'));
   const [when, setWhen] = useState<When>('now');
   const [picked, setPicked] = useState(tomorrowLocal);
   const [note, setNote] = useState('');
@@ -220,7 +232,9 @@ export function SettingsForm({
   const aiDirty = aiLeaves.some(
     (leaf) => !same(aiValue(ai, leaf.path), aiValue(aiOf('value'), leaf.path)),
   );
+  const commsDirty = !same(comms, commsOf('value'));
   const dirty =
+    commsDirty ||
     smartDirty ||
     aiDirty ||
     specs.some((spec) => shown[spec.path] !== initial[spec.path]) ||
@@ -239,6 +253,7 @@ export function SettingsForm({
     setRules(rulesOf('value'));
     setSmart(smartOf('value'));
     setAi(aiOf('value'));
+    setComms(commsOf('value'));
     setPeak(peakWindowsFrom(peakLeaf?.value));
     setHolidays(holidaysFrom(holidaysLeaf?.value));
     setAreaHours(areaHoursOf('value'));
@@ -263,6 +278,7 @@ export function SettingsForm({
     setRules(rulesOf('defaultValue'));
     setSmart(smartOf('defaultValue'));
     setAi(aiOf('defaultValue'));
+    setComms(commsOf('defaultValue'));
     setPeak(peakWindowsFrom(peakLeaf?.defaultValue));
     setHolidays(holidaysFrom(holidaysLeaf?.defaultValue));
     setAreaHours(areaHoursOf('defaultValue'));
@@ -335,6 +351,11 @@ export function SettingsForm({
     for (const leaf of smartLeaves) {
       const value = smartValue(smart, leaf.path);
       if (value === undefined) bad[leaf.path] = t(`settings.smart.error.${SMART_IDS[leaf.path]}`);
+      else if (!sameValue(value, leaf.defaultValue)) values[leaf.path] = value;
+    }
+    for (const leaf of commsLeaves) {
+      const value = commsValue(comms, leaf.path);
+      if (value === undefined) bad[leaf.path] = t(`settings.comms.error.${COMMS_IDS[leaf.path]}`);
       else if (!sameValue(value, leaf.defaultValue)) values[leaf.path] = value;
     }
     for (const leaf of aiLeaves) {
@@ -621,6 +642,18 @@ export function SettingsForm({
               areas={areaCodes}
             />
           ) : null}
+          {commsLeaves.length === 0 ? null : (
+            <CommunicationsEditor
+              value={comms}
+              onChange={setComms}
+              disabled={locked}
+              errors={{
+                poolNumbers: wrong[COMMS_PATHS.poolNumbers],
+                blockedWords: wrong[COMMS_PATHS.blockedWords],
+                quickReplies: wrong[COMMS_PATHS.quickReplies],
+              }}
+            />
+          )}
           {aiLeaves.length === 0 ? null : (
             <AiEditor
               value={ai}

@@ -2,6 +2,7 @@
 // its public entry point only.
 import { AgentsModule } from './agents';
 import { BillingModule } from './billing';
+import { CommunicationsModule } from './communications';
 import { DeliveryModule } from './delivery';
 import { DispatchModule } from './dispatch';
 import { FleetModule } from './fleet';
@@ -24,4 +25,5 @@ export const CORE_MODULES = [
   BillingModule,
   ReportingModule,
   SettingsModule,
+  CommunicationsModule,
 ];

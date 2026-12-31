@@ -6,6 +6,7 @@ import {
 import { AGENTS_PERMISSIONS } from '../../src/modules/agents/contracts/permissions';
 import { BILLING_PERMISSIONS } from '../../src/modules/billing/contracts/permissions';
 import { SETTINGS_PERMISSIONS } from '../../src/modules/settings/contracts/permissions';
+import { COMMUNICATIONS_PERMISSIONS } from '../../src/modules/communications/contracts/permissions';
 import { DELIVERY_PERMISSIONS } from '../../src/modules/delivery/contracts/permissions';
 import { DISPATCH_PERMISSIONS } from '../../src/modules/dispatch/contracts/permissions';
 import { FLEET_PERMISSIONS } from '../../src/modules/fleet/contracts/permissions';
@@ -35,6 +36,7 @@ export function realPermissionRegistry(): PermissionRegistry {
   registry.register('billing', BILLING_PERMISSIONS);
   registry.register('reporting', REPORTING_PERMISSIONS);
   registry.register('settings', SETTINGS_PERMISSIONS);
+  registry.register('communications', COMMUNICATIONS_PERMISSIONS);
   registry.seal();
   return registry;
 }

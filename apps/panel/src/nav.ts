@@ -127,6 +127,15 @@ export const adminNav: NavConfig = {
       group: 'couriers',
       anyOf: ['identity.courier-account.view', 'fleet.courier.view'],
     },
+    // Package 90: reported chat messages and relay requests.
+    {
+      id: 'communications',
+      icon: 'mail',
+      labelKey: 'nav.communications',
+      href: '/communications',
+      group: 'dispatch',
+      anyOf: ['communications.report.manage', 'communications.relay.manage'],
+    },
     // Package 66: the weekly plan of employed couriers, under Couriers.
     {
       id: 'shifts',

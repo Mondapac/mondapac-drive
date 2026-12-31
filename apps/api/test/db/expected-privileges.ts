@@ -49,6 +49,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     tracking: ['USAGE'],
     fleet: ['USAGE'],
     reporting: ['USAGE'],
+    communications: ['USAGE'],
     settings: ['USAGE'],
   },
   tables: {
@@ -517,6 +518,31 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     'billing.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
     'billing.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    // Handoff 90: masking sessions, chat, masked calls, reports and relays.
+    'communications.sessions': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: [
+        'closes_at',
+        'courier_account_id',
+        'pool_number',
+        'recipient_hash',
+        'updated_at',
+      ],
+    },
+    'communications.messages': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    'communications.calls': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['code_used_at', 'duration_seconds', 'ended_at', 'status'],
+    },
+    'communications.reports': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['note', 'resolved_at', 'status'],
+    },
+    'communications.relays': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['closed_at', 'note', 'status'],
+    },
+    'communications.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     // Package 71: reporting's read model; facts change by later events, courier pay is written once.
     'reporting.delivery_facts': {
       table: ['INSERT', 'SELECT'],

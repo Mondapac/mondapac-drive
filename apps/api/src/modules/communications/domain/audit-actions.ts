@@ -1,0 +1,39 @@
+import { auditField, defineAuditAction } from '@mondapac-drive/shared-kernel';
+
+// What communications audits (platform/audit): who read a delivery's conversation and what a
+// dispatcher did in it. Ids and counts only, never text or a number.
+
+export const transcriptViewedAudit = defineAuditAction({
+  action: 'communications.transcript.viewed',
+  targetType: 'communications.delivery',
+  actors: ['authenticated'],
+  after: { messages: auditField.integer(), calls: auditField.integer() },
+});
+
+export const dispatchMessageSentAudit = defineAuditAction({
+  action: 'communications.message.sent',
+  targetType: 'communications.delivery',
+  actors: ['authenticated'],
+  after: { messageId: auditField.id() },
+});
+
+export const reportResolvedAudit = defineAuditAction({
+  action: 'communications.report.resolved',
+  targetType: 'communications.report',
+  actors: ['authenticated'],
+  after: { deliveryId: auditField.id() },
+});
+
+export const relayClosedAudit = defineAuditAction({
+  action: 'communications.relay.closed',
+  targetType: 'communications.relay',
+  actors: ['authenticated'],
+  after: { deliveryId: auditField.id() },
+});
+
+export const COMMUNICATIONS_AUDIT_ACTIONS = [
+  transcriptViewedAudit,
+  dispatchMessageSentAudit,
+  reportResolvedAudit,
+  relayClosedAudit,
+] as const;

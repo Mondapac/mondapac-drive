@@ -1,3 +1,4 @@
+import type { ChatApi } from '../chat/chat-api';
 import type {
   CourierSession,
   CourierSettings,
@@ -56,7 +57,7 @@ export class ApiError extends Error {
  * Everything the app asks of the backend. Two adapters implement it: HTTP for the real API and
  * a mock that runs the app and its tests before the backend routes exist.
  */
-export interface CourierApi {
+export interface CourierApi extends ChatApi {
   signIn(input: SignInInput): Promise<CourierSession>;
   signOut(): Promise<void>;
   settings(): Promise<CourierSettings>;

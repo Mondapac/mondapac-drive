@@ -84,6 +84,10 @@ const MERCHANT_ACCOUNT = accountId(9);
 
 /** A custom role with protected keys (assign, invite) but not the system role. */
 const LEAD_KEYS = [
+  'communications.chat.dispatch',
+  'communications.relay.manage',
+  'communications.report.manage',
+  'communications.transcript.view',
   'delivery.delivery.cancel',
   'delivery.delivery.dispatch',
   'delivery.delivery.manage',
@@ -355,11 +359,11 @@ describe.each(TEST_MARKETS)('ListPlatformRoles in market %s (slice 10a)', (code)
       roleId: roleOf('operator'),
       kind: 'default',
       seedCode: 'operator',
-      permissionCount: 26,
+      permissionCount: 28,
       grantable: true,
     });
     expect(byId(items, roleOf('operator')).name).toBeNull();
-    expect(byId(items, roleOf('operator')).permissionKeys).toHaveLength(26);
+    expect(byId(items, roleOf('operator')).permissionKeys).toHaveLength(28);
     expect(byId(items, LEAD_ROLE)).toMatchObject({
       kind: 'custom',
       seedCode: null,

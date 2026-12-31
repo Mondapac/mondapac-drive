@@ -83,6 +83,10 @@ const UNKNOWN = accountId(99);
 
 /** A platform custom role with protected keys, as a future role editor could store (5.6). */
 const LEAD_KEYS = [
+  'communications.chat.dispatch',
+  'communications.relay.manage',
+  'communications.report.manage',
+  'communications.transcript.view',
   'delivery.delivery.cancel',
   'delivery.delivery.dispatch',
   'delivery.delivery.manage',
