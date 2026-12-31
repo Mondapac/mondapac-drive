@@ -51,18 +51,36 @@
       "couriers": "Couriers",
       "money": "Money",
       "agents": "Agents",
-      "integrations": "Integrations"
+      "integrations": "Integrations",
+      "reports": "Reports"
     },
     "badge": {
       "waiting": "{count} waiting"
     },
     "shifts": "Shift plans",
     "dispatch-board": "Dispatch board",
-    "reports": "Reports",
     "sellers": "Sellers",
     "settlement": "Settlement",
     "planner": "Delivery planner",
-    "vehicles": "Vehicles"
+    "vehicles": "Vehicles",
+    "reports-pages": {
+      "deliveries": "Deliveries",
+      "service": "Service quality",
+      "dispatch": "Dispatch",
+      "couriers": "Couriers",
+      "areas": "Service areas",
+      "sellers": "Sellers",
+      "money": "Money"
+    },
+    "reports-keywords": {
+      "deliveries": "report, bookings, volume, by hour, by day",
+      "service": "report, on time, late, failed, reasons, cold chain, pickup time",
+      "dispatch": "report, offers, rounds, assignment",
+      "couriers": "report, workload, busy hours, utilisation",
+      "areas": "report, zones, suburbs, regions",
+      "sellers": "report, merchants, busiest sellers",
+      "money": "report, fees, courier pay, revenue, cost"
+    }
   },
   "home": {
     "title": "Dashboard",
@@ -4381,7 +4399,6 @@
   },
   "reports": {
     "title": "Reports",
-    "intro": "How the Market's deliveries went, against the period before. Built from delivery, dispatch and payout events; nothing names a recipient.",
     "no-access": {
       "title": "You don't have access to reports",
       "body": "Your role doesn't include it. Ask an admin who manages roles."
@@ -4526,9 +4543,34 @@
       "fees": "Delivery fees",
       "courier-pay": "Courier pay",
       "share": "Courier pay of fees",
-      "note": "Courier pay is what payouts recorded for each delivered delivery, at the Market's rates; tips and adjustments are not included."
+      "note": "Courier pay is what payouts recorded for each delivered delivery, at the Market's rates; tips and adjustments are not included.",
+      "hidden": "Your role doesn't include money figures."
     },
-    "footer": "Times in {zone}. Figures as at {at}."
+    "footer": "Times in {zone}. Figures as at {at}.",
+    "page-name": "Reports / {page}",
+    "pages": {
+      "deliveries": {
+        "intro": "How many deliveries were booked, by hour or day against the period before, and at what hours of the day."
+      },
+      "service": {
+        "intro": "Whether deliveries arrived on time, how long pickup and drop-off took, and why deliveries failed or were cancelled."
+      },
+      "dispatch": {
+        "intro": "How each delivery found its courier: the offer round, direct or manual assignment, or none yet."
+      },
+      "couriers": {
+        "intro": "Couriers' workload in the period: who delivered, how many each, and how long they were busy."
+      },
+      "areas": {
+        "intro": "Each service area of the period: bookings, on-time rate and failures."
+      },
+      "sellers": {
+        "intro": "The busiest sellers of the period: bookings, on-time rate and failures."
+      },
+      "money": {
+        "intro": "Delivery fees and courier pay of the period, per delivery and in total."
+      }
+    }
   },
   "sellers": {
     "title": "Sellers",
