@@ -218,3 +218,19 @@ describe('safety domain (package 91)', () => {
     ).toThrow();
   });
 });
+
+describe('closing a long-stop check (privacy)', () => {
+  it('drops the shared position when the courier answers OK', () => {
+    const at = Temporal.Instant.from('2026-12-31T02:00:00Z');
+    const alert = newAlert({
+      id: 'a-1',
+      kind: 'long-stop',
+      courierId: 'c-1',
+      deliveryId: 'd-1',
+      now: at,
+      point: { lat: -27.5, lng: 153, accuracyMetres: 5, at },
+      answerMinutes: 5,
+    });
+    expect(answeredOk(alert, at).lastPoint).toBeNull();
+  });
+});

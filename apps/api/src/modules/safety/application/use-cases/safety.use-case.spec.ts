@@ -17,7 +17,7 @@ import type { SafetySettings } from '../../domain/settings';
 import { ConfigSafetySettingsProvider } from '../../infrastructure/config-safety-settings.provider';
 import type { SafetyDependencies } from '../dependencies';
 import type { CourierDelivery } from '../ports';
-import { ResolveSafetyAlert, CreateSafetyZone } from './admin-safety.use-case';
+import { CreateSafetyZone, ResolveSafetyAlert, ViewSafetyAlert } from './admin-safety.use-case';
 import { RaiseEmergency, ReportSafetyIssue, SendSafetyHeartbeat } from './courier-safety.use-case';
 import { ReadDispatchSafety, ReadNightDropText, SweepSafety } from './system-safety.use-case';
 
@@ -110,6 +110,7 @@ describe.each(TEST_MARKET_IDS)('courier safety in market %s (package 91)', (code
       heartbeat: new SendSafetyHeartbeat(gate, deps),
       report: new ReportSafetyIssue(gate, deps),
       resolve: new ResolveSafetyAlert(gate, deps),
+      view: new ViewSafetyAlert(gate, deps),
       createZone: new CreateSafetyZone(gate, deps),
       sweep: new SweepSafety(gate, deps),
       dispatch: new ReadDispatchSafety(gate, deps),
@@ -176,6 +177,26 @@ describe.each(TEST_MARKET_IDS)('courier safety in market %s (package 91)', (code
       });
       expect(closed.ok && closed.value).toMatchObject({ status: 'resolved', lastPoint: null });
       expect(t.audit.map((entry) => entry.action)).toContain('safety.alert.resolved');
+    });
+
+    it('audits who opened the position and contact, and shows no position once closed', async () => {
+      const t = setUp();
+      const raised = await t.emergency.execute(courier, ROADSIDE);
+      if (!raised.ok) throw new Error('not raised');
+      const open = await t.view.execute(admin, { alertId: raised.value.id });
+      expect(open.ok && open.value.alert.lastPoint).toMatchObject(ROADSIDE);
+      expect(t.audit.map((entry) => entry.action)).toContain('safety.alert.viewed');
+
+      // A closed alert that still holds a position (older rows) never shows it, and the sweep
+      // drops it after the retention.
+      t.store.alerts.set(raised.value.id, { ...raised.value, status: 'cancelled' });
+      const closed = await t.view.execute(admin, { alertId: raised.value.id });
+      expect(closed.ok && closed.value.alert.lastPoint).toBeNull();
+      t.clock.advance(
+        Temporal.Duration.from({ hours: config.get(market.marketId).positionRetentionHours + 1 }),
+      );
+      await t.sweep.execute(system, {});
+      expect(t.store.alerts.get(raised.value.id)?.lastPoint).toBeNull();
     });
 
     it('refuses a caller who is not a courier', async () => {

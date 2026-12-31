@@ -171,9 +171,12 @@ export class SweepSafety extends UseCase<Record<string, never>, SweepOutcome, Sa
       }
     }
 
-    const purged = await run(() =>
-      deps.store.purgePositions(market, now.subtract({ hours: settings.positionRetentionHours })),
-    );
+    const cutoff = now.subtract({ hours: settings.positionRetentionHours });
+    const purged = await run(async () => {
+      // Closed alerts keep no position past the retention either (privacy).
+      await deps.store.clearClosedPoints(market, cutoff);
+      return deps.store.purgePositions(market, cutoff);
+    });
 
     const value = (result: Result<number, never>): number => (result.ok ? result.value : 0);
     return ok({

@@ -985,6 +985,18 @@
     }
   },
   {
+    "action": "safety.alert.viewed",
+    "targetType": "safety.alert",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "courierId": "id",
+      "withContact": "boolean",
+      "withPosition": "boolean"
+    }
+  },
+  {
     "action": "safety.emergency.raised",
     "targetType": "safety.alert",
     "targetId": "id",

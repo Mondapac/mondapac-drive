@@ -5,6 +5,7 @@ import { SAFETY_RESPOND, SAFETY_VIEW, SAFETY_ZONE_MANAGE } from '../../contracts
 import {
   alertAcknowledgedAudit,
   alertResolvedAudit,
+  alertViewedAudit,
   reportReviewedAudit,
   zoneCreatedAudit,
   zoneEndedAudit,
@@ -14,6 +15,7 @@ import {
   ACTIVE_ALERT_STATUSES,
   ALERT_KINDS,
   endedZone,
+  isActive,
   newZone,
   resolved,
   reviewedReport,
@@ -160,18 +162,27 @@ export class ViewSafetyAlert extends UseCase<
   ): Promise<Result<AlertDetail, SafetyFailure>> {
     if (adminOf(context) === null) return Promise.resolve(err(ACCESS_DENIED));
     const { market } = context;
-    return this.deps.unitOfWork.run(
-      market,
-      async () => {
-        const alert = await this.deps.store.findAlert(market, input.alertId);
-        if (alert === undefined) return err(ALERT_NOT_FOUND);
-        const contact = alert.shadow
-          ? undefined
-          : await this.deps.store.findContact(market, alert.courierId);
-        return ok({ alert, contact: contact ?? null });
-      },
-      { readOnly: true },
-    );
+    return this.deps.unitOfWork.run(market, async () => {
+      const stored = await this.deps.store.findAlert(market, input.alertId);
+      if (stored === undefined) return err(ALERT_NOT_FOUND);
+      // The position is shown only while the alert is active (privacy).
+      const alert = isActive(stored) ? stored : { ...stored, lastPoint: null };
+      const contact = alert.shadow
+        ? undefined
+        : await this.deps.store.findContact(market, alert.courierId);
+      // Personal data read: audited, flags only.
+      await this.deps.audit.record(
+        context,
+        alertViewedAudit.entry(alert.id as Id, {
+          after: {
+            courierId: alert.courierId as Id,
+            withPosition: alert.lastPoint !== null,
+            withContact: contact !== undefined,
+          },
+        }),
+      );
+      return ok({ alert, contact: contact ?? null });
+    });
   }
 }
 

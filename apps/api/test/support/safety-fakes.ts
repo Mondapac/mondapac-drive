@@ -89,6 +89,21 @@ export class InMemorySafetyStore implements SafetyStore {
     );
   }
 
+  clearClosedPoints(_m: MarketContext, cutoff: Temporal.Instant) {
+    let count = 0;
+    for (const alert of this.alerts.values()) {
+      if (
+        !ACTIVE_ALERT_STATUSES.includes(alert.status) &&
+        alert.lastPoint !== null &&
+        before(alert.raisedAt, cutoff)
+      ) {
+        this.alerts.set(alert.id, { ...alert, lastPoint: null });
+        count += 1;
+      }
+    }
+    return Promise.resolve(count);
+  }
+
   insertCheckIn(_m: MarketContext, checkIn: CheckIn) {
     this.checkIns.set(checkIn.id, checkIn);
     return Promise.resolve();

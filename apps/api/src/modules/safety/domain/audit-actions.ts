@@ -21,6 +21,21 @@ export const alertAcknowledgedAudit = defineAuditAction({
   after: { kind: auditField.enumOf(ALERT_KINDS), courierId: auditField.id() },
 });
 
+/**
+ * An admin opened an alert's detail: the courier's shared position and emergency contact
+ * (personal data). Flags only, never the values.
+ */
+export const alertViewedAudit = defineAuditAction({
+  action: 'safety.alert.viewed',
+  targetType: 'safety.alert',
+  actors: ['authenticated'],
+  after: {
+    courierId: auditField.id(),
+    withPosition: auditField.boolean(),
+    withContact: auditField.boolean(),
+  },
+});
+
 /** An admin resolved an alert (the note stays on the alert). */
 export const alertResolvedAudit = defineAuditAction({
   action: 'safety.alert.resolved',
@@ -57,6 +72,7 @@ export const SAFETY_AUDIT_ACTIONS = [
   emergencyRaisedAudit,
   alertAcknowledgedAudit,
   alertResolvedAudit,
+  alertViewedAudit,
   reportReviewedAudit,
   zoneCreatedAudit,
   zoneEndedAudit,

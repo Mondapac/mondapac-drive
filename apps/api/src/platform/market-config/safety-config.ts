@@ -76,7 +76,10 @@ const nightDropSchema = z.strictObject({
   text: z
     .string()
     .max(160)
-    .refine((text) => !/https?:|www\.|\d{6,}/iu.test(text), 'must hold no link or number')
+    // Words and plain punctuation only: no digits, links, addresses, symbols or control or
+    // direction characters, so the reminder cannot carry a phishing link or a phone number.
+    .regex(/^[\p{L}\p{M} ,.'!?-]*$/u, 'must be words and plain punctuation only')
+    .refine((text) => !/\p{L}\.\p{L}{2,}/u.test(text), 'must hold no web address')
     .default('Please turn on an outside light for your courier.'),
 });
 

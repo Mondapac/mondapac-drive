@@ -57,6 +57,9 @@ export interface SafetyStore {
   /** Open or checking real alerts the on-call mail has not gone out for. */
   unnotified(market: MarketContext, limit: number): Promise<Alert[]>;
 
+  /** Drops the shared position of closed alerts raised before `before`; answers how many. */
+  clearClosedPoints(market: MarketContext, before: Temporal.Instant): Promise<number>;
+
   insertCheckIn(market: MarketContext, checkIn: CheckIn): Promise<void>;
   updateCheckIn(market: MarketContext, checkIn: CheckIn): Promise<boolean>;
   findCheckIn(market: MarketContext, id: string): Promise<CheckIn | undefined>;

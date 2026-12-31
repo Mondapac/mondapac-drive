@@ -617,6 +617,19 @@ export class PrismaSafetyStore implements SafetyStore {
     return rows.map(positionOf);
   }
 
+  async clearClosedPoints(market: MarketContext, before: Temporal.Instant): Promise<number> {
+    const cleared = await this.prisma.tx(market).safetyAlert.updateMany({
+      where: {
+        ...this.scope(market),
+        status: { notIn: ['checking', 'open', 'acknowledged'] },
+        raisedAt: { lt: toDate(before) },
+        lastAt: { not: null },
+      },
+      data: { lastLat: null, lastLng: null, lastAccuracy: null, lastAt: null },
+    });
+    return cleared.count;
+  }
+
   async purgePositions(market: MarketContext, before: Temporal.Instant): Promise<number> {
     const deleted = await this.prisma.tx(market).safetyPosition.deleteMany({
       where: { ...this.scope(market), recordedAt: { lt: toDate(before) } },

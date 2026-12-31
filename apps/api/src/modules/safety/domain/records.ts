@@ -1,4 +1,4 @@
-import { Temporal, type GeoPoint } from '@mondapac-drive/shared-kernel';
+import { parsePlainText, Temporal, type GeoPoint } from '@mondapac-drive/shared-kernel';
 import { SafetyDomainError } from './errors';
 import { distanceMetres } from './geo';
 import type { SafetySettings } from './settings';
@@ -110,7 +110,8 @@ function refuse(code: string, message: string): never {
 /** The courier answered "I'm OK" to a long-stop check: cancelled while checking. */
 export function answeredOk(alert: Alert, now: Temporal.Instant): Alert {
   if (alert.status !== 'checking') refuse('safety.alert-state', 'The check is no longer open');
-  return bump(alert, { status: 'cancelled', courierSafeAt: now, resolvedAt: now });
+  // Closed: the shared position goes with it (privacy), as on resolve.
+  return bump(alert, { status: 'cancelled', courierSafeAt: now, resolvedAt: now, lastPoint: null });
 }
 
 /** A checking alert whose answer time passed opens to ops. */
@@ -144,7 +145,7 @@ export function resolved(alert: Alert, by: string, note: string, now: Temporal.I
   if (alert.shadow) refuse('safety.alert-shadow', 'A shadow alert needs no action');
   if (!isActive(alert)) refuse('safety.alert-state', 'The alert is closed already');
   const text = note.trim();
-  if (text.length === 0 || text.length > 1000) {
+  if (text.length === 0 || text.length > 1000 || !parsePlainText(text).ok) {
     refuse('safety.note-invalid', 'A resolution note of 1 to 1000 characters is required');
   }
   return bump(alert, {
@@ -270,7 +271,8 @@ export function reviewedReport(
 ): SafetyReport {
   if (report.status !== 'new') refuse('safety.report-state', 'The report was reviewed already');
   const note = input.note?.trim() ?? '';
-  if (note.length > 1000) refuse('safety.note-invalid', 'A note is at most 1000 characters');
+  if (note.length > 1000 || (note.length > 0 && !parsePlainText(note).ok))
+    refuse('safety.note-invalid', 'A note is at most 1000 characters');
   return {
     ...report,
     status: input.decision,
