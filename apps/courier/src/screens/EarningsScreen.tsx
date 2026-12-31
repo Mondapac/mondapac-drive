@@ -21,7 +21,7 @@ function kindLabel(kind: string): string {
 }
 
 /** Today and this week (payouts summary), what is owed and the latest ledger entries. */
-export function EarningsScreen({ onBack }: { readonly onBack: () => void }) {
+export function EarningsScreen({ onBack }: { readonly onBack?: () => void }) {
   const { api } = useServices();
   const settings = useSettings();
   const earnings = useQuery({ queryKey: queryKeys.earnings, queryFn: () => api.earnings() });
@@ -50,14 +50,16 @@ export function EarningsScreen({ onBack }: { readonly onBack: () => void }) {
               void balance.refetch();
             }}
           />
-          <Button
-            label={t('common.back')}
-            variant="secondary"
-            size="small"
-            grow
-            testID="earnings-back"
-            onPress={onBack}
-          />
+          {onBack ? (
+            <Button
+              label={t('common.back')}
+              variant="secondary"
+              size="small"
+              grow
+              testID="earnings-back"
+              onPress={onBack}
+            />
+          ) : null}
         </View>
       }
     >

@@ -180,3 +180,25 @@ jest.mock('react-native-maps', () => {
     PROVIDER_GOOGLE: 'google',
   };
 });
+
+// Icons draw from a font the native side loads: under Jest a plain view stands in, named by icon.
+jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => {
+  const React = jest.requireActual<typeof ReactModule>('react');
+  const { View } = jest.requireActual<typeof ReactNative>('react-native');
+  return {
+    __esModule: true,
+    default: (props: { name: string }) =>
+      React.createElement(View, { testID: `icon-${props.name}` }),
+  };
+});
+
+// Vibration and the screen-on lock are native; the fakes record the calls.
+jest.mock('expo-haptics', () => ({
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
+  selectionAsync: jest.fn(() => Promise.resolve()),
+  notificationAsync: jest.fn(() => Promise.resolve()),
+}));
+jest.mock('expo-keep-awake', () => ({
+  activateKeepAwakeAsync: jest.fn(() => Promise.resolve()),
+  deactivateKeepAwake: jest.fn(() => Promise.resolve()),
+}));

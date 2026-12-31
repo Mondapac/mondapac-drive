@@ -1,7 +1,14 @@
 import { z } from 'zod';
 
 /** The recipient SMS a delivery sends, in lifecycle order (notifications module). */
-export const SMS_KINDS = ['booked', 'on_the_way', 'arriving', 'delivered', 'failed'] as const;
+export const SMS_KINDS = [
+  'booked',
+  'on_the_way',
+  'arriving',
+  'delivered',
+  'failed',
+  'delayed',
+] as const;
 
 /**
  * A language as a BCP 47 tag of language, optional script and optional region (`en`, `fa`,
@@ -13,7 +20,10 @@ export const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z]{4})?(?:-(?:[A-Za-z]{2}|[
 export const MAX_SMS_TRANSLATIONS = 12;
 
 /** The values a template may name, as `{name}`; anything else is refused at start-up. */
-export const SMS_PLACEHOLDERS = ['reference', 'trackingUrl'] as const;
+export const SMS_PLACEHOLDERS = ['reference', 'trackingUrl', 'newTime'] as const;
+
+/** Room for `{newTime}` (a local clock time such as 10:45 pm). */
+const TIME_ROOM = 12;
 
 const PLACEHOLDER = /\{([^{}]*)\}/g;
 
@@ -102,6 +112,11 @@ const smsTemplates = z.strictObject({
   arriving: smsTemplate,
   delivered: smsTemplate,
   failed: smsTemplate,
+  /**
+   * The delay watch's message (handoff 96), naming `{newTime}`. Optional: a translation saved
+   * before it existed has none, and the recipient then gets the Market's own.
+   */
+  delayed: smsTemplate.optional(),
 });
 
 const optOutText = z.string().min(1).max(60);
@@ -127,11 +142,13 @@ const smsTranslation = z
   .strictObject({ templates: smsTemplates, pinText, optOutText: translatedOptOutText })
   .superRefine((texts, context) => {
     for (const [kind, template] of Object.entries(texts.templates)) {
+      if (template === undefined) continue;
       const extra = kind === 'booked' ? texts.pinText.length + 1 : 0;
       const worst =
         template.replace(PLACEHOLDER, '').length +
         (template.includes('{reference}') ? REFERENCE_ROOM : 0) +
         (template.includes('{trackingUrl}') ? LINK_ROOM : 0) +
+        (template.includes('{newTime}') ? TIME_ROOM : 0) +
         extra +
         1 +
         texts.optOutText.length;

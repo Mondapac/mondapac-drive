@@ -1,11 +1,24 @@
 // The recipient SMS in more languages (package 81): the `notifications.sms.translations` leaf of
-// the recipient texts page, as editor rows. Each language has every template, the PIN sentence
-// and the opt-out text. The API checks the texts again by the Market's rules (placeholders, no
+// the recipient texts page, as editor rows. Each language has every template (the running-late
+// one is optional), the PIN sentence and the opt-out text. The API checks the texts again by the Market's rules (placeholders, no
 // link or phone number of their own, at most 12 languages).
 
 /** The SMS kinds in lifecycle order, as the Market file names them. */
-export const SMS_KINDS = ['booked', 'on_the_way', 'arriving', 'delivered', 'failed'] as const;
+export const SMS_KINDS = [
+  'booked',
+  'on_the_way',
+  'arriving',
+  'delayed',
+  'delivered',
+  'failed',
+] as const;
 export type SmsKind = (typeof SMS_KINDS)[number];
+
+/**
+ * Kinds a language may leave empty (translations saved before package 96 have none): the
+ * recipient then gets the Market's own text.
+ */
+const OPTIONAL_KINDS: ReadonlySet<SmsKind> = new Set(['delayed']);
 
 export const TRANSLATIONS_PATH = 'notifications.sms.translations';
 /** The most languages besides the Market's own (the Market file's rule). */
@@ -27,7 +40,7 @@ const text = (value: unknown): string => (typeof value === 'string' ? value : ''
 export function blankTranslation(): TranslationRow {
   return {
     language: '',
-    templates: { booked: '', on_the_way: '', arriving: '', delivered: '', failed: '' },
+    templates: Object.fromEntries(SMS_KINDS.map((kind) => [kind, ''])) as Record<SmsKind, string>,
     pinText: '',
     optOutText: '',
   };
@@ -54,7 +67,7 @@ export function translationsFrom(value: unknown): readonly TranslationRow[] {
 
 /**
  * The API value, or undefined when a language is not a tag, is named twice, or a text is
- * empty. No rows is an empty object: the Market's own language only.
+ * empty (an empty optional one is left out). No rows is an empty object: the Market's own language only.
  */
 export function translationsValue(
   rows: readonly TranslationRow[],
@@ -66,10 +79,13 @@ export function translationsValue(
     const language = row.language.trim();
     if (!LANGUAGE_TAG.test(language) || seen.has(language.toLowerCase())) return undefined;
     seen.add(language.toLowerCase());
-    const texts = [...SMS_KINDS.map((kind) => row.templates[kind]), row.pinText, row.optOutText];
+    const kinds = SMS_KINDS.filter(
+      (kind) => !OPTIONAL_KINDS.has(kind) || row.templates[kind].trim() !== '',
+    );
+    const texts = [...kinds.map((kind) => row.templates[kind]), row.pinText, row.optOutText];
     if (texts.some((item) => item.trim() === '')) return undefined;
     value[language] = {
-      templates: Object.fromEntries(SMS_KINDS.map((kind) => [kind, row.templates[kind]])) as Record<
+      templates: Object.fromEntries(kinds.map((kind) => [kind, row.templates[kind]])) as Record<
         SmsKind,
         string
       >,
