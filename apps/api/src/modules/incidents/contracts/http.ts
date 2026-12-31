@@ -17,13 +17,7 @@ export type IncidentStatus = 'open' | 'investigating' | 'resolved' | 'closed';
 export type Resolution = 'credit' | 'no-credit';
 export type CreditStatus = 'pending' | 'approved' | 'rejected';
 export type EvidenceKind =
-  | 'proof-photo'
-  | 'temperature-log'
-  | 'gps-trail'
-  | 'chat'
-  | 'photo'
-  | 'document'
-  | 'note';
+  'proof-photo' | 'temperature-log' | 'gps-trail' | 'chat' | 'photo' | 'document' | 'note';
 
 export interface IncidentRow {
   readonly id: string;

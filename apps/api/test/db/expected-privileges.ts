@@ -50,6 +50,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     fleet: ['USAGE'],
     reporting: ['USAGE'],
     settings: ['USAGE'],
+    incidents: ['USAGE'],
   },
   tables: {
     'platform.audit_log': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
@@ -517,6 +518,39 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     'billing.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
     'billing.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    // Package 92: an incident changes only in its workflow columns; evidence and activity are
+    // append-only; the inbox is purged by the retention job.
+    'incidents.incidents': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: [
+        'adjusted_at',
+        'adjusted_by',
+        'adjustment_amount',
+        'adjustment_entry_id',
+        'closed_at',
+        'closed_by',
+        'credit_amount',
+        'credit_currency',
+        'credit_decided_at',
+        'credit_decided_by',
+        'credit_id',
+        'credit_proposed_by',
+        'credit_status',
+        'due_at',
+        'owner_id',
+        'resolution',
+        'resolution_note',
+        'resolved_at',
+        'resolved_by',
+        'status',
+        'updated_at',
+        'version',
+      ],
+    },
+    'incidents.evidence': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'incidents.activity': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'incidents.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
+    'incidents.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     // Package 71: reporting's read model; facts change by later events, courier pay is written once.
     'reporting.delivery_facts': {
       table: ['INSERT', 'SELECT'],

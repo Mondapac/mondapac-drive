@@ -168,7 +168,9 @@ export class AdminIncidentsController {
   @HttpCode(200)
   @ReadsSession()
   @ApiHeader(CSRF)
-  @ApiOperation({ summary: 'Take the incident (or give it to an admin): open moves to investigating' })
+  @ApiOperation({
+    summary: 'Take the incident (or give it to an admin): open moves to investigating',
+  })
   async assign(@Call() context: CallContext, @Param('id') id: string, @Body() body: unknown) {
     const incidentId = incidentIdOf(id);
     const input = parsed(() => assignBody.parse(body));
@@ -186,7 +188,10 @@ export class AdminIncidentsController {
   async note(@Call() context: CallContext, @Param('id') id: string, @Body() body: unknown) {
     const incidentId = incidentIdOf(id);
     const input = parsed(() => noteBody.parse(body));
-    return this.after(context, answer(await this.addNote.execute(context, { incidentId, ...input })));
+    return this.after(
+      context,
+      answer(await this.addNote.execute(context, { incidentId, ...input })),
+    );
   }
 
   @Post('incidents/:id/evidence')
@@ -287,7 +292,9 @@ export class AdminIncidentsController {
   @HttpCode(200)
   @ReadsSession()
   @ApiHeader(CSRF)
-  @ApiOperation({ summary: 'Take a resolved incident back under investigation (not a credited one)' })
+  @ApiOperation({
+    summary: 'Take a resolved incident back under investigation (not a credited one)',
+  })
   async reopen(@Call() context: CallContext, @Param('id') id: string, @Body() body: unknown) {
     const incidentId = incidentIdOf(id);
     const input = parsed(() => noteBody.parse(body));

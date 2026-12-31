@@ -53,7 +53,9 @@ export const MAX_TEXT = 1000;
 /** The Market's incident rules in force (its `incidents` settings). */
 export interface IncidentRules {
   readonly currency: string;
-  readonly types: Readonly<Record<IncidentType, { readonly enabled: boolean; readonly slaHours: number }>>;
+  readonly types: Readonly<
+    Record<IncidentType, { readonly enabled: boolean; readonly slaHours: number }>
+  >;
   readonly sources: Readonly<Record<Exclude<IncidentSource, 'panel'>, boolean>>;
   readonly creditMax: bigint;
   readonly creditApprovalThreshold: bigint;
@@ -118,7 +120,15 @@ export function isIncidentType(value: unknown): value is IncidentType {
 /** One line of text as given: trimmed, 1..max characters, no control or format character but newlines. */
 export function textOf(value: string, max: number, field: string): string {
   const text = value.trim();
-  if (text === '' || [...text].length > max || /[\p{Cf}]|[\u0000-\u0009\u000B-\u001F\u007F]/u.test(text)) {
+  if (
+    text === '' ||
+    [...text].length > max ||
+    /\p{Cf}/u.test(text) ||
+    [...text].some((char) => {
+      const code = char.codePointAt(0)!;
+      return (code < 0x20 && code !== 0x0a) || code === 0x7f;
+    })
+  ) {
     throw new IncidentsDomainError(
       'validation.failed',
       `${field} must be 1 to ${max} characters of plain text`,
@@ -205,7 +215,9 @@ function refuseFrom(incident: Incident, allowed: readonly IncidentStatus[], acti
 
 /** The courier the incident is about: the delivery's, or the courier who reported it. */
 export function courierOf(incident: Incident): string | null {
-  return incident.delivery?.courierId ?? (incident.source === 'courier' ? incident.reportedBy : null);
+  return (
+    incident.delivery?.courierId ?? (incident.source === 'courier' ? incident.reportedBy : null)
+  );
 }
 
 /** Whether the incident is past its due time and still not resolved. */

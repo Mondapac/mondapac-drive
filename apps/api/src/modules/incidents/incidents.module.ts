@@ -149,7 +149,9 @@ function useCase<U>(
       CloseIncident,
       ReopenIncident,
       AdjustIncidentCourier,
-    ].map((type) => useCase(type as new (gate: UseCaseGate, deps: IncidentsDependencies) => unknown)),
+    ].map((type) =>
+      useCase(type as new (gate: UseCaseGate, deps: IncidentsDependencies) => unknown),
+    ),
   ],
 })
 export class IncidentsModule {}

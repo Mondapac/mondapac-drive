@@ -52,7 +52,9 @@ export function parsed<T>(parse: () => T): T {
   }
 }
 
-export function answer<T>(result: Result<T, { readonly code: string; readonly message?: string }>): T {
+export function answer<T>(
+  result: Result<T, { readonly code: string; readonly message?: string }>,
+): T {
   if (result.ok) return result.value;
   const { code, message } = result.error;
   throw fail(STATUS[code] ?? 422, code, message === undefined ? undefined : { message });

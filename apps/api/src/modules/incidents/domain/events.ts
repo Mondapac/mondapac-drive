@@ -5,7 +5,13 @@ import {
   type PendingEvent,
   type Temporal,
 } from '@mondapac-drive/shared-kernel';
-import { INCIDENT_SOURCES, INCIDENT_TYPES, RESOLUTIONS, type Credit, type Incident } from './incident';
+import {
+  INCIDENT_SOURCES,
+  INCIDENT_TYPES,
+  RESOLUTIONS,
+  type Credit,
+  type Incident,
+} from './incident';
 
 // The facts incidents publishes through its outbox (handoff 92): ids and codes, and the amount of
 // an approved credit, which billing books as a credit line. Notifications sends the opened,
@@ -111,7 +117,7 @@ export function creditApprovedEvent(incident: Incident, credit: Credit): Pending
     occurredAt: credit.decidedAt ?? incident.updatedAt,
     payload: {
       creditId: credit.id as Id,
-      incidentId: incident.id as Id,
+      incidentId: incident.id,
       deliveryId: delivery.deliveryId as Id,
       merchantId: delivery.merchantId as Id,
       amount: Number(credit.amount),

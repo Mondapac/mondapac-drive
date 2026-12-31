@@ -97,7 +97,8 @@ async function report(
     return deps.unitOfWork.run<ReportedIncident, IncidentsFailure>(market, async () => {
       if (!(await deps.incidents.insert(market, incident))) {
         // A retry raced the first report: answer the stored one.
-        const stored = key === null ? undefined : await deps.incidents.findByKey(market, caller.id, key);
+        const stored =
+          key === null ? undefined : await deps.incidents.findByKey(market, caller.id, key);
         if (stored === undefined) throw new Error('incident insert refused without a key');
         return ok({ created: false, incident: stored });
       }
@@ -121,7 +122,11 @@ function reportAs(
 }
 
 /** An admin reports an incident from the panel. Rule `permissions [incidents.incident.manage]`. */
-export class ReportIncident extends UseCase<ReportIncidentInput, ReportedIncident, IncidentsFailure> {
+export class ReportIncident extends UseCase<
+  ReportIncidentInput,
+  ReportedIncident,
+  IncidentsFailure
+> {
   static override readonly access: AccessDeclaration = {
     name: 'incidents.report-incident',
     rule: { kind: 'permissions', allOf: [INCIDENT_MANAGE.key] },
@@ -143,7 +148,11 @@ export class ReportIncident extends UseCase<ReportIncidentInput, ReportedInciden
  * A courier reports an incident from the app: about a delivery it is or was assigned, or an
  * accident or safety event on the road. Rule `permissions [incidents.courier-report.create]`.
  */
-export class ReportIncidentAsCourier extends UseCase<ReportIncidentInput, ReportedIncident, IncidentsFailure> {
+export class ReportIncidentAsCourier extends UseCase<
+  ReportIncidentInput,
+  ReportedIncident,
+  IncidentsFailure
+> {
   static override readonly access: AccessDeclaration = {
     name: 'incidents.report-as-courier',
     rule: { kind: 'permissions', allOf: [COURIER_REPORT.key] },
@@ -165,7 +174,11 @@ export class ReportIncidentAsCourier extends UseCase<ReportIncidentInput, Report
  * A merchant reports an incident about one of its deliveries through the API (its key's
  * merchant). Rule `permissions [incidents.merchant-report.create]`.
  */
-export class ReportIncidentAsMerchant extends UseCase<ReportIncidentInput, ReportedIncident, IncidentsFailure> {
+export class ReportIncidentAsMerchant extends UseCase<
+  ReportIncidentInput,
+  ReportedIncident,
+  IncidentsFailure
+> {
   static override readonly access: AccessDeclaration = {
     name: 'incidents.report-as-merchant',
     rule: { kind: 'permissions', allOf: [MERCHANT_REPORT.key] },

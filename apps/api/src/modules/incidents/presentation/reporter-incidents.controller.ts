@@ -59,7 +59,10 @@ export class CourierIncidentsController {
   async list(@Call() context: CallContext, @Query() query: unknown) {
     const input = parsed(() => ownListQuery.parse(query));
     const page = answer(
-      await this.listOwn.execute(context, { page: input.page ?? 1, pageSize: input.pageSize ?? 20 }),
+      await this.listOwn.execute(context, {
+        page: input.page ?? 1,
+        pageSize: input.pageSize ?? 20,
+      }),
     );
     return { incidents: page.incidents.map((i) => reporterBody(i, false)), total: page.total };
   }
@@ -111,7 +114,10 @@ export class MerchantIncidentsController {
   async list(@Call() context: CallContext, @Query() query: unknown) {
     const input = parsed(() => ownListQuery.parse(query));
     const page = answer(
-      await this.listOwn.execute(context, { page: input.page ?? 1, pageSize: input.pageSize ?? 20 }),
+      await this.listOwn.execute(context, {
+        page: input.page ?? 1,
+        pageSize: input.pageSize ?? 20,
+      }),
     );
     return { incidents: page.incidents.map((i) => reporterBody(i, true)), total: page.total };
   }

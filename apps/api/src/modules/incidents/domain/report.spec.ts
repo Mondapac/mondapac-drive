@@ -20,8 +20,18 @@ describe('the incidents report (handoff 92)', () => {
   it('counts incidents per 1000 deliveries by type, seller and courier', () => {
     const report = incidentReport(
       [
-        incident({ creditApproved: 500n, status: 'resolved', resolution: 'credit', resolvedAt: AT.add({ hours: 2 }) }),
-        incident({ type: 'late', sellerName: ' shop a', courierId: 'c-2', resolvedAt: AT.add({ hours: 30 }) }),
+        incident({
+          creditApproved: 500n,
+          status: 'resolved',
+          resolution: 'credit',
+          resolvedAt: AT.add({ hours: 2 }),
+        }),
+        incident({
+          type: 'late',
+          sellerName: ' shop a',
+          courierId: 'c-2',
+          resolvedAt: AT.add({ hours: 30 }),
+        }),
         incident({ sellerName: 'Shop B', courierId: null }),
       ],
       {
@@ -33,11 +43,19 @@ describe('the incidents report (handoff 92)', () => {
         byCourier: new Map([['c-1', 400]]),
       },
     );
-    expect(report).toMatchObject({ incidents: 3, deliveries: 2000, perThousand: 1.5, credited: 500n });
+    expect(report).toMatchObject({
+      incidents: 3,
+      deliveries: 2000,
+      perThousand: 1.5,
+      credited: 500n,
+    });
     expect(report.resolved).toBe(2);
     expect(report.resolvedInTime).toBe(1);
     expect(report.medianHoursToResolve).toBe(16);
-    expect(report.byType.find((row) => row.key === 'damaged')).toMatchObject({ incidents: 2, perThousand: 1 });
+    expect(report.byType.find((row) => row.key === 'damaged')).toMatchObject({
+      incidents: 2,
+      perThousand: 1,
+    });
     expect(report.byType).toHaveLength(9);
     expect(report.bySeller.map((row) => [row.key, row.perThousand])).toEqual([
       ['shop b', 10],

@@ -1,5 +1,10 @@
 import { Temporal } from '@mondapac-drive/shared-kernel';
-import { INCIDENT_TYPES, type IncidentStatus, type IncidentType, type Resolution } from './incident';
+import {
+  INCIDENT_TYPES,
+  type IncidentStatus,
+  type IncidentType,
+  type Resolution,
+} from './incident';
 
 // The incidents report (handoff 92): incidents per 1000 deliveries of a period, by type, by
 // seller and by courier, with the credits they cost and how soon they were resolved. Deliveries
@@ -97,7 +102,9 @@ export function incidentReport(
     readonly byCourier: ReadonlyMap<string, number>;
   },
 ): IncidentReport {
-  const byType = new Map<string, Tally>(INCIDENT_TYPES.map((type) => [type, { incidents: 0, credited: 0n }]));
+  const byType = new Map<string, Tally>(
+    INCIDENT_TYPES.map((type) => [type, { incidents: 0, credited: 0n }]),
+  );
   const bySeller = new Map<string, Tally>();
   const byCourier = new Map<string, Tally>();
   let credited = 0n;
@@ -107,7 +114,8 @@ export function incidentReport(
   for (const incident of incidents) {
     credited += incident.creditApproved;
     tally(byType, incident.type, incident.creditApproved);
-    if (incident.sellerName !== null) tally(bySeller, sellerKey(incident.sellerName), incident.creditApproved);
+    if (incident.sellerName !== null)
+      tally(bySeller, sellerKey(incident.sellerName), incident.creditApproved);
     if (incident.courierId !== null) tally(byCourier, incident.courierId, incident.creditApproved);
     if (incident.resolvedAt !== null) {
       resolved += 1;

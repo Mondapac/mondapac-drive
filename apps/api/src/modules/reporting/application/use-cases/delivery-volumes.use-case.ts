@@ -1,8 +1,17 @@
-import { err, ok, type CallContext, type Result, type Temporal } from '@mondapac-drive/shared-kernel';
+import {
+  err,
+  ok,
+  type CallContext,
+  type Result,
+  type Temporal,
+} from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
 import type { UnitOfWork } from '../../../../platform/unit-of-work/unit-of-work';
 import { ACCESS_DENIED, type ReportingFailure } from '../failure';
 import type { DeliveryVolumes as Volumes, ReportFactStore } from '../ports';
+
+/** The counts it answers. */
+export type DeliveryVolumeCounts = Volumes;
 
 export interface VolumesInput {
   readonly since: Temporal.Instant;

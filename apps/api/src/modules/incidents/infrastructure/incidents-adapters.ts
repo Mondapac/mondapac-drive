@@ -63,7 +63,11 @@ export class CourierAdjusterAdapter implements CourierAdjuster {
 export class VolumeReadAdapter implements VolumeRead {
   constructor(private readonly volumesOf: DeliveryVolumes) {}
 
-  async volumes(context: CallContext, since: Parameters<VolumeRead['volumes']>[1], until: Parameters<VolumeRead['volumes']>[2]) {
+  async volumes(
+    context: CallContext,
+    since: Parameters<VolumeRead['volumes']>[1],
+    until: Parameters<VolumeRead['volumes']>[2],
+  ) {
     const result = await this.volumesOf.execute(context, { since, until });
     return result.ok ? result.value : { total: 0, bySeller: new Map(), byCourier: new Map() };
   }

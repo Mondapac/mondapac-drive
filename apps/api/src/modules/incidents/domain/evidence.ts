@@ -52,7 +52,14 @@ export function evidenceOf(input: {
   if (reference === null && note === null) {
     throw new IncidentsDomainError('validation.failed', 'evidence holds a note or a link');
   }
-  return { id: input.id, kind: input.kind, reference, note, addedBy: input.addedBy, addedAt: input.now };
+  return {
+    id: input.id,
+    kind: input.kind,
+    reference,
+    note,
+    addedBy: input.addedBy,
+    addedAt: input.now,
+  };
 }
 
 /** What the delivery already holds that bears on an incident of this type. */

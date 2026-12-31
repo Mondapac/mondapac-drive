@@ -9,11 +9,7 @@ import {
   type Result,
 } from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
-import {
-  CREDIT_APPROVE,
-  CREDIT_PROPOSE,
-  INCIDENT_MANAGE,
-} from '../../contracts/permissions';
+import { CREDIT_APPROVE, CREDIT_PROPOSE, INCIDENT_MANAGE } from '../../contracts/permissions';
 import {
   courierAdjustedAudit,
   creditDecidedAudit,
@@ -80,8 +76,7 @@ type Apply = (
   rules: IncidentRules,
 ) => Promise<Change | IncidentsFailure> | Change | IncidentsFailure;
 
-const isFailure = (value: Change | IncidentsFailure): value is IncidentsFailure =>
-  'code' in value;
+const isFailure = (value: Change | IncidentsFailure): value is IncidentsFailure => 'code' in value;
 
 /**
  * One admin step on an incident: in one unit, read it, refuse a stale version, apply the
@@ -113,7 +108,12 @@ async function step(
       }
       const now = change.incident.updatedAt;
       await deps.incidents.addActivity(market, incident.id, [
-        { ...change.activity, id: deps.ids.next<'IncidentActivity'>(), actor: admin, occurredAt: now },
+        {
+          ...change.activity,
+          id: deps.ids.next<'IncidentActivity'>(),
+          actor: admin,
+          occurredAt: now,
+        },
       ]);
       if (change.evidence !== undefined && change.evidence.length > 0) {
         await deps.incidents.addEvidence(market, incident.id, change.evidence);
@@ -137,7 +137,11 @@ const activity = (
  * Takes an incident: the admin (or the named admin) becomes its owner, and an open incident
  * moves to investigating. Rule `permissions [incidents.incident.manage]`.
  */
-export class AssignIncident extends UseCase<IncidentStep & { readonly ownerId?: string }, Incident, IncidentsFailure> {
+export class AssignIncident extends UseCase<
+  IncidentStep & { readonly ownerId?: string },
+  Incident,
+  IncidentsFailure
+> {
   static override readonly access: AccessDeclaration = {
     name: 'incidents.assign-incident',
     rule: { kind: 'permissions', allOf: [INCIDENT_MANAGE.key] },
@@ -166,7 +170,11 @@ export class AssignIncident extends UseCase<IncidentStep & { readonly ownerId?: 
 }
 
 /** Adds a note to the timeline. Rule `permissions [incidents.incident.manage]`. */
-export class AddIncidentNote extends UseCase<IncidentStep & { readonly note: string }, Incident, IncidentsFailure> {
+export class AddIncidentNote extends UseCase<
+  IncidentStep & { readonly note: string },
+  Incident,
+  IncidentsFailure
+> {
   static override readonly access: AccessDeclaration = {
     name: 'incidents.add-note',
     rule: { kind: 'permissions', allOf: [INCIDENT_MANAGE.key] },
@@ -220,7 +228,10 @@ export class AddIncidentEvidence extends UseCase<AddEvidenceInput, Incident, Inc
     const { market } = context;
     return step(this.deps, context, input, async (incident, admin) => {
       if (incident.status === 'closed') {
-        throw new IncidentsDomainError('incident.wrong-status', 'A closed incident takes no evidence');
+        throw new IncidentsDomainError(
+          'incident.wrong-status',
+          'A closed incident takes no evidence',
+        );
       }
       if ((await this.deps.incidents.evidenceOf(market, incident.id)).length >= MAX_EVIDENCE) {
         throw new IncidentsDomainError('incident.too-much-evidence', 'An incident holds 50 items');
@@ -244,7 +255,11 @@ export class AddIncidentEvidence extends UseCase<AddEvidenceInput, Incident, Inc
 }
 
 /** Resolves without a credit. Rule `permissions [incidents.incident.manage]`. */
-export class ResolveIncident extends UseCase<IncidentStep & { readonly note: string }, Incident, IncidentsFailure> {
+export class ResolveIncident extends UseCase<
+  IncidentStep & { readonly note: string },
+  Incident,
+  IncidentsFailure
+> {
   static override readonly access: AccessDeclaration = {
     name: 'incidents.resolve-incident',
     rule: { kind: 'permissions', allOf: [INCIDENT_MANAGE.key] },
@@ -310,7 +325,8 @@ export class CreditIncident extends UseCase<CreditIncidentInput, Incident, Incid
       { readOnly: true },
     );
     const deliveryId = facts.ok ? facts.value?.delivery?.deliveryId : undefined;
-    if (deliveryId !== undefined) remaining = await this.deps.creditRoom.remainingOn(context, deliveryId);
+    if (deliveryId !== undefined)
+      remaining = await this.deps.creditRoom.remainingOn(context, deliveryId);
     return step(
       this.deps,
       context,
@@ -354,7 +370,11 @@ export class CreditIncident extends UseCase<CreditIncidentInput, Incident, Incid
  * sends the credit to billing. The proposer cannot decide. Rule `permissions
  * [incidents.credit.approve]` (protected).
  */
-export class DecideIncidentCredit extends UseCase<IncidentStep & { readonly approve: boolean; readonly note?: string }, Incident, IncidentsFailure> {
+export class DecideIncidentCredit extends UseCase<
+  IncidentStep & { readonly approve: boolean; readonly note?: string },
+  Incident,
+  IncidentsFailure
+> {
   static override readonly access: AccessDeclaration = {
     name: 'incidents.decide-credit',
     rule: { kind: 'permissions', allOf: [CREDIT_APPROVE.key] },
@@ -385,7 +405,7 @@ export class DecideIncidentCredit extends UseCase<IncidentStep & { readonly appr
           amount: credit.amount.toString(),
           currency: credit.currency,
         }),
-        audit: creditDecidedAudit.entry(next.id as Id, {
+        audit: creditDecidedAudit.entry(next.id, {
           after: {
             creditStatus: credit.status,
             credit: money(credit.amount, credit.currency),
@@ -432,7 +452,11 @@ export class CloseIncident extends UseCase<IncidentStep, Incident, IncidentsFail
  * Takes a resolved incident back under investigation (never one that credited the merchant).
  * Rule `permissions [incidents.incident.manage]`.
  */
-export class ReopenIncident extends UseCase<IncidentStep & { readonly note: string }, Incident, IncidentsFailure> {
+export class ReopenIncident extends UseCase<
+  IncidentStep & { readonly note: string },
+  Incident,
+  IncidentsFailure
+> {
   static override readonly access: AccessDeclaration = {
     name: 'incidents.reopen-incident',
     rule: { kind: 'permissions', allOf: [INCIDENT_MANAGE.key] },
@@ -493,13 +517,16 @@ export class AdjustIncidentCourier extends UseCase<AdjustCourierInput, Incident,
     const current = read.ok ? read.value : undefined;
     if (current === undefined) return err(INCIDENT_NOT_FOUND);
     if (current.version !== input.expectedVersion) return err(CONFLICT);
-    const checked = await refusingBrokenRules(async () => {
+    const checked = await refusingBrokenRules(() => {
       textOf(input.note, MAX_TEXT, 'note');
       checkAdjustment(current, input.amount, rules);
       if (current.status !== 'investigating' && current.status !== 'resolved') {
-        throw new IncidentsDomainError('incident.wrong-status', 'Only an active incident adjusts pay');
+        throw new IncidentsDomainError(
+          'incident.wrong-status',
+          'Only an active incident adjusts pay',
+        );
       }
-      return ok(undefined);
+      return Promise.resolve(ok(undefined));
     });
     if (!checked.ok) return checked;
     const courierId = courierOf(current)!;
@@ -524,7 +551,7 @@ export class AdjustIncidentCourier extends UseCase<AdjustCourierInput, Incident,
           amount: input.amount.toString(),
           currency: rules.currency,
         }),
-        audit: courierAdjustedAudit.entry(next.id as Id, {
+        audit: courierAdjustedAudit.entry(next.id, {
           after: {
             courierId: courierId as Id,
             amount: money(size, rules.currency),
@@ -540,7 +567,7 @@ export class AdjustIncidentCourier extends UseCase<AdjustCourierInput, Incident,
 
 function resolvedAudit(incident: Incident): AuditEntry {
   const credit = incident.credit;
-  return incidentResolvedAudit.entry(incident.id as Id, {
+  return incidentResolvedAudit.entry(incident.id, {
     after: {
       type: incident.type,
       status: incident.status,
@@ -553,7 +580,7 @@ function resolvedAudit(incident: Incident): AuditEntry {
 }
 
 function statusAudit(incident: Incident): AuditEntry {
-  return incidentStatusAudit.entry(incident.id as Id, {
+  return incidentStatusAudit.entry(incident.id, {
     after: { status: incident.status, version: incident.version },
   });
 }

@@ -77,9 +77,17 @@ export interface IncidentRepository {
     market: MarketContext,
     now: Temporal.Instant,
   ): Promise<{ readonly open: number; readonly overdue: number }>;
-  addEvidence(market: MarketContext, incidentId: string, evidence: readonly Evidence[]): Promise<void>;
+  addEvidence(
+    market: MarketContext,
+    incidentId: string,
+    evidence: readonly Evidence[],
+  ): Promise<void>;
   evidenceOf(market: MarketContext, incidentId: string): Promise<Evidence[]>;
-  addActivity(market: MarketContext, incidentId: string, activity: readonly Activity[]): Promise<void>;
+  addActivity(
+    market: MarketContext,
+    incidentId: string,
+    activity: readonly Activity[],
+  ): Promise<void>;
   activityOf(market: MarketContext, incidentId: string): Promise<Activity[]>;
 }
 export const INCIDENT_REPOSITORY = Symbol('IncidentRepository');
@@ -102,7 +110,9 @@ export interface CourierAdjuster {
   adjust(
     context: CallContext,
     input: { readonly courierId: string; readonly amount: Money; readonly key: string },
-  ): Promise<Result<{ readonly entryId: string }, { readonly code: string; readonly message: string }>>;
+  ): Promise<
+    Result<{ readonly entryId: string }, { readonly code: string; readonly message: string }>
+  >;
 }
 export const COURIER_ADJUSTER = Symbol('CourierAdjuster');
 

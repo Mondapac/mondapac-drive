@@ -114,7 +114,11 @@ export interface IncidentDetail {
 }
 
 /** One incident with its evidence and timeline. Rule `permissions [incidents.incident.view]`. */
-export class ViewIncident extends UseCase<{ readonly incidentId: Id<'Incident'> }, IncidentDetail, IncidentsFailure> {
+export class ViewIncident extends UseCase<
+  { readonly incidentId: Id<'Incident'> },
+  IncidentDetail,
+  IncidentsFailure
+> {
   static override readonly access: AccessDeclaration = {
     name: 'incidents.view-incident',
     rule: { kind: 'permissions', allOf: [INCIDENT_VIEW.key] },
@@ -156,7 +160,8 @@ export class ViewIncident extends UseCase<{ readonly incidentId: Id<'Incident'> 
       incident.credit?.status !== 'pending'
     ) {
       const room = await this.deps.creditRoom.remainingOn(context, incident.delivery.deliveryId);
-      creditable = creditableOf(rules, room);
+      const most = creditableOf(rules, room);
+      creditable = most > 0n ? most : null;
     }
     return ok({
       ...read.value,
@@ -264,7 +269,11 @@ export interface IncidentReportResult {
  * Incidents per 1000 deliveries by type, seller and courier for the last 7, 30 or 90 days.
  * Rule `permissions [incidents.report.view]`.
  */
-export class ViewIncidentReport extends UseCase<{ readonly days: ReportDays }, IncidentReportResult, IncidentsFailure> {
+export class ViewIncidentReport extends UseCase<
+  { readonly days: ReportDays },
+  IncidentReportResult,
+  IncidentsFailure
+> {
   static override readonly access: AccessDeclaration = {
     name: 'incidents.view-report',
     rule: { kind: 'permissions', allOf: [INCIDENT_REPORT_VIEW.key] },
@@ -285,7 +294,10 @@ export class ViewIncidentReport extends UseCase<{ readonly days: ReportDays }, I
     const { market } = context;
     const { rules, timezone } = this.deps.settings.get(market.marketId);
     const now = this.deps.clock.now();
-    const first = now.toZonedDateTimeISO(timezone).startOfDay().subtract({ days: input.days - 1 });
+    const first = now
+      .toZonedDateTimeISO(timezone)
+      .startOfDay()
+      .subtract({ days: input.days - 1 });
     const since = first.toInstant();
     const facts = await this.deps.unitOfWork.run(
       market,

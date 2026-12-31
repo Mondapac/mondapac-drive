@@ -780,7 +780,9 @@ describe.each([
         market,
         defaults,
         'incidents',
-        { 'incidents.types': { ...defaults.incidents.types, theft: { enabled: true, slaHours: 1 } } },
+        {
+          'incidents.types': { ...defaults.incidents.types, theft: { enabled: true, slaHours: 1 } },
+        },
         [],
       ).length,
     ).toBeGreaterThan(0);

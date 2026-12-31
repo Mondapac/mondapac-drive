@@ -6,7 +6,11 @@ import { MAX_PAGE_SIZE, REPORT_DAYS } from '../application/use-cases/view-incide
 /** The id of an incident or delivery in a path or body. */
 export const ID = z.uuid().transform((value) => value.toLowerCase());
 
-const text = (max: number) => z.string().min(1).max(max * 2);
+const text = (max: number) =>
+  z
+    .string()
+    .min(1)
+    .max(max * 2);
 const version = z.number().int().min(1).max(1_000_000);
 /** Minor units as decimal text (JSON has no 64-bit integer), at most 1,000,000.00. */
 const minor = (signed: boolean) =>
@@ -68,7 +72,10 @@ export const creditBody = z.strictObject({
 export const decisionBody = z.strictObject({
   expectedVersion: version,
   approve: z.boolean(),
-  note: z.string().max(MAX_TEXT * 2).optional(),
+  note: z
+    .string()
+    .max(MAX_TEXT * 2)
+    .optional(),
 });
 export const versionBody = z.strictObject({ expectedVersion: version });
 export const adjustmentBody = z.strictObject({
