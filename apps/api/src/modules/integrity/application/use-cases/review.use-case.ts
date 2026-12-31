@@ -1,6 +1,6 @@
 import { err, ok, parseId, type CallContext, type Result } from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
-import { CASE_DECIDE, CASE_VIEW } from '../../contracts/permissions';
+import { CASE_DECIDE, CASE_VIEW, FLEET_COURIER_DECIDE } from '../../contracts/permissions';
 import { caseDecidedAudit, caseViewedAudit } from '../../domain/audit-actions';
 import {
   decide,
@@ -126,11 +126,59 @@ export interface DecideInput {
 }
 
 /**
+ * Records a reviewer's decision on an open case, audited. Shared by {@link DecideCase} and
+ * {@link DecideSuspension}, which differ only in who may call them.
+ */
+function decideOne(
+  deps: IntegrityDependencies,
+  context: CallContext,
+  input: DecideInput,
+  suspension: boolean,
+): Promise<Result<CaseRow, IntegrityFailure>> {
+  const admin = adminOf(context);
+  if (admin === null) return Promise.resolve(err(ACCESS_DENIED));
+  const id = parseId<'IntegrityCase'>(input.caseId);
+  if (!id.ok) return Promise.resolve(err(CASE_NOT_FOUND));
+  const { market } = context;
+  return refusingBrokenRules(async () => {
+    if (!isDecision(input.decision) || (input.decision === 'suspend') !== suspension) {
+      throw new IntegrityDomainError('validation.failed', 'decision is not known');
+    }
+    const decision: Decision = input.decision;
+    const reason = reasonOf(input.reason);
+    const settings = deps.settings.get(market.marketId);
+    return deps.unitOfWork.run<CaseRow, IntegrityFailure>(market, async () => {
+      const found = await deps.store.findCase(market, id.value);
+      if (found === undefined) return err(CASE_NOT_FOUND);
+      const decided = decide(found, {
+        decision,
+        reason,
+        by: admin,
+        at: deps.clock.now(),
+        photoProofDays: settings.photoProofDays,
+      });
+      await deps.store.saveCase(market, decided, found.version);
+      await deps.audit.record(
+        context,
+        caseDecidedAudit.entry(found.id, {
+          after: {
+            decision,
+            score: decided.score,
+            signalCount: decided.signalCount,
+            photoProofUntil: decided.photoProofUntil,
+          },
+        }),
+      );
+      return ok({ found: decided, high: decided.score >= settings.highScore });
+    });
+  });
+}
+
+/**
  * A reviewer decides an open case: warn, require photo proof (for the Market's
- * `photoProofDays`), suspend or dismiss, always with a reason. Audited. The message of a warning
- * and the suspension itself are fleet's own audited actions, which the panel takes in the same
- * step; this records the decision and, for `require-photo`, makes delivery refuse the courier's
- * PIN. Rule `[integrity.case.decide]`.
+ * `photoProofDays`) or dismiss, always with a reason. Audited. A warning's message is fleet's own
+ * audited action, which the panel takes in the same step; `require-photo` makes delivery refuse
+ * the courier's PIN. Rule `[integrity.case.decide]`. Suspend is {@link DecideSuspension}.
  */
 export class DecideCase extends UseCase<DecideInput, CaseRow, IntegrityFailure> {
   static override readonly access: AccessDeclaration = {
@@ -149,44 +197,33 @@ export class DecideCase extends UseCase<DecideInput, CaseRow, IntegrityFailure> 
     context: CallContext,
     input: DecideInput,
   ): Promise<Result<CaseRow, IntegrityFailure>> {
-    const admin = adminOf(context);
-    if (admin === null) return Promise.resolve(err(ACCESS_DENIED));
-    const id = parseId<'IntegrityCase'>(input.caseId);
-    if (!id.ok) return Promise.resolve(err(CASE_NOT_FOUND));
-    const { market } = context;
-    const deps = this.deps;
-    return refusingBrokenRules(async () => {
-      if (!isDecision(input.decision)) {
-        throw new IntegrityDomainError('validation.failed', 'decision is not known');
-      }
-      const decision: Decision = input.decision;
-      const reason = reasonOf(input.reason);
-      const settings = deps.settings.get(market.marketId);
-      return deps.unitOfWork.run<CaseRow, IntegrityFailure>(market, async () => {
-        const found = await deps.store.findCase(market, id.value);
-        if (found === undefined) return err(CASE_NOT_FOUND);
-        const decided = decide(found, {
-          decision,
-          reason,
-          by: admin,
-          at: deps.clock.now(),
-          photoProofDays: settings.photoProofDays,
-        });
-        await deps.store.saveCase(market, decided, found.version);
-        await deps.audit.record(
-          context,
-          caseDecidedAudit.entry(found.id, {
-            after: {
-              decision,
-              score: decided.score,
-              signalCount: decided.signalCount,
-              photoProofUntil: decided.photoProofUntil,
-            },
-          }),
-        );
-        return ok({ found: decided, high: decided.score >= settings.highScore });
-      });
-    });
+    return decideOne(this.deps, context, input, false);
+  }
+}
+
+/**
+ * A `suspend` decision: only a reviewer who may also suspend couriers in fleet records it, so the
+ * case never says "suspended" for a courier nobody could suspend (Hassan M2). The panel suspends
+ * through fleet first, then records this. Rule `[integrity.case.decide, fleet.courier.decide]`.
+ */
+export class DecideSuspension extends UseCase<DecideInput, CaseRow, IntegrityFailure> {
+  static override readonly access: AccessDeclaration = {
+    name: 'integrity.decide-suspension',
+    rule: { kind: 'permissions', allOf: [CASE_DECIDE.key, FLEET_COURIER_DECIDE] },
+  };
+
+  constructor(
+    gate: UseCaseGate,
+    private readonly deps: IntegrityDependencies,
+  ) {
+    super(gate);
+  }
+
+  protected handle(
+    context: CallContext,
+    input: DecideInput,
+  ): Promise<Result<CaseRow, IntegrityFailure>> {
+    return decideOne(this.deps, context, input, true);
   }
 }
 

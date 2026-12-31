@@ -337,9 +337,15 @@ export class PrismaIntegrityRepository implements IntegrityRepository {
     const tx = this.prisma.tx(market);
     const cutoff = toDate(before);
     const scope = this.scope(market);
-    // Decided cases decided before the cutoff go with their signals.
+    // Decided cases decided before the cutoff go with their signals, unless their photo proof
+    // still runs past the cutoff (Hassan M3: a purge never lifts a reviewer's decision early).
     const cases = await tx.integrityCase.findMany({
-      where: { ...scope, status: 'decided', decidedAt: { lt: cutoff } },
+      where: {
+        ...scope,
+        status: 'decided',
+        decidedAt: { lt: cutoff },
+        OR: [{ photoProofUntil: null }, { photoProofUntil: { lt: cutoff } }],
+      },
       select: { id: true },
       take: batch,
     });

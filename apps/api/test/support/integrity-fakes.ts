@@ -196,7 +196,8 @@ export class InMemoryIntegrityStore implements IntegrityRepository {
         row.marketId === market.marketId &&
         row.status === 'decided' &&
         row.decidedAt !== null &&
-        old(row.decidedAt),
+        old(row.decidedAt) &&
+        (row.photoProofUntil === null || old(row.photoProofUntil)),
     );
     for (const row of cases) this.cases.delete(row.id);
     const gone = new Set(cases.map((row) => row.id as string));

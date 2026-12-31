@@ -57,13 +57,19 @@ const numbers = Object.fromEntries(
   ]),
 ) as { [K in IntegrityNumber]: z.ZodNumber };
 
-export const integritySchema = z.strictObject({
-  signals: z.strictObject(
-    Object.fromEntries(INTEGRITY_SIGNAL_KINDS.map((kind) => [kind, signalSchema])) as {
-      [K in (typeof INTEGRITY_SIGNAL_KINDS)[number]]: typeof signalSchema;
-    },
-  ),
-  ...numbers,
-});
+export const integritySchema = z
+  .strictObject({
+    signals: z.strictObject(
+      Object.fromEntries(INTEGRITY_SIGNAL_KINDS.map((kind) => [kind, signalSchema])) as {
+        [K in (typeof INTEGRITY_SIGNAL_KINDS)[number]]: typeof signalSchema;
+      },
+    ),
+    ...numbers,
+  })
+  // Data is kept at least as long as a photo-proof decision runs (Hassan M3).
+  .refine((section) => section.retentionDays >= section.photoProofDays, {
+    message: 'retentionDays must be at least photoProofDays',
+    path: ['retentionDays'],
+  });
 
 export type IntegrityMarketConfig = z.infer<typeof integritySchema>;

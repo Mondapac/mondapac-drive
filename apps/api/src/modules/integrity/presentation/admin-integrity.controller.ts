@@ -10,6 +10,7 @@ import {
 } from '../../../platform/call-context/route-population.decorator';
 import {
   DecideCase,
+  DecideSuspension,
   GetCase,
   ListCases,
   ShadowSignals,
@@ -42,6 +43,7 @@ export class AdminIntegrityController {
     private readonly listCases: ListCases,
     private readonly getCase: GetCase,
     private readonly decideCase: DecideCase,
+    private readonly decideSuspension: DecideSuspension,
     private readonly shadowSignals: ShadowSignals,
   ) {}
 
@@ -80,7 +82,8 @@ export class AdminIntegrityController {
     summary: 'Decide a case: warn, require photo proof, suspend or dismiss (audited)',
     description:
       "`reason` 3 to 500 characters. `require-photo` makes delivery refuse the courier's PIN " +
-      "for the Market's `integrity.photoProofDays`. 409 `integrity.case-state` once decided.",
+      "for the Market's `integrity.photoProofDays`; `suspend` also needs `fleet.courier.decide`. " +
+      '409 `integrity.case-state` once decided.',
   })
   async decide(
     @Call() context: CallContext,
@@ -88,7 +91,12 @@ export class AdminIntegrityController {
     @Body() body: unknown,
   ): Promise<Wire.CaseSummary> {
     const { decision, reason } = parsed(() => decisionBody.parse(body));
-    return summaryOf(answer(await this.decideCase.execute(context, { caseId, decision, reason })));
+    const input = { caseId, decision, reason };
+    const decided =
+      decision === 'suspend'
+        ? await this.decideSuspension.execute(context, input)
+        : await this.decideCase.execute(context, input);
+    return summaryOf(answer(decided));
   }
 
   @Get('signals')

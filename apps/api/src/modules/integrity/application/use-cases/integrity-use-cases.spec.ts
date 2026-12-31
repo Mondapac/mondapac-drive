@@ -29,7 +29,8 @@ import type { IntegrityDependencies } from '../dependencies';
 import { MyIntegrity, ReportDevice } from './device.use-case';
 import { PurgeIntegrityData } from './purge.use-case';
 import { RecordDelivered, RecordDispatch, RecordFailed } from './record-signals.use-case';
-import { DecideCase, GetCase, ListCases, ShadowSignals } from './review.use-case';
+import { CourierPhotoProof } from '../photo-proof';
+import { DecideCase, DecideSuspension, GetCase, ListCases, ShadowSignals } from './review.use-case';
 
 // Integrity's use cases (handoff 99) over an in-memory store, for both Market fixtures: what
 // each switch does, one open case per courier, a person's decision, and photo proof.
@@ -320,6 +321,65 @@ describe.each(TEST_MARKETS)('integrity use cases in market %s', (code) => {
       await expect(
         decide.execute(courier, { caseId: next, decision: 'dismiss', reason: 'not me, honest' }),
       ).resolves.toMatchObject({ ok: false, error: { code: 'access.denied' } });
+    });
+
+    it("records suspend only through the use case that also needs fleet's key", async () => {
+      const caseId = await openOne();
+      expect(DecideSuspension.access.rule).toEqual({
+        kind: 'permissions',
+        allOf: ['integrity.case.decide', 'fleet.courier.decide'],
+      });
+      await expect(
+        new DecideCase(gate, deps).execute(admin, {
+          caseId,
+          decision: 'suspend',
+          reason: 'Mock locations again',
+        }),
+      ).resolves.toMatchObject({ ok: false, error: { code: 'validation.failed' } });
+      await expect(
+        new DecideSuspension(gate, deps).execute(admin, {
+          caseId,
+          decision: 'warn',
+          reason: 'Mock locations again',
+        }),
+      ).resolves.toMatchObject({ ok: false, error: { code: 'validation.failed' } });
+      await expect(
+        new DecideSuspension(gate, deps).execute(admin, {
+          caseId,
+          decision: 'suspend',
+          reason: 'Mock locations again',
+        }),
+      ).resolves.toMatchObject({ ok: true, value: { found: { decision: 'suspend' } } });
+    });
+
+    it('answers delivery from the store, not a courier key, and only for a courier', async () => {
+      const caseId = await openOne();
+      const proof = new CourierPhotoProof(store, deps.unitOfWork, clock);
+      await expect(proof.required(courier)).resolves.toBe(false);
+      await new DecideCase(gate, deps).execute(admin, {
+        caseId,
+        decision: 'require-photo',
+        reason: 'Mock locations on three days',
+      });
+      await expect(proof.required(courier)).resolves.toBe(true);
+      await expect(proof.required(admin)).resolves.toBe(false);
+    });
+
+    it('keeps a decided case while its photo proof runs past the purge cutoff', async () => {
+      const caseId = await openOne();
+      await new DecideCase(gate, deps).execute(admin, {
+        caseId,
+        decision: 'require-photo',
+        reason: 'Mock locations on three days',
+      });
+      const kept = store.cases.get(caseId);
+      expect(kept).toBeDefined();
+      if (kept === undefined) return;
+      const far = clock.now().add(Temporal.Duration.from({ hours: 24 * 1000 }));
+      store.cases.set(caseId, { ...kept, photoProofUntil: far });
+      clock.advance(Temporal.Duration.from({ hours: 24 * settings().retentionDays + 1 }));
+      await new PurgeIntegrityData(gate, deps).execute(system, {});
+      expect(store.cases.has(caseId as never)).toBe(true);
     });
 
     it('purges decided cases and old data, keeping open cases', async () => {

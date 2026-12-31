@@ -11,8 +11,8 @@ export interface PhotoProofPolicy {
 /**
  * Where integrity plugs its policy into delivery (delivery owns the port; integrity, which
  * imports delivery, sets it at start). Without one, a PIN is always accepted. A policy that
- * fails answers "not required": a broken read must not stop deliveries, and the PIN is still
- * checked.
+ * fails answers "required": a broken read must not lift a reviewer's decision (Hassan M1), and
+ * the courier can still prove the delivery with a photo.
  */
 export class PhotoProofPolicies implements PhotoProofPolicy {
   #policy: PhotoProofPolicy | undefined;
@@ -26,7 +26,7 @@ export class PhotoProofPolicies implements PhotoProofPolicy {
     try {
       return await this.#policy.required(context);
     } catch {
-      return false;
+      return true;
     }
   }
 }

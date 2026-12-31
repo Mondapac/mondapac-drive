@@ -40,9 +40,13 @@ reason (`integrity.case.decided`):
 
 - `warn`: the panel can send the reason to the courier as a fleet message;
 - `require-photo`: for `photoProofDays` the courier cannot prove a delivery with the PIN
-  (`423 delivery.photo-proof-required`); the courier app switches to photo proof;
-- `suspend`: the panel suspends the courier through fleet first (`fleet.courier.decide`), then
-  closes the case;
+  (`423 delivery.photo-proof-required`); the courier app switches to photo proof. Delivery reads
+  this straight from the integrity store (no courier key involved), and a failed read asks for
+  a photo. The purge keeps a case while its photo proof runs, and `retentionDays` must be at
+  least `photoProofDays`;
+- `suspend`: needs `fleet.courier.decide` as well (a separate use case, so a case never says
+  "suspended" for a courier nobody could suspend); the panel suspends through fleet first, then
+  records the decision;
 - `dismiss`: no action.
 
 The default seeded roles do not hold the integrity keys yet; the Platform Administrator does, and

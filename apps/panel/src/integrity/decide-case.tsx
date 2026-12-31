@@ -113,10 +113,17 @@ export function DecideCaseButton({
       if (!result.ok) {
         inFlight.current = false;
         setPending(false);
-        // A message that fails after the decision is saved: say so, the case is closed.
-        if (index > 0 && decision === 'warn') {
+        // A later step failed after an earlier one took effect: say exactly what happened.
+        if (index > 0) {
           setOpen(false);
-          notify({ tone: 'critical', text: t('integrity.decide.message-failed') });
+          notify({
+            tone: 'critical',
+            text: t(
+              decision === 'suspend'
+                ? 'integrity.decide.suspended-case-open'
+                : 'integrity.decide.message-failed',
+            ),
+          });
           router.refresh();
           return;
         }

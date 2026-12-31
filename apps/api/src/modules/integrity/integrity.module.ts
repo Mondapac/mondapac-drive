@@ -1,4 +1,4 @@
-import { Module, type FactoryProvider, type OnModuleInit } from '@nestjs/common';
+import { Logger, Module, type FactoryProvider, type OnModuleInit } from '@nestjs/common';
 import type { Clock, IdGenerator } from '@mondapac-drive/shared-kernel';
 import { registerAuditActions } from '../../platform/audit/audit-action-catalogue';
 import { AUDIT_WRITER, type AuditWriter } from '../../platform/audit/audit-writer';
@@ -12,6 +12,7 @@ import { UNIT_OF_WORK, type UnitOfWork } from '../../platform/unit-of-work/unit-
 import { DeliveryModule, PhotoProofPolicies } from '../delivery';
 import { TrackingModule } from '../tracking';
 import type { IntegrityDependencies } from './application/dependencies';
+import { CourierPhotoProof } from './application/photo-proof';
 import {
   DELIVERY_DROPOFFS,
   DELIVERY_TRAILS,
@@ -33,6 +34,7 @@ import {
 } from './application/use-cases/record-signals.use-case';
 import {
   DecideCase,
+  DecideSuspension,
   GetCase,
   ListCases,
   ShadowSignals,
@@ -104,8 +106,15 @@ function useCase<U>(
     useCase(ListCases),
     useCase(GetCase),
     useCase(DecideCase),
+    useCase(DecideSuspension),
     useCase(ShadowSignals),
     useCase(PurgeIntegrityData),
+    {
+      provide: CourierPhotoProof,
+      inject: [INTEGRITY_REPOSITORY, UNIT_OF_WORK, CLOCK],
+      useFactory: (store: IntegrityRepository, unitOfWork: UnitOfWork, clock: Clock) =>
+        new CourierPhotoProof(store, unitOfWork, clock),
+    },
     registerSubscriptionsFrom(
       'integrity',
       [RecordDelivered, RecordFailed, RecordDispatch],
@@ -118,17 +127,26 @@ function useCase<U>(
   ],
 })
 export class IntegrityModule implements OnModuleInit {
+  readonly #logger = new Logger('IntegrityModule');
+
   constructor(
     private readonly policies: PhotoProofPolicies,
-    private readonly myIntegrity: MyIntegrity,
+    private readonly photoProof: CourierPhotoProof,
   ) {}
 
-  /** Delivery refuses a PIN from a courier a reviewer asked for photo proof. */
+  /**
+   * Delivery refuses a PIN from a courier a reviewer asked for photo proof. A failed read is
+   * logged (code only) and delivery then asks for a photo.
+   */
   onModuleInit(): void {
     this.policies.use({
       required: async (context) => {
-        const result = await this.myIntegrity.execute(context, {});
-        return result.ok && result.value.photoProofRequired;
+        try {
+          return await this.photoProof.required(context);
+        } catch (error) {
+          this.#logger.warn({ event: 'integrity.photo-proof-read-failed' });
+          throw error;
+        }
       },
     });
   }

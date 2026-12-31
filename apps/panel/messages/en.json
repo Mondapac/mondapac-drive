@@ -5223,10 +5223,11 @@
       "reason-help": "3 to 500 characters. Kept with the case.",
       "reason-invalid": "Write a reason of 3 to 500 characters.",
       "message": "Send this reason to the courier as a message",
-      "message-help": "The courier reads it in the courier app.",
+      "message-help": "The courier reads it in the courier app, exactly as written above.",
       "action": "Save decision",
       "done": "Decision saved.",
-      "message-failed": "Decision saved, but the message to the courier was not sent. Send it from their profile."
+      "message-failed": "Decision saved, but the message to the courier was not sent. Send it from their profile.",
+      "suspended-case-open": "The courier is suspended, but the case is still open. Reload and record the decision again."
     },
     "error": {
       "integrity": {
