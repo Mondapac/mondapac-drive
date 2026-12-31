@@ -2933,7 +2933,8 @@
         "smart-dispatch": "Smart dispatch",
         "dispatch-pay-boost": "Pay boost and paid routing",
         "cold-chain-dispatch": "Cold chain dispatch",
-        "ai": "AI suggestions"
+        "ai": "AI suggestions",
+        "payouts-instant": "Cash out now"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -2954,7 +2955,8 @@
         "smart-dispatch": "Which courier gets a delivery: features, weights, travel time estimates, and the mode per area and time",
         "dispatch-pay-boost": "A bonus added to an offer nobody accepts, and the travel-time source that may use paid Google routing (both need a second admin)",
         "cold-chain-dispatch": "The longest a chilled or frozen delivery may take from courier to door, and whether cold jobs go first (needs a second admin)",
-        "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop"
+        "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop",
+        "payouts-instant": "Couriers move settled earnings to a debit card in minutes, for a fee, with daily limits (needs a second admin)"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -2975,7 +2977,8 @@
         "smart-dispatch": "smart dispatch scoring shadow assisted automatic manual eta employee fairness idle escalation decline mode area time window",
         "dispatch-pay-boost": "pay boost bonus offer round percent cap incentive eta travel time google osrm routing cost",
         "cold-chain-dispatch": "cold chain chilled frozen food safety minutes limit priority dispatch",
-        "ai": "ai, model, claude, summary, explanation, budget, cap, stop"
+        "ai": "ai, model, claude, summary, explanation, budget, cap, stop",
+        "payouts-instant": "instant payout cash out debit card fee daily cap minimum hours stripe earnings"
       }
     },
     "optional": "optional",
@@ -3138,7 +3141,11 @@
       "smart-soon-free": "Couriers about to finish",
       "smart-stacking": "Two orders together (stacking)",
       "road-matrix": "Route order on road times",
-      "ai-residency": "Where data is processed"
+      "ai-residency": "Where data is processed",
+      "instant-switch": "Cash out now",
+      "instant-fee": "Fee to the courier",
+      "instant-limits": "Limits",
+      "instant-hours": "Hours"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3228,7 +3235,18 @@
       "road-matrix-max-points": "Most places in one road time request",
       "road-matrix-cache": "Keep road times for",
       "road-matrix-max-calls": "Most road time requests per page",
-      "road-matrix-concurrency": "Road time requests at once"
+      "road-matrix-concurrency": "Road time requests at once",
+      "instant-state": "Cash out now",
+      "instant-fee-fixed": "Fixed fee",
+      "instant-fee-share": "Fee share",
+      "instant-fee-minimum": "Lowest fee",
+      "instant-minimum": "Smallest cash-out",
+      "instant-maximum": "Largest cash-out",
+      "instant-daily-cap": "Daily cap",
+      "instant-per-day": "Cash-outs a day",
+      "instant-settle": "Settling time",
+      "instant-hours-from": "Open from",
+      "instant-hours-to": "Open until"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3317,7 +3335,18 @@
       "road-matrix-max-points": "Pickups and drop-offs asked together, at most 100. A bigger auto-plan is asked route by route.",
       "road-matrix-cache": "How long road times are reused for the same places. 0 asks every time.",
       "road-matrix-max-calls": "How many routes one planner page or auto-plan asks road times for. Routes past it use straight lines.",
-      "road-matrix-concurrency": "How many road time requests wait on the road router at the same time; more wait their turn. Protects the router."
+      "road-matrix-concurrency": "How many road time requests wait on the road router at the same time; more wait their turn. Protects the router.",
+      "instant-state": "Off: couriers wait for the scheduled payout. Shadow: the app shows what a cash-out would pay, but none is made. On: a contractor with a payout account can cash out settled earnings to a debit card. The scheduled payout always pays the rest.",
+      "instant-fee-fixed": "Charged on every cash-out, on top of the share.",
+      "instant-fee-share": "Share of the amount cashed out, added to the fixed fee.",
+      "instant-fee-minimum": "A cash-out never costs less than this.",
+      "instant-minimum": "The smallest amount a courier can cash out, fee included.",
+      "instant-maximum": "The most one cash-out can take, fee included. Not above the daily cap.",
+      "instant-daily-cap": "The most one courier can cash out in a local day, fees included.",
+      "instant-per-day": "How many times one courier can cash out in a local day.",
+      "instant-settle": "Earnings younger than this wait, so a delivery reversed soon after is not paid out already.",
+      "instant-hours-from": "Local time, HH:MM. A cash-out can be asked from this time.",
+      "instant-hours-to": "Local time, HH:MM. Before the opening time means the hours run past midnight; the same time means all day."
     },
     "day": {
       "mon": "Monday",
@@ -3406,6 +3435,11 @@
       "road-matrix-state": {
         "off": "Off",
         "shadow": "Shadow (compare only)",
+        "on": "On"
+      },
+      "instant-state": {
+        "off": "Off",
+        "shadow": "Shadow (show only)",
         "on": "On"
       }
     },

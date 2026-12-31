@@ -11,6 +11,7 @@ import { Chip } from '../ui/Chip';
 import { Notice } from '../ui/Notice';
 import { SlideToConfirm } from '../ui/SlideToConfirm';
 import { makeStyles, radius, space, text } from '../ui/theme';
+import { OfferPayBreakdown } from '../earnings/OfferPayBreakdown';
 
 interface Props {
   readonly offer: Offer;
@@ -71,6 +72,7 @@ export function OfferCard({ offer, settings, clock, busy, onAccept, onDecline, o
         <View>
           <Text style={styles.payLabel}>{t('offer.payLabel')}</Text>
           <Text style={styles.pay}>{formatMoney(offer.earnings, settings.locale)}</Text>
+          <OfferPayBreakdown offer={offer} locale={settings.locale} />
         </View>
       ) : (
         <Text style={styles.hint}>{t('offer.payUnavailable')}</Text>

@@ -226,6 +226,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.pricing.propose'],
       },
+      // Cash out now (handoff 97): money, so two admins.
+      {
+        id: 'payouts-instant',
+        labelKey: 'settings.hub.link.payouts-instant',
+        keywordsKey: 'settings.hub.words.payouts-instant',
+        descriptionKey: 'settings.hub.about.payouts-instant',
+        href: '/settings/payouts-instant',
+        view: ['settings.market.view'],
+        manage: ['settings.pricing.propose'],
+      },
       // Vehicle types and required documents: two admins (a change can relax vetting).
       {
         id: 'courier-rules',
