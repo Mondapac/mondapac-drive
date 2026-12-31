@@ -12,7 +12,7 @@ import { Screen } from '../ui/Screen';
 import { makeStyles, space, text } from '../ui/theme';
 
 /** What dispatch has written to the courier, newest first. Opening it marks them all as seen. */
-export function MessagesScreen({ onBack }: { readonly onBack: () => void }) {
+export function MessagesScreen({ onBack }: { readonly onBack?: () => void }) {
   const settings = useSettings();
   const { messages, items, markSeen } = useMessages();
   const styles = useStyles();
@@ -36,14 +36,16 @@ export function MessagesScreen({ onBack }: { readonly onBack: () => void }) {
             busy={messages.isFetching}
             onPress={() => void messages.refetch()}
           />
-          <Button
-            label={t('common.back')}
-            variant="secondary"
-            size="small"
-            grow
-            testID="messages-back"
-            onPress={onBack}
-          />
+          {onBack ? (
+            <Button
+              label={t('common.back')}
+              variant="secondary"
+              size="small"
+              grow
+              testID="messages-back"
+              onPress={onBack}
+            />
+          ) : null}
         </View>
       }
     >
