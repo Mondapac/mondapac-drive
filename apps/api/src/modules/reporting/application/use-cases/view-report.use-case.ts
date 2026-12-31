@@ -10,6 +10,7 @@ import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../p
 import type { UnitOfWork } from '../../../../platform/unit-of-work/unit-of-work';
 import { REPORT_EXPORT, REPORT_MONEY_VIEW, REPORT_VIEW } from '../../contracts/permissions';
 import {
+  REPORT_SECTIONS,
   bookingsByHour,
   byGroup,
   sellerKeyOf,
@@ -32,6 +33,7 @@ import {
   type ReportPeriod,
   type ReportRange,
   type ReportRow,
+  type ReportSection,
   type ServiceLevel,
 } from '../../domain/report';
 import { ACCESS_DENIED, TOO_MANY_ROWS, periodRefused, type ReportingFailure } from '../failure';
@@ -49,9 +51,12 @@ export interface ReportQuery {
   readonly to?: Temporal.PlainDate;
   /** One service area only; absent: every area. */
   readonly serviceAreaCode?: string;
+  /** Only these parts of the report (package 108); absent: every part. */
+  readonly sections?: ReadonlySet<ReportSection>;
 }
 
-export interface Report {
+/** What every report answer has: the period, the KPI figures and the Market's settings. */
+export interface ReportHead {
   readonly range: ReportRange;
   readonly serviceAreaCode: string | null;
   readonly serviceAreaCodes: readonly string[];
@@ -61,6 +66,13 @@ export interface Report {
   readonly period: ReportPeriod;
   readonly current: ReportFigures;
   readonly previous: ReportFigures;
+  readonly generatedAt: Temporal.Instant;
+  /** Whether the caller may see the money figures; when false they are presented as null. */
+  readonly money: boolean;
+}
+
+/** The parts a page asks for by name, one for each of {@link ReportSection}. */
+export interface ReportParts {
   readonly series: readonly ReportBucket[];
   readonly byHour: readonly number[];
   readonly reasons: ReasonCounts;
@@ -68,10 +80,13 @@ export interface Report {
   readonly sellers: readonly GroupFigures[];
   readonly dispatch: DispatchFigures;
   readonly couriers: CourierFigures;
-  readonly generatedAt: Temporal.Instant;
-  /** Whether the caller may see the money figures; when false they are presented as null. */
-  readonly money: boolean;
 }
+
+/** The whole report: every part. */
+export type Report = ReportHead & ReportParts;
+
+/** The report a page asked for: the parts it named, the others left out. */
+export type SectionedReport = ReportHead & Partial<ReportParts>;
 
 export interface ReportExport {
   readonly timezone: string;
@@ -137,45 +152,106 @@ async function readRows(
   return rows;
 }
 
+type Read = Extract<Prepared, { ok: true }> & { readonly rows: readonly ReportRow[] };
+
+async function readReport(
+  context: CallContext,
+  query: ReportQuery,
+  deps: ViewReportDependencies,
+): Promise<Result<Read, ReportingFailure>> {
+  const prepared = prepare(context, query, deps);
+  if (!prepared.ok) return err(prepared.failure);
+  const rows = await readRows(context, deps, prepared);
+  if (!rows.ok) return rows;
+  return ok({ ...prepared, rows: rows.value });
+}
+
+function headOf(query: ReportQuery, read: Read, money: boolean): ReportHead {
+  const { settings, period, area, now, rows } = read;
+  const level = settings.serviceLevel;
+  return {
+    range: query.range,
+    serviceAreaCode: area ?? null,
+    serviceAreaCodes: settings.serviceAreaCodes,
+    timezone: settings.timezone,
+    currency: settings.currency,
+    serviceLevel: level,
+    period,
+    current: reportFigures(rows, period.from, period.to, level),
+    previous: reportFigures(rows, period.previousFrom, period.previousTo, level),
+    generatedAt: now,
+    money,
+  };
+}
+
+/** How each part is counted, by its section name. */
+const PARTS: {
+  readonly [S in ReportSection]: (read: Read) => ReportParts[SectionKey<S>];
+} = {
+  series: ({ rows, period, settings }) =>
+    reportSeries(rows, period, settings.timezone, settings.serviceLevel),
+  'by-hour': ({ rows, period, settings }) => bookingsByHour(rows, period, settings.timezone),
+  reasons: ({ rows, period }) => reasonCounts(rows, period),
+  areas: ({ rows, period, settings }) =>
+    byGroup(rows, period, settings.serviceLevel, (fact) => fact.serviceAreaCode),
+  sellers: ({ rows, period, settings }) =>
+    byGroup(
+      rows,
+      period,
+      settings.serviceLevel,
+      (fact) => sellerKeyOf(fact.sellerName),
+      TOP_SELLERS,
+      (fact) => fact.sellerName,
+    ),
+  dispatch: ({ rows, period }) => dispatchFigures(rows, period),
+  couriers: ({ rows, period }) => courierFigures(rows, period),
+};
+
+/** The field of the answer each section fills. */
+type SectionKey<S extends ReportSection> = S extends 'by-hour' ? 'byHour' : S;
+const FIELD: { readonly [S in ReportSection]: SectionKey<S> } = {
+  series: 'series',
+  'by-hour': 'byHour',
+  reasons: 'reasons',
+  areas: 'areas',
+  sellers: 'sellers',
+  dispatch: 'dispatch',
+  couriers: 'couriers',
+};
+
+function partsOf(read: Read, wanted: ReadonlySet<ReportSection>): Partial<ReportParts> {
+  const parts: Partial<Record<keyof ReportParts, unknown>> = {};
+  for (const section of wanted) parts[FIELD[section]] = PARTS[section](read);
+  return parts as Partial<ReportParts>;
+}
+
+/** The whole report, every part (the AI summary reads it all). */
 export async function buildReport(
   context: CallContext,
   query: ReportQuery,
   deps: ViewReportDependencies,
   money: boolean,
 ): Promise<Result<Report, ReportingFailure>> {
-  const prepared = prepare(context, query, deps);
-  if (!prepared.ok) return err(prepared.failure);
-  const rows = await readRows(context, deps, prepared);
-  if (!rows.ok) return rows;
-  const { settings, period, area, now } = prepared;
-  const level = settings.serviceLevel;
-  const zone = settings.timezone;
+  const read = await readReport(context, query, deps);
+  if (!read.ok) return read;
   return ok({
-    range: query.range,
-    serviceAreaCode: area ?? null,
-    serviceAreaCodes: settings.serviceAreaCodes,
-    timezone: zone,
-    currency: settings.currency,
-    serviceLevel: level,
-    period,
-    current: reportFigures(rows.value, period.from, period.to, level),
-    previous: reportFigures(rows.value, period.previousFrom, period.previousTo, level),
-    series: reportSeries(rows.value, period, zone, level),
-    byHour: bookingsByHour(rows.value, period, zone),
-    reasons: reasonCounts(rows.value, period),
-    areas: byGroup(rows.value, period, level, (fact) => fact.serviceAreaCode),
-    sellers: byGroup(
-      rows.value,
-      period,
-      level,
-      (fact) => sellerKeyOf(fact.sellerName),
-      TOP_SELLERS,
-      (fact) => fact.sellerName,
-    ),
-    dispatch: dispatchFigures(rows.value, period),
-    couriers: courierFigures(rows.value, period),
-    generatedAt: now,
-    money,
+    ...headOf(query, read.value, money),
+    ...(partsOf(read.value, new Set(REPORT_SECTIONS)) as ReportParts),
+  });
+}
+
+/** The report with only the parts the query names (every part when it names none). */
+export async function buildSectionedReport(
+  context: CallContext,
+  query: ReportQuery,
+  deps: ViewReportDependencies,
+  money: boolean,
+): Promise<Result<SectionedReport, ReportingFailure>> {
+  const read = await readReport(context, query, deps);
+  if (!read.ok) return read;
+  return ok({
+    ...headOf(query, read.value, money),
+    ...partsOf(read.value, query.sections ?? new Set(REPORT_SECTIONS)),
   });
 }
 
@@ -185,16 +261,14 @@ async function buildExport(
   deps: ViewReportDependencies,
   money: boolean,
 ): Promise<Result<ReportExport, ReportingFailure>> {
-  const prepared = prepare(context, query, deps);
-  if (!prepared.ok) return err(prepared.failure);
-  const rows = await readRows(context, deps, prepared);
-  if (!rows.ok) return rows;
-  const { settings, period } = prepared;
+  const read = await readReport(context, query, deps);
+  if (!read.ok) return read;
+  const { settings, period, rows } = read.value;
   return ok({
     timezone: settings.timezone,
     currency: settings.currency,
     period,
-    lines: dailyAreaLines(rows.value, period, settings.timezone, settings.serviceLevel),
+    lines: dailyAreaLines(rows, period, settings.timezone, settings.serviceLevel),
     money,
   });
 }
@@ -203,11 +277,12 @@ async function buildExport(
  * The Market's report for a range (package 71): deliveries, on-time rate, times, failures and
  * cancellations with their reasons, cold-chain breaches, fees and courier pay against the period
  * before; by hour or day, by hour of day, by service area and seller; how dispatch found
- * couriers, and couriers' workload. Rule `permissions [reporting.report.view]`, admins only.
+ * couriers, and couriers' workload; only the parts the query names (each page of the panel's
+ * Reports group reads its own, package 108). Rule `permissions [reporting.report.view]`, admins only.
  * Figures only: no recipient, and couriers only as counts. `money` is false: the presentation
  * answers the money figures as null.
  */
-export class ViewReport extends UseCase<ReportQuery, Report, ReportingFailure> {
+export class ViewReport extends UseCase<ReportQuery, SectionedReport, ReportingFailure> {
   static override readonly access: AccessDeclaration = {
     name: 'reporting.view-report',
     rule: { kind: 'permissions', allOf: [REPORT_VIEW.key] },
@@ -221,7 +296,7 @@ export class ViewReport extends UseCase<ReportQuery, Report, ReportingFailure> {
   }
 
   protected handle(context: CallContext, query: ReportQuery) {
-    return buildReport(context, query, this.deps, false);
+    return buildSectionedReport(context, query, this.deps, false);
   }
 }
 
@@ -229,7 +304,7 @@ export class ViewReport extends UseCase<ReportQuery, Report, ReportingFailure> {
  * {@link ViewReport} with the money figures. Rule
  * `permissions [reporting.report.view, reporting.money.view]`, admins only.
  */
-export class ViewReportWithMoney extends UseCase<ReportQuery, Report, ReportingFailure> {
+export class ViewReportWithMoney extends UseCase<ReportQuery, SectionedReport, ReportingFailure> {
   static override readonly access: AccessDeclaration = {
     name: 'reporting.view-report-with-money',
     rule: { kind: 'permissions', allOf: [REPORT_VIEW.key, REPORT_MONEY_VIEW.key] },
@@ -243,7 +318,7 @@ export class ViewReportWithMoney extends UseCase<ReportQuery, Report, ReportingF
   }
 
   protected handle(context: CallContext, query: ReportQuery) {
-    return buildReport(context, query, this.deps, true);
+    return buildSectionedReport(context, query, this.deps, true);
   }
 }
 
