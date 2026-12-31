@@ -349,6 +349,32 @@ describe('reporting (database integration)', () => {
       expect(JSON.stringify(body)).not.toContain('Recipient Person');
     });
 
+    it('answers only the parts a page names, and refuses a bad sections list', async () => {
+      const answer = await get(
+        '/reporting/admin/report?range=7d&sections=reasons,dispatch',
+        viewer.headers,
+      );
+      expect(answer.status).toBe(200);
+      const body = answer.body as Record<string, unknown> & { current: { booked: number } };
+      expect(body.current.booked).toBeGreaterThanOrEqual(3);
+      expect(Object.keys(body)).toEqual(expect.arrayContaining(['reasons', 'dispatch', 'period']));
+      for (const left of ['series', 'byHour', 'areas', 'sellers', 'couriers']) {
+        expect(body).not.toHaveProperty(left);
+      }
+      for (const [sections, code] of [
+        ['nope', 'enum'],
+        ['reasons,,areas', 'required'],
+        ['areas,areas', 'duplicate'],
+      ] as const) {
+        const refused = await get(
+          `/reporting/admin/report?range=7d&sections=${sections}`,
+          viewer.headers,
+        );
+        expect(refused.status).toBe(400);
+        expect(refused.body).toMatchObject({ details: { fields: [{ path: 'sections', code }] } });
+      }
+    });
+
     it('answers the daily lines for the CSV, and a custom period of local days', async () => {
       const today = Temporal.Now.instant()
         .toZonedDateTimeISO(code === 'AU' ? 'Australia/Brisbane' : 'Pacific/Auckland')
