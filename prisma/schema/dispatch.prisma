@@ -262,3 +262,40 @@ model DispatchRoutingUsage {
   @@map("routing_usage")
   @@schema("dispatch")
 }
+
+/// The delay watch of one delivery (handoff 96): its state at the last check, whom it told, and
+/// its rescues. Ids, times and minutes only: no place, address or contact. A row is kept after
+/// the delivery ends (closed), so a delivery that comes back is never told twice.
+model DispatchEtaWatch {
+  marketId          String    @map("market_id") @db.VarChar(8)
+  tenantId          String    @map("tenant_id")
+  deliveryId        String    @map("delivery_id") @db.Uuid
+  state             String    @db.VarChar(8)
+  phase             String    @db.VarChar(16)
+  dueAt             DateTime  @map("due_at") @db.Timestamptz(6)
+  predictedAt       DateTime? @map("predicted_at") @db.Timestamptz(6)
+  courierId         String?   @map("courier_id") @db.Uuid
+  temperature       String    @db.VarChar(8)
+  /// The trip from pickup to drop-off, in seconds (the same for any courier).
+  legSeconds        Int?      @map("leg_seconds")
+  /// When it last went from on track to at risk or late.
+  since             DateTime? @db.Timestamptz(6)
+  checkedAt         DateTime  @map("checked_at") @db.Timestamptz(6)
+  notifiedRecipient Boolean   @default(false) @map("notified_recipient")
+  notifiedMerchant  Boolean   @default(false) @map("notified_merchant")
+  /// Automatic rescue in shadow: who it would have moved the delivery to.
+  shadowCourierId   String?   @map("shadow_courier_id") @db.Uuid
+  shadowGainMinutes Int?      @map("shadow_gain_minutes")
+  shadowAt          DateTime? @map("shadow_at") @db.Timestamptz(6)
+  /// The last rescue: to whom, how (manual or automatic) and when.
+  rescueCourierId   String?   @map("rescue_courier_id") @db.Uuid
+  rescueMethod      String?   @map("rescue_method") @db.VarChar(9)
+  rescueAt          DateTime? @map("rescue_at") @db.Timestamptz(6)
+  autoRescues       Int       @default(0) @map("auto_rescues")
+  closed            Boolean   @default(false)
+
+  @@id([marketId, deliveryId])
+  @@index([marketId, closed, checkedAt])
+  @@map("eta_watches")
+  @@schema("dispatch")
+}

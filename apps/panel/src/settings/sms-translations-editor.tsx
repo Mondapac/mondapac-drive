@@ -12,13 +12,14 @@ import {
 } from './sms-translations.ts';
 
 // The recipient SMS in more languages (package 81): one block per language with its tag, every
-// template, the PIN sentence and the opt-out text. A recipient whose booking names one of these
+// template (running late may stay empty), the PIN sentence and the opt-out text. A recipient whose booking names one of these
 // languages gets it; anyone else gets the Market's own texts above.
 
 const KIND_IDS: Readonly<Record<SmsKind, string>> = {
   booked: 'sms-booked',
   on_the_way: 'sms-on-the-way',
   arriving: 'sms-arriving',
+  delayed: 'sms-delayed',
   delivered: 'sms-delivered',
   failed: 'sms-failed',
 };
@@ -28,9 +29,11 @@ function TextArea({
   label,
   value,
   maxLength,
+  help,
   disabled,
   onChange,
 }: {
+  readonly help?: string | undefined;
   readonly id: string;
   readonly label: string;
   readonly value: string;
@@ -50,9 +53,15 @@ function TextArea({
         maxLength={maxLength}
         value={value}
         disabled={disabled}
+        aria-describedby={help === undefined ? undefined : `${id}-help`}
         onChange={(event) => onChange(event.target.value)}
         className="w-full rounded-md border border-line-input bg-surface px-3 py-2 text-fg"
       />
+      {help === undefined ? null : (
+        <p id={`${id}-help`} className="text-sm text-fg-muted">
+          {help}
+        </p>
+      )}
     </div>
   );
 }
@@ -107,6 +116,7 @@ export function SmsTranslationsEditor({
                       label={root(`settings.field.${KIND_IDS[kind]}`)}
                       value={row.templates[kind]}
                       maxLength={400}
+                      help={kind === 'delayed' ? t('delayed-optional') : undefined}
                       disabled={disabled}
                       onChange={(next) =>
                         set(index, { templates: { ...row.templates, [kind]: next } })
