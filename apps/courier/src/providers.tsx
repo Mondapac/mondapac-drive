@@ -33,6 +33,7 @@ import {
   type OutboxStorage,
 } from './outbox/outbox';
 import { deviceOutboxStorage, purgeOutboxPhotos } from './outbox/outbox-store';
+import { PrefsProvider, type PrefsStorage } from './prefs/PrefsProvider';
 
 /** Background location while online; tests pass a fake. */
 export interface Tracking {
@@ -106,6 +107,8 @@ interface Props {
   readonly tracking?: Tracking;
   /** Where job updates wait for signal; the keystore by default, tests pass one in memory. */
   readonly outboxStorage?: OutboxStorage;
+  /** The courier's app preferences; the keystore by default, tests pass one in memory. */
+  readonly prefsStorage?: PrefsStorage;
   readonly children: ReactNode;
 }
 
@@ -116,6 +119,7 @@ export function AppProviders({
   storage,
   tracking,
   outboxStorage,
+  prefsStorage,
   children,
 }: Props) {
   const store = storage ?? secureSessionStorage;
@@ -224,7 +228,11 @@ export function AppProviders({
   return (
     <QueryClientProvider client={queryClient}>
       <ServicesContext.Provider value={services}>
-        <SessionContext.Provider value={sessionState}>{children}</SessionContext.Provider>
+        <SessionContext.Provider value={sessionState}>
+          <PrefsProvider {...(prefsStorage ? { storage: prefsStorage } : {})}>
+            {children}
+          </PrefsProvider>
+        </SessionContext.Provider>
       </ServicesContext.Provider>
     </QueryClientProvider>
   );

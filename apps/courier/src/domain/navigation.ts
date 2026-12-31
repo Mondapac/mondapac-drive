@@ -24,3 +24,29 @@ export function directionsUrl(destination: Destination, platform: string): strin
 export function webDirectionsUrl(destination: Destination): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${encode(destination)}`;
 }
+
+/** The map apps a courier may pick for directions (Account, Preferences). */
+export type NavigationApp = 'default' | 'google' | 'waze';
+
+/**
+ * The deep link for the courier's chosen map app; `default` is the phone's own. Waze and Google
+ * Maps take a point best; with only an address they search for it.
+ */
+export function directionsUrlFor(
+  destination: Destination,
+  platform: string,
+  app: NavigationApp,
+): string {
+  const target = encode(destination);
+  if (app === 'waze') {
+    return typeof destination === 'string'
+      ? `https://waze.com/ul?q=${target}&navigate=yes`
+      : `https://waze.com/ul?ll=${target}&navigate=yes`;
+  }
+  if (app === 'google') {
+    if (platform === 'android') return `google.navigation:q=${target}`;
+    if (platform === 'ios') return `comgooglemaps://?daddr=${target}&directionsmode=driving`;
+    return webDirectionsUrl(destination);
+  }
+  return directionsUrl(destination, platform);
+}

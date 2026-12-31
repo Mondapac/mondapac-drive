@@ -4,6 +4,7 @@ import {
 } from '../../../../platform/events/event-subscriptions';
 import type { RecordDeliveryChange } from '../../application/use-cases/record-delivery-change.use-case';
 import { DELIVERY_BOOKED, DELIVERY_CANCELLED, DELIVERY_STATUS_CHANGED } from '../../../delivery';
+import { DISPATCH_DELIVERY_DELAYED } from './consumed-events';
 
 /**
  * A status as the delivery API and the webhook body name it (`PICKED_UP`), from the event's
@@ -17,6 +18,10 @@ export function apiStatus(code: string): string {
 export const DELIVERY_BOOKED_SUBSCRIBER = 'notifications.delivery-booked';
 export const DELIVERY_STATUS_CHANGED_SUBSCRIBER = 'notifications.delivery-status-changed';
 export const DELIVERY_CANCELLED_SUBSCRIBER = 'notifications.delivery-cancelled';
+export const DELIVERY_DELAYED_SUBSCRIBER = 'notifications.delivery-delayed';
+
+/** The status a `delivery.delayed` body names: not a lifecycle status, the delay itself. */
+export const DELAYED_STATUS = 'DELAYED';
 
 /**
  * Notifications' subscriptions to the delivery lifecycle (handoff 25): each event goes, with
@@ -77,6 +82,31 @@ export function deliveryChangeSubscriptions(
           reason: event.payload.reason,
         });
         if (!result.ok) throw refused(DELIVERY_CANCELLED_SUBSCRIBER, result.error.code);
+      },
+    }),
+    // The delay watch (handoff 96): the recipient's delayed SMS and the merchant's
+    // `delivery.delayed` webhook, as dispatch's event names them.
+    subscription({
+      name: DELIVERY_DELAYED_SUBSCRIBER,
+      event: DISPATCH_DELIVERY_DELAYED,
+      async handle(event, delivery, context) {
+        const { payload } = event;
+        const result = await record.execute(context, {
+          delivery,
+          eventId: event.eventId,
+          type: 'delivery.delayed',
+          occurredAt: event.occurredAt,
+          deliveryId: payload.deliveryId,
+          status: DELAYED_STATUS,
+          delay: {
+            dueAt: payload.dueAt,
+            predictedAt: payload.predictedAt,
+            lateMinutes: payload.lateMinutes,
+            notifyRecipient: payload.notifyRecipient,
+            notifyMerchant: payload.notifyMerchant,
+          },
+        });
+        if (!result.ok) throw refused(DELIVERY_DELAYED_SUBSCRIBER, result.error.code);
       },
     }),
   ];

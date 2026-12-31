@@ -74,6 +74,8 @@ import { DISPATCH_AUDIT_ACTIONS } from './domain/audit-actions';
 import { DISPATCH_EVENTS } from './domain/events/dispatch-events';
 import { dispatchProviders } from './infrastructure/dispatch-providers';
 import { plannerRoadMatrixProviders } from './infrastructure/planner-road-matrix.providers';
+import { rescueProviders } from './infrastructure/rescue.providers';
+import { RescueController } from './presentation/rescue.controller';
 import { CourierOffersController, DispatcherController } from './presentation/dispatch.controller';
 import { DispatchBoardController } from './presentation/dispatch-board.controller';
 import { SuggestCouriers } from './application/use-cases/suggest-couriers.use-case';
@@ -178,6 +180,7 @@ const plannerUseCases = [
     CourierRouteController,
     SmartDispatchController,
     CourierAssignmentsController,
+    RescueController,
   ],
   providers: [
     JobAdvancer,
@@ -281,6 +284,7 @@ const plannerUseCases = [
     },
     ...dispatchProviders,
     ...plannerRoadMatrixProviders,
+    ...rescueProviders,
     registerPermissions('dispatch', DISPATCH_PERMISSIONS),
     registerAuditActions('dispatch', DISPATCH_AUDIT_ACTIONS),
     PersistenceModule.outboxWriterFor('dispatch'),

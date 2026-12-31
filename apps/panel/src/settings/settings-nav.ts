@@ -161,6 +161,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.dispatch.manage'],
       },
+      // Delay alerts and rescue (package 96): one dispatcher, audited.
+      {
+        id: 'eta-watch',
+        labelKey: 'settings.hub.link.eta-watch',
+        keywordsKey: 'settings.hub.words.eta-watch',
+        descriptionKey: 'settings.hub.about.eta-watch',
+        href: '/settings/eta-watch',
+        view: ['settings.market.view'],
+        manage: ['settings.dispatch.manage'],
+      },
       // The cold-chain limit of smart dispatch: a dispatcher proposes, a second admin approves
       // (Hassan L4, package 81).
       {

@@ -84,6 +84,30 @@ cold-chain strip of direction C).
   Google Maps on Android only when the build has `GOOGLE_MAPS_ANDROID_API_KEY` (RELEASE.md),
   otherwise the screens show no map.
 
+
+### Driver-app layout (package 107)
+
+- Four bottom tabs (`src/app/(tabs)`, `src/ui/TabBar.tsx`): Home, Earnings, Inbox, Account. A job,
+  a route, shifts and onboarding open over them.
+- `src/ui/MapStage.tsx`: the live map fills the screen, controls float on it (earnings pill,
+  shifts, messages), and a draggable bottom sheet holds the details; the main action stays in a
+  footer. A build without a map (no Android Maps key yet, web) keeps the layout over a drawn
+  street backdrop. Home and Job use it.
+- Home: a round GO button to go online, a Stop pill to go offline, a "finding offers" state,
+  and today's earnings with a ring toward the courier's own daily goal (`src/goals`).
+- An incoming offer takes over the screen (`OfferTakeover`) with a countdown ring and a
+  vibration pattern; accept stays slide-to-confirm.
+- Job: the stop card has Navigate and Call buttons; Navigate opens the courier's chosen app
+  (phone's own, Google Maps, Waze; `directionsUrlFor`). The screen stays on while a job is open.
+- Account (`src/account`): profile, vehicles, documents (rejected or expiring within 30 days
+  flagged), preferences, support, privacy policy, sign-out.
+- Preferences (`src/prefs`) live on the phone only, in the keystore: appearance (phone, light,
+  dark), directions app, vibration, keep screen on, daily goal. Nothing is sent to the server.
+- Icons: Material Community Icons (`src/ui/Icon.tsx`). Haptics: `src/ui/haptics.ts`.
+- A "no connection" banner shows when the server cannot be reached.
+- Other wave 6 packages add their own parts (chat 90, safety 91, scan 93, place notes 94,
+  earnings 97, incentives 98); each adds one call in `JobScreen.tsx` or the home sheet.
+
 ## Languages
 
 The app speaks the device's language when it has it, and English otherwise (`src/i18n`). The

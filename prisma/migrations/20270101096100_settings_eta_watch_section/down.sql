@@ -1,12 +1,12 @@
 -- Safety: a blocked statement fails instead of queueing.
 SET lock_timeout = '5s';
 
--- Reverses 20270101093100_settings_scanning_section. Fails while a change of the section
--- exists: changes are never deleted, so the down migration does not drop them.
+-- Reverses 20270101096100_settings_eta_watch_section. Fails while a change of the section exists:
+-- changes are never deleted, so the down migration does not drop them.
 DO $refuse$
 BEGIN
-  IF EXISTS (SELECT FROM "settings"."changes" WHERE "section" = 'scanning') THEN
-    RAISE EXCEPTION 'settings holds scanning changes; the down migration keeps them';
+  IF EXISTS (SELECT FROM "settings"."changes" WHERE "section" = 'eta-watch') THEN
+    RAISE EXCEPTION 'settings holds eta-watch changes; the down migration keeps them';
   END IF;
 END
 $refuse$;

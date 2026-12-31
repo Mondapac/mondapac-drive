@@ -145,6 +145,7 @@ describe('pages', () => {
       'delivery.scheduling.minWindowMinutes',
       'notifications.sms.templates.booked',
       'notifications.sms.templates.on_the_way',
+      'notifications.sms.templates.delayed',
       'notifications.sms.templates.delivered',
       'notifications.sms.templates.failed',
       'notifications.sms.templates.arriving',
@@ -393,6 +394,7 @@ describe('settings menu', () => {
     expect(links.filter((item) => !item.viewOnly).map((item) => item.link.id)).toEqual([
       'dispatch-rules',
       'smart-dispatch',
+      'eta-watch',
       'cold-chain-dispatch',
       'scheduling',
       'service-level',

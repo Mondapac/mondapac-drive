@@ -11,9 +11,8 @@ import type {
 } from '../api/schemas';
 import { checkReading, needsColdChain } from '../domain/cold-chain';
 import { canDeclineDirect, canReportFailure, currentStop, nextStep } from '../domain/job-flow';
-import { directionsUrl, webDirectionsUrl } from '../domain/navigation';
+import { directionsUrlFor, webDirectionsUrl } from '../domain/navigation';
 import { ColdStrip } from '../components/ColdStrip';
-import { LiveMap } from '../map/LiveMap';
 import { DeclineDirectForm } from '../components/DeclineDirectForm';
 import { FailureForm } from '../components/FailureForm';
 import { ProofOfDelivery, proofReady, type ProofDraft } from '../components/ProofOfDelivery';
@@ -35,6 +34,11 @@ import { errorMessage } from '../ui/errors';
 import { Notice } from '../ui/Notice';
 import { Screen } from '../ui/Screen';
 import { Card } from '../ui/Card';
+import { haptics } from '../ui/haptics';
+import { IconButton } from '../ui/IconButton';
+import { MapStage } from '../ui/MapStage';
+import { usePrefs } from '../prefs/PrefsProvider';
+import { useKeepAwakeWhile } from '../ui/keep-awake';
 import { SlideToConfirm } from '../ui/SlideToConfirm';
 import { StepBar } from '../ui/StepBar';
 import { makeStyles, radius, space, text } from '../ui/theme';
@@ -82,6 +86,9 @@ function JobSteps({
   const { api } = useServices();
   const { outbox, entries, refusals } = useOutbox();
   const queryClient = useQueryClient();
+  const { prefs } = usePrefs();
+  // The screen stays on while the delivery is open, if the courier wants it (Preferences).
+  useKeepAwakeWhile(prefs.keepAwake);
   const [reading, setReading] = useState('');
   const [proof, setProof] = useState<ProofDraft>({ kind: 'pin', pin: '' });
   const [failing, setFailing] = useState<{ reason?: FailureReason } | null>(null);
@@ -124,6 +131,7 @@ function JobSteps({
 
   /** After an update reached the server (`updated`) or the outbox (null). */
   const settle = (updated: Job | null, temperatureCelsius: number | undefined) => {
+    haptics.success(prefs.vibration);
     if (updated) queryClient.setQueryData(queryKeys.job(job.id), updated);
     if (temperatureCelsius !== undefined) setLastReading(temperatureCelsius);
     setReading('');
@@ -378,7 +386,7 @@ function JobSteps({
     );
 
   return (
-    <Screen
+    <MapStage
       title={t(`job.status.${status}`)}
       testID="job-screen"
       eyebrow={t('job.progress', { step: STEP_NUMBER[step], total: STEPS })}
@@ -387,29 +395,24 @@ function JobSteps({
           <ColdStrip temperature={cold} limits={settings.coldChain} lastReading={lastReading} />
         )
       }
+      stops={
+        stop && stopKind && stop.point
+          ? [
+              {
+                kind: stopKind,
+                point: stop.point,
+                label: t(stopKind === 'pickup' ? 'map.pickup' : 'map.dropoff', {
+                  place: stop.address,
+                }),
+              },
+            ]
+          : []
+      }
+      peek={0.5}
       footer={footer}
     >
       <StepBar step={STEP_NUMBER[step]} total={STEPS} />
-      {stop && stopKind && (
-        <LiveMap
-          height={200}
-          label={t('map.label')}
-          stops={
-            stop.point
-              ? [
-                  {
-                    kind: stopKind,
-                    point: stop.point,
-                    label: t(stopKind === 'pickup' ? 'map.pickup' : 'map.dropoff', {
-                      place: stop.address,
-                    }),
-                  },
-                ]
-              : []
-          }
-        />
-      )}
-      {stop && <StopCard stop={stop} />}
+      {stop && stopKind && <StopCard stop={stop} kind={stopKind} />}
       {waitingNotice}
       {error && <Notice tone="danger" text={errorMessage(error)} />}
 
@@ -455,35 +458,44 @@ function JobSteps({
           {deliver.isPending && proof.kind === 'photo' && <Notice text={t('proof.uploading')} />}
         </>
       )}
-    </Screen>
+    </MapStage>
   );
 }
 
 const STEPS = 4;
 const STEP_NUMBER = { arrive_at_pickup: 1, pick_up: 2, arrive_at_dropoff: 3, deliver: 4 } as const;
 
-function StopCard({ stop }: { readonly stop: Stop }) {
+function StopCard({ stop, kind }: { readonly stop: Stop; readonly kind: 'pickup' | 'dropoff' }) {
   const styles = useStyles();
+  const { prefs } = usePrefs();
   const navigate = () => {
     const destination = stop.point ?? stop.address;
-    Linking.openURL(directionsUrl(destination, Platform.OS)).catch(() =>
+    Linking.openURL(directionsUrlFor(destination, Platform.OS, prefs.navApp)).catch(() =>
       Linking.openURL(webDirectionsUrl(destination)),
     );
   };
   return (
     <Card raised>
+      <Text style={styles.kind}>{t(kind === 'pickup' ? 'job.stopPickup' : 'job.stopDropoff')}</Text>
       <Text style={styles.address}>{stop.address}</Text>
       <Text style={styles.contact}>{stop.contactName}</Text>
       {stop.notes ? (
         <Text style={styles.notes}>{t('job.notes', { notes: stop.notes })}</Text>
       ) : null}
       <View style={styles.actions}>
-        <Button label={t('job.navigate')} size="small" grow onPress={navigate} />
-        <Button
+        <IconButton
+          icon="navigation-variant"
+          label={t('job.navigate')}
+          caption
+          tone="primary"
+          testID="job-navigate"
+          onPress={navigate}
+        />
+        <IconButton
+          icon="phone"
           label={t('job.callContact', { name: stop.contactName })}
-          variant="secondary"
-          size="small"
-          grow
+          caption={t('job.call')}
+          testID="job-call"
           onPress={() => void Linking.openURL(`tel:${stop.contactPhone}`)}
         />
       </View>
@@ -502,6 +514,13 @@ const useStyles = makeStyles((c) =>
       borderRadius: radius.sm,
       padding: space.sm,
     },
-    actions: { flexDirection: 'row', gap: space.sm, marginTop: space.xs },
+    actions: { flexDirection: 'row', gap: space.lg, marginTop: space.xs },
+    kind: {
+      fontSize: text.caption,
+      fontWeight: '800',
+      color: c.primary,
+      textTransform: 'uppercase',
+      letterSpacing: 0.8,
+    },
   }),
 );
