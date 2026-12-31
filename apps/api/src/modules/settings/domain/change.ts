@@ -25,6 +25,7 @@ export const SETTING_SECTIONS = [
   'dispatch-pay-boost',
   'cold-chain-dispatch',
   'ai',
+  'seller-sla',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 

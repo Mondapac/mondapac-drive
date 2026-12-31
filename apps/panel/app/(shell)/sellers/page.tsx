@@ -1,4 +1,4 @@
-import { Button, LoadError, Select, Tabs, TextField } from '@mondapac-drive/ui';
+import { Button, LinkButton, LoadError, Select, Tabs, TextField } from '@mondapac-drive/ui';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { NoAccess } from '../../../src/ops/no-access.tsx';
@@ -49,9 +49,14 @@ export default async function SellersPage({
   if (result.kind === 'signed-out') redirect('/session-ended');
   return (
     <AdminShell session={session} activeId="sellers" title={title}>
-      <div className="mb-4 flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{title}</h1>
-        <p className="text-fg-muted">{t('sellers.intro')}</p>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="text-2xl font-semibold">{title}</h1>
+          <p className="text-fg-muted">{t('sellers.intro')}</p>
+        </div>
+        <LinkButton variant="secondary" href="/seller-scorecard">
+          {t('sellers.scorecard.title')}
+        </LinkButton>
       </div>
       <div className="mb-4">
         <Tabs

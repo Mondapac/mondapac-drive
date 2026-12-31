@@ -728,7 +728,35 @@ const deliverySchema = z.strictObject({
    * The sellers view (package 67): a pickup is late when the courier waited at the pickup longer
    * than `latePickupMinutes`.
    */
-  sellers: z.strictObject({ latePickupMinutes: z.number().int().min(1).max(240) }),
+  sellers: z.strictObject({
+    latePickupMinutes: z.number().int().min(1).max(240),
+    /**
+     * Seller SLA and the order-ready signal (package 101, settings section `seller-sla`).
+     * `readyGating`: `off` offers at once; `shadow` offers at once and the scorecard shows the
+     * wait gating would save; `on` holds an on-demand offer until `offerLeadMinutes` before the
+     * order's ready time (the seller's ready signal releases it at once). `defaultPrepMinutes` is
+     * the prep time of a booking that names none (0: no ready time). A seller's pickup is
+     * prepared on time when the ready signal came within the promised time plus
+     * `prepGraceMinutes`. The targets colour the scorecard: prep on time at least
+     * `prepOnTimeTargetPercent`, not ready at most `notReadyMaxPercent`, average courier wait at
+     * most `waitTargetMinutes`.
+     */
+    sla: z
+      .strictObject({
+        readyGating: z.enum(['off', 'shadow', 'on']),
+        defaultPrepMinutes: z.number().int().min(0).max(240),
+        maxPrepMinutes: z.number().int().min(1).max(240),
+        offerLeadMinutes: z.number().int().min(0).max(120),
+        prepGraceMinutes: z.number().int().min(0).max(60),
+        prepOnTimeTargetPercent: z.number().int().min(0).max(100),
+        notReadyMaxPercent: z.number().int().min(0).max(100),
+        waitTargetMinutes: z.number().int().min(0).max(120),
+      })
+      .refine((sla) => sla.defaultPrepMinutes <= sla.maxPrepMinutes, {
+        message: 'defaultPrepMinutes must be at most maxPrepMinutes',
+        path: ['defaultPrepMinutes'],
+      }),
+  }),
   /** When deliveries are taken (package 69); absent means always open. */
   operatingHours: operatingHoursSchema.optional(),
   /**

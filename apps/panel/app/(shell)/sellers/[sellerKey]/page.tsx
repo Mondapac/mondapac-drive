@@ -4,6 +4,7 @@ import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import { NoAccess } from '../../../../src/ops/no-access.tsx';
 import { NoticeProvider } from '../../../../src/ops/notice.tsx';
 import { SellerProfileForm } from '../../../../src/sellers/profile-form.tsx';
+import { scorecardHref } from '../../../../src/sellers/scorecard.ts';
 import { sellerDeliveriesHref, sellerKeyFromSegment } from '../../../../src/sellers/query.ts';
 import { LatePickupsTable, SellerDays, SellerStats } from '../../../../src/sellers/seller-view.tsx';
 import {
@@ -85,9 +86,17 @@ export default async function SellerPage({
               })}
             </p>
           </div>
-          <LinkButton variant="secondary" href={sellerDeliveriesHref(seller.name)}>
-            {t('sellers.detail.see-deliveries')}
-          </LinkButton>
+          <div className="flex flex-wrap gap-2">
+            <LinkButton
+              variant="secondary"
+              href={scorecardHref({ period: 'week', seller: seller.sellerKey })}
+            >
+              {t('sellers.scorecard.see')}
+            </LinkButton>
+            <LinkButton variant="secondary" href={sellerDeliveriesHref(seller.name)}>
+              {t('sellers.detail.see-deliveries')}
+            </LinkButton>
+          </div>
         </div>
         <div className="mb-6">
           <SellerStats seller={seller} days={days} />

@@ -64,6 +64,8 @@ import { AdvanceDispatchJobs } from './application/use-cases/advance-dispatch-jo
 import { AnswerOffer } from './application/use-cases/answer-offer.use-case';
 import { AssignCourier } from './application/use-cases/assign-courier.use-case';
 import { CancelDispatchJob } from './application/use-cases/cancel-dispatch-job.use-case';
+import { ReleaseReadyJob } from './application/use-cases/release-ready-job.use-case';
+import { readySubscriptions } from './presentation/subscribers/ready.subscriptions';
 import { FollowDeliveryStatus } from './application/use-cases/follow-delivery-status.use-case';
 import { OpenDispatchJob } from './application/use-cases/open-dispatch-job.use-case';
 import { RestartOffering } from './application/use-cases/restart-offering.use-case';
@@ -388,6 +390,17 @@ const plannerUseCases = [
       ) => new CancelDispatchJob(gate, { jobs, outbox, unitOfWork, clock }),
     },
     {
+      provide: ReleaseReadyJob,
+      inject: [USE_CASE_GATE, DISPATCH_JOB_REPOSITORY, UNIT_OF_WORK, CLOCK, JobAdvancer],
+      useFactory: (
+        gate: UseCaseGate,
+        jobs: DispatchJobRepository,
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+        advancer: JobAdvancer,
+      ) => new ReleaseReadyJob(gate, { jobs, unitOfWork, clock, advancer }),
+    },
+    {
       provide: ViewCurrentOffer,
       inject: [USE_CASE_GATE, DISPATCH_JOB_REPOSITORY, OFFER_EARNINGS, UNIT_OF_WORK, CLOCK],
       useFactory: (
@@ -517,6 +530,7 @@ const plannerUseCases = [
       deliverySubscriptions,
     ),
     registerSubscriptionsFrom('dispatch', [FollowRouteStop], routeSubscriptions),
+    registerSubscriptionsFrom('dispatch', [ReleaseReadyJob], readySubscriptions),
   ],
 })
 export class DispatchModule {}

@@ -114,6 +114,15 @@
     }
   },
   {
+    "type": "delivery.order-ready.v1",
+    "aggregateType": "delivery-ready-signal",
+    "fields": {
+      "signalId": "id",
+      "deliveryId": "id",
+      "readyAt": "instant"
+    }
+  },
+  {
     "type": "delivery.status-changed.v1",
     "aggregateType": "delivery",
     "fields": {

@@ -44,6 +44,12 @@ export interface SellerBooking {
   readonly pickupSuburb: string | null;
   readonly pickupPostcode: string;
   readonly history: readonly DeliveryHistoryEntry[];
+  /** Package 101: the prep minutes promised at booking, or null. Absent reads as null. */
+  readonly prepMinutes?: number | null;
+  /** When the seller said the order is ready (package 101), or null. */
+  readonly readyAt?: Temporal.Instant | null;
+  /** Whether the courier's reading at the pickup was over the cold-chain limit (package 101). */
+  readonly pickupColdBreach?: boolean;
 }
 
 export interface SellerRow {

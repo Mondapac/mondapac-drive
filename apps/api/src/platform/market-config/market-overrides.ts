@@ -30,6 +30,7 @@ export const SETTING_SECTIONS = [
   'dispatch-pay-boost',
   'cold-chain-dispatch',
   'ai',
+  'seller-sla',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -156,6 +157,17 @@ const PLANNER_INTEGERS = [
 ] as const;
 const PLANNER_BOOLEANS = ['lockManualEdits', 'roadLines'] as const;
 const PLANNER_NUMBERS = ['averageSpeedKmh', 'roadFactor'] as const;
+
+/** The seller SLA's numbers (handoff 101), in the order the panel shows them. */
+const SELLER_SLA_INTEGERS = [
+  'defaultPrepMinutes',
+  'maxPrepMinutes',
+  'offerLeadMinutes',
+  'prepGraceMinutes',
+  'prepOnTimeTargetPercent',
+  'notReadyMaxPercent',
+  'waitTargetMinutes',
+] as const;
 
 const SMS_KINDS = ['booked', 'on_the_way', 'arriving', 'delivered', 'failed'] as const;
 
@@ -308,6 +320,13 @@ export function leavesOf(
         { path: 'ai.models.write', kind: 'list' },
         { path: 'ai.outsideRegion', kind: 'list' },
         { path: 'ai.routes', kind: 'json' },
+      ];
+    // The seller SLA (handoff 101): one admin (operations), audited; gating starts in shadow.
+    case 'seller-sla':
+      return [
+        { path: 'delivery.sellers.sla.readyGating', kind: 'text' },
+        integer('delivery.sellers.latePickupMinutes'),
+        ...SELLER_SLA_INTEGERS.map((leaf) => integer(`delivery.sellers.sla.${leaf}`)),
       ];
     case 'service-areas':
       return areas.flatMap((area) => [

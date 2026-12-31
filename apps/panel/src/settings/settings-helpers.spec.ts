@@ -191,6 +191,33 @@ describe('pages', () => {
   });
 });
 
+describe('seller SLA page (handoff 101)', () => {
+  it('lays out the ready signal, then the scorecard targets, every field named', () => {
+    const cards = cardsOf('seller-sla', [
+      leaf('delivery.sellers.sla.readyGating', 'shadow'),
+      leaf('delivery.sellers.latePickupMinutes', 10),
+      leaf('delivery.sellers.sla.defaultPrepMinutes', 0),
+      leaf('delivery.sellers.sla.maxPrepMinutes', 120),
+      leaf('delivery.sellers.sla.offerLeadMinutes', 8),
+      leaf('delivery.sellers.sla.prepGraceMinutes', 5),
+      leaf('delivery.sellers.sla.prepOnTimeTargetPercent', 90),
+      leaf('delivery.sellers.sla.notReadyMaxPercent', 10),
+      leaf('delivery.sellers.sla.waitTargetMinutes', 5),
+    ]);
+    expect(cards.map((card) => card.id)).toEqual(['seller-ready', 'seller-targets']);
+    expect(cards[0]!.fields[0]!.choices).toEqual(['off', 'shadow', 'on']);
+    expect(cards.flatMap((card) => card.fields)).toHaveLength(9);
+    for (const card of cards) {
+      expect(t(card.titleKey)).not.toContain('settings.');
+      for (const spec of card.fields) {
+        expect(t(spec.labelKey)).not.toContain('settings.');
+        expect(t(spec.helpKey!)).not.toContain('settings.');
+      }
+    }
+    expect(t('settings.choice.seller-ready-gating.shadow')).toBe('Shadow (measure only)');
+  });
+});
+
 describe('follow-up pages (planner, courier pay, dispatch mode, boundaries)', () => {
   it('lays out courier pay by vehicle, then cold chain and waiting', () => {
     const cards = cardsOf('courier-pay', [
