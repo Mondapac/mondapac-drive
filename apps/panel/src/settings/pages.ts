@@ -174,6 +174,7 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('communications.masking.sessionMinutesAfterEnd', 'minutes', 'comms-session'),
     field('communications.masking.callCodeSeconds', 'seconds', 'comms-code'),
     field('communications.masking.smsRelay', 'toggle', 'comms-sms-relay'),
+    field('communications.masking.wrongCodesPerMinute', 'count', 'comms-wrong-codes'),
     {
       ...field('communications.masking.recipientCallback', 'choice', 'comms-callback'),
       choices: ['dispatcher', 'message'],

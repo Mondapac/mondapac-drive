@@ -65,7 +65,10 @@ model CommunicationsCall {
   codeHash         String?   @map("code_hash") @db.VarChar(64)
   codeExpiresAt    DateTime? @map("code_expires_at") @db.Timestamptz(6)
   codeUsedAt       DateTime? @map("code_used_at") @db.Timestamptz(6)
+  /// The provider's id of the phone call: a repeated webhook changes nothing.
+  providerCallId   String?   @map("provider_call_id") @db.VarChar(64)
 
+  @@unique([marketId, providerCallId])
   @@index([marketId, codeHash])
   @@index([marketId, deliveryId, requestedAt])
   @@index([marketId, requestedAt])
@@ -108,6 +111,19 @@ model CommunicationsRelay {
   @@index([marketId, status, id])
   @@index([marketId, deliveryId])
   @@map("relays")
+  @@schema("communications")
+}
+
+/// A wrong call code typed on a pool number: the number's budget per minute against guessing.
+model CommunicationsCodeFailure {
+  id         String   @id @db.Uuid
+  marketId   String   @map("market_id") @db.VarChar(8)
+  tenantId   String   @map("tenant_id")
+  poolNumber String   @map("pool_number") @db.VarChar(16)
+  failedAt   DateTime @map("failed_at") @db.Timestamptz(6)
+
+  @@index([marketId, poolNumber, failedAt])
+  @@map("code_failures")
   @@schema("communications")
 }
 

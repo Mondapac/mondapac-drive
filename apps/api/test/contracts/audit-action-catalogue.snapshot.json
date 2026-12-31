@@ -170,6 +170,17 @@
     }
   },
   {
+    "action": "communications.reports.viewed",
+    "targetType": "communications.report-list",
+    "targetId": "enumOf(open|resolved)",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "count": "integer",
+      "reportIds": "listOf(id, max 100)"
+    }
+  },
+  {
     "action": "communications.transcript.viewed",
     "targetType": "communications.delivery",
     "targetId": "id",

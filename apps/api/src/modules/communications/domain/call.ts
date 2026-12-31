@@ -20,10 +20,19 @@ export interface Call {
   readonly codeHash: string | null;
   readonly codeExpiresAt: Temporal.Instant | null;
   readonly codeUsedAt: Temporal.Instant | null;
+  /** The provider's id of the phone call (Twilio CallSid): a repeated webhook changes nothing. */
+  readonly providerCallId: string | null;
 }
 
 export const CODE_DIGITS = 6;
 export const MAX_CODE_TRIES = 3;
+/** The window of `masking.wrongCodesPerMinute`. */
+export const WRONG_CODE_WINDOW_SECONDS = 60;
+
+/** A provider's call or message id, or null for anything else. */
+export function providerId(value: string | undefined): string | null {
+  return value !== undefined && /^[A-Za-z0-9]{1,64}$/.test(value) ? value : null;
+}
 
 /** A code works once, on the number it was issued for, until it expires. */
 export function codeUsable(call: Call, poolNumber: string, now: Temporal.Instant): boolean {

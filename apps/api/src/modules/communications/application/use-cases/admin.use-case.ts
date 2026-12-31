@@ -17,6 +17,7 @@ import {
   dispatchMessageSentAudit,
   relayClosedAudit,
   reportResolvedAudit,
+  reportsViewedAudit,
   transcriptViewedAudit,
 } from '../../domain/audit-actions';
 import type { Call } from '../../domain/call';
@@ -219,25 +220,29 @@ export class ListReports extends UseCase<ListInput, Page<ReportView>, Communicat
     return refusingBrokenRules(async () => {
       const page = pageOf(input);
       const status = statusOf(input.status, ['open', 'resolved']);
-      return deps.unitOfWork.run<Page<ReportView>, CommunicationsFailure>(
-        market,
-        async () => {
-          const rows = await deps.repository.listReports(market, {
-            status,
-            ...(page.after === undefined ? {} : { after: page.after }),
-            limit: page.limit + 1,
-          });
-          return ok(
-            pageFrom(
-              rows,
-              page.limit,
-              (row) => row.report.id,
-              (row) => row,
-            ),
-          );
-        },
-        { readOnly: true },
-      );
+      return deps.unitOfWork.run<Page<ReportView>, CommunicationsFailure>(market, async () => {
+        const rows = await deps.repository.listReports(market, {
+          status,
+          ...(page.after === undefined ? {} : { after: page.after }),
+          limit: page.limit + 1,
+        });
+        const found = pageFrom(
+          rows,
+          page.limit,
+          (row) => row.report.id,
+          (row) => row,
+        );
+        await deps.audit.record(
+          context,
+          reportsViewedAudit.entry(status, {
+            after: {
+              count: found.items.length,
+              reportIds: found.items.map((row) => row.report.id),
+            },
+          }),
+        );
+        return ok(found);
+      });
     });
   }
 }

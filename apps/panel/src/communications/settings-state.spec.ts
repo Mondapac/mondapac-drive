@@ -8,6 +8,7 @@ describe('Settings > Calls and chat state (handoff 90)', () => {
   it('reads and writes the lists and quick replies, keeping their order', () => {
     const values: Record<string, unknown> = {
       [COMMS_PATHS.poolNumbers]: ['+999000000001'],
+      [COMMS_PATHS.dialablePrefixes]: ['+9990', '+9991'],
       [COMMS_PATHS.blockedWords]: ['rude', 'worse'],
       [COMMS_PATHS.quickReplies]: {
         courier: { en: ["I'm outside", "Can't find the address"] },
@@ -26,6 +27,16 @@ describe('Settings > Calls and chat state (handoff 90)', () => {
     expect(value('+999 000 (000) 001\n\n')).toEqual(['+999000000001']);
     expect(value('0400000000')).toBeUndefined();
     expect(value('+999000000001\n+999000000001')).toBeUndefined();
+  });
+
+  it('takes dialable prefixes with + and digits, once each', () => {
+    const value = (dialablePrefixes: string) =>
+      commsValue(withState({ dialablePrefixes }), COMMS_PATHS.dialablePrefixes);
+    expect(value('+999 0\n\n+9991')).toEqual(['+9990', '+9991']);
+    expect(value('')).toEqual([]);
+    expect(value('09')).toBeUndefined();
+    expect(value('+99a')).toBeUndefined();
+    expect(value('+9990\n+9990')).toBeUndefined();
   });
 
   it('refuses a quick reply language that is wrong, twice or empty', () => {

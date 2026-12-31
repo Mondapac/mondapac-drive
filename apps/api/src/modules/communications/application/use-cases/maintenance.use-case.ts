@@ -48,6 +48,8 @@ export interface Purged {
   readonly reports: number;
 }
 
+const MAX_PURGE_BATCHES = 100;
+
 export class PurgeCommunications extends UseCase<
   Record<string, never>,
   Purged,
@@ -72,8 +74,20 @@ export class PurgeCommunications extends UseCase<
     const { transcriptRetentionDays } = deps.settings.get(market.marketId);
     const now = deps.clock.now();
     const before = now.subtract({ hours: transcriptRetentionDays * 24 });
-    return deps.unitOfWork.run<Purged, CommunicationsFailure>(market, async () =>
-      ok(await deps.repository.purge(market, before, now)),
-    );
+    const total = { messages: 0, calls: 0, reports: 0 };
+    // One unit per batch; a backlog past the bound is taken on by the next run.
+    for (let batch = 0; batch < MAX_PURGE_BATCHES; batch += 1) {
+      const done = await deps.unitOfWork.run(
+        market,
+        async () => ok(await deps.repository.purge(market, before, now)),
+        { timeoutMs: 30_000 },
+      );
+      if (!done.ok) return done;
+      total.messages += done.value.messages;
+      total.calls += done.value.calls;
+      total.reports += done.value.reports;
+      if (!done.value.more) break;
+    }
+    return ok(total);
   }
 }

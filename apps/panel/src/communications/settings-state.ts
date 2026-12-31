@@ -4,6 +4,7 @@
 
 export const COMMS_PATHS = {
   poolNumbers: 'communications.masking.poolNumbers',
+  dialablePrefixes: 'communications.masking.dialablePrefixes',
   blockedWords: 'communications.chat.blockedWords',
   quickReplies: 'communications.chat.quickReplies',
 } as const;
@@ -19,11 +20,13 @@ export interface ReplyRow {
 
 export interface CommsState {
   readonly poolNumbers: string;
+  readonly dialablePrefixes: string;
   readonly blockedWords: string;
   readonly quickReplies: Readonly<Record<Audience, readonly ReplyRow[]>>;
 }
 
 const E164 = /^\+[1-9]\d{6,14}$/u;
+const PREFIX = /^\+\d+$/u;
 const LANGUAGE = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/u;
 
 const record = (value: unknown): Readonly<Record<string, unknown>> =>
@@ -49,6 +52,7 @@ export function commsFrom(get: (path: string) => unknown): CommsState {
     }));
   return {
     poolNumbers: strings(get(COMMS_PATHS.poolNumbers)).join('\n'),
+    dialablePrefixes: strings(get(COMMS_PATHS.dialablePrefixes)).join('\n'),
     blockedWords: strings(get(COMMS_PATHS.blockedWords)).join('\n'),
     quickReplies: { courier: rows('courier'), recipient: rows('recipient') },
   };
@@ -64,6 +68,11 @@ export function commsValue(state: CommsState, path: string): unknown {
       const numbers = linesOf(state.poolNumbers).map((line) => line.replace(/[\s()-]/gu, ''));
       const good = numbers.every((number) => E164.test(number));
       return good && new Set(numbers).size === numbers.length ? numbers : undefined;
+    }
+    case COMMS_PATHS.dialablePrefixes: {
+      const prefixes = linesOf(state.dialablePrefixes).map((line) => line.replace(/[\s()-]/gu, ''));
+      const good = prefixes.every((prefix) => PREFIX.test(prefix));
+      return good && new Set(prefixes).size === prefixes.length ? prefixes : undefined;
     }
     case COMMS_PATHS.blockedWords:
       return [...new Set(linesOf(state.blockedWords))];
@@ -91,6 +100,7 @@ export function commsValue(state: CommsState, path: string): unknown {
 /** The id of a leaf's messages (`settings.comms.label.<id>` and `.error.<id>`). */
 export const COMMS_IDS: Readonly<Record<string, string>> = {
   [COMMS_PATHS.poolNumbers]: 'pool-numbers',
+  [COMMS_PATHS.dialablePrefixes]: 'dialable-prefixes',
   [COMMS_PATHS.blockedWords]: 'blocked-words',
   [COMMS_PATHS.quickReplies]: 'quick-replies',
 };

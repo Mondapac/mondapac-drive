@@ -173,7 +173,14 @@ const VALID = {
   agents: ZZ_FILE.agents,
   billing: ZZ_FILE.billing,
   ai: ZZ_FILE.ai,
-  communications: ZZ_FILE.communications,
+  // Pool numbers belong to the Market's own calling codes.
+  communications: {
+    ...(ZZ_FILE.communications as { masking: object }),
+    masking: {
+      ...(ZZ_FILE.communications as { masking: object }).masking,
+      poolNumbers: ['+6400000001'],
+    },
+  },
   events: { inboxRetentionDays: 30 },
 };
 

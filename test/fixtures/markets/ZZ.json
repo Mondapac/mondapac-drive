@@ -534,7 +534,9 @@
       "sessionMinutesAfterEnd": 15,
       "callCodeSeconds": 90,
       "smsRelay": true,
-      "recipientCallback": "dispatcher"
+      "recipientCallback": "dispatcher",
+      "dialablePrefixes": ["+9991", "+9995"],
+      "wrongCodesPerMinute": 20
     },
     "chat": {
       "recipientEnabled": true,

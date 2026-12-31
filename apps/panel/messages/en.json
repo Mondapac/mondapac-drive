@@ -3275,7 +3275,8 @@
       "comms-max-length": "Longest message, in characters",
       "comms-rate": "Messages one person may send in 10 minutes",
       "comms-redact": "Hide contact details in messages",
-      "comms-retention": "Keep transcripts and call logs for"
+      "comms-retention": "Keep transcripts and call logs for",
+      "comms-wrong-codes": "Wrong call codes allowed per Drive number each minute"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3369,7 +3370,8 @@
       "comms-provider": "With no provider, a dispatcher passes calls on.",
       "comms-sms-relay": "Sent from the Drive number.",
       "comms-recipient-chat": "The recipient uses the tracking page.",
-      "comms-redact": "Phone numbers and email addresses are removed."
+      "comms-redact": "Phone numbers and email addresses are removed.",
+      "comms-wrong-codes": "After this many, the line hangs up."
     },
     "day": {
       "mon": "Monday",
@@ -3738,7 +3740,8 @@
       "label": {
         "pool-numbers": "Drive pool numbers",
         "blocked-words": "Blocked words",
-        "quick-replies": "Quick replies"
+        "quick-replies": "Quick replies",
+        "dialable-prefixes": "Allowed number prefixes"
       },
       "pool": {
         "label": "Numbers, one per line",
@@ -3765,7 +3768,12 @@
       "error": {
         "pool-numbers": "Each number needs + and the country code, and may appear once.",
         "blocked-words": "Check the blocked words.",
-        "quick-replies": "Each language needs a valid tag used once, and at least one reply."
+        "quick-replies": "Each language needs a valid tag used once, and at least one reply.",
+        "dialable-prefixes": "Each prefix is + followed by digits, and may appear once."
+      },
+      "prefixes": {
+        "label": "Prefixes, one per line",
+        "help": "A recipient's number must start with one of these before Drive calls or texts it. Each starts with + and the country code."
       }
     }
   },

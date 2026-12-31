@@ -28,6 +28,12 @@ export const communicationsSchema = z.strictObject({
     sessionMinutesAfterEnd: whole(0, 1440),
     callCodeSeconds: whole(30, 600),
     smsRelay: z.boolean(),
+    /** The only number prefixes a recipient is called or texted on (premium ranges stay out). */
+    dialablePrefixes: z
+      .array(z.string().regex(/^\+[1-9][0-9]{0,8}$/, 'must be a prefix such as +614'))
+      .max(50),
+    /** Wrong call codes one pool number takes in a minute before it stops asking for one. */
+    wrongCodesPerMinute: whole(1, 1000),
     recipientCallback: z.enum(['dispatcher', 'message']),
   }),
   chat: z.strictObject({

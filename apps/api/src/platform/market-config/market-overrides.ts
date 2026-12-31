@@ -322,6 +322,8 @@ export function leavesOf(
         { path: 'communications.masking.poolNumbers', kind: 'list' },
         integer('communications.masking.sessionMinutesAfterEnd'),
         integer('communications.masking.callCodeSeconds'),
+        { path: 'communications.masking.dialablePrefixes', kind: 'list' },
+        integer('communications.masking.wrongCodesPerMinute'),
         { path: 'communications.masking.smsRelay', kind: 'boolean' },
         { path: 'communications.masking.recipientCallback', kind: 'text' },
         { path: 'communications.chat.recipientEnabled', kind: 'boolean' },

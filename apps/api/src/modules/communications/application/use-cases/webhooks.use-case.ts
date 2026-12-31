@@ -1,7 +1,15 @@
 import { Logger } from '@nestjs/common';
 import { err, ok, type CallContext, type Result } from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
-import { codeUsable, CODE_DIGITS, MAX_CODE_TRIES, outcomeOf, type Call } from '../../domain/call';
+import {
+  codeUsable,
+  CODE_DIGITS,
+  MAX_CODE_TRIES,
+  outcomeOf,
+  providerId,
+  WRONG_CODE_WINDOW_SECONDS,
+  type Call,
+} from '../../domain/call';
 import { filterText } from '../../domain/filter';
 import { e164, isOpen, type Session } from '../../domain/session';
 import { cleanInbound } from '../../domain/text';
@@ -58,6 +66,28 @@ async function sessionOfCaller(
   return read.ok ? read.value.find((session) => session.poolNumber === to) : undefined;
 }
 
+/** Whether this pool number took its minute's wrong codes. Inside a unit. */
+async function guessedOut(
+  deps: CommunicationsDependencies,
+  context: CallContext,
+  poolNumber: string,
+  extra = 0,
+): Promise<boolean> {
+  const { market } = context;
+  const since = deps.clock.now().subtract({ seconds: WRONG_CODE_WINDOW_SECONDS });
+  const failures = await deps.repository.countCodeFailures(market, poolNumber, since);
+  return failures + extra >= deps.settings.get(market.marketId).masking.wrongCodesPerMinute;
+}
+
+/** The alert of a pool number under code guessing: ids only. */
+function alertGuessing(logger: Logger, context: CallContext): void {
+  logger.warn({
+    msg: 'communications.code-guessing',
+    marketId: context.market.marketId,
+    correlationId: context.correlationId,
+  });
+}
+
 export class AnswerVoiceCall extends UseCase<WebhookInput, VoiceReply, CommunicationsFailure> {
   static override readonly access: AccessDeclaration = {
     name: 'communications.answer-voice-call',
@@ -79,12 +109,62 @@ export class AnswerVoiceCall extends UseCase<WebhookInput, VoiceReply, Communica
     }
     const { market } = context;
     const { From: from = '', To: to = '' } = input.params;
+    const callSid = providerId(input.params.CallSid);
     const session = await sessionOfCaller(deps, context, from, to);
-    if (session === undefined) return ok({ kind: 'gather', attempt: 1 });
+    if (session === undefined) {
+      const over = await deps.unitOfWork.run(
+        market,
+        async () => ok(await guessedOut(deps, context, to)),
+        { readOnly: true },
+      );
+      if (over.ok && over.value) {
+        alertGuessing(this.#logger, context);
+        return ok({ kind: 'hangup' });
+      }
+      return ok({ kind: 'gather', attempt: 1 });
+    }
 
     // The recipient is ringing back: the dispatcher line or a message, and a relay request.
     const settings = deps.settings.get(market.marketId);
-    const forward = settings.masking.recipientCallback === 'dispatcher';
+    const toDispatcher = (callId: string): VoiceReply => ({
+      kind: 'dial',
+      number: settings.supportPhone,
+      callerId: to,
+      callId,
+    });
+    if (callSid !== null) {
+      const seen = await deps.unitOfWork.run(
+        market,
+        async () => ok(await deps.repository.findByProviderCall(market, callSid)),
+        { readOnly: true },
+      );
+      // A repeated webhook gets the same answer and writes nothing.
+      if (seen.ok && seen.value !== null) {
+        return ok(
+          seen.value.endedAt === null ? toDispatcher(seen.value.id) : { kind: 'callback-message' },
+        );
+      }
+    }
+    return withinPostLimit<VoiceReply>(deps, context, `callback:${session.recipientHash}`, () =>
+      this.#forward(context, session, to, callSid, toDispatcher),
+    ).then((result) =>
+      // Ringing over and over is answered with the message, never another call to the line.
+      !result.ok && result.error.code === 'request.throttled'
+        ? ok({ kind: 'callback-message' })
+        : result,
+    );
+  }
+
+  async #forward(
+    context: CallContext,
+    session: Session,
+    to: string,
+    callSid: string | null,
+    toDispatcher: (callId: string) => VoiceReply,
+  ): Outcome<VoiceReply> {
+    const { deps } = this;
+    const { market } = context;
+    const forward = deps.settings.get(market.marketId).masking.recipientCallback === 'dispatcher';
     const now = deps.clock.now();
     const call: Call = {
       id: deps.ids.next<'Call'>(),
@@ -99,6 +179,7 @@ export class AnswerVoiceCall extends UseCase<WebhookInput, VoiceReply, Communica
       codeHash: null,
       codeExpiresAt: null,
       codeUsedAt: null,
+      providerCallId: callSid,
     };
     const stored = await deps.unitOfWork.run(market, async () => {
       await deps.repository.addCall(market, call);
@@ -112,11 +193,7 @@ export class AnswerVoiceCall extends UseCase<WebhookInput, VoiceReply, Communica
       relayId: stored.value.id,
       correlationId: context.correlationId,
     });
-    return ok(
-      forward
-        ? { kind: 'dial', number: settings.supportPhone, callerId: to, callId: call.id }
-        : { kind: 'callback-message' },
-    );
+    return ok(forward ? toDispatcher(call.id) : { kind: 'callback-message' });
   }
 }
 
@@ -130,6 +207,8 @@ export class EnterCallCode extends UseCase<
     name: 'communications.enter-call-code',
     rule: RULE,
   };
+
+  readonly #logger = new Logger('Communications');
 
   constructor(
     gate: UseCaseGate,
@@ -155,18 +234,46 @@ export class EnterCallCode extends UseCase<
     const callerKey = `code:${market.marketId}:${deps.secrets.phoneHash(market.marketId, from)}`;
     const counted = await deps.limiter.count(callerKey);
     if (counted.count > CODE_TRIES_PER_CALLER) return ok({ kind: 'hangup' });
-    if (!new RegExp(`^[0-9]{${CODE_DIGITS}}$`).test(digits)) return ok(again);
-
-    const codeHash = deps.secrets.codeHash(market.marketId, digits);
-    const used = await deps.unitOfWork.run<Call | null, CommunicationsFailure>(market, async () => {
-      const call = await deps.repository.findByCode(market, codeHash, to);
-      const now = deps.clock.now();
-      if (call === null || !codeUsable(call, to, now)) return ok(null);
-      return ok((await deps.repository.useCode(market, call.id, now)) ? call : null);
-    });
-    if (!used.ok) return used;
-    const call = used.value;
-    if (call === null) return ok(again);
+    const callSid = providerId(input.params.CallSid);
+    type Tried = { readonly call: Call } | 'wrong' | 'guessed-out' | 'repeat';
+    // Serializable: parallel guesses cannot all slip under the pool number's budget.
+    const tried = await deps.unitOfWork.run<Tried, CommunicationsFailure>(
+      market,
+      async () => {
+        if (callSid !== null && (await deps.repository.findByProviderCall(market, callSid))) {
+          return ok('repeat');
+        }
+        if (await guessedOut(deps, context, to)) return ok('guessed-out');
+        const now = deps.clock.now();
+        if (new RegExp(`^[0-9]{${CODE_DIGITS}}$`).test(digits)) {
+          const codeHash = deps.secrets.codeHash(market.marketId, digits);
+          const call = await deps.repository.findByCode(market, codeHash, to);
+          if (
+            call !== null &&
+            codeUsable(call, to, now) &&
+            (await deps.repository.useCode(market, call.id, now, callSid))
+          ) {
+            return ok({ call });
+          }
+        }
+        const last = await guessedOut(deps, context, to, 1);
+        await deps.repository.addCodeFailure(market, {
+          id: deps.ids.next<'CodeFailure'>(),
+          poolNumber: to,
+          at: now,
+        });
+        return ok(last ? 'guessed-out' : 'wrong');
+      },
+      { isolation: 'serializable' },
+    );
+    if (!tried.ok) return tried;
+    if (tried.value === 'guessed-out') {
+      alertGuessing(this.#logger, context);
+      return ok({ kind: 'hangup' });
+    }
+    if (tried.value === 'repeat') return ok({ kind: 'hangup' });
+    if (tried.value === 'wrong') return ok(again);
+    const { call } = tried.value;
 
     // Still the same courier's delivery, and still open, at the moment of connecting.
     const found = await conversationOf(deps, market, call.deliveryId);
@@ -222,7 +329,13 @@ export class RecordCallStatus extends UseCase<
     const duration = Number(input.params.DialCallDuration);
     await deps.unitOfWork.run(market, async () => {
       const call = await deps.repository.findCall(market, input.callId);
-      if (call !== null && (call.status === 'connected' || call.status === 'forwarded')) {
+      // Once only, and only from the phone call that dialled.
+      if (
+        call !== null &&
+        call.endedAt === null &&
+        (call.status === 'connected' || call.status === 'forwarded') &&
+        (call.providerCallId === null || call.providerCallId === input.params.CallSid)
+      ) {
         await deps.repository.setCallOutcome(market, call.id, {
           status:
             call.status === 'forwarded'
@@ -264,6 +377,13 @@ export class ReceiveInboundSms extends UseCase<WebhookInput, boolean, Communicat
     const settings = deps.settings.get(market.marketId);
     const text = cleanInbound(body, settings.chat.maxLength);
     if (!settings.chat.recipientEnabled || text === '') return ok(false);
+    // A repeated webhook is ignored before it counts against the sender's limit.
+    const seen = await deps.unitOfWork.run(
+      market,
+      async () => ok(await deps.repository.hasProviderMessage(market, sid)),
+      { readOnly: true },
+    );
+    if (seen.ok && seen.value) return ok(false);
     const stored = await withinPostLimit(deps, context, `sms:${session.recipientHash}`, () => {
       const filtered = filterText(text, settings.chat);
       return deps.unitOfWork.run<boolean, CommunicationsFailure>(market, async () => {

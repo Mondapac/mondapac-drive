@@ -649,6 +649,7 @@ export function SettingsForm({
               disabled={locked}
               errors={{
                 poolNumbers: wrong[COMMS_PATHS.poolNumbers],
+                dialablePrefixes: wrong[COMMS_PATHS.dialablePrefixes],
                 blockedWords: wrong[COMMS_PATHS.blockedWords],
                 quickReplies: wrong[COMMS_PATHS.quickReplies],
               }}

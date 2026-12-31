@@ -51,6 +51,10 @@ describe('communications (database integration)', () => {
   const clock = new FixedClock(Temporal.Now.instant());
   const voice = new FakeMaskedVoice();
   const pools = new Map<string, string[]>();
+  /** Set to make every counted post, callback and code read as past its limit. */
+  let throttled = false;
+  const budgets = new Map<string, number>();
+  const sid = () => `CA${randomUUID().replaceAll('-', '')}`;
   let app: NestExpressApplication;
   let sql: Client;
 
@@ -63,7 +67,14 @@ describe('communications (database integration)', () => {
           .overrideProvider(CLOCK)
           .useValue(clock)
           .overrideProvider(RATE_LIMIT_COUNTERS)
-          .useValue({ consume: () => Promise.resolve({ count: 1, msBeforeNext: 60_000 }) })
+          .useValue({
+            // Only the module's own subject limit, not the request limits of the guard.
+            consume: (limitClass: string) =>
+              Promise.resolve({
+                count: throttled && limitClass === 'communications-message' ? 100_000 : 1,
+                msBeforeNext: 60_000,
+              }),
+          })
           .overrideProvider(MASKED_VOICE)
           .useValue(voice)
           .overrideProvider(WEBHOOK_VERIFIER)
@@ -77,7 +88,12 @@ describe('communications (database integration)', () => {
                 get: (marketId: MarketId) => {
                   const settings = real.get(marketId);
                   const poolNumbers = pools.get(marketId) ?? settings.masking.poolNumbers;
-                  return { ...settings, masking: { ...settings.masking, poolNumbers } };
+                  const wrongCodesPerMinute =
+                    budgets.get(marketId) ?? settings.masking.wrongCodesPerMinute;
+                  return {
+                    ...settings,
+                    masking: { ...settings.masking, poolNumbers, wrongCodesPerMinute },
+                  };
                 },
               };
             },
@@ -127,7 +143,12 @@ describe('communications (database integration)', () => {
         .type('form')
         .send(params);
 
-    async function deliver(name: string, type: string, payload: Record<string, unknown>) {
+    async function deliver(
+      name: string,
+      type: string,
+      payload: Record<string, unknown>,
+      id: string = deliveryId,
+    ) {
       const subscriber = app.get(SubscriptionRegistry).get(name)!;
       const system = testCallContext(market, 'system', `communications-${randomUUID()}`);
       const eventId = randomUUID();
@@ -138,7 +159,7 @@ describe('communications (database integration)', () => {
           occurredAt: clock.now(),
           market,
           aggregateType: 'delivery',
-          aggregateId: deliveryId as Id,
+          aggregateId: id as Id,
           aggregateVersion: 1,
           correlationId: system.correlationId,
           causationId: null,
@@ -153,14 +174,19 @@ describe('communications (database integration)', () => {
       );
     }
 
-    const changed = (name: string, status: string) =>
-      deliver(name, 'delivery.status-changed.v1', {
-        deliveryId,
-        status,
-        previousStatus: 'dispatching',
-        courierId: courier.accountId,
-        reason: null,
-      });
+    const changed = (name: string, status: string, id: string = deliveryId) =>
+      deliver(
+        name,
+        'delivery.status-changed.v1',
+        {
+          deliveryId: id,
+          status,
+          previousStatus: 'dispatching',
+          courierId: courier.accountId,
+          reason: null,
+        },
+        id,
+      );
 
     const courierChat = () =>
       get(`/communications/courier/deliveries/${deliveryId}`, courier.headers);
@@ -173,46 +199,56 @@ describe('communications (database integration)', () => {
       merchant = await actors.merchant(admin, `Merchant ${randomUUID()}`);
       courier = await actors.courier();
       other = await actors.courier();
-      const stop = (lat: number, number: string) => ({
+      ({ deliveryId, token } = await bookAssigned(phone));
+    });
+
+    /** A delivery booked, assigned to the courier and tracked, with a recipient link. */
+    async function bookAssigned(number: string): Promise<{ deliveryId: string; token: string }> {
+      const stop = (lat: number, contactPhone: string) => ({
         address: '12 Example St',
         postcode: POSTCODE[code]!,
         point: { lat, lng: 153.02 },
         contactName: 'Some Person',
-        contactPhone: number,
+        contactPhone,
       });
       const created = await post('/delivery/deliveries', merchant.headers, {
         externalReference: `COM-${randomUUID().slice(0, 8)}`,
         pickup: stop(-27.47, `${PREFIX[code]}00000000`),
-        dropoff: stop(-27.49, phone),
+        dropoff: stop(-27.49, number),
         parcel: { weightGrams: 2000, volumeLitres: 10, temperature: 'ambient' },
         mode: 'on_demand',
       });
       expect(created.status).toBe(201);
-      deliveryId = (created.body as { id: string }).id;
-      await deliver('tracking.delivery-booked', 'delivery.booked.v1', {
-        deliveryId,
-        merchantId: merchant.merchantId,
-        status: 'dispatching',
-        vehicle: 'car',
-        temperature: 'ambient',
-        windowStart: null,
-        windowEnd: null,
-      });
-      const assigned = await post(
-        `/delivery/admin/deliveries/${deliveryId}/dispatch`,
-        admin.headers,
-        { type: 'courier_assigned', courierId: courier.accountId, vehicle: 'car' },
+      const id = (created.body as { id: string }).id;
+      await deliver(
+        'tracking.delivery-booked',
+        'delivery.booked.v1',
+        {
+          deliveryId: id,
+          merchantId: merchant.merchantId,
+          status: 'dispatching',
+          vehicle: 'car',
+          temperature: 'ambient',
+          windowStart: null,
+          windowEnd: null,
+        },
+        id,
       );
+      const assigned = await post(`/delivery/admin/deliveries/${id}/dispatch`, admin.headers, {
+        type: 'courier_assigned',
+        courierId: courier.accountId,
+        vehicle: 'car',
+      });
       expect(assigned.status).toBe(200);
-      await changed('tracking.delivery-status-changed', 'assigned');
+      await changed('tracking.delivery-status-changed', 'assigned', id);
       const issued = await app
         .get(IssueTrackingLink, { strict: false })
         .execute(testCallContext(market, 'system', `link-${randomUUID()}`), {
-          deliveryId: deliveryId as Id<'Delivery'>,
+          deliveryId: id as Id<'Delivery'>,
         });
       if (!issued.ok) throw new Error(issued.error.code);
-      token = issued.value.token;
-    });
+      return { deliveryId: id, token: issued.value.token };
+    }
 
     it('never gives a courier the contacts’ numbers', async () => {
       const job = await get(`/delivery/courier/deliveries/${deliveryId}`, courier.headers);
@@ -322,18 +358,21 @@ describe('communications (database integration)', () => {
       const last = await webhook('voice/code?try=3', { From: from, To: dial, Digits: wrong });
       expect(last.text).not.toContain('<Gather');
 
-      const connected = await webhook('voice/code?try=2', { From: from, To: dial, Digits: digits });
+      const callSid = sid();
+      const typed = { From: from, To: dial, Digits: digits, CallSid: callSid };
+      const connected = await webhook('voice/code?try=2', typed);
       expect(connected.text).toContain(`<Dial callerId="${pool}"`);
       expect(connected.text).toContain(`<Number>${phone}</Number>`);
-      const reused = await webhook('voice/code?try=1', { From: from, To: dial, Digits: digits });
+      // The same webhook again, and the same code from another phone call.
+      expect((await webhook('voice/code?try=2', typed)).text).toContain('<Hangup/>');
+      const reused = await webhook('voice/code?try=1', { ...typed, CallSid: sid() });
       expect(reused.text).not.toContain('<Dial');
 
       const callId = /status\?call=([0-9a-f-]{36})/.exec(connected.text)![1]!;
-      const done = await webhook(`voice/status?call=${callId}`, {
-        DialCallStatus: 'completed',
-        DialCallDuration: '42',
-      });
+      const outcome = { CallSid: callSid, DialCallStatus: 'completed', DialCallDuration: '42' };
+      const done = await webhook(`voice/status?call=${callId}`, outcome);
       expect(done.status).toBe(200);
+      await webhook(`voice/status?call=${callId}`, { ...outcome, DialCallDuration: '7' });
       const { rows } = await sql.query(
         `SELECT status, duration_seconds, code_hash FROM communications.calls WHERE id = $1`,
         [callId],
@@ -359,7 +398,20 @@ describe('communications (database integration)', () => {
       );
       expect(rows).toHaveLength(1);
 
-      const back = await webhook('voice', { From: phone, To: pool });
+      const ring = { From: phone, To: pool, CallSid: sid() };
+      const back = await webhook('voice', ring);
+      expect((await webhook('voice', ring)).text).toBe(back.text);
+      throttled = true;
+      const flood = await webhook('voice', { ...ring, CallSid: sid() });
+      throttled = false;
+      expect(flood.text).not.toContain('<Dial');
+      expect(flood.text).toContain('<Say>');
+      const callbacks = await sql.query(
+        `SELECT 1 FROM communications.calls
+          WHERE delivery_id = $1 AND direction = 'recipient-callback'`,
+        [deliveryId],
+      );
+      expect(callbacks.rows).toHaveLength(1);
       expect(back.status).toBe(200);
       const support = app.get(MarketRegistry).get(market.marketId).tracking.recipientSupportPhone;
       expect(back.text).toContain(`<Number>${support}</Number>`);
@@ -404,12 +456,130 @@ describe('communications (database integration)', () => {
       const { reportId } = reported.body as { reportId: string };
       const open = await get('/communications/admin/reports', dispatcher.headers);
       expect(JSON.stringify(open.body)).toContain(reportId);
+      const read = await sql.query<{ n: string }>(
+        `SELECT count(*) AS n FROM platform.audit_log
+          WHERE action = 'communications.reports.viewed' AND market_id = $1`,
+        [code],
+      );
+      expect(Number(read.rows[0]!.n)).toBeGreaterThan(0);
       const resolved = await post(
         `/communications/admin/reports/${reportId}/resolve`,
         dispatcher.headers,
         {},
       );
       expect(resolved.body).toMatchObject({ status: 'resolved', reportedBy: 'recipient' });
+    });
+
+    it('refuses an expired code, and a signature made for another Market', async () => {
+      const call = await post(
+        `/communications/courier/deliveries/${deliveryId}/calls`,
+        courier.headers,
+      );
+      const { code: digits } = call.body as { code: string };
+      const typed = { From: '+15550001111', To: pool, Digits: digits, CallSid: sid() };
+      const settings = app.get(MarketRegistry).get(market.marketId).communications;
+      const before = clock.now();
+      clock.advance(Temporal.Duration.from({ seconds: settings.masking.callCodeSeconds + 1 }));
+      expect((await webhook('voice/code?try=1', typed)).text).not.toContain('<Dial');
+      clock.set(before);
+
+      const elsewhere = TEST_MARKETS.find((item) => item !== code)!;
+      const params = { From: '+15550001111', To: pool };
+      const replayed = await webhook(
+        'voice',
+        params,
+        twilioSignature(TOKEN, `${BASE}/communications/${elsewhere}/twilio/voice`, params),
+      );
+      expect(replayed.status).toBe(403);
+    });
+
+    it('stops asking for codes once a pool number took its wrong ones', async () => {
+      const guesser = { From: '+15550009999', To: pool };
+      const { rows } = await sql.query<{ n: string }>(
+        `SELECT count(*) AS n FROM communications.code_failures
+          WHERE market_id = $1 AND pool_number = $2`,
+        [code, pool],
+      );
+      budgets.set(code, Number(rows[0]!.n) + 2);
+      clock.advance(Temporal.Duration.from({ seconds: 1 }));
+      const first = await webhook('voice/code?try=1', { ...guesser, Digits: '1', CallSid: sid() });
+      expect(first.text).toContain('<Gather');
+      const second = await webhook('voice/code?try=1', { ...guesser, Digits: '1', CallSid: sid() });
+      expect(second.text).not.toContain('<Gather');
+      const call = await post(
+        `/communications/courier/deliveries/${deliveryId}/calls`,
+        courier.headers,
+      );
+      const { code: digits } = call.body as { code: string };
+      const right = await webhook('voice/code?try=1', {
+        ...guesser,
+        Digits: digits,
+        CallSid: sid(),
+      });
+      expect(right.text).not.toContain('<Dial');
+      expect((await webhook('voice', { ...guesser, CallSid: sid() })).text).not.toContain(
+        '<Gather',
+      );
+      // A minute on, the number asks again.
+      const before = clock.now();
+      clock.advance(Temporal.Duration.from({ seconds: 61 }));
+      expect((await webhook('voice', { ...guesser, CallSid: sid() })).text).toContain('<Gather');
+      clock.set(before);
+      budgets.delete(code);
+    });
+
+    it('answers nothing of a delivery to another courier, link or delivery', async () => {
+      const second = await bookAssigned(`${PREFIX[code]}${randomInt(10_000_000, 99_999_999)}`);
+      const said = await post(
+        `/communications/courier/deliveries/${second.deliveryId}/messages`,
+        courier.headers,
+        { channel: 'recipient', body: 'On my way' },
+      );
+      expect(said.status).toBe(201);
+      const messageId = (said.body as { id: string }).id;
+      const base = `/communications/courier/deliveries/${second.deliveryId}`;
+      const attempts = async (who: CourierActor) => [
+        (await post(`${base}/messages`, who.headers, { channel: 'recipient', body: 'x' })).status,
+        (await post(`${base}/calls`, who.headers)).status,
+        (
+          await post(`/communications/courier/messages/${messageId}/reports`, who.headers, {
+            reason: 'x',
+          })
+        ).status,
+      ];
+      expect(await attempts(other)).toEqual([404, 404, 404]);
+
+      // Another delivery's message cannot be reported through this delivery's link.
+      const crossed = await post(
+        `/communications/links/${token}/chat/${messageId}/reports`,
+        {},
+        { reason: 'x' },
+      );
+      expect(crossed.status).toBe(404);
+
+      for (const event of [
+        { type: 'courier_unassigned' },
+        { type: 'courier_assigned', courierId: other.accountId, vehicle: 'car' },
+      ]) {
+        const done = await post(
+          `/delivery/admin/deliveries/${second.deliveryId}/dispatch`,
+          admin.headers,
+          event,
+        );
+        expect(done.status).toBe(200);
+      }
+      expect(await attempts(courier)).toEqual([404, 404, 404]);
+      expect((await get(base, courier.headers)).status).toBe(404);
+
+      const before = clock.now();
+      const hours = app.get(MarketRegistry).get(market.marketId).tracking.trackingLinkTtlHours;
+      clock.advance(Temporal.Duration.from({ hours, minutes: 1 }));
+      const chat = `/communications/links/${second.token}/chat`;
+      for (const answer of [await get(chat, {}), await post(chat, {}, { body: 'x' })]) {
+        expect(answer.status).toBe(404);
+        expect(answer.body).toMatchObject({ code: 'communications.link-unavailable' });
+      }
+      clock.set(before);
     });
 
     it('closes after the Market’s minutes, and purges after its retention', async () => {

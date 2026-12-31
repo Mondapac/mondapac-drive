@@ -1223,6 +1223,16 @@ const marketSchema = z
       path: ['fleet', 'vehicleTypes'],
     },
   )
+  .refine(
+    (market) =>
+      market.communications.masking.poolNumbers.every((number) =>
+        market.notifications.sms.allowedCallingCodes.some((code) => number.startsWith(`+${code}`)),
+      ),
+    {
+      message: 'pool numbers must start with an allowed calling code of the Market',
+      path: ['communications', 'masking', 'poolNumbers'],
+    },
+  )
   .superRefine(checkOriginsAgainstLinkTargets);
 
 /** Market configuration as code (ADR-0003 decision 5). */

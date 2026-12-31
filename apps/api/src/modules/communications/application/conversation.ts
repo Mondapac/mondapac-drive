@@ -60,7 +60,9 @@ export async function conversationOf(
     contact,
     settings,
     open: contact.courierId !== null && isOpen(closes, now),
-    recipientNumber: isDialable(number, settings.callingCodes) ? number : null,
+    recipientNumber: isDialable(number, settings.callingCodes, settings.masking.dialablePrefixes)
+      ? number
+      : null,
   };
 }
 
@@ -100,7 +102,7 @@ export async function syncSession(
     );
     poolNumber =
       maskingRuns(deps, settings) && conversation.recipientNumber !== null
-        ? allocateNumber(settings.masking.poolNumbers, taken, poolNumber)
+        ? allocateNumber(settings.masking.poolNumbers, taken, poolNumber, deliveryId)
         : null;
   }
   const session: Session = {

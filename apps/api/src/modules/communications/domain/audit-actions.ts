@@ -24,6 +24,15 @@ export const reportResolvedAudit = defineAuditAction({
   after: { deliveryId: auditField.id() },
 });
 
+/** The list of reported messages was read (it shows their text). Target: the list's status. */
+export const reportsViewedAudit = defineAuditAction({
+  action: 'communications.reports.viewed',
+  targetType: 'communications.report-list',
+  targetId: auditField.enumOf(['open', 'resolved'] as const),
+  actors: ['authenticated'],
+  after: { count: auditField.integer(), reportIds: auditField.listOf(auditField.id(), 100) },
+});
+
 export const relayClosedAudit = defineAuditAction({
   action: 'communications.relay.closed',
   targetType: 'communications.relay',
@@ -35,5 +44,6 @@ export const COMMUNICATIONS_AUDIT_ACTIONS = [
   transcriptViewedAudit,
   dispatchMessageSentAudit,
   reportResolvedAudit,
+  reportsViewedAudit,
   relayClosedAudit,
 ] as const;

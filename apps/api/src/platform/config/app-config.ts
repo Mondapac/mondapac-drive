@@ -82,6 +82,11 @@ const envSchema = z.object({
   // signatures are computed over it). Unset: no masked calling; a dispatcher relays.
   COMMUNICATIONS_WEBHOOK_BASE_URL: z
     .url({ protocol: /^https?$/, error: 'must be an http(s) URL' })
+    .refine((value) => {
+      // The signature covers base + request path: a path here would be counted twice.
+      const url = URL.parse(value);
+      return url !== null && value.replace(/\/$/, '') === url.origin;
+    }, 'must be an origin only (scheme, host and port), without a path')
     .optional(),
   // Handoff 58: the internal metrics port (Prometheus text at /metrics). Unset: no metrics server.
   METRICS_PORT: z.coerce.number().int().min(1).max(65535).optional(),

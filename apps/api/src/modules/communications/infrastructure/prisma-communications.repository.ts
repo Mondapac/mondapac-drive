@@ -18,6 +18,8 @@ import type { Session } from '../domain/session';
 // pins the unit's Market and tenant.
 
 const MAX_MESSAGES = 500;
+/** Messages (with their reports) one purge unit deletes. */
+const PURGE_BATCH = 1000;
 
 const toDate = (instant: Temporal.Instant): Date => new Date(instant.epochMilliseconds);
 const maybeDate = (instant: Temporal.Instant | null): Date | null =>
@@ -93,6 +95,7 @@ interface CallRow {
   codeHash: string | null;
   codeExpiresAt: Date | null;
   codeUsedAt: Date | null;
+  providerCallId: string | null;
 }
 
 const readCall = (row: CallRow): Call => ({
@@ -108,6 +111,7 @@ const readCall = (row: CallRow): Call => ({
   codeHash: row.codeHash,
   codeExpiresAt: maybeInstant(row.codeExpiresAt),
   codeUsedAt: maybeInstant(row.codeUsedAt),
+  providerCallId: row.providerCallId,
 });
 
 interface ReportRow {
@@ -253,6 +257,7 @@ export class PrismaCommunicationsRepository implements CommunicationsRepository 
         codeHash: call.codeHash,
         codeExpiresAt: maybeDate(call.codeExpiresAt),
         codeUsedAt: maybeDate(call.codeUsedAt),
+        providerCallId: call.providerCallId,
       },
     });
   }
@@ -272,10 +277,42 @@ export class PrismaCommunicationsRepository implements CommunicationsRepository 
     return row === null ? null : readCall(row);
   }
 
-  async useCode(market: MarketContext, callId: string, at: Temporal.Instant) {
+  async findByProviderCall(market: MarketContext, providerCallId: string) {
+    const row = await this.prisma
+      .tx(market)
+      .communicationsCall.findFirst({ where: { ...scope(market), providerCallId } });
+    return row === null ? null : readCall(row);
+  }
+
+  async countCodeFailures(market: MarketContext, poolNumber: string, since: Temporal.Instant) {
+    return this.prisma.tx(market).communicationsCodeFailure.count({
+      where: { ...scope(market), poolNumber, failedAt: { gt: toDate(since) } },
+    });
+  }
+
+  async addCodeFailure(
+    market: MarketContext,
+    failure: { readonly id: string; readonly poolNumber: string; readonly at: Temporal.Instant },
+  ) {
+    await this.prisma.tx(market).communicationsCodeFailure.create({
+      data: {
+        ...scope(market),
+        id: failure.id,
+        poolNumber: failure.poolNumber,
+        failedAt: toDate(failure.at),
+      },
+    });
+  }
+
+  async useCode(
+    market: MarketContext,
+    callId: string,
+    at: Temporal.Instant,
+    providerCallId: string | null,
+  ) {
     const updated = await this.prisma.tx(market).communicationsCall.updateMany({
       where: { ...scope(market), id: callId, codeUsedAt: null },
-      data: { codeUsedAt: toDate(at) },
+      data: { codeUsedAt: toDate(at), providerCallId },
     });
     return updated.count === 1;
   }
@@ -438,27 +475,19 @@ export class PrismaCommunicationsRepository implements CommunicationsRepository 
       where: { ...scope(market), status: 'requested', codeExpiresAt: { lte: toDate(now) } },
       data: { status: 'expired' },
     });
-    // A report goes with the message it reports.
-    const reported = await tx.communicationsReport.findMany({
-      where: scope(market),
-      select: { messageId: true },
-    });
+    // A report goes with the message it reports: a bounded batch of messages at a time.
     const gone = await tx.communicationsMessage.findMany({
-      where: {
-        ...scope(market),
-        id: { in: reported.map((row) => row.messageId) },
-        createdAt: { lt: cutOff },
-      },
+      where: { ...scope(market), createdAt: { lt: cutOff } },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: PURGE_BATCH,
       select: { id: true },
     });
+    const ids = gone.map((row) => row.id);
     const reports = await tx.communicationsReport.deleteMany({
-      where: {
-        ...scope(market),
-        OR: [{ createdAt: { lt: cutOff } }, { messageId: { in: gone.map((row) => row.id) } }],
-      },
+      where: { ...scope(market), OR: [{ createdAt: { lt: cutOff } }, { messageId: { in: ids } }] },
     });
     const messages = await tx.communicationsMessage.deleteMany({
-      where: { ...scope(market), createdAt: { lt: cutOff } },
+      where: { ...scope(market), id: { in: ids } },
     });
     const calls = await tx.communicationsCall.deleteMany({
       where: { ...scope(market), requestedAt: { lt: cutOff } },
@@ -466,9 +495,22 @@ export class PrismaCommunicationsRepository implements CommunicationsRepository 
     await tx.communicationsRelay.deleteMany({
       where: { ...scope(market), createdAt: { lt: cutOff } },
     });
+    // A session never closed (its end event lost) goes once nothing has touched it.
     await tx.communicationsSession.deleteMany({
-      where: { ...scope(market), closesAt: { lt: cutOff } },
+      where: {
+        ...scope(market),
+        OR: [{ closesAt: { lt: cutOff } }, { closesAt: null, updatedAt: { lt: cutOff } }],
+      },
     });
-    return { messages: messages.count, calls: calls.count, reports: reports.count };
+    // Wrong codes matter for a minute only.
+    await tx.communicationsCodeFailure.deleteMany({
+      where: { ...scope(market), failedAt: { lt: toDate(now.subtract({ hours: 24 })) } },
+    });
+    return {
+      messages: messages.count,
+      calls: calls.count,
+      reports: reports.count,
+      more: ids.length === PURGE_BATCH,
+    };
   }
 }

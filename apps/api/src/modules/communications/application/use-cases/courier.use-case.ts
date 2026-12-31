@@ -290,6 +290,7 @@ export class RequestCall extends UseCase<
           codeHash,
           codeExpiresAt: expiresAt,
           codeUsedAt: null,
+          providerCallId: null,
         };
         await deps.repository.addCall(market, call);
         return ok({ mode: 'masked', dial: number, code, expiresAt: expiresAt.toString() });

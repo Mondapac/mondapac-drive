@@ -34,17 +34,30 @@ export function closingTime(
   return delivery.endedAt === null ? null : delivery.endedAt.add({ minutes: minutesAfterEnd });
 }
 
+/** Where a delivery starts looking in the pool (FNV-1a of its id): spreads sessions over it. */
+function startIndex(deliveryId: string, length: number): number {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < deliveryId.length; index += 1) {
+    hash = Math.imul(hash ^ deliveryId.charCodeAt(index), 0x01000193) >>> 0;
+  }
+  return length === 0 ? 0 : hash % length;
+}
+
 /**
- * The pool number of a session: the one it has while that stays usable, else the first of the
- * pool that no other open session of the same recipient uses, else none.
+ * The pool number of a session: the one it has while that stays usable, else the first one, from
+ * the delivery's own place in the pool on, that no other open session of the same recipient uses,
+ * else none. Spreading the sessions keeps a guessed call code from meeting one number's calls.
  */
 export function allocateNumber(
   pool: readonly string[],
   taken: ReadonlySet<string>,
   current: string | null,
+  deliveryId: string,
 ): string | null {
   if (current !== null && pool.includes(current) && !taken.has(current)) return current;
-  return pool.find((number) => !taken.has(number)) ?? null;
+  const start = startIndex(deliveryId, pool.length);
+  const order = [...pool.slice(start), ...pool.slice(0, start)];
+  return order.find((number) => !taken.has(number)) ?? null;
 }
 
 /** A recipient number in E.164 form, or null when it cannot be masked. */
@@ -53,7 +66,18 @@ export function e164(raw: string): string | null {
   return /^\+[1-9][0-9]{6,14}$/.test(compact) ? compact : null;
 }
 
-/** Whether the Market calls and texts this number at all (toll-fraud bound, as for SMS). */
-export function isDialable(number: string | null, callingCodes: readonly string[]): boolean {
-  return number !== null && callingCodes.some((code) => number.startsWith(`+${code}`));
+/**
+ * Whether the Market calls and texts this number at all (toll fraud): within its calling codes
+ * and one of its dialable prefixes, so premium ranges are never reached.
+ */
+export function isDialable(
+  number: string | null,
+  callingCodes: readonly string[],
+  prefixes: readonly string[],
+): boolean {
+  return (
+    number !== null &&
+    callingCodes.some((code) => number.startsWith(`+${code}`)) &&
+    prefixes.some((prefix) => number.startsWith(prefix))
+  );
 }

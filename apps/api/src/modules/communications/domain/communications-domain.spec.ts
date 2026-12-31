@@ -75,20 +75,35 @@ describe.each(TEST_MARKETS)('communications rules in market %s', (code) => {
   });
 
   it('allocates a pool number no open session of the recipient has, keeping its own', () => {
-    const pool = ['+1000000001', '+1000000002'];
-    expect(allocateNumber(pool, new Set(), null)).toBe(pool[0]);
-    expect(allocateNumber(pool, new Set([pool[0]!]), null)).toBe(pool[1]);
-    expect(allocateNumber(pool, new Set(), pool[1]!)).toBe(pool[1]);
-    expect(allocateNumber(pool, new Set(pool), null)).toBeNull();
-    expect(allocateNumber([], new Set(), pool[0]!)).toBeNull();
+    const pool = ['+1000000001', '+1000000002', '+1000000003'];
+    const id = '01990000-0000-7000-8000-000000000001';
+    const first = allocateNumber(pool, new Set(), null, id)!;
+    expect(pool).toContain(first);
+    expect(allocateNumber(pool, new Set(), null, id)).toBe(first);
+    expect(allocateNumber(pool, new Set([first]), null, id)).not.toBe(first);
+    expect(allocateNumber(pool, new Set(), pool[1]!, id)).toBe(pool[1]);
+    expect(allocateNumber(pool, new Set(pool), null, id)).toBeNull();
+    expect(allocateNumber([], new Set(), pool[0]!, id)).toBeNull();
+    // Different deliveries start at different places.
+    const spread = new Set(
+      Array.from({ length: 30 }, (_, n) => allocateNumber(pool, new Set(), null, `${id}${n}`)),
+    );
+    expect(spread.size).toBe(pool.length);
   });
 
-  it('masks only E.164 numbers of the Market calling codes, as its pool numbers are', () => {
+  it('masks only E.164 numbers of the Market calling codes and dialable prefixes', () => {
     const codes = market.notifications.sms.allowedCallingCodes;
-    expect(isDialable(e164(`+${codes[0]} 400 000 000`), codes)).toBe(true);
-    expect(isDialable(e164('0400 000 000'), codes)).toBe(false);
-    expect(isDialable(e164('+1900 555 0000'), codes)).toBe(false);
-    for (const number of masking.poolNumbers) expect(isDialable(number, codes)).toBe(true);
+    const prefixes = masking.dialablePrefixes;
+    expect(isDialable(e164(`${prefixes[0]} 00 000 000`), codes, prefixes)).toBe(true);
+    expect(isDialable(e164(`+${codes[0]} 190 000 000`), codes, prefixes)).toBe(
+      prefixes.some((prefix) => `+${codes[0]}190000000`.startsWith(prefix)),
+    );
+    expect(isDialable(e164('0400 000 000'), codes, prefixes)).toBe(false);
+    expect(isDialable(e164('+1900 555 0000'), codes, prefixes)).toBe(false);
+    expect(isDialable(e164(`${prefixes[0]}00000000`), codes, [])).toBe(false);
+    for (const number of masking.poolNumbers) {
+      expect(codes.some((entry) => number.startsWith(`+${entry}`))).toBe(true);
+    }
   });
 
   it('lets a code work once, on its number, for the Market seconds', () => {

@@ -51,7 +51,7 @@ function Lines({
   );
 }
 
-/** Pool numbers, blocked words and quick replies of Settings > Calls and chat. */
+/** Pool numbers, dialable prefixes, blocked words and quick replies of Settings > Calls and chat. */
 export function CommunicationsEditor({
   value,
   onChange,
@@ -63,6 +63,7 @@ export function CommunicationsEditor({
   readonly disabled: boolean;
   readonly errors: {
     readonly poolNumbers?: string | undefined;
+    readonly dialablePrefixes?: string | undefined;
     readonly blockedWords?: string | undefined;
     readonly quickReplies?: string | undefined;
   };
@@ -79,6 +80,17 @@ export function CommunicationsEditor({
           disabled={disabled}
           error={errors.poolNumbers}
           onChange={(poolNumbers) => onChange({ ...value, poolNumbers })}
+        />
+      </Card>
+      <Card title={t('label.dialable-prefixes')}>
+        <Lines
+          label={t('prefixes.label')}
+          help={t('prefixes.help')}
+          ltr
+          value={value.dialablePrefixes}
+          disabled={disabled}
+          error={errors.dialablePrefixes}
+          onChange={(dialablePrefixes) => onChange({ ...value, dialablePrefixes })}
         />
       </Card>
       <Card title={t('label.blocked-words')}>

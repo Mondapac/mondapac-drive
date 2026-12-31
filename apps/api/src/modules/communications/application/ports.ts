@@ -30,8 +30,24 @@ export interface CommunicationsRepository {
   findCall(market: MarketContext, id: string): Promise<Call | null>;
   /** The unused call of this code on this number, newest first. */
   findByCode(market: MarketContext, codeHash: string, poolNumber: string): Promise<Call | null>;
-  /** Marks the code used; false when another request used it first. */
-  useCode(market: MarketContext, callId: string, at: Temporal.Instant): Promise<boolean>;
+  /** Marks the code used by this phone call; false when another request used it first. */
+  useCode(
+    market: MarketContext,
+    callId: string,
+    at: Temporal.Instant,
+    providerCallId: string | null,
+  ): Promise<boolean>;
+  findByProviderCall(market: MarketContext, providerCallId: string): Promise<Call | null>;
+  /** Wrong codes typed on this pool number since `since`. */
+  countCodeFailures(
+    market: MarketContext,
+    poolNumber: string,
+    since: Temporal.Instant,
+  ): Promise<number>;
+  addCodeFailure(
+    market: MarketContext,
+    failure: { readonly id: string; readonly poolNumber: string; readonly at: Temporal.Instant },
+  ): Promise<void>;
   setCallOutcome(
     market: MarketContext,
     callId: string,
@@ -71,12 +87,20 @@ export interface CommunicationsRepository {
     query: { readonly status: 'open' | 'closed'; readonly after?: string; readonly limit: number },
   ): Promise<Relay[]>;
 
-  /** Deletes everything older than `before`; codes unused past `now` are marked expired. */
+  /**
+   * Deletes what is older than `before`, messages at most one batch at a time (`more` asks for
+   * another); codes unused past `now` are marked expired.
+   */
   purge(
     market: MarketContext,
     before: Temporal.Instant,
     now: Temporal.Instant,
-  ): Promise<{ readonly messages: number; readonly calls: number; readonly reports: number }>;
+  ): Promise<{
+    readonly messages: number;
+    readonly calls: number;
+    readonly reports: number;
+    readonly more: boolean;
+  }>;
 }
 
 /** A delivery as communications reads it. `dropoffPhone` stays in memory: never stored or sent. */

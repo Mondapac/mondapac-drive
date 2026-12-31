@@ -553,7 +553,9 @@
       "sessionMinutesAfterEnd": 30,
       "callCodeSeconds": 120,
       "smsRelay": true,
-      "recipientCallback": "dispatcher"
+      "recipientCallback": "dispatcher",
+      "dialablePrefixes": ["+614", "+612", "+613", "+617", "+618"],
+      "wrongCodesPerMinute": 20
     },
     "chat": {
       "recipientEnabled": true,

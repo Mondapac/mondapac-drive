@@ -532,7 +532,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     'communications.messages': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     'communications.calls': {
       table: ['DELETE', 'INSERT', 'SELECT'],
-      columnUpdate: ['code_used_at', 'duration_seconds', 'ended_at', 'status'],
+      columnUpdate: ['code_used_at', 'duration_seconds', 'ended_at', 'provider_call_id', 'status'],
     },
     'communications.reports': {
       table: ['DELETE', 'INSERT', 'SELECT'],
@@ -542,6 +542,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
       table: ['DELETE', 'INSERT', 'SELECT'],
       columnUpdate: ['closed_at', 'note', 'status'],
     },
+    'communications.code_failures': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     'communications.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     // Package 71: reporting's read model; facts change by later events, courier pay is written once.
     'reporting.delivery_facts': {
