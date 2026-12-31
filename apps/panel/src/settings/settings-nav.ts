@@ -97,6 +97,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.operations.manage'],
       },
+      // Package 92: incident types, their due times, who may report, credit and pay limits.
+      {
+        id: 'incidents',
+        labelKey: 'settings.hub.link.incidents',
+        keywordsKey: 'settings.hub.words.incidents',
+        descriptionKey: 'settings.hub.about.incidents',
+        href: '/settings/incidents',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
     ],
   },
   // Package 69: the Market's settings, as versioned changes over the Market file.

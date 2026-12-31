@@ -62,7 +62,8 @@
     "sellers": "Sellers",
     "settlement": "Settlement",
     "planner": "Delivery planner",
-    "vehicles": "Vehicles"
+    "vehicles": "Vehicles",
+    "incidents": "Incidents"
   },
   "home": {
     "title": "Dashboard",
@@ -1845,6 +1846,13 @@
         "pricing": "Rate card",
         "dispatch": "Dispatch settings",
         "operations": "Operations settings"
+      },
+      "incidents": {
+        "incident": "Incidents",
+        "credit": "Incident credits",
+        "report": "Incident rates",
+        "courier-report": "Courier incident reports",
+        "merchant-report": "Merchant claims"
       }
     },
     "delivery": {
@@ -2105,6 +2113,29 @@
       "operations": {
         "manage": {
           "label": "Change service areas, operating hours and recipient messages"
+        }
+      }
+    },
+    "incidents": {
+      "incident": {
+        "view": {
+          "label": "View incidents"
+        },
+        "manage": {
+          "label": "Work on incidents: take, note, evidence, resolve, close"
+        }
+      },
+      "credit": {
+        "propose": {
+          "label": "Resolve an incident with a credit to the merchant"
+        },
+        "approve": {
+          "label": "Approve or refuse a credit above the threshold"
+        }
+      },
+      "report": {
+        "view": {
+          "label": "View incident rates"
         }
       }
     }
@@ -2933,7 +2964,8 @@
         "smart-dispatch": "Smart dispatch",
         "dispatch-pay-boost": "Pay boost and paid routing",
         "cold-chain-dispatch": "Cold chain dispatch",
-        "ai": "AI suggestions"
+        "ai": "AI suggestions",
+        "incidents": "Incidents"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -2954,7 +2986,8 @@
         "smart-dispatch": "Which courier gets a delivery: features, weights, travel time estimates, and the mode per area and time",
         "dispatch-pay-boost": "A bonus added to an offer nobody accepts, and the travel-time source that may use paid Google routing (both need a second admin)",
         "cold-chain-dispatch": "The longest a chilled or frozen delivery may take from courier to door, and whether cold jobs go first (needs a second admin)",
-        "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop"
+        "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop",
+        "incidents": "Incident types and due times, who may report, credit and pay limits"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -2975,7 +3008,8 @@
         "smart-dispatch": "smart dispatch scoring shadow assisted automatic manual eta employee fairness idle escalation decline mode area time window",
         "dispatch-pay-boost": "pay boost bonus offer round percent cap incentive eta travel time google osrm routing cost",
         "cold-chain-dispatch": "cold chain chilled frozen food safety minutes limit priority dispatch",
-        "ai": "ai, model, claude, summary, explanation, budget, cap, stop"
+        "ai": "ai, model, claude, summary, explanation, budget, cap, stop",
+        "incidents": "incident, claim, damage, refund, credit, SLA, due time, accident"
       }
     },
     "optional": "optional",
@@ -3077,7 +3111,8 @@
       "factor": "times",
       "choice": "choice",
       "metres": "m",
-      "usd": "US$"
+      "usd": "US$",
+      "hours": "hours"
     },
     "unit-error": {
       "money": "Enter an amount, like 12.50.",
@@ -3138,7 +3173,18 @@
       "smart-soon-free": "Couriers about to finish",
       "smart-stacking": "Two orders together (stacking)",
       "road-matrix": "Route order on road times",
-      "ai-residency": "Where data is processed"
+      "ai-residency": "Where data is processed",
+      "incident-sources": "Who may report",
+      "incident-money": "Credits and courier pay",
+      "incident-type-damaged": "Damaged goods",
+      "incident-type-missing-item": "Missing item",
+      "incident-type-not-received": "Not received",
+      "incident-type-late": "Late delivery",
+      "incident-type-cold-chain-breach": "Cold-chain breach",
+      "incident-type-courier-conduct": "Courier conduct",
+      "incident-type-recipient-conduct": "Recipient conduct",
+      "incident-type-vehicle-accident": "Vehicle accident",
+      "incident-type-safety": "Safety"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3228,7 +3274,15 @@
       "road-matrix-max-points": "Most places in one road time request",
       "road-matrix-cache": "Keep road times for",
       "road-matrix-max-calls": "Most road time requests per page",
-      "road-matrix-concurrency": "Road time requests at once"
+      "road-matrix-concurrency": "Road time requests at once",
+      "incident-source-courier": "Couriers report from the app",
+      "incident-source-merchant": "Merchants report through the API",
+      "incident-source-tracking": "Recipients report on the tracking page",
+      "incident-credit-max": "Largest credit per incident",
+      "incident-credit-threshold": "Credits above this need a second admin",
+      "incident-adjustment-max": "Largest courier pay adjustment",
+      "incident-type-on": "Can be reported",
+      "incident-type-sla": "Due within"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3317,7 +3371,15 @@
       "road-matrix-max-points": "Pickups and drop-offs asked together, at most 100. A bigger auto-plan is asked route by route.",
       "road-matrix-cache": "How long road times are reused for the same places. 0 asks every time.",
       "road-matrix-max-calls": "How many routes one planner page or auto-plan asks road times for. Routes past it use straight lines.",
-      "road-matrix-concurrency": "How many road time requests wait on the road router at the same time; more wait their turn. Protects the router."
+      "road-matrix-concurrency": "How many road time requests wait on the road router at the same time; more wait their turn. Protects the router.",
+      "incident-source-courier": "Couriers can report damage, accidents and safety issues on the road.",
+      "incident-source-merchant": "Merchants can open claims on their own deliveries.",
+      "incident-source-tracking": "Recipients can report a problem from the tracking link (when the tracking page offers it).",
+      "incident-credit-max": "Never more than the delivery fee billed.",
+      "incident-credit-threshold": "At or below it, the admin who resolves applies the credit at once.",
+      "incident-adjustment-max": "Either way, per incident. Never automatic.",
+      "incident-type-on": "Off: no new incidents of this type.",
+      "incident-type-sla": "Hours from the report until it should be resolved."
     },
     "day": {
       "mon": "Monday",
@@ -4968,6 +5030,253 @@
     "error": {
       "not-available": "AI suggestions are not available now. Everything else works as before.",
       "failed": "The AI could not answer now. Try again later."
+    }
+  },
+  "incidents": {
+    "title": "Incidents",
+    "intro": "Damage, missing items, late or failed deliveries, conduct, accidents and safety reports, with who owns each and when it is due.",
+    "counts": "{open} open · {overdue} overdue",
+    "no-access": {
+      "title": "You don't have access to incidents",
+      "body": "Your role doesn't include incidents and claims."
+    },
+    "back": "All incidents",
+    "mine": "Only mine",
+    "everyone": "Everyone’s",
+    "tabs": {
+      "label": "Incidents",
+      "open": "Open",
+      "investigating": "Investigating",
+      "overdue": "Overdue",
+      "resolved": "Resolved",
+      "closed": "Closed",
+      "all": "All",
+      "with-count": "{label} ({count})"
+    },
+    "empty": {
+      "title": "No incidents",
+      "body": "Nothing here. Incidents reported by couriers, merchants or your team show here."
+    },
+    "table-caption": "Incidents, newest first",
+    "label": {
+      "incident": "Incident",
+      "status": "Status",
+      "delivery": "Delivery",
+      "owner": "Owner",
+      "due": "Due",
+      "seller": "Seller",
+      "merchant": "Merchant"
+    },
+    "status": {
+      "open": "Open",
+      "investigating": "Investigating",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "source": {
+      "panel": "Reported by the team",
+      "courier": "Reported by the courier",
+      "merchant": "Reported by the merchant",
+      "tracking": "Reported by the recipient"
+    },
+    "type": {
+      "damaged": "Damaged goods",
+      "missing-item": "Missing item",
+      "not-received": "Not received",
+      "late": "Late delivery",
+      "cold-chain-breach": "Cold-chain breach",
+      "courier-conduct": "Courier conduct",
+      "recipient-conduct": "Recipient conduct",
+      "vehicle-accident": "Vehicle accident",
+      "safety": "Safety"
+    },
+    "evidence": {
+      "photo": "Photo",
+      "document": "Document",
+      "note": "Note",
+      "proof-photo": "Proof of delivery photos",
+      "temperature-log": "Temperature log",
+      "gps-trail": "GPS trail",
+      "chat": "Chat with the courier"
+    },
+    "activity": {
+      "reported": "Reported",
+      "investigating": "Taken for investigation",
+      "owner-changed": "Owner changed",
+      "note": "Note",
+      "evidence-added": "Evidence added",
+      "resolved": "Resolved",
+      "credit-proposed": "Credit proposed, waiting for a second admin",
+      "credit-approved": "Credit approved",
+      "credit-rejected": "Credit refused",
+      "courier-adjusted": "Courier pay adjusted",
+      "reopened": "Reopened",
+      "closed": "Closed"
+    },
+    "overdue": "Overdue",
+    "credit-waiting": "Credit waiting",
+    "credited": "Credited {amount}",
+    "no-delivery": "No delivery",
+    "unowned": "Nobody has taken it yet",
+    "you": "You",
+    "pages": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "page-of": "Page {page} of {pages}",
+    "detail": {
+      "title": "Incident",
+      "reported": "{source}, {when}",
+      "due": "due {when}",
+      "owner": "Owner: {name}",
+      "what": "What happened",
+      "evidence": "Evidence",
+      "no-evidence": "No evidence yet.",
+      "on-delivery-page": "Open it on the delivery page",
+      "timeline": "Timeline",
+      "delivery": "Delivery",
+      "redeliver": "Open delivery to book again",
+      "redeliver-help": "Book a redelivery from the delivery page (Book again)."
+    },
+    "new": {
+      "button": "Report incident",
+      "title": "Report an incident",
+      "type": "Type",
+      "delivery": "Delivery id",
+      "delivery-help": "Copy it from the delivery page. Not needed for an accident or a safety report.",
+      "delivery-required": "This type needs a delivery.",
+      "delivery-bad": "Paste the delivery id from the delivery page.",
+      "summary": "What happened",
+      "summary-required": "Say what happened.",
+      "summary-long": "Keep it to 1,000 characters.",
+      "save": "Report",
+      "done": "Incident reported."
+    },
+    "action": {
+      "cancel": "Cancel",
+      "take": "Take it",
+      "take-title": "Take this incident",
+      "take-body": "You become its owner and it moves to investigating.",
+      "take-done": "You own this incident now.",
+      "note": "Note",
+      "note-title": "Add a note",
+      "note-done": "Note added.",
+      "evidence": "Add evidence",
+      "evidence-title": "Add evidence",
+      "evidence-done": "Evidence added.",
+      "evidence-kind": "Kind",
+      "evidence-reference": "Link (https)",
+      "evidence-reference-help": "A link to the photo or file where it is stored. Or write a note below.",
+      "evidence-empty": "Give a link or a note.",
+      "evidence-link": "Give a full https:// link.",
+      "note-optional": "Note (optional)",
+      "note-required": "Write a note.",
+      "note-long": "Keep it to {max} characters.",
+      "amount": "Amount ({currency})",
+      "amount-help": "At most {max}.",
+      "amount-signed-help": "Positive pays the courier, negative recovers. At most {max} either way.",
+      "amount-bad": "Enter an amount, like 12.50.",
+      "amount-over": "At most {max}."
+    },
+    "resolve": {
+      "title": "Resolve",
+      "credit-room": "You can credit the merchant up to {most}. Above {threshold}, a second admin approves.",
+      "no-credit-room": "No credit is possible: this delivery is not billed or is already credited.",
+      "credit": "Resolve with credit",
+      "credit-title": "Credit the merchant",
+      "credit-body": "Billing books it on the next statement. Above {threshold}, a second admin must approve first.",
+      "credit-done": "Credit saved.",
+      "no-credit": "Resolve without credit",
+      "no-credit-title": "Resolve without credit",
+      "no-credit-done": "Incident resolved."
+    },
+    "credit": {
+      "waiting-title": "Credit waiting for approval",
+      "waiting-body": "{name} proposed a credit of {amount}.",
+      "approve": "Approve credit",
+      "approve-title": "Approve this credit",
+      "approve-body": "Billing books {amount} for the merchant and the incident is resolved.",
+      "approve-done": "Credit approved.",
+      "reject": "Refuse credit",
+      "reject-title": "Refuse this credit",
+      "reject-done": "Credit refused. The incident stays under investigation.",
+      "same-admin": "A different admin must decide on a credit you proposed.",
+      "needs-approver": "An admin with credit approval decides on it."
+    },
+    "outcome": {
+      "title": "Outcome",
+      "credit": "Resolved with a credit of {amount} to the merchant.",
+      "no-credit": "Resolved without a credit.",
+      "by": "By {name}, {when}",
+      "close": "Close",
+      "close-title": "Close this incident",
+      "close-body": "A closed incident cannot be changed.",
+      "close-done": "Incident closed.",
+      "reopen": "Reopen",
+      "reopen-title": "Reopen this incident",
+      "reopen-done": "Incident reopened."
+    },
+    "courier": {
+      "title": "Courier",
+      "none": "No courier on this incident.",
+      "fair-work": "Pay is never changed automatically. Adjust it only after you have heard the courier.",
+      "adjusted": "Pay adjusted by {amount} ({name}, {when}).",
+      "adjust": "Adjust courier pay",
+      "adjust-title": "Adjust the courier’s pay",
+      "adjust-body": "Once per incident, recorded on the courier’s balance and audited.",
+      "adjust-done": "Courier pay adjusted."
+    },
+    "report": {
+      "link": "Incident rates",
+      "title": "Incident rates",
+      "intro": "Incidents per 1,000 deliveries booked in the period, in all, by type, seller and courier.",
+      "range": "Period",
+      "days": "Last {days} days",
+      "per-thousand": "Per 1,000 deliveries",
+      "of": "{incidents} incidents in {deliveries} deliveries",
+      "credited": "Credited",
+      "in-time": "Resolved in time",
+      "in-time-help": "Resolved before their due time, of all resolved.",
+      "median": "Median time to resolve",
+      "hours": "{hours} h",
+      "by-type": "By type",
+      "by-seller": "By seller (highest rates)",
+      "by-courier": "By courier (highest rates)",
+      "type": "Type",
+      "seller": "Seller",
+      "courier": "Courier",
+      "incidents": "Incidents",
+      "deliveries": "Deliveries",
+      "none": "No incidents in this period.",
+      "truncated": "There were more incidents than one report reads; the figures cover the newest."
+    },
+    "error": {
+      "incident": {
+        "not-found": "This incident was not found.",
+        "delivery-not-found": "That delivery was not found.",
+        "version-conflict": "Someone changed this incident. Reload and try again.",
+        "delivery-credited": "This delivery already has a credit.",
+        "wrong-status": "This step is not possible in the incident’s current state.",
+        "credit-pending": "A credit is waiting for approval.",
+        "already-adjusted": "The courier’s pay was already adjusted for this incident.",
+        "type-off": "This type is switched off in Settings > Incidents.",
+        "source-off": "Reports from here are switched off.",
+        "delivery-required": "This type needs a delivery.",
+        "type-not-allowed": "This type cannot be reported from here.",
+        "no-pending-credit": "No credit is waiting.",
+        "same-admin": "A different admin must decide on a credit you proposed.",
+        "credited": "A credited incident cannot be reopened.",
+        "no-delivery": "A credit needs a delivery.",
+        "credit-out-of-range": "The credit is above what can be credited on this delivery.",
+        "no-courier": "There is no courier on this incident.",
+        "adjustment-out-of-range": "The adjustment is above the limit in Settings > Incidents."
+      },
+      "payouts": {
+        "unknown-courier": "Payouts does not know this courier yet.",
+        "key-reused": "This adjustment was already recorded differently."
+      },
+      "validation": {
+        "failed": "Check the fields and try again."
+      }
     }
   }
 }

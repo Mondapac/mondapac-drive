@@ -44,6 +44,9 @@ export const EXTRA_PAGES = [
   '/sellers',
   '/billing',
   '/reports?range=30d',
+  // Package 92: incident rates and Settings > Incidents (the list is in the nav).
+  '/incidents/report?days=30',
+  '/settings/incidents',
 ];
 
 /**

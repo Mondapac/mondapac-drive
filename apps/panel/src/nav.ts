@@ -118,6 +118,15 @@ export const adminNav: NavConfig = {
       group: 'deliveries',
       anyOf: ['delivery.seller.view'],
     },
+    // Package 92: incidents and claims (damage, missing items, late, conduct, accidents).
+    {
+      id: 'incidents',
+      icon: 'alert-triangle',
+      labelKey: 'nav.incidents',
+      href: '/incidents',
+      group: 'deliveries',
+      anyOf: ['incidents.incident.view'],
+    },
     // The roster, profiles and accounts at /couriers (package 66); /fleet redirects there.
     {
       id: 'couriers',

@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { Temporal, type Clock, type MarketId } from '@mondapac-drive/shared-kernel';
 import { AI_MODEL_FAMILIES, AI_ROUTE_IDS } from '../ai/catalogue';
 import { ROUTE_KINDS } from '../ai/catalogue/route-catalogue';
+import { INCIDENT_TYPE_CODES } from './incidents-config';
 import { checkMarketConfig, type MarketConfig } from './market-config';
 
 // Settings changed at run time (package 69): versioned per-Market values over the defaults of
@@ -314,7 +315,11 @@ export function leavesOf(
     // the money limits of an outcome. Two admins (the credit limits move money).
     case 'incidents':
       return [
-        { path: 'incidents.types', kind: 'json' },
+        // One switch and one SLA per type, so the panel edits them as plain fields.
+        ...INCIDENT_TYPE_CODES.flatMap((type) => [
+          { path: `incidents.types.${type}.enabled`, kind: 'boolean' as const },
+          integer(`incidents.types.${type}.slaHours`),
+        ]),
         { path: 'incidents.sources.courier', kind: 'boolean' },
         { path: 'incidents.sources.merchant', kind: 'boolean' },
         { path: 'incidents.sources.tracking', kind: 'boolean' },
