@@ -37,7 +37,8 @@ function apiUrl(): string {
 /**
  * Goes offline once fleet has ended the job. Fleet frees the courier when delivery's terminal
  * event reaches it through the outbox, a moment after `delivered` answers, so the shift change
- * may first meet 409 fleet.shift.active-delivery.
+ * may first meet 409 fleet.shift.active-delivery, or 409 conflict.stale while that subscriber is
+ * writing the same courier (the fleet contract: read and retry).
  */
 async function goOffline(api: CourierApi): Promise<void> {
   for (let attempt = 1; ; attempt += 1) {
@@ -45,7 +46,8 @@ async function goOffline(api: CourierApi): Promise<void> {
       await api.setShift('offline');
       return;
     } catch (error) {
-      const waiting = (error as ApiError).code === 'fleet.shift.active-delivery';
+      const code = (error as ApiError).code;
+      const waiting = code === 'fleet.shift.active-delivery' || code === 'conflict.stale';
       if (!waiting || attempt === 20) throw error;
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
