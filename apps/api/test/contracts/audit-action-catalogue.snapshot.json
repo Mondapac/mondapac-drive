@@ -112,6 +112,82 @@
     }
   },
   {
+    "action": "billing.charge.requested",
+    "targetType": "billing.charge",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "amount": "money",
+      "merchantId": "id",
+      "purpose": "enumOf(statement|top-up)",
+      "statementId": "optional(id)"
+    }
+  },
+  {
+    "action": "billing.credit-hold.set",
+    "targetType": "billing.payment-account",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "held": "boolean",
+      "manualHold": "enumOf(none|hold|release)"
+    },
+    "after": {
+      "held": "boolean",
+      "manualHold": "enumOf(none|hold|release)"
+    }
+  },
+  {
+    "action": "billing.payment-account.opened",
+    "targetType": "billing.payment-account",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "gateway": "enumOf(stripe|square|fake)",
+      "merchantId": "id",
+      "terms": "enumOf(prepaid|postpaid)"
+    }
+  },
+  {
+    "action": "billing.payment-approval.decided",
+    "targetType": "billing.payment-approval",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "decision": "enumOf(approved|rejected|withdrawn)",
+      "kind": "enumOf(refund|account-terms|mark-paid)",
+      "targetId": "id"
+    }
+  },
+  {
+    "action": "billing.payment-approval.requested",
+    "targetType": "billing.payment-approval",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "amount": "optional(money)",
+      "kind": "enumOf(refund|account-terms|mark-paid)",
+      "merchantId": "id",
+      "targetId": "id"
+    }
+  },
+  {
+    "action": "billing.payment-methods.changed",
+    "targetType": "billing.payment-account",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "change": "enumOf(setup-started|added|removed|default-set)",
+      "merchantId": "id",
+      "methodId": "optional(id)"
+    }
+  },
+  {
     "action": "billing.statement.issued",
     "targetType": "billing.statement",
     "targetId": "id",
@@ -596,10 +672,10 @@
     "actors": ["authenticated"],
     "before": null,
     "after": {
-      "fromWeek": "instant",
-      "toWeek": "instant",
       "copied": "integer",
-      "skipped": "integer"
+      "fromWeek": "instant",
+      "skipped": "integer",
+      "toWeek": "instant"
     }
   },
   {
@@ -609,9 +685,9 @@
     "actors": ["authenticated"],
     "before": null,
     "after": {
-      "week": "instant",
+      "couriers": "integer",
       "shifts": "integer",
-      "couriers": "integer"
+      "week": "instant"
     }
   },
   {
@@ -633,8 +709,8 @@
     "before": null,
     "after": {
       "courierId": "id",
-      "startsAt": "instant",
-      "minutes": "integer"
+      "minutes": "integer",
+      "startsAt": "instant"
     }
   },
   {
@@ -1121,7 +1197,7 @@
     "after": {
       "effectiveFrom": "instant",
       "proposedBy": "id",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|scanning|places|forecasting|quote-terms|payouts-instant|communications|merchant-api)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|scanning|places|forecasting|quote-terms|payouts-instant|communications|merchant-api|payments)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valuesDigest": "listOf(integer, max 8)"
     }
@@ -1135,7 +1211,7 @@
     "after": {
       "effectiveFrom": "instant",
       "resetToDefaults": "boolean",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|scanning|places|forecasting|quote-terms|payouts-instant|communications|merchant-api)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|scanning|places|forecasting|quote-terms|payouts-instant|communications|merchant-api|payments)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valueCount": "integer",
       "valuesDigest": "listOf(integer, max 8)"
@@ -1199,11 +1275,11 @@
     "actors": ["authenticated"],
     "before": null,
     "after": {
+      "accessCodeCleared": "boolean",
+      "accessCodeSet": "boolean",
       "deliveryId": "id",
       "entrance": "boolean",
-      "parking": "boolean",
-      "accessCodeSet": "boolean",
-      "accessCodeCleared": "boolean"
+      "parking": "boolean"
     }
   }
 ]

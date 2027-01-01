@@ -26,7 +26,8 @@ export type SettingSection =
   | 'quote-terms'
   | 'payouts-instant'
   | 'communications'
-  | 'merchant-api';
+  | 'merchant-api'
+  | 'payments';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';

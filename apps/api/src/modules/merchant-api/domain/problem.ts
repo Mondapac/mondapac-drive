@@ -32,6 +32,7 @@ const TITLES: Readonly<Record<string, string>> = Object.freeze({
   'delivery.not-found': 'No such delivery',
   'delivery.conflict': 'The delivery changed meanwhile; read it and retry',
   'quote.price-changed': 'The price changed since the quote',
+  'billing.credit-hold': 'New bookings are stopped until the account is settled',
   'idempotency.key-invalid': 'The Idempotency-Key header is not valid',
   'idempotency.key-reused': 'The Idempotency-Key was used for another request',
   'idempotency.in-progress': 'A request with this Idempotency-Key is still running',

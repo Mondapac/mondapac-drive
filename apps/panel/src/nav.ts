@@ -229,6 +229,23 @@ export const adminNav: NavConfig = {
       group: 'integrations',
       anyOf: ['identity.merchant.view'],
     },
+    // Package 105: how merchants pay Drive, and the money changes that wait for a second admin.
+    {
+      id: 'payment-accounts',
+      icon: 'wallet',
+      labelKey: 'nav.payment-accounts',
+      href: '/billing/accounts',
+      group: 'money',
+      anyOf: ['billing.payment.view'],
+    },
+    {
+      id: 'payment-approvals',
+      icon: 'list-checks',
+      labelKey: 'nav.payment-approvals',
+      href: '/billing/approvals',
+      group: 'money',
+      anyOf: ['billing.payment.view'],
+    },
     {
       id: 'settings',
       icon: 'sliders',

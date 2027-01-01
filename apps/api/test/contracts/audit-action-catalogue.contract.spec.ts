@@ -49,7 +49,8 @@ const SNAPSHOT = path.join(__dirname, 'audit-action-catalogue.snapshot.json');
  * subscription changes and operators' re-sends; payouts (work package 24) with an operator's
  * ledger adjustment and the settling of an unresolved payout line; agents (handoff 56) with
  * verification codes, joins, rates, referrals, sales imports and statements; billing (package
- * 67) with an operator's preparing and issuing of a settlement statement.
+ * 67) with an operator's preparing and issuing of a settlement statement, and (package 105)
+ * payment accounts, methods, credit holds, charges and two-admin payment requests.
  * verification codes, joins, rates, referrals, sales imports and statements; settings (handoff
  * 69) with Market setting changes and the second admin's decision on a price change;
  * communications (handoff 90) with transcript reads, dispatch messages, resolved reports and
@@ -166,6 +167,10 @@ const MONEY_FIELD_ALLOW_LIST: readonly string[] = [
   // A courier's own cash-out of their own balance: its gross and fee (package 97).
   'payouts.instant.requested.after.gross',
   'payouts.instant.requested.after.fee',
+  // A merchant's own charge and a two-admin refund or mark-paid request: the merchant's own
+  // statement or top-up amount, never a cost (package 105).
+  'billing.charge.requested.after.amount',
+  'billing.payment-approval.requested.after.amount',
 ];
 
 /** Every field of every action, as `<action>.<side>.<field>` with its kind. */

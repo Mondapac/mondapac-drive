@@ -14,6 +14,8 @@ import type {
   RecordedLine,
 } from '../../application/use-cases/record-fee-lines.use-case';
 import type { Result } from '@mondapac-drive/shared-kernel';
+import type { SettleIssuedStatement } from '../../application/use-cases/charges.use-case';
+import { STATEMENT_ISSUED } from '../../domain/events';
 
 /** The subscribers' names: also the `handler` of `billing.inbox`. */
 export const DELIVERY_FEE_SUBSCRIBER = 'billing.delivery-fee';
@@ -84,6 +86,32 @@ export function deliveryFeeSubscriptions(
             amount: BigInt(event.payload.amount),
           }),
         );
+      },
+    }),
+  ];
+}
+
+/** The subscriber of issued statements (package 105): also the `handler` of `billing.inbox`. */
+export const STATEMENT_SETTLE_SUBSCRIBER = 'billing.statement-settle';
+
+/**
+ * An issued statement is paid from a prepaid wallet or gets its automatic charge (package 105),
+ * once.
+ */
+export function statementIssuedSubscriptions(
+  settle: SettleIssuedStatement,
+): RegisteredSubscription[] {
+  return [
+    subscription({
+      name: STATEMENT_SETTLE_SUBSCRIBER,
+      event: STATEMENT_ISSUED,
+      async handle(event, delivery, context) {
+        const result = await settle.execute(context, {
+          event: delivery,
+          statementId: event.payload.statementId,
+        });
+        if (!result.ok)
+          throw new Error(`${STATEMENT_SETTLE_SUBSCRIBER} refused: ${result.error.code}`);
       },
     }),
   ];

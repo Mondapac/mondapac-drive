@@ -51,6 +51,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'ai',
   'places',
   'merchant-api',
+  'payments',
 ];
 
 export function isSettingPage(value: string): value is SettingSection {
@@ -320,6 +321,25 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('communications.chat.messagesPer10Minutes', 'count', 'comms-rate'),
     field('communications.chat.redactContactDetails', 'toggle', 'comms-redact'),
     field('communications.transcriptRetentionDays', 'days', 'comms-retention'),
+    // Payment gateways (package 105).
+    field('payments.gateways', 'gateways', 'pay-gateways'),
+    field('payments.methods', 'methods', 'pay-methods'),
+    {
+      ...field('payments.defaultTerms', 'choice', 'pay-default-terms'),
+      choices: ['prepaid', 'postpaid'],
+    },
+    field('payments.termsDays', 'days', 'pay-terms-days'),
+    { ...field('payments.autoCharge', 'choice', 'pay-auto-charge'), choices: FEATURE_STATES },
+    field('payments.chargeDelayDays', 'days', 'pay-charge-delay'),
+    field('payments.retryDays', 'day-list', 'pay-retry-days'),
+    field('payments.creditLimit', 'money', 'pay-credit-limit'),
+    { ...field('payments.creditHold', 'choice', 'pay-credit-hold'), choices: FEATURE_STATES },
+    field('payments.overdueGraceDays', 'days', 'pay-grace-days'),
+    field('payments.topUp.min', 'money', 'pay-top-up-min'),
+    field('payments.topUp.max', 'money', 'pay-top-up-max'),
+    field('payments.autoTopUp.below', 'money', 'pay-auto-top-up-below'),
+    field('payments.autoTopUp.amount', 'money', 'pay-auto-top-up-amount'),
+    field('payments.refundDays', 'days', 'pay-refund-days'),
   ].map((spec) => [spec.path, spec]),
 );
 
@@ -394,6 +414,24 @@ export function cardsOf(
   const having = (prefix: string) => fields.filter((spec) => spec.path.startsWith(prefix));
   const named = (...paths: string[]) => fields.filter((spec) => paths.includes(spec.path));
   switch (section) {
+    case 'payments':
+      return [
+        ...card('payments-gateways', named('payments.gateways', 'payments.methods')),
+        ...card('payments-terms', named('payments.defaultTerms', 'payments.termsDays')),
+        ...card(
+          'payments-auto',
+          named('payments.autoCharge', 'payments.chargeDelayDays', 'payments.retryDays'),
+        ),
+        ...card(
+          'payments-credit',
+          named('payments.creditLimit', 'payments.creditHold', 'payments.overdueGraceDays'),
+        ),
+        ...card('payments-wallet', [
+          ...having('payments.topUp.'),
+          ...having('payments.autoTopUp.'),
+        ]),
+        ...card('payments-refunds', named('payments.refundDays')),
+      ];
     case 'rate-card': {
       const vehicles = [...new Set(fields.flatMap((spec) => VEHICLE.exec(spec.path)?.[1] ?? []))];
       return [

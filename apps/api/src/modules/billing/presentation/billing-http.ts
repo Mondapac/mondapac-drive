@@ -2,6 +2,7 @@ import { HttpException } from '@nestjs/common';
 import type { Result } from '@mondapac-drive/shared-kernel';
 import { ZodError } from 'zod';
 import { ACCESS_DENIED_STATUS } from '../../../platform/authz';
+import { PAYMENT_STATUS } from './payments-http';
 import type { LinePage, StatementDetail } from '../application/use-cases/statements.use-case';
 import type { FeeLine } from '../domain/fee-lines';
 import { lineDifference, type GstLine, type Statement } from '../domain/statement';
@@ -22,6 +23,7 @@ const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'statement.period-open': 422,
   'statement.earlier-draft-open': 422,
   'statement.mixed-currency': 422,
+  ...PAYMENT_STATUS,
   ...ACCESS_DENIED_STATUS,
 });
 

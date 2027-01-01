@@ -1,4 +1,4 @@
-import { Module, type FactoryProvider } from '@nestjs/common';
+import { Inject, Module, type FactoryProvider, type OnModuleInit } from '@nestjs/common';
 import type { Clock, IdGenerator } from '@mondapac-drive/shared-kernel';
 import { registerAuditActions } from '../../platform/audit/audit-action-catalogue';
 import { AUDIT_WRITER, type AuditWriter } from '../../platform/audit/audit-writer';
@@ -10,6 +10,53 @@ import { OUTBOX_WRITER, type OutboxWriter } from '../../platform/events/outbox-w
 import { ID_GENERATOR } from '../../platform/ids/ids.module';
 import { PersistenceModule } from '../../platform/persistence/persistence.module';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../platform/unit-of-work/unit-of-work';
+import { CREDIT_HOLDS, type CreditHolds } from '../../platform/payments/credit-hold';
+import { PAYMENT_GATEWAYS, type PaymentGateways } from '../../platform/payments/payment-gateways';
+import { registerJobsFrom } from '../../platform/scheduler/job-registry';
+import {
+  PAYMENT_SETTINGS,
+  PAYMENTS_REPOSITORY,
+  type PaymentSettingsProvider,
+  type PaymentsDependencies,
+  type PaymentsRepository,
+} from './application/payments-ports';
+import {
+  ChargeStatementNow,
+  DecidePaymentApproval,
+  HandlePaymentWebhook,
+  ListCharges,
+  ListPaymentApprovals,
+  PurgeProviderEvents,
+  RequestMarkPaid,
+  RequestRefund,
+  RequestTermsChange,
+  ReviewCreditHolds,
+  RunDueCharges,
+  SettleIssuedStatement,
+  TopUpWallet,
+  WithdrawPaymentApproval,
+} from './application/use-cases/charges.use-case';
+import {
+  AttachPaymentMethod,
+  ListPaymentAccounts,
+  OpenPaymentAccount,
+  RefreshPaymentMethods,
+  RemovePaymentMethod,
+  SetCreditHold,
+  SetDefaultPaymentMethod,
+  StartMethodSetup,
+  ViewPaymentAccount,
+} from './application/use-cases/mandates.use-case';
+import { PAYMENT_AUDIT_ACTIONS } from './domain/payment-audit-actions';
+import { PAYMENT_EVENTS } from './domain/payment-events';
+import { RepositoryCreditHolds } from './infrastructure/payments-adapters';
+import { AdminPaymentsController } from './presentation/admin-payments.controller';
+import { PaymentWebhookController } from './presentation/payment-webhook.controller';
+import {
+  creditReviewJob,
+  dueChargesJob,
+  providerEventsPurgeJob,
+} from './presentation/jobs/payments.jobs';
 import { DeliveryModule } from '../delivery';
 import type { BillingDependencies } from './application/dependencies';
 import {
@@ -44,7 +91,10 @@ import { BILLING_EVENTS } from './domain/events';
 import { billingProviders } from './infrastructure/billing-providers';
 import { AdminBillingController } from './presentation/admin-billing.controller';
 import { MerchantBillingController } from './presentation/merchant-billing.controller';
-import { deliveryFeeSubscriptions } from './presentation/subscribers/delivery-fee.subscriptions';
+import {
+  deliveryFeeSubscriptions,
+  statementIssuedSubscriptions,
+} from './presentation/subscribers/delivery-fee.subscriptions';
 
 /** The ports of {@link BillingDependencies}, in the order the factory receives them. */
 const DEPENDENCY_TOKENS = [
@@ -92,6 +142,81 @@ function useCase<U>(
   };
 }
 
+/** The ports of {@link PaymentsDependencies}, in the order the factory receives them. */
+const PAYMENT_TOKENS = [
+  PAYMENTS_REPOSITORY,
+  FEE_LINE_REPOSITORY,
+  STATEMENT_REPOSITORY,
+  PAYMENT_SETTINGS,
+  PAYMENT_GATEWAYS,
+  UNIT_OF_WORK,
+  OUTBOX_WRITER,
+  AUDIT_WRITER,
+  CLOCK,
+  ID_GENERATOR,
+];
+
+/** The provider of one payment use case (package 105): the gate and the payment ports. */
+function paymentsUseCase<U>(
+  type: new (gate: UseCaseGate, deps: PaymentsDependencies) => U,
+): FactoryProvider<U> {
+  return {
+    provide: type,
+    inject: [USE_CASE_GATE, ...PAYMENT_TOKENS],
+    useFactory: (
+      gate: UseCaseGate,
+      payments: PaymentsRepository,
+      lines: FeeLineRepository,
+      statements: StatementRepository,
+      settings: PaymentSettingsProvider,
+      gateways: PaymentGateways,
+      unitOfWork: UnitOfWork,
+      outbox: OutboxWriter,
+      audit: AuditWriter,
+      clock: Clock,
+      ids: IdGenerator,
+    ) =>
+      new type(gate, {
+        payments,
+        lines,
+        statements,
+        settings,
+        gateways,
+        unitOfWork,
+        outbox,
+        audit,
+        clock,
+        ids,
+      }),
+  };
+}
+
+const PAYMENT_USE_CASES = [
+  ListPaymentAccounts,
+  ViewPaymentAccount,
+  OpenPaymentAccount,
+  StartMethodSetup,
+  AttachPaymentMethod,
+  RefreshPaymentMethods,
+  SetDefaultPaymentMethod,
+  RemovePaymentMethod,
+  SetCreditHold,
+  ListCharges,
+  ListPaymentApprovals,
+  ChargeStatementNow,
+  TopUpWallet,
+  RequestRefund,
+  RequestTermsChange,
+  RequestMarkPaid,
+  DecidePaymentApproval,
+  WithdrawPaymentApproval,
+  SettleIssuedStatement,
+  RunDueCharges,
+  ReviewCreditHolds,
+  PurgeProviderEvents,
+  HandlePaymentWebhook,
+] as const;
+
 /**
  * Billing (package 67): the settlement of Drive's delivery fees with the marketplace, the one
  * merchant. An append-only ledger of fee lines (a delivery fee when a delivery is delivered or
@@ -99,16 +224,27 @@ function useCase<U>(
  * statements that gather a period's lines. The delivery subscribers run as the system actor and
  * record each line once; operators read statements and prepare drafts, and issuing one (a
  * protected key, audited) fixes its lines. Delivery's fee is read through its `system` read.
+ *
+ * Payments (package 105): a payment account per merchant on one of the Market's gateways
+ * (platform/payments: Stripe, Square, the fake), saved methods, the automatic charge of an issued
+ * statement (postpaid, with retries) or its payment from a prepaid wallet, top-ups, the credit
+ * hold that stops new bookings (attached to platform's CreditHolds for delivery), two-admin
+ * refunds, term changes and offline payments, and the gateways' signed webhooks.
  */
 @Module({
   imports: [DeliveryModule],
-  controllers: [AdminBillingController, MerchantBillingController],
+  controllers: [
+    AdminBillingController,
+    MerchantBillingController,
+    AdminPaymentsController,
+    PaymentWebhookController,
+  ],
   // Notifications reads a recorded line to tell the merchant (package 109).
   exports: [ViewFeeLineNotice],
   providers: [
     registerPermissions('billing', BILLING_PERMISSIONS),
-    registerEvents('billing', BILLING_EVENTS),
-    registerAuditActions('billing', BILLING_AUDIT_ACTIONS),
+    registerEvents('billing', [...BILLING_EVENTS, ...PAYMENT_EVENTS]),
+    registerAuditActions('billing', [...BILLING_AUDIT_ACTIONS, ...PAYMENT_AUDIT_ACTIONS]),
     PersistenceModule.outboxWriterFor('billing'),
     PersistenceModule.auditWriterFor('billing'),
     ...billingProviders,
@@ -122,12 +258,40 @@ function useCase<U>(
     useCase(IssueStatement),
     useCase(ListMerchantFeeLines),
     useCase(ViewFeeLineNotice),
+    ...PAYMENT_USE_CASES.map((type) => paymentsUseCase<InstanceType<typeof type>>(type as never)),
     registerSubscriptionsFrom(
       'billing',
-      [RecordDeliveryFee, RecordCancellationFee, RecordCredit],
-      (fee: RecordDeliveryFee, cancellation: RecordCancellationFee, credit: RecordCredit) =>
-        deliveryFeeSubscriptions(fee, cancellation, credit),
+      [RecordDeliveryFee, RecordCancellationFee, RecordCredit, SettleIssuedStatement],
+      (
+        fee: RecordDeliveryFee,
+        cancellation: RecordCancellationFee,
+        credit: RecordCredit,
+        settle: SettleIssuedStatement,
+      ) => [
+        ...deliveryFeeSubscriptions(fee, cancellation, credit),
+        ...statementIssuedSubscriptions(settle),
+      ],
+    ),
+    registerJobsFrom(
+      'billing',
+      [RunDueCharges, ReviewCreditHolds, PurgeProviderEvents],
+      (run: RunDueCharges, review: ReviewCreditHolds, purge: PurgeProviderEvents) => [
+        dueChargesJob(run),
+        creditReviewJob(review),
+        providerEventsPurgeJob(purge),
+      ],
     ),
   ],
 })
-export class BillingModule {}
+export class BillingModule implements OnModuleInit {
+  constructor(
+    @Inject(CREDIT_HOLDS) private readonly holds: CreditHolds,
+    @Inject(PAYMENTS_REPOSITORY) private readonly payments: PaymentsRepository,
+    @Inject(UNIT_OF_WORK) private readonly unitOfWork: UnitOfWork,
+  ) {}
+
+  /** Delivery asks billing before a booking through the platform seam (package 105). */
+  onModuleInit(): void {
+    this.holds.attach(new RepositoryCreditHolds(this.payments, this.unitOfWork));
+  }
+}

@@ -19,6 +19,7 @@ import {
 import { namesFor } from '../../../../../src/deliveries/names.ts';
 import { NoAccess } from '../../../../../src/ops/no-access.tsx';
 import { NoticeProvider } from '../../../../../src/ops/notice.tsx';
+import { StatementPayment } from '../../../../../src/payments/statement-payment.tsx';
 import { UUID } from '../../../../../src/ops/types.ts';
 import { AdminShell } from '../../../../../src/server/admin-shell.tsx';
 import { serverGet } from '../../../../../src/server/server-fetch.ts';
@@ -131,6 +132,13 @@ export default async function StatementPage({
         <div className="mb-6">
           <StatementTotals detail={statement} />
         </div>
+        <StatementPayment
+          statementId={statement.id}
+          merchantId={statement.merchantId}
+          issued={statement.status === 'issued'}
+          permissionKeys={session.permissionKeys}
+          csrfToken={session.csrfToken}
+        />
         <div className="grid gap-6 xl:grid-cols-2">
           <DashboardCard
             id="statement-tax"

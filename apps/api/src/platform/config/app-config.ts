@@ -6,6 +6,7 @@ import { parseClientAddressTrust, type ClientAddressTrust } from '../http/client
 import { parseEdgeTrust, type EdgeTrust } from '../http/edge-address';
 import { parseAiModels, type AiModelsConfig } from './ai-models';
 import { parsePaymentProvider, type PaymentProviderConfig } from './payment-provider';
+import { parsePaymentGateways, type PaymentGatewaysConfig } from './payment-gateways';
 
 // apps/api/{src|dist}/platform/config -> repository root
 const DEFAULT_MARKET_CONFIG_DIR = path.resolve(__dirname, '../../../../../config/markets');
@@ -166,6 +167,11 @@ export interface AppConfig {
   /** `COMMUNICATIONS_WEBHOOK_BASE_URL`, or null: then masked calling does not run. */
   readonly communicationsWebhookBaseUrl: string | null;
   /**
+   * The gateways that charge merchants (package 105): Stripe's charges endpoint, Square, the
+   * fake. Holds secrets, which print as a marker only; read by platform/payments alone.
+   */
+  readonly paymentGateways: PaymentGatewaysConfig;
+  /**
    * Where the internal metrics server listens (`METRICS_PORT`, `METRICS_HOST`), or null when
    * `METRICS_PORT` is unset: then no metrics server starts (`platform/metrics/`).
    */
@@ -249,6 +255,12 @@ export function loadAppConfig(env: Record<string, string | undefined>): AppConfi
     env.NODE_ENV,
   );
   issues.push(...paymentProvider.issues);
+  const paymentGateways = parsePaymentGateways(
+    env,
+    paymentProvider.config?.secretKey ?? null,
+    env.NODE_ENV,
+  );
+  issues.push(...paymentGateways.issues);
   const aiModels = parseAiModels(env);
   issues.push(...aiModels.issues);
   if (!parsed.success || issues.length > 0) {
@@ -277,6 +289,7 @@ export function loadAppConfig(env: Record<string, string | undefined>): AppConfi
     redisUrl: parsed.data.REDIS_URL ?? null,
     communicationsWebhookBaseUrl: env.COMMUNICATIONS_WEBHOOK_BASE_URL ?? null,
     paymentProvider: paymentProvider.config,
+    paymentGateways: paymentGateways.config,
     metrics:
       parsed.data.METRICS_PORT === undefined
         ? null

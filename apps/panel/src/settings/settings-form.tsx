@@ -535,6 +535,22 @@ export function SettingsForm({
         </div>
       );
     }
+    // Lists typed as words with commas (package 105): a text keyboard, not a numeric one.
+    if (spec.unit === 'gateways' || spec.unit === 'methods' || spec.unit === 'day-list') {
+      return (
+        <TextField
+          key={spec.path}
+          label={`${label} (${t(`settings.unit.${spec.unit}`)})`}
+          help={help}
+          dir="ltr"
+          autoComplete="off"
+          value={String(shown[spec.path] ?? '')}
+          disabled={locked}
+          error={wrong[spec.path]}
+          onChange={(event) => setShown({ ...shown, [spec.path]: event.target.value })}
+        />
+      );
+    }
     return (
       <TextField
         key={spec.path}

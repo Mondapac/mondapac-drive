@@ -12,6 +12,7 @@ import { aiSchema } from './ai-config';
 import { placesSchema } from './places-config';
 import { FORECASTING_DEFAULTS, forecastingSchema } from './forecasting-config';
 import { communicationsSchema } from './communications-config';
+import { paymentsSchema } from './payments-config';
 import { merchantApiSchema } from './merchant-api-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
@@ -1372,6 +1373,8 @@ const marketSchema = z
     places: placesSchema,
     /** Demand forecast and shift suggestions (handoff 100, forecasting-config.ts). Absent: off. */
     forecasting: forecastingSchema.default(FORECASTING_DEFAULTS),
+    /** How merchants pay Drive: gateways, terms, automatic charges, credit hold (package 105). */
+    payments: paymentsSchema,
     /** The public merchant API v1 and store plugins (package 104, merchant-api-config.ts). */
     merchantApi: merchantApiSchema.optional(),
     events: eventsSchema,

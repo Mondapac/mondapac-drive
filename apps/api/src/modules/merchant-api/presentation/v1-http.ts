@@ -17,6 +17,7 @@ const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'proof.not-delivered': 404,
   'delivery.conflict': 409,
   'quote.price-changed': 409,
+  'billing.credit-hold': 402,
   'idempotency.in-progress': 409,
   'webhook-subscription.limit': 409,
   'delivery.event-not-allowed': 403,

@@ -21,6 +21,13 @@ import type { DeliveryRepository, MarketSettingsProvider, ParcelCustodyRepositor
 import type { CustodyEntry } from '../../domain/custody';
 import { labelsFor } from '../../domain/parcel-labels';
 import { NO_SCANNING } from '../../domain/parcel-scanning';
+import type { CreditHoldCheck } from '../../../../platform/payments/credit-hold';
+
+/** The refusal while billing holds the merchant's credit (package 105). */
+const CREDIT_HELD = Object.freeze({
+  code: 'billing.credit-hold',
+  message: 'New bookings are stopped for this merchant until its account is settled',
+});
 
 /** A stop as booked: its point may be left out, then it is geocoded from the address. */
 export type BookedStop = Omit<Stop, 'point' | 'suburb' | 'geocodePrecision'> & {
@@ -95,6 +102,8 @@ export interface BookDeliveryDependencies {
   readonly custody: ParcelCustodyRepository;
   /** The Market's settings, for the seller SLA's prep minutes (package 101). */
   readonly markets?: MarketSettingsProvider;
+  /** Billing's credit hold (package 105): a held merchant books nothing new. */
+  readonly creditHolds?: CreditHoldCheck;
 }
 
 /**
@@ -126,6 +135,13 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
     const { market } = context;
     const booked = await this.booked(market, merchantId, input.externalReference);
     if (booked !== undefined) return ok({ delivery: booked, created: false });
+    // A retry of a booking made before the hold still answers it (above); a new one waits.
+    if (
+      this.deps.creditHolds !== undefined &&
+      (await this.deps.creditHolds.isHeld(market, merchantId))
+    ) {
+      return err(CREDIT_HELD);
+    }
 
     // Pricing reads no row, so it runs before the unit (marketplace persistence design 3.4).
     const quoted = await this.deps.pricing.price(market, input, merchantId);

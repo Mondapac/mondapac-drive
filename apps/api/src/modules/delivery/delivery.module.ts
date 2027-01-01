@@ -1,4 +1,5 @@
 import { Module, type FactoryProvider } from '@nestjs/common';
+import { CREDIT_HOLDS, type CreditHoldCheck } from '../../platform/payments/credit-hold';
 import { IdentityModule } from '../identity';
 import type { Clock, IdGenerator } from '@mondapac-drive/shared-kernel';
 import { registerPermissions, USE_CASE_GATE, type UseCaseGate } from '../../platform/authz';
@@ -354,6 +355,8 @@ function scorecardUseCase<U>(
         OUTBOX_WRITER,
         PARCEL_CUSTODY,
         MARKET_SETTINGS,
+        // Package 105: billing's credit hold, through the platform seam.
+        CREDIT_HOLDS,
       ],
       useFactory: (
         gate: UseCaseGate,
@@ -365,6 +368,7 @@ function scorecardUseCase<U>(
         outbox: OutboxWriter,
         custody: ParcelCustodyRepository,
         markets: MarketSettingsProvider,
+        creditHolds: CreditHoldCheck,
       ) =>
         new BookDelivery(gate, {
           pricing,
@@ -375,6 +379,7 @@ function scorecardUseCase<U>(
           outbox,
           custody,
           markets,
+          creditHolds,
         }),
     },
     deliveryUseCase(ViewBooking),

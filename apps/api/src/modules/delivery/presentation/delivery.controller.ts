@@ -93,6 +93,7 @@ const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'delivery.conflict': 409,
   'delivery.event-not-allowed': 403,
   'quote.price-changed': 409,
+  'billing.credit-hold': 402,
   'address.geocoding-unavailable': 503,
   'delivery.pin-wrong': 422,
   'delivery.pin-locked': 423,

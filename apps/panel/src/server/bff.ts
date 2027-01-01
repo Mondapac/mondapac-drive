@@ -84,6 +84,8 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     // Demand forecast (handoff 100): open a shift for gig couriers from a gap
     // (forecasting.open-shift.manage, audited; only while the forecast is on).
     'forecasting/admin/open-shifts',
+    // Payment gateways (package 105, billing.payment.manage): open a merchant's account.
+    'billing/admin/payments/accounts',
   ]),
 };
 
@@ -207,6 +209,21 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'places/admin/places/:id/notes/:id/hide',
     // Demand forecast (handoff 100): cancel an open shift before it starts (audited).
     'forecasting/admin/open-shifts/:id/cancel',
+    // Payment gateways (package 105): methods and credit hold (billing.payment.manage), a top-up
+    // or a charge now (billing.payment.charge), the two-admin requests and their decisions
+    // (billing.payment.approve). The API checks the key and audits each.
+    'billing/admin/payments/accounts/:id/method-setup',
+    'billing/admin/payments/accounts/:id/methods',
+    'billing/admin/payments/accounts/:id/methods/refresh',
+    'billing/admin/payments/accounts/:id/methods/:id/default',
+    'billing/admin/payments/accounts/:id/credit-hold',
+    'billing/admin/payments/accounts/:id/top-ups',
+    'billing/admin/payments/accounts/:id/terms-requests',
+    'billing/admin/payments/statements/:id/charge',
+    'billing/admin/payments/statements/:id/mark-paid-requests',
+    'billing/admin/payments/charges/:id/refund-requests',
+    'billing/admin/payments/approvals/:id/decision',
+    'billing/admin/payments/approvals/:id/withdraw',
   ],
   PUT: [
     'identity/admin/roles/:id',
@@ -222,6 +239,8 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // or forget its learned pin and samples.
     'places/admin/places/:id/access-code',
     'places/admin/places/:id/pin',
+    // Package 105 (billing.payment.manage): remove a saved payment method.
+    'billing/admin/payments/accounts/:id/methods/:id',
   ],
   GET: [
     // Drive live map: a delivery's breadcrumb trail.
