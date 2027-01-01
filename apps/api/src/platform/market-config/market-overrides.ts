@@ -39,6 +39,7 @@ export const SETTING_SECTIONS = [
   'payouts-instant',
   'communications',
   'merchant-api',
+  'safety',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -373,6 +374,8 @@ export function leavesOf(
         { path: 'notifications.sms.arriving.enabled', kind: 'boolean' },
         integer('notifications.sms.arriving.radiusMetres'),
         { path: 'notifications.sms.translations', kind: 'json' },
+        // Package 91: the outside-light reminder of night drops, a text to recipients.
+        { path: 'safety.nightDrop.text', kind: 'text' },
       ];
     // The Market's AI settings (handoff 84): one senior admin, audited. The Market's own regions
     // (`ai.routing`) are file only; which route kinds may process outside them, and each
@@ -467,6 +470,35 @@ export function leavesOf(
         { path: 'merchantApi.plugins.shopify', kind: 'boolean' },
         { path: 'merchantApi.plugins.woocommerce', kind: 'boolean' },
         { path: 'merchantApi.webhookHosts', kind: 'list' },
+      ];
+    // Courier safety (package 91): one admin, audited (operations); nothing here moves money.
+    case 'safety':
+      return [
+        { path: 'safety.emergency.enabled', kind: 'boolean' },
+        integer('safety.emergency.heartbeatSeconds'),
+        { path: 'safety.emergency.onCallEmails', kind: 'list' },
+        { path: 'safety.checkIn.state', kind: 'text' },
+        { path: 'safety.checkIn.nightStart', kind: 'text' },
+        { path: 'safety.checkIn.nightEnd', kind: 'text' },
+        integer('safety.checkIn.intervalMinutes'),
+        integer('safety.checkIn.graceMinutes'),
+        { path: 'safety.checkIn.flaggedPlaces', kind: 'boolean' },
+        { path: 'safety.reports.enabled', kind: 'boolean' },
+        integer('safety.reports.avoidDays'),
+        integer('safety.reports.avoidRadiusMetres'),
+        { path: 'safety.reports.avoidMode', kind: 'text' },
+        integer('safety.reports.flagDays'),
+        integer('safety.reports.flagRadiusMetres'),
+        { path: 'safety.zones.enabled', kind: 'boolean' },
+        integer('safety.zones.maxHours'),
+        integer('safety.zones.noticeRadiusMetres'),
+        { path: 'safety.longStop.state', kind: 'text' },
+        integer('safety.longStop.stillMinutes'),
+        integer('safety.longStop.stillRadiusMetres'),
+        integer('safety.longStop.stopRadiusMetres'),
+        integer('safety.longStop.answerMinutes'),
+        { path: 'safety.nightDrop.enabled', kind: 'boolean' },
+        integer('safety.positionRetentionHours'),
       ];
     case 'service-areas':
       return areas.flatMap((area) => [

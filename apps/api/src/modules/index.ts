@@ -13,6 +13,7 @@ import { NotificationsModule } from './notifications';
 import { PayoutsModule } from './payouts';
 import { PlacesModule } from './places';
 import { ReportingModule } from './reporting';
+import { SafetyModule } from './safety';
 import { SettingsModule } from './settings';
 import { TrackingModule } from './tracking';
 
@@ -32,4 +33,5 @@ export const CORE_MODULES = [
   ForecastingModule,
   CommunicationsModule,
   MerchantApiModule,
+  SafetyModule,
 ];

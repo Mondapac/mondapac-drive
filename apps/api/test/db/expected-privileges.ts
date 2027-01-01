@@ -40,6 +40,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     extensions: [],
     agents: ['USAGE'],
     billing: ['USAGE'],
+    safety: ['USAGE'],
     delivery: ['USAGE'],
     identity: ['USAGE'],
     dispatch: ['USAGE'],
@@ -602,6 +603,14 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
       table: ['DELETE', 'INSERT', 'SELECT'],
       columnUpdate: ['answer_body', 'answer_status', 'expires_at'],
     },
+    // Package 91: courier safety. Alerts, check-ins, reports and zones are never deleted;
+    // contacts and positions are deleted by the courier and the retention sweep.
+    'safety.alerts': { table: ['INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
+    'safety.check_ins': { table: ['INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
+    'safety.reports': { table: ['INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
+    'safety.zones': { table: ['INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
+    'safety.contacts': { table: ['DELETE', 'INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
+    'safety.positions': { table: ['DELETE', 'INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
     // Package 71: reporting's read model; facts change by later events, courier pay is written once.
     'reporting.delivery_facts': {
       table: ['INSERT', 'SELECT'],

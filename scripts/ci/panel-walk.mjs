@@ -55,6 +55,10 @@ export const EXTRA_PAGES = [
   // Package 90: the second queue and the calls and chat settings.
   '/communications?tab=relays',
   '/settings/communications',
+  // Package 91: courier safety (an alert's page is reached from the list) and its settings.
+  '/safety?tab=reports',
+  '/safety?tab=zones',
+  '/settings/safety',
 ];
 
 /**

@@ -539,3 +539,73 @@ describe('parcel scanning (package 93)', () => {
     expect(overridesFrom(undefined)).toEqual({});
   });
 });
+
+describe('courier safety settings (package 91)', () => {
+  const paths = [
+    'safety.emergency.enabled',
+    'safety.emergency.heartbeatSeconds',
+    'safety.emergency.onCallEmails',
+    'safety.checkIn.state',
+    'safety.checkIn.nightStart',
+    'safety.checkIn.nightEnd',
+    'safety.checkIn.intervalMinutes',
+    'safety.checkIn.graceMinutes',
+    'safety.checkIn.flaggedPlaces',
+    'safety.reports.enabled',
+    'safety.reports.avoidDays',
+    'safety.reports.avoidRadiusMetres',
+    'safety.reports.avoidMode',
+    'safety.reports.flagDays',
+    'safety.reports.flagRadiusMetres',
+    'safety.zones.enabled',
+    'safety.zones.maxHours',
+    'safety.zones.noticeRadiusMetres',
+    'safety.longStop.state',
+    'safety.longStop.stillMinutes',
+    'safety.longStop.stillRadiusMetres',
+    'safety.longStop.stopRadiusMetres',
+    'safety.longStop.answerMinutes',
+    'safety.nightDrop.enabled',
+    'safety.positionRetentionHours',
+  ];
+
+  it('lays out every safety leaf once, with a label and a help text', () => {
+    const cards = cardsOf(
+      'safety',
+      paths.map((path) => leaf(path, 1)),
+    );
+    const fields = cards.flatMap((card) => card.fields);
+    expect(fields.map((spec) => spec.path).sort()).toEqual([...paths].sort());
+    for (const card of cards) expect(t(card.titleKey)).not.toContain('settings.');
+    for (const spec of fields) {
+      expect(t(spec.labelKey)).not.toContain('settings.');
+      expect(t(spec.helpKey ?? '')).not.toContain('settings.');
+      expect(t(`settings.unit.${spec.unit}`, { currency: 'AUD' })).not.toContain('settings.');
+      expect(t(`settings.unit-error.${spec.unit}`)).not.toContain('settings.');
+      for (const choice of spec.choices ?? []) {
+        const id = spec.labelKey.slice('settings.field.'.length);
+        expect(t(`settings.choice.${id}.${choice}`)).not.toContain('settings.');
+      }
+    }
+  });
+
+  it('adds the night drop-off reminder to the recipient messages', () => {
+    const cards = cardsOf('recipient-texts', [leaf('safety.nightDrop.text', 'Leave a light on.')]);
+    expect(cards.map((card) => card.id)).toEqual(['sms-night-drop']);
+  });
+
+  it('reads a list of email addresses and a clock time', () => {
+    expect(displayOf('emails', ['a@example.com', 'b@example.com'], 'AUD')).toBe(
+      'a@example.com, b@example.com',
+    );
+    expect(valueOf('emails', ' a@example.com,\n b@example.com ', 'NZD')).toEqual([
+      'a@example.com',
+      'b@example.com',
+    ]);
+    expect(valueOf('emails', '', 'AUD')).toEqual([]);
+    expect(valueOf('emails', 'not-an-address', 'AUD')).toBeNull();
+    expect(valueOf('time', '20:30', 'AUD')).toBe('20:30');
+    expect(valueOf('time', '24:00', 'AUD')).toBeNull();
+    expect(valueOf('hours', '12', 'AUD')).toBe(12);
+  });
+});

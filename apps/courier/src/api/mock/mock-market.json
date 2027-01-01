@@ -16,6 +16,7 @@
     }
   },
   "deliveryPin": "1234",
+  "emergencyNumber": "000",
   "wrongPassword": "wrong-password",
   "offers": [
     {

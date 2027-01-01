@@ -326,7 +326,11 @@
       "unassignedAssumeMinutes": 5,
       "maxDeliveries": 300,
       "etaSource": "straight",
-      "notify": { "recipient": "on", "merchant": "on", "minDelayMinutes": 10 },
+      "notify": {
+        "recipient": "on",
+        "merchant": "on",
+        "minDelayMinutes": 10
+      },
       "autoRescue": {
         "state": "on",
         "minGainMinutes": 5,
@@ -525,9 +529,14 @@
       "dailyCap": 50000,
       "perDay": 2,
       "settleMinutes": 30,
-      "hours": { "from": "22:00", "to": "06:00" }
+      "hours": {
+        "from": "22:00",
+        "to": "06:00"
+      }
     },
-    "statements": { "taxYearStartMonth": 4 },
+    "statements": {
+      "taxYearStartMonth": 4
+    },
     "provider": {
       "accountCountry": "JP",
       "onboardingReturnUrl": "https://drive.example.test/zz/payouts/return",
@@ -608,8 +617,16 @@
       "maxPerCourierPerDay": 3,
       "maxPerPlace": 50
     },
-    "learnedPin": { "enabled": true, "minSamples": 3, "maxSamples": 15, "maxShiftMetres": 300 },
-    "lowConfidence": { "warn": true, "pinGapMetres": 150 }
+    "learnedPin": {
+      "enabled": true,
+      "minSamples": 3,
+      "maxSamples": 15,
+      "maxShiftMetres": 300
+    },
+    "lowConfidence": {
+      "warn": true,
+      "pinGapMetres": 150
+    }
   },
   "forecasting": {
     "state": "on",
@@ -621,8 +638,18 @@
     "deliveriesPerCourierHour": 2.5,
     "bufferPercent": 15,
     "minCouriers": 1,
-    "events": [{ "date": "2027-01-26", "label": "Test promotion", "percent": 150 }],
-    "openShifts": { "minMinutes": 120, "maxPerCourierPerDay": 1, "claimCutoffMinutes": 30 },
+    "events": [
+      {
+        "date": "2027-01-26",
+        "label": "Test promotion",
+        "percent": 150
+      }
+    ],
+    "openShifts": {
+      "minMinutes": 120,
+      "maxPerCourierPerDay": 1,
+      "claimCutoffMinutes": 30
+    },
     "accuracyDays": 28
   },
   "merchantApi": {
@@ -638,7 +665,10 @@
       "enabled": true,
       "courierAccountId": "01990000-0000-7000-8000-00000000c104"
     },
-    "plugins": { "shopify": true, "woocommerce": true },
+    "plugins": {
+      "shopify": true,
+      "woocommerce": true
+    },
     "webhookHosts": []
   },
   "events": {
@@ -683,5 +713,46 @@
       }
     },
     "transcriptRetentionDays": 30
+  },
+  "safety": {
+    "emergency": {
+      "enabled": true,
+      "dialNumber": "999",
+      "heartbeatSeconds": 20,
+      "onCallEmails": []
+    },
+    "checkIn": {
+      "state": "shadow",
+      "nightStart": "20:00",
+      "nightEnd": "06:00",
+      "intervalMinutes": 15,
+      "graceMinutes": 5,
+      "flaggedPlaces": true
+    },
+    "reports": {
+      "enabled": true,
+      "avoidDays": 365,
+      "avoidRadiusMetres": 75,
+      "avoidMode": "last",
+      "flagDays": 180,
+      "flagRadiusMetres": 75
+    },
+    "zones": {
+      "enabled": true,
+      "maxHours": 72,
+      "noticeRadiusMetres": 2000
+    },
+    "longStop": {
+      "state": "shadow",
+      "stillMinutes": 12,
+      "stillRadiusMetres": 60,
+      "stopRadiusMetres": 150,
+      "answerMinutes": 5
+    },
+    "nightDrop": {
+      "enabled": true,
+      "text": "Please turn on an outside light for your courier."
+    },
+    "positionRetentionHours": 24
   }
 }

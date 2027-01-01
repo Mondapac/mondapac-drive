@@ -85,3 +85,5 @@ export type { DeliveryStatus } from '../domain/delivery-status';
 export { SIMULATION_STEPS } from '../domain/sandbox-simulation';
 export type { SimulationStep } from '../domain/sandbox-simulation';
 export { quoteBody, createDeliveryBody } from '../presentation/delivery.schemas';
+export { DeliverySafetyView } from '../application/use-cases/safety-read.use-case';
+export type { DeliveryForSafety, SafetyStop } from '../application/use-cases/safety-read.use-case';

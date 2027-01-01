@@ -39,6 +39,7 @@ import type {
 import fixture from './mock-market.json';
 import { createMockOpenShifts } from '../../open-shifts/mock';
 import { createMockPlaces } from '../../place-notes/mock';
+import { createMockSafety } from '../../safety/mock';
 
 type FixtureOffer = (typeof fixture.offers)[number];
 
@@ -392,6 +393,16 @@ export function createMockCourierApi(options: MockOptions) {
     isEmployee: () => profile?.employmentType === 'employee',
   });
 
+  const safety = createMockSafety({
+    clock,
+    requireSession,
+    dialNumber: fixture.emergencyNumber,
+    // Suburb only, as the API names a place in a report.
+    placeOf: (deliveryId, stop) =>
+      jobs.get(deliveryId)?.[stop].address.split(',').pop()?.trim() ?? null,
+    sample: options.sampleHistory,
+  });
+
   const api: CourierApi = {
     parcels(deliveryId) {
       requireSession();
@@ -404,6 +415,7 @@ export function createMockCourierApi(options: MockOptions) {
     ...chat.api,
     ...places.api,
     ...openShifts.api,
+    ...safety.api,
     signIn(input) {
       const parsed = signInInput.safeParse(input);
       if (!parsed.success) return Promise.reject(new ApiError(400, 'validation.failed'));
@@ -952,5 +964,5 @@ export function createMockCourierApi(options: MockOptions) {
       };
     },
   };
-  return { api, inspect };
+  return { api, inspect, safety };
 }

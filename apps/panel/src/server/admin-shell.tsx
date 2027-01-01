@@ -44,8 +44,9 @@ const ALERT_SOURCES = [
   'payout-lines',
   'fleet-applicants',
   'fleet-documents',
+  'safety-alerts',
 ] as const;
-const CRITICAL_ALERTS = new Set<string>(['deliveries-attention', 'dead-webhooks']);
+const CRITICAL_ALERTS = new Set<string>(['deliveries-attention', 'dead-webhooks', 'safety-alerts']);
 
 /**
  * The panel shell around a signed-in page (package 72, the marketplace admin's shell): the

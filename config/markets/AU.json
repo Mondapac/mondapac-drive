@@ -335,7 +335,11 @@
       "unassignedAssumeMinutes": 5,
       "maxDeliveries": 300,
       "etaSource": "osrm",
-      "notify": { "recipient": "off", "merchant": "off", "minDelayMinutes": 10 },
+      "notify": {
+        "recipient": "off",
+        "merchant": "off",
+        "minDelayMinutes": 10
+      },
       "autoRescue": {
         "state": "shadow",
         "minGainMinutes": 5,
@@ -542,9 +546,14 @@
       "dailyCap": 100000,
       "perDay": 3,
       "settleMinutes": 60,
-      "hours": { "from": "06:00", "to": "22:00" }
+      "hours": {
+        "from": "06:00",
+        "to": "22:00"
+      }
     },
-    "statements": { "taxYearStartMonth": 7 },
+    "statements": {
+      "taxYearStartMonth": 7
+    },
     "provider": {
       "accountCountry": "AU",
       "onboardingReturnUrl": "https://drive.mondapac.com/courier/payouts/return",
@@ -626,8 +635,16 @@
       "maxPerCourierPerDay": 3,
       "maxPerPlace": 50
     },
-    "learnedPin": { "enabled": true, "minSamples": 3, "maxSamples": 15, "maxShiftMetres": 300 },
-    "lowConfidence": { "warn": true, "pinGapMetres": 150 }
+    "learnedPin": {
+      "enabled": true,
+      "minSamples": 3,
+      "maxSamples": 15,
+      "maxShiftMetres": 300
+    },
+    "lowConfidence": {
+      "warn": true,
+      "pinGapMetres": 150
+    }
   },
   "forecasting": {
     "state": "shadow",
@@ -640,7 +657,11 @@
     "bufferPercent": 15,
     "minCouriers": 1,
     "events": [],
-    "openShifts": { "minMinutes": 120, "maxPerCourierPerDay": 1, "claimCutoffMinutes": 30 },
+    "openShifts": {
+      "minMinutes": 120,
+      "maxPerCourierPerDay": 1,
+      "claimCutoffMinutes": 30
+    },
     "accuracyDays": 28
   },
   "merchantApi": {
@@ -651,8 +672,14 @@
     "idempotencyHours": 24,
     "defaultPageSize": 25,
     "maxPageSize": 100,
-    "sandbox": { "allowed": false, "enabled": false },
-    "plugins": { "shopify": true, "woocommerce": true },
+    "sandbox": {
+      "allowed": false,
+      "enabled": false
+    },
+    "plugins": {
+      "shopify": true,
+      "woocommerce": true
+    },
     "webhookHosts": []
   },
   "events": {
@@ -712,5 +739,46 @@
       }
     },
     "transcriptRetentionDays": 90
+  },
+  "safety": {
+    "emergency": {
+      "enabled": true,
+      "dialNumber": "000",
+      "heartbeatSeconds": 20,
+      "onCallEmails": []
+    },
+    "checkIn": {
+      "state": "shadow",
+      "nightStart": "20:00",
+      "nightEnd": "06:00",
+      "intervalMinutes": 15,
+      "graceMinutes": 5,
+      "flaggedPlaces": true
+    },
+    "reports": {
+      "enabled": true,
+      "avoidDays": 365,
+      "avoidRadiusMetres": 75,
+      "avoidMode": "last",
+      "flagDays": 180,
+      "flagRadiusMetres": 75
+    },
+    "zones": {
+      "enabled": true,
+      "maxHours": 72,
+      "noticeRadiusMetres": 2000
+    },
+    "longStop": {
+      "state": "shadow",
+      "stillMinutes": 12,
+      "stillRadiusMetres": 60,
+      "stopRadiusMetres": 150,
+      "answerMinutes": 5
+    },
+    "nightDrop": {
+      "enabled": true,
+      "text": "Please turn on an outside light for your courier."
+    },
+    "positionRetentionHours": 24
   }
 }

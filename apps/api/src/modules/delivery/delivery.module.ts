@@ -98,6 +98,7 @@ import {
 } from './application/use-cases/dispatch-link.use-case';
 import { CancelBooking, ViewBooking } from './application/use-cases/merchant-deliveries.use-case';
 import { QuoteDelivery } from './application/use-cases/quote-delivery.use-case';
+import { DeliverySafetyView } from './application/use-cases/safety-read.use-case';
 import {
   ListBookings,
   SimulateCourierStep,
@@ -556,6 +557,7 @@ function scorecardUseCase<U>(
         }),
     },
     deliveryUseCase(DeliveryBillingView),
+    deliveryUseCase(DeliverySafetyView),
     deliveryUseCase(DeliveryReferences),
     deliveryUseCase(DeliveryReportView),
     // Package 94: places' read, and the automatic arrival and its undo.
@@ -621,6 +623,7 @@ function scorecardUseCase<U>(
     ListBookings,
     UpdateBookingInstructions,
     SimulateCourierStep,
+    DeliverySafetyView,
   ],
 })
 export class DeliveryModule {}

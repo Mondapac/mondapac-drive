@@ -14,6 +14,7 @@ import { OfflineBanner } from '../ui/OfflineBanner';
 import { formatMoney, formatTime, formatTimeRange } from '../domain/format';
 import { nextVisit, visitName } from '../components/VisitLabel';
 import { Card } from '../ui/Card';
+import { HomeSafetyBar } from '../safety/HomeSafetyBar';
 import { dateIn, formatShiftRange, shiftOn } from '../domain/shift-plan';
 import { useMessages } from '../messages/use-messages';
 import type { MapStop } from '../map/LiveMap';
@@ -332,6 +333,7 @@ export function HomeScreen({
       floating={shiftButton}
       overlay={offerCard ? <OfferTakeover>{offerCard}</OfferTakeover> : undefined}
     >
+      <HomeSafetyBar />
       <View style={styles.statusRow} testID="home-shift-state-row">
         <View style={[styles.light, shiftState === 'offline' ? styles.lightOff : styles.lightOn]} />
         <Text

@@ -506,7 +506,21 @@ export function SettingsForm({
         />
       );
     }
-    if (spec.unit === 'text' || spec.unit === 'hosts') {
+    if (spec.unit === 'time') {
+      return (
+        <TextField
+          key={spec.path}
+          type="time"
+          label={label}
+          help={help}
+          value={String(shown[spec.path] ?? '')}
+          disabled={locked}
+          error={wrong[spec.path]}
+          onChange={(event) => setShown({ ...shown, [spec.path]: event.target.value })}
+        />
+      );
+    }
+    if (spec.unit === 'text' || spec.unit === 'emails' || spec.unit === 'hosts') {
       const id = `${formId}-${spec.path}`;
       return (
         <div key={spec.path} className="flex flex-col gap-1.5">
@@ -516,10 +530,11 @@ export function SettingsForm({
           <textarea
             id={id}
             rows={3}
-            maxLength={spec.unit === 'hosts' ? 13_000 : 400}
+            maxLength={spec.unit === 'hosts' ? 13_000 : spec.unit === 'emails' ? 2000 : 400}
             dir={spec.unit === 'hosts' ? 'ltr' : undefined}
             value={String(shown[spec.path] ?? '')}
             disabled={locked}
+            aria-invalid={wrong[spec.path] === undefined ? undefined : true}
             aria-describedby={`${id}-help`}
             onChange={(event) => setShown({ ...shown, [spec.path]: event.target.value })}
             className="w-full rounded-md border border-line-input bg-surface px-3 py-2 text-fg"

@@ -376,6 +376,23 @@
     }
   },
   {
+    "action": "dispatch.job.rescued",
+    "targetType": "dispatch.job",
+    "targetId": "id",
+    "actors": ["authenticated", "system"],
+    "before": {
+      "courierId": "optional(id)",
+      "status": "enumOf(waiting|offering|assigned|exhausted|collected|cancelled)"
+    },
+    "after": {
+      "automatic": "boolean",
+      "courierId": "id",
+      "gainMinutes": "optional(integer)",
+      "status": "enumOf(waiting|offering|assigned|exhausted|collected|cancelled)",
+      "vehicle": "enumOf(bicycle|motorbike|car|van)"
+    }
+  },
+  {
     "action": "dispatch.job.suggestion-confirmed",
     "targetType": "dispatch.job",
     "targetId": "id",
@@ -440,23 +457,6 @@
       "courierId": "id",
       "deliveryIds": "listOf(id, max 50)",
       "status": "enumOf(planned|released|in-progress|done|dissolved)",
-      "vehicle": "enumOf(bicycle|motorbike|car|van)"
-    }
-  },
-  {
-    "action": "dispatch.job.rescued",
-    "targetType": "dispatch.job",
-    "targetId": "id",
-    "actors": ["authenticated", "system"],
-    "before": {
-      "courierId": "optional(id)",
-      "status": "enumOf(waiting|offering|assigned|exhausted|collected|cancelled)"
-    },
-    "after": {
-      "automatic": "boolean",
-      "courierId": "id",
-      "gainMinutes": "optional(integer)",
-      "status": "enumOf(waiting|offering|assigned|exhausted|collected|cancelled)",
       "vehicle": "enumOf(bicycle|motorbike|car|van)"
     }
   },
@@ -1110,48 +1110,6 @@
     }
   },
   {
-    "action": "settings.change.decided",
-    "targetType": "settings.change",
-    "targetId": "id",
-    "actors": ["authenticated"],
-    "before": {
-      "previousChangeId": "optional(id)",
-      "status": "enumOf(pending|approved|rejected|withdrawn)"
-    },
-    "after": {
-      "effectiveFrom": "instant",
-      "proposedBy": "id",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|scanning|places|forecasting|quote-terms|payouts-instant|communications|merchant-api)",
-      "status": "enumOf(pending|approved|rejected|withdrawn)",
-      "valuesDigest": "listOf(integer, max 8)"
-    }
-  },
-  {
-    "action": "settings.change.proposed",
-    "targetType": "settings.change",
-    "targetId": "id",
-    "actors": ["authenticated"],
-    "before": null,
-    "after": {
-      "effectiveFrom": "instant",
-      "resetToDefaults": "boolean",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|scanning|places|forecasting|quote-terms|payouts-instant|communications|merchant-api)",
-      "status": "enumOf(pending|approved|rejected|withdrawn)",
-      "valueCount": "integer",
-      "valuesDigest": "listOf(integer, max 8)"
-    }
-  },
-  {
-    "action": "tracking.link.issued",
-    "targetType": "tracking.delivery",
-    "targetId": "id",
-    "actors": ["authenticated"],
-    "before": null,
-    "after": {
-      "expiresAt": "instant"
-    }
-  },
-  {
     "action": "places.access-code.removed",
     "targetType": "places.place",
     "targetId": "id",
@@ -1204,6 +1162,125 @@
       "parking": "boolean",
       "accessCodeSet": "boolean",
       "accessCodeCleared": "boolean"
+    }
+  },
+  {
+    "action": "safety.alert.acknowledged",
+    "targetType": "safety.alert",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "courierId": "id",
+      "kind": "enumOf(emergency|missed-check-in|long-stop)"
+    }
+  },
+  {
+    "action": "safety.alert.resolved",
+    "targetType": "safety.alert",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "courierId": "id",
+      "kind": "enumOf(emergency|missed-check-in|long-stop)"
+    }
+  },
+  {
+    "action": "safety.alert.viewed",
+    "targetType": "safety.alert",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "courierId": "id",
+      "withContact": "boolean",
+      "withPosition": "boolean"
+    }
+  },
+  {
+    "action": "safety.emergency.raised",
+    "targetType": "safety.alert",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "courierId": "id",
+      "withPosition": "boolean"
+    }
+  },
+  {
+    "action": "safety.report.reviewed",
+    "targetType": "safety.report",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "flagged": "boolean",
+      "status": "enumOf(new|reviewed|dismissed)"
+    }
+  },
+  {
+    "action": "safety.zone.created",
+    "targetType": "safety.zone",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "areaWide": "boolean",
+      "until": "instant"
+    }
+  },
+  {
+    "action": "safety.zone.ended",
+    "targetType": "safety.zone",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "endedAt": "instant"
+    }
+  },
+  {
+    "action": "settings.change.decided",
+    "targetType": "settings.change",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "previousChangeId": "optional(id)",
+      "status": "enumOf(pending|approved|rejected|withdrawn)"
+    },
+    "after": {
+      "effectiveFrom": "instant",
+      "proposedBy": "id",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|scanning|places|forecasting|quote-terms|payouts-instant|communications|merchant-api|safety)",
+      "status": "enumOf(pending|approved|rejected|withdrawn)",
+      "valuesDigest": "listOf(integer, max 8)"
+    }
+  },
+  {
+    "action": "settings.change.proposed",
+    "targetType": "settings.change",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "effectiveFrom": "instant",
+      "resetToDefaults": "boolean",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|scanning|places|forecasting|quote-terms|payouts-instant|communications|merchant-api|safety)",
+      "status": "enumOf(pending|approved|rejected|withdrawn)",
+      "valueCount": "integer",
+      "valuesDigest": "listOf(integer, max 8)"
+    }
+  },
+  {
+    "action": "tracking.link.issued",
+    "targetType": "tracking.delivery",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "expiresAt": "instant"
     }
   }
 ]

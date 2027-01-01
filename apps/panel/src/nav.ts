@@ -79,6 +79,16 @@ export const adminNav: NavConfig = {
       group: 'inbox',
       anyOf: [AGENT_PERMISSION.conversationReply],
     },
+    // Package 91: courier safety alerts, reports and unsafe zones.
+    {
+      id: 'safety',
+      icon: 'shield-check',
+      labelKey: 'nav.safety',
+      href: '/safety',
+      group: 'inbox',
+      anyOf: ['safety.alert.view'],
+      badgeSource: 'safety-alerts',
+    },
     // Dispatch board (handoff 63): first in the Dispatch group, beside the live map.
     {
       id: 'dispatch-board',

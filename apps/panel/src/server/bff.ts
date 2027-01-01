@@ -84,6 +84,8 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     // Demand forecast (handoff 100): open a shift for gig couriers from a gap
     // (forecasting.open-shift.manage, audited; only while the forecast is on).
     'forecasting/admin/open-shifts',
+    // Courier safety (package 91, safety.zone.manage): mark an area unsafe.
+    'safety/admin/zones',
   ]),
 };
 
@@ -207,6 +209,12 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'places/admin/places/:id/notes/:id/hide',
     // Demand forecast (handoff 100): cancel an open shift before it starts (audited).
     'forecasting/admin/open-shifts/:id/cancel',
+    // Courier safety (package 91): acknowledge and resolve an alert, review a courier's report
+    // (safety.alert.respond), and end an unsafe zone (safety.zone.manage).
+    'safety/admin/alerts/:id/acknowledge',
+    'safety/admin/alerts/:id/resolve',
+    'safety/admin/reports/:id/review',
+    'safety/admin/zones/:id/end',
   ],
   PUT: [
     'identity/admin/roles/:id',
