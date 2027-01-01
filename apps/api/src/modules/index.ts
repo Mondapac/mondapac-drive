@@ -9,6 +9,7 @@ import { ForecastingModule } from './forecasting';
 import { IdentityModule } from './identity';
 import { NotificationsModule } from './notifications';
 import { PayoutsModule } from './payouts';
+import { PlacesModule } from './places';
 import { ReportingModule } from './reporting';
 import { SettingsModule } from './settings';
 import { TrackingModule } from './tracking';
@@ -25,5 +26,6 @@ export const CORE_MODULES = [
   BillingModule,
   ReportingModule,
   SettingsModule,
+  PlacesModule,
   ForecastingModule,
 ];

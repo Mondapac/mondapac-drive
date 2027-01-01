@@ -554,6 +554,25 @@
     "outsideRegion": [],
     "routes": {}
   },
+  "places": {
+    "autoArrival": {
+      "mode": "shadow",
+      "radiusMetres": 60,
+      "dwellSeconds": 30,
+      "maxAccuracyMetres": 50,
+      "undoSeconds": 120
+    },
+    "notes": {
+      "enabled": true,
+      "accessCodes": true,
+      "retentionDays": 365,
+      "maxLength": 280,
+      "maxPerCourierPerDay": 3,
+      "maxPerPlace": 50
+    },
+    "learnedPin": { "enabled": true, "minSamples": 3, "maxSamples": 15, "maxShiftMetres": 300 },
+    "lowConfidence": { "warn": true, "pinGapMetres": 150 }
+  },
   "forecasting": {
     "state": "on",
     "horizonDays": 7,
