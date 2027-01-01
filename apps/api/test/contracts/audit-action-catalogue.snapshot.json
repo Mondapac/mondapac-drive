@@ -599,6 +599,48 @@
     }
   },
   {
+    "action": "forecasting.open-shift.cancelled",
+    "targetType": "forecasting.open-shift",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "takers": "integer"
+    }
+  },
+  {
+    "action": "forecasting.open-shift.claimed",
+    "targetType": "forecasting.open-shift",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "takers": "integer"
+    }
+  },
+  {
+    "action": "forecasting.open-shift.created",
+    "targetType": "forecasting.open-shift",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "startsAt": "instant",
+      "minutes": "integer",
+      "wanted": "integer"
+    }
+  },
+  {
+    "action": "forecasting.open-shift.released",
+    "targetType": "forecasting.open-shift",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "takers": "integer"
+    }
+  },
+  {
     "action": "identity.account-role.assigned",
     "targetType": "identity.account",
     "targetId": "id",
@@ -1003,7 +1045,7 @@
     "after": {
       "effectiveFrom": "instant",
       "proposedBy": "id",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|merchant-api)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|forecasting|merchant-api)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valuesDigest": "listOf(integer, max 8)"
     }
@@ -1017,7 +1059,7 @@
     "after": {
       "effectiveFrom": "instant",
       "resetToDefaults": "boolean",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|merchant-api)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|forecasting|merchant-api)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valueCount": "integer",
       "valuesDigest": "listOf(integer, max 8)"

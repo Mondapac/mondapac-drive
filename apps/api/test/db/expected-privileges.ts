@@ -51,6 +51,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     reporting: ['USAGE'],
     places: ['USAGE'],
     settings: ['USAGE'],
+    forecasting: ['USAGE'],
     merchant_api: ['USAGE'],
   },
   tables: {
@@ -593,6 +594,15 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     'reporting.courier_costs': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     'reporting.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    // Handoff 100: forecasting's demand counts, kept forecasts and open shifts.
+    'forecasting.demand': { table: ['INSERT', 'SELECT'], columnUpdate: ['cancelled'] },
+    'forecasting.snapshots': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'forecasting.open_shifts': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: ['cancelled_at', 'status', 'version'],
+    },
+    'forecasting.open_shift_claims': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    'forecasting.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     // Package 69: a setting change is inserted once; only its decision moves.
     'settings.changes': {
       table: ['INSERT', 'SELECT'],
