@@ -1,10 +1,26 @@
 -- Safety: a blocked statement fails instead of queueing.
 SET lock_timeout = '5s';
 
--- One more settings section (handoff 99): `integrity`, each fraud signal's switch (off, shadow,
--- on) and score, the detectors' thresholds and the retention. One admin (the operations key),
--- audited. Named after package 101's section migration so it runs after it (each rewrites the
--- whole list).
-ALTER TABLE "settings"."changes"
-  DROP CONSTRAINT "changes_section_check",
-  ADD CONSTRAINT "changes_section_check" CHECK ("section" IN ('rate-card', 'dispatch-rules', 'service-level', 'scheduling', 'operating-hours', 'recipient-texts', 'service-areas', 'planner', 'courier-pay', 'courier-rules', 'surcharges', 'weather', 'sign-in', 'smart-dispatch', 'dispatch-pay-boost', 'cold-chain-dispatch', 'ai', 'eta-watch', 'seller-sla', 'integrity'));
+-- One more settings section (package 99): `integrity`, each fraud signal's switch and score,
+-- the thresholds and the retention; one admin, audited. A delta on the constraint as it stands, so a
+-- section added by a parallel package is never dropped.
+DO $section$
+DECLARE
+  sections text[];
+BEGIN
+  SELECT array_agg(found.value[1] ORDER BY found.position) INTO sections
+    FROM regexp_matches(
+      (SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c
+        WHERE c.conrelid = '"settings"."changes"'::regclass AND c.conname = 'changes_section_check'),
+      '''([a-z0-9-]+)''', 'g') WITH ORDINALITY AS found(value, position);
+  IF sections IS NULL THEN
+    RAISE EXCEPTION 'changes_section_check was not found';
+  END IF;
+  sections := array_remove(sections, 'integrity') || 'integrity'::text;
+  EXECUTE format(
+    'ALTER TABLE "settings"."changes" DROP CONSTRAINT "changes_section_check", '
+      'ADD CONSTRAINT "changes_section_check" CHECK ("section" IN (%s))',
+    (SELECT string_agg(quote_literal(item.value), ', ' ORDER BY item.position)
+       FROM unnest(sections) WITH ORDINALITY AS item(value, position)));
+END
+$section$;
