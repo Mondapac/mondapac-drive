@@ -5,6 +5,7 @@ import {
   type PendingEvent,
   type Temporal,
 } from '@mondapac-drive/shared-kernel';
+import { FEE_KINDS, type FeeLine } from './fee-lines';
 import { STATEMENT_PERIODS } from './periods';
 import type { Statement } from './statement';
 
@@ -23,7 +24,39 @@ export const STATEMENT_ISSUED = defineEvent({
   },
 });
 
-export const BILLING_EVENTS = [STATEMENT_ISSUED] as const;
+/**
+ * A fee line was recorded for a delivery (package 109): a delivery fee, a waiting fee, a
+ * cancellation fee or a credit. Written in the unit that inserts the line, so every line of the
+ * ledger is announced exactly when it exists; notifications reads its amounts through billing's
+ * system read and tells the merchant (`delivery.fee-line-recorded`). Ids and the kind only.
+ */
+export const FEE_LINE_RECORDED = defineEvent({
+  type: 'billing.fee-line-recorded.v1',
+  aggregateType: 'fee-line',
+  payload: {
+    feeLineId: eventField.id(),
+    deliveryId: eventField.id(),
+    merchantId: eventField.id(),
+    kind: eventField.enumOf(FEE_KINDS),
+  },
+});
+
+export const BILLING_EVENTS = [STATEMENT_ISSUED, FEE_LINE_RECORDED] as const;
+
+/** The event of a line just recorded: the line is its own aggregate, at version 1. */
+export function feeLineRecordedEvent(line: FeeLine): PendingEvent {
+  return FEE_LINE_RECORDED.record({
+    aggregateId: line.id as Id,
+    aggregateVersion: 1,
+    occurredAt: line.createdAt,
+    payload: {
+      feeLineId: line.id as Id,
+      deliveryId: line.deliveryId as Id,
+      merchantId: line.merchantId as Id,
+      kind: line.kind,
+    },
+  });
+}
 
 /** The event of an issued statement; the period's bounds as instants in the Market's zone. */
 export function statementIssuedEvent(

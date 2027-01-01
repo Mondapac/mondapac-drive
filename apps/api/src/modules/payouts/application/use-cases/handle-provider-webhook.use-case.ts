@@ -8,6 +8,8 @@ import {
   type Temporal,
 } from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
+import { instantReturned } from '../../domain/instant-payout';
+import { reversalOf } from '../../domain/ledger';
 import { accountUpdated, lineReversed } from '../../domain/payout-run';
 import type { PayoutsDependencies } from '../dependencies';
 import { refusingBrokenRules, type PayoutsFailure } from '../failure';
@@ -23,7 +25,12 @@ export type WebhookOutcome = 'applied' | 'ignored' | 'duplicate';
  * - `reversal-foreign`: a reversal of a transfer Drive did not send (no Drive metadata).
  * - `reversal-currency-mismatch`: the reversal's currency is not the line's.
  */
-export type WebhookAlert = 'reversal-unmatched' | 'reversal-foreign' | 'reversal-currency-mismatch';
+export type WebhookAlert =
+  | 'reversal-unmatched'
+  | 'reversal-foreign'
+  | 'reversal-currency-mismatch'
+  /** A cash-out's transfer was reversed at the provider (handoff 97): an operator looks. */
+  | 'reversal-instant';
 
 export interface WebhookResult {
   readonly outcome: WebhookOutcome;
@@ -120,10 +127,16 @@ export class HandleProviderWebhook extends UseCase<WebhookInput, WebhookResult, 
       await accounts.update(market, updated);
       return ok({ outcome: 'applied' });
     }
+    if (event.kind === 'instant-payout-failed') return this.instantFailed(context, event, now);
     if (event.kind === 'transfer-reversed') {
       const { transferId } = event;
       if (event.marketId !== undefined && event.marketId !== market.marketId) {
         return ok({ outcome: 'ignored' });
+      }
+      // A cash-out's transfer has no line: recorded for an operator, credited to no balance
+      // (as a line's reversal is: it comes from an operator at the provider).
+      if (event.instantPayoutId !== undefined && event.payoutLineId === undefined) {
+        return ok({ outcome: 'ignored', alert: 'reversal-instant', transferId });
       }
       const line = await runs.findLineByTransfer(market, transferId);
       if (line === undefined) {
@@ -155,5 +168,41 @@ export class HandleProviderWebhook extends UseCase<WebhookInput, WebhookResult, 
       return ok({ outcome: 'applied', transferId, lineId: line.id });
     }
     return ok({ outcome: 'ignored' });
+  }
+
+  /**
+   * An instant payout failed after the provider accepted it (handoff 97): the money is back in
+   * the courier's connected account and goes out on its normal schedule, so the cash-out becomes
+   * `standard` and its fee is given back. A payout Drive did not make, of another Market, or of
+   * a cash-out not `paid` with this payout id, changes nothing.
+   */
+  private async instantFailed(
+    context: CallContext,
+    event: Extract<ProviderEvent, { kind: 'instant-payout-failed' }>,
+    now: Temporal.Instant,
+  ): Promise<Result<WebhookResult, WebhookRefusal>> {
+    const { market } = context;
+    const { instants, ledger, ids } = this.deps;
+    if (event.instantPayoutId === undefined || event.marketId !== market.marketId) {
+      return ok({ outcome: 'ignored' });
+    }
+    const stored = await instants.find(market, event.instantPayoutId as Id<'InstantPayout'>);
+    const returned =
+      stored === undefined ? undefined : instantReturned(stored, event.payoutId, now);
+    if (returned === undefined) return ok({ outcome: 'ignored' });
+    await instants.update(market, returned);
+    const fee = await ledger.findByReference(market, `fee:${returned.id}`);
+    if (fee !== undefined) {
+      await ledger.append(market, [
+        reversalOf(fee, {
+          id: ids.next<'LedgerEntry'>(),
+          reference: `reversal:${fee.id}`,
+          reason: 'instant-fee-refund',
+          occurredAt: now,
+          recordedAt: now,
+        }),
+      ]);
+    }
+    return ok({ outcome: 'applied' });
   }
 }

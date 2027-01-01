@@ -30,6 +30,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'operating-hours',
   'recipient-texts',
   'seller-sla',
+  'quote-terms',
   'rate-card',
   'surcharges',
   'dispatch-rules',
@@ -43,6 +44,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'forecasting',
   'courier-pay',
   'dispatch-pay-boost',
+  'payouts-instant',
   'courier-rules',
   'ai',
   'assistant',
@@ -166,6 +168,21 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('payouts.earnings.waiting.freeMinutes', 'minutes', 'waiting-free'),
     field('payouts.earnings.waiting.perMinute', 'money', 'waiting-per-minute'),
     field('payouts.earnings.waiting.maxPaidMinutes', 'minutes', 'waiting-max'),
+    // Cash out now (handoff 97): money, so a second admin approves every change.
+    {
+      ...field('payouts.instant.state', 'choice', 'instant-state'),
+      choices: FEATURE_STATES,
+    },
+    field('payouts.instant.feeFixed', 'money', 'instant-fee-fixed'),
+    field('payouts.instant.feeBps', 'bps', 'instant-fee-share'),
+    field('payouts.instant.feeMinimum', 'money', 'instant-fee-minimum'),
+    field('payouts.instant.minimum', 'money', 'instant-minimum'),
+    field('payouts.instant.maximum', 'money', 'instant-maximum'),
+    field('payouts.instant.dailyCap', 'money', 'instant-daily-cap'),
+    field('payouts.instant.perDay', 'count', 'instant-per-day'),
+    field('payouts.instant.settleMinutes', 'minutes', 'instant-settle'),
+    field('payouts.instant.hours.from', 'text', 'instant-hours-from'),
+    field('payouts.instant.hours.to', 'text', 'instant-hours-to'),
     // AI gateway lite (handoff 84): the emergency stop and the Market's caps in US dollars.
     field('ai.stopped', 'toggle', 'ai-stopped'),
     field('ai.caps.marketDayMicroUsd', 'usd', 'ai-market-day'),
@@ -183,6 +200,11 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('delivery.sellers.sla.prepOnTimeTargetPercent', 'count', 'seller-prep-target'),
     field('delivery.sellers.sla.notReadyMaxPercent', 'count', 'seller-not-ready-max'),
     field('delivery.sellers.sla.waitTargetMinutes', 'minutes', 'seller-wait-target'),
+    // What a quote tells the merchant beside its price (package 109).
+    field('delivery.quoteTerms.validMinutes', 'minutes', 'quote-valid'),
+    field('delivery.quoteTerms.pickupEtaMinutes', 'minutes', 'quote-pickup-eta'),
+    field('delivery.quoteTerms.averageSpeedKmh', 'kmh', 'quote-average-speed'),
+    field('delivery.quoteTerms.dropoffStopMinutes', 'minutes', 'quote-dropoff-stop'),
     // Delay alerts and rescue (package 96).
     { ...field('dispatch.etaWatch.state', 'choice', 'eta-watch-state'), choices: ['off', 'on'] },
     field('dispatch.etaWatch.intervalSeconds', 'seconds', 'eta-watch-interval'),
@@ -403,6 +425,25 @@ export function cardsOf(
       ];
     case 'dispatch-pay-boost':
       return card('boost', fields);
+    case 'payouts-instant':
+      return [
+        ...card('instant-switch', named('payouts.instant.state')),
+        ...card(
+          'instant-fee',
+          named('payouts.instant.feeFixed', 'payouts.instant.feeBps', 'payouts.instant.feeMinimum'),
+        ),
+        ...card(
+          'instant-limits',
+          named(
+            'payouts.instant.minimum',
+            'payouts.instant.maximum',
+            'payouts.instant.dailyCap',
+            'payouts.instant.perDay',
+            'payouts.instant.settleMinutes',
+          ),
+        ),
+        ...card('instant-hours', having('payouts.instant.hours.')),
+      ];
     // One structured leaf, shown by the cold-chain editor (settings-form).
     case 'cold-chain-dispatch':
       return [];
@@ -448,6 +489,18 @@ export function cardsOf(
             'delivery.sellers.sla.prepOnTimeTargetPercent',
             'delivery.sellers.sla.notReadyMaxPercent',
             'delivery.sellers.sla.waitTargetMinutes',
+          ),
+        ),
+      ];
+    case 'quote-terms':
+      return [
+        ...card('quote-validity', named('delivery.quoteTerms.validMinutes')),
+        ...card(
+          'quote-eta',
+          named(
+            'delivery.quoteTerms.pickupEtaMinutes',
+            'delivery.quoteTerms.averageSpeedKmh',
+            'delivery.quoteTerms.dropoffStopMinutes',
           ),
         ),
       ];

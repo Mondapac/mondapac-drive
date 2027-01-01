@@ -12,7 +12,10 @@ import type {
   AssignmentBoostRecord,
   CourierDeliveryRecord,
   LedgerRepository,
+  StatementDelivery,
 } from '../application/ports';
+import type { Engagement } from '../domain/payee';
+import type { VehicleType } from '../domain/payout-settings';
 import { boostForDelivery, type PayBoost } from '../domain/earnings';
 import type {
   AdjustmentReason,
@@ -284,7 +287,9 @@ export class PrismaLedgerRepository implements LedgerRepository {
         tenantId: market.tenantId,
         courierId,
         currency,
-        kind: { not: 'payout' },
+        // What was earned: neither a run's or a cash-out's debits (payouts, fees) nor their
+        // reversals, which all carry the line or cash-out they belong to (handoff 97).
+        payoutLineId: null,
         occurredAt: { gte: toDate(since) },
       },
       _sum: { amount: true, taxAmount: true },
@@ -306,4 +311,130 @@ export class PrismaLedgerRepository implements LedgerRepository {
       },
     });
   }
+
+  async settledBalanceOf(
+    market: MarketContext,
+    courierId: string,
+    settledBefore: Temporal.Instant,
+    currency: string,
+  ): Promise<Balance> {
+    // A debit's tax has its amount's sign (or is zero), so `amount < 0` finds every debit.
+    const sums = await this.prisma.tx(market).payoutsLedgerEntry.aggregate({
+      where: {
+        marketId: market.marketId,
+        tenantId: market.tenantId,
+        courierId,
+        currency,
+        OR: [{ occurredAt: { lt: toDate(settledBefore) } }, { amount: { lt: 0n } }],
+      },
+      _sum: { amount: true, taxAmount: true },
+    });
+    return balanceFrom(sums._sum.amount, sums._sum.taxAmount, currency);
+  }
+
+  async entriesBetween(
+    market: MarketContext,
+    courierId: string,
+    from: Temporal.Instant,
+    to: Temporal.Instant,
+    limit: number,
+  ): Promise<LedgerEntry[]> {
+    const rows = await this.prisma.tx(market).payoutsLedgerEntry.findMany({
+      where: {
+        marketId: market.marketId,
+        tenantId: market.tenantId,
+        courierId,
+        occurredAt: { gte: toDate(from), lt: toDate(to) },
+      },
+      orderBy: [{ occurredAt: 'asc' }, { id: 'asc' }],
+      take: limit + 1,
+      select: SELECT_ENTRY,
+    });
+    return rows.map(readEntry);
+  }
+
+  async deliveriesBetween(
+    market: MarketContext,
+    courierId: string,
+    from: Temporal.Instant,
+    to: Temporal.Instant,
+    limit: number,
+  ): Promise<StatementDelivery[]> {
+    const rows = await this.prisma.tx(market).payoutsCourierDelivery.findMany({
+      where: {
+        marketId: market.marketId,
+        tenantId: market.tenantId,
+        courierId,
+        deliveredAt: { gte: toDate(from), lt: toDate(to) },
+      },
+      orderBy: [{ deliveredAt: 'asc' }, { deliveryId: 'asc' }],
+      take: limit + 1,
+      select: SELECT_DELIVERY,
+    });
+    return rows.map(readDelivery);
+  }
+
+  async deliveryOf(
+    market: MarketContext,
+    courierId: string,
+    deliveryId: string,
+  ): Promise<StatementDelivery | undefined> {
+    const row = await this.prisma.tx(market).payoutsCourierDelivery.findFirst({
+      where: { marketId: market.marketId, tenantId: market.tenantId, courierId, deliveryId },
+      select: SELECT_DELIVERY,
+    });
+    return row === null ? undefined : readDelivery(row);
+  }
+}
+
+const SELECT_DELIVERY = {
+  deliveryId: true,
+  engagement: true,
+  vehicle: true,
+  distanceMetres: true,
+  paidWaitingMinutes: true,
+  breakdown: true,
+  earningAmount: true,
+  currency: true,
+  deliveredAt: true,
+} as const;
+
+const MINOR = /^-?(0|[1-9][0-9]{0,17})$/;
+
+/** A delivery record as stored: the breakdown parts as decimal text (a part absent is zero). */
+function readDelivery(row: {
+  readonly deliveryId: string;
+  readonly engagement: string;
+  readonly vehicle: string;
+  readonly distanceMetres: number;
+  readonly paidWaitingMinutes: number;
+  readonly breakdown: Prisma.JsonValue;
+  readonly earningAmount: bigint;
+  readonly currency: string;
+  readonly deliveredAt: Date;
+}): StatementDelivery {
+  const parts =
+    typeof row.breakdown === 'object' && row.breakdown !== null && !Array.isArray(row.breakdown)
+      ? (row.breakdown as Record<string, unknown>)
+      : {};
+  const part = (name: string): Money => {
+    const value = parts[name];
+    return money(typeof value === 'string' && MINOR.test(value) ? BigInt(value) : 0n, row.currency);
+  };
+  return Object.freeze({
+    deliveryId: row.deliveryId,
+    engagement: row.engagement as Engagement,
+    vehicle: row.vehicle as VehicleType,
+    distanceMetres: row.distanceMetres,
+    paidWaitingMinutes: row.paidWaitingMinutes,
+    earning: {
+      base: part('base'),
+      distance: part('distance'),
+      coldChain: part('coldChain'),
+      waiting: part('waiting'),
+      boost: part('boost'),
+      total: money(row.earningAmount, row.currency),
+    },
+    deliveredAt: toInstant(row.deliveredAt),
+  });
 }

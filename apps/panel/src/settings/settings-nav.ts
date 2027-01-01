@@ -107,6 +107,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.operations.manage'],
       },
+      // What a quote tells the merchant beside its price (package 109): one admin, audited.
+      {
+        id: 'quote-terms',
+        labelKey: 'settings.hub.link.quote-terms',
+        keywordsKey: 'settings.hub.words.quote-terms',
+        descriptionKey: 'settings.hub.about.quote-terms',
+        href: '/settings/quote-terms',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
     ],
   },
   // Package 69: the Market's settings, as versioned changes over the Market file.
@@ -253,6 +263,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         keywordsKey: 'settings.hub.words.dispatch-pay-boost',
         descriptionKey: 'settings.hub.about.dispatch-pay-boost',
         href: '/settings/dispatch-pay-boost',
+        view: ['settings.market.view'],
+        manage: ['settings.pricing.propose'],
+      },
+      // Cash out now (handoff 97): money, so two admins.
+      {
+        id: 'payouts-instant',
+        labelKey: 'settings.hub.link.payouts-instant',
+        keywordsKey: 'settings.hub.words.payouts-instant',
+        descriptionKey: 'settings.hub.about.payouts-instant',
+        href: '/settings/payouts-instant',
         view: ['settings.market.view'],
         manage: ['settings.pricing.propose'],
       },

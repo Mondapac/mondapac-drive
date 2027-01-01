@@ -34,6 +34,8 @@ export const SETTING_SECTIONS = [
   'seller-sla',
   'places',
   'forecasting',
+  'quote-terms',
+  'payouts-instant',
   'assistant',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
@@ -47,6 +49,7 @@ export const PRICE_SECTIONS: ReadonlySet<SettingSection> = new Set([
   'courier-pay',
   'surcharges',
   'dispatch-pay-boost',
+  'payouts-instant',
 ]);
 
 /**
@@ -206,6 +209,18 @@ const SELLER_SLA_INTEGERS = [
   'prepOnTimeTargetPercent',
   'notReadyMaxPercent',
   'waitTargetMinutes',
+] as const;
+
+/** Cash out now (handoff 97): the fee, the limits and the settling time. */
+const INSTANT_INTEGERS = [
+  'feeFixed',
+  'feeBps',
+  'feeMinimum',
+  'minimum',
+  'maximum',
+  'dailyCap',
+  'perDay',
+  'settleMinutes',
 ] as const;
 
 const SMS_KINDS = ['booked', 'on_the_way', 'arriving', 'delivered', 'failed', 'delayed'] as const;
@@ -418,6 +433,22 @@ export function leavesOf(
         ...FORECASTING_INTEGERS.map((leaf) => integer(`forecasting.${leaf}`)),
         { path: 'forecasting.deliveriesPerCourierHour', kind: 'number' },
         { path: 'forecasting.events', kind: 'list' },
+      ];
+    // The quote's ETA and validity (package 109): one admin (operations), audited; no price.
+    case 'quote-terms':
+      return [
+        integer('delivery.quoteTerms.validMinutes'),
+        integer('delivery.quoteTerms.pickupEtaMinutes'),
+        integer('delivery.quoteTerms.averageSpeedKmh'),
+        integer('delivery.quoteTerms.dropoffStopMinutes'),
+      ];
+    // Cash out now (handoff 97): money, so a second admin approves.
+    case 'payouts-instant':
+      return [
+        { path: 'payouts.instant.state', kind: 'text' },
+        ...INSTANT_INTEGERS.map((leaf) => integer(`payouts.instant.${leaf}`)),
+        { path: 'payouts.instant.hours.from', kind: 'text' },
+        { path: 'payouts.instant.hours.to', kind: 'text' },
       ];
     case 'service-areas':
       return areas.flatMap((area) => [

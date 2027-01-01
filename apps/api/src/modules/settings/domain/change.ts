@@ -29,6 +29,8 @@ export const SETTING_SECTIONS = [
   'seller-sla',
   'places',
   'forecasting',
+  'quote-terms',
+  'payouts-instant',
   'assistant',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
@@ -45,7 +47,8 @@ export function categoryOf(section: SettingSection): SettingCategory {
     section === 'rate-card' ||
     section === 'courier-pay' ||
     section === 'surcharges' ||
-    section === 'dispatch-pay-boost'
+    section === 'dispatch-pay-boost' ||
+    section === 'payouts-instant'
   ) {
     return 'pricing';
   }
@@ -93,7 +96,8 @@ export function needsApproval(section: SettingSection): boolean {
     section === 'dispatch-pay-boost' ||
     section === 'cold-chain-dispatch' ||
     // Automatic arrival starts the merchant's waiting fee (package 94, owner rule 3).
-    section === 'places'
+    section === 'places' ||
+    section === 'payouts-instant'
   );
 }
 
