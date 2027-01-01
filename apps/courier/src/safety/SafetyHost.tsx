@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { nextStep } from '../domain/job-flow';
 import { queryKeys, useOutbox, useServices, useSession } from '../providers';
+import { syncSafetyReminders } from './device-reminders';
 import { useEmergencyStore } from './emergency-store';
 import { LongStopPrompt } from './LongStopPrompt';
 import { currentPosition } from './position';
@@ -13,6 +14,7 @@ import {
   useSafetyStatus,
   useShift,
 } from './status';
+import type { SafetyStatus } from './schemas';
 
 /**
  * The safety work that goes on whatever screen is open: heartbeats while on a job or in an
@@ -40,8 +42,20 @@ function SafetyWatch() {
 
   useHeartbeat(sharing ? (status?.heartbeatSeconds ?? 0) : 0, activeDeliveryId);
   useCheckInEnd(status?.checkIn.active ?? null, loaded ? carried : null, query.dataUpdatedAt);
+  useReminders(status ?? null);
 
   return status ? <LongStopPrompt status={status} deliveryId={activeDeliveryId} /> : null;
+}
+
+/**
+ * Keeps the phone's own safety reminders in step with the status, so the check-in and an
+ * "Are you OK?" check still reach the courier once the app is in the background or closed.
+ */
+function useReminders(status: SafetyStatus | null): void {
+  const { clock } = useServices();
+  useEffect(() => {
+    void syncSafetyReminders(status, clock.now());
+  }, [status, clock]);
 }
 
 /** Sends the position every `seconds` (0: never), and at once when the app is opened again. */

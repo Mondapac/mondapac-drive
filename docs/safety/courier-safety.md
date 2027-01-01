@@ -42,11 +42,28 @@ alerts past the retention. Opening an alert's detail (position, contact) is audi
 `safety.courier.use` (couriers), `safety.alert.view`, `safety.alert.respond`,
 `safety.zone.manage` (operator: view + respond; dispatcher: all three).
 
+## Emergency rate limit
+
+`POST /safety/courier/emergency` and `.../safe` are in their own per-origin limit class,
+`safety-emergency` (`requestLimits.safetyEmergencyPerMinute`, default 120), so heartbeats and
+other traffic from a shared address never use up its budget. It is the only class that fails
+open: if the limiter cannot decide, the emergency goes through.
+
+## In the background (courier app)
+
+JavaScript timers stop when the app is in the background, so:
+- the background location task (`src/location/background-task.ts`) also sends the safety
+  heartbeat while a delivery is accepted or an emergency is open, at most every heartbeat
+  interval, with the newest fix;
+- the check-in due time and an "Are you OK?" long-stop check are scheduled as local
+  notifications (`src/safety/reminders.ts`, `device-reminders.ts`), from the foreground status
+  and from each background heartbeat. A tap opens the app on the answer.
+
+Not verifiable without a phone: the OS delivering the local notifications on time (iOS and
+Android battery savers), and the background task running the heartbeat on a locked phone.
+
 ## Known follow-ups
 
-- Emergency route shares the per-origin `default` rate limit class (fails closed); a separate
-  class that fails open needs a platform change.
-- Courier app timers pause in the background (heartbeat not in the background task); no
-  background notification for check-ins or long-stop checks yet.
+- Reminder notifications have no "I'm OK" action button yet (the tap opens the app).
 - Reports keep the customer address without a retention; courier notices carry admin ids;
-  table-wide UPDATE grants (security review L1-L7).
+  table-wide UPDATE grants (security review L1-L3, L5-L7).

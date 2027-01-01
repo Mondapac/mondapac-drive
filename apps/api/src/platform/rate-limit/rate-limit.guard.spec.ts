@@ -11,6 +11,7 @@ import { clientAddressResolver } from '../http/client-address';
 import { MarketRegistry } from '../market-config/market-registry';
 import { attachMarketContext } from '../market-context/attached-market-context';
 import { MemoryRateLimitCounters } from '../../../test/support/memory-rate-limit-counters';
+import { RateLimit } from './rate-limit.decorator';
 import { RateLimitGuard } from './rate-limit.guard';
 
 class SomeController {
@@ -133,3 +134,55 @@ describe('RateLimitGuard fails closed (identity design 5.2 and 6.8)', () => {
     await expect(guard.canActivate(contextFor(request))).resolves.toBe(true);
   });
 });
+
+describe.each(TEST_MARKET_IDS)(
+  'the emergency button limit class in market %s (package 91)',
+  (code) => {
+    const markets = new MarketRegistry(loadMarketConfigs(TEST_MARKET_CONFIG_DIRS, TEST_MARKET_IDS));
+    const secrets = localStackSecrets({ nodeEnv: 'test', nodeEnvExplicit: true });
+
+    class EmergencyController {
+      @RateLimit('safety-emergency')
+      raise(this: void): void {}
+    }
+    const emergency = (request: object): ExecutionContext =>
+      ({
+        ...contextFor(request),
+        getClass: () => EmergencyController,
+        getHandler: () => EmergencyController.prototype.raise,
+      }) as unknown as ExecutionContext;
+    const request = (address: string) => {
+      const made = resolvedRequest(address, 'test-correlation-0091');
+      attachMarketContext(made, testMarketContext(code, 'default'));
+      return made;
+    };
+
+    it('lets the emergency through when the counters cannot be read (fails open)', async () => {
+      const failing = new RateLimitGuard(
+        new Reflector(),
+        markets,
+        { consume: () => Promise.reject(new Error('connection refused')) },
+        secrets,
+      );
+      await expect(failing.canActivate(emergency(request('203.0.113.91')))).resolves.toBe(true);
+      // Every other route still fails closed.
+      expect(await refusalOf(failing, request('203.0.113.91'))).toMatchObject({ status: 503 });
+    });
+
+    it('has its own budget: an origin that used up the default limit can still raise one', async () => {
+      const guard = new RateLimitGuard(
+        new Reflector(),
+        markets,
+        new MemoryRateLimitCounters(),
+        secrets,
+      );
+      const limits = markets.get(testMarketContext(code, 'default').marketId).requestLimits;
+      for (let sent = 0; sent < limits.defaultPerMinute; sent += 1) {
+        await guard.canActivate(contextFor(request('203.0.113.92')));
+      }
+      expect(await refusalOf(guard, request('203.0.113.92'))).toMatchObject({ status: 429 });
+      await expect(guard.canActivate(emergency(request('203.0.113.92')))).resolves.toBe(true);
+      expect(limits.safetyEmergencyPerMinute).toBeGreaterThanOrEqual(60);
+    });
+  },
+);

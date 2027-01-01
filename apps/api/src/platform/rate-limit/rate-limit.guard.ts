@@ -38,7 +38,8 @@ export const UNAVAILABLE_CODE = 'access.unavailable';
  *   from `@RateLimit()`, `default` otherwise. Fixed windows of 60 seconds.
  * - **Answers:** over the limit, 429 `{ statusCode, code: 'request.throttled', details: {
  *   retryAfterSeconds } }` and `Retry-After`; an origin or a counter that cannot be evaluated,
- *   503 `access.unavailable` (fail closed). Never the library's text.
+ *   503 `access.unavailable` (fail closed; `safety-emergency` alone fails open). Never the
+ *   library's text.
  * - **Exempt:** a controller exempt from the Market (`/health` only) has no Market, so no limit
  *   applies to it; it reaches no module code.
  */
@@ -77,13 +78,20 @@ export class RateLimitGuard implements CanActivate {
       const limit =
         limitClass === 'anonymous-identity'
           ? limits.anonymousIdentityPerMinute
-          : limits.defaultPerMinute;
+          : limitClass === 'safety-emergency'
+            ? limits.safetyEmergencyPerMinute
+            : limits.defaultPerMinute;
       const origin = clientOriginOf(clientAddressFrom(request));
       if (origin === null) throw new Error('no client origin');
       const counted = await this.counters.consume(limitClass, this.#originKeys.keyOf(origin));
       retryAfterSeconds =
         counted.count > limit ? Math.max(1, Math.ceil(counted.msBeforeNext / 1000)) : null;
     } catch {
+      // A courier's emergency fails open (package 91): refusing it is worse than not counting.
+      if (limitClass === 'safety-emergency') {
+        this.log('rate-limit.unavailable-open', request, limitClass);
+        return true;
+      }
       // Fail closed: nothing behind the limiter runs when it cannot decide.
       this.log('rate-limit.unavailable', request, limitClass);
       throw new HttpException({ statusCode: 503, code: UNAVAILABLE_CODE }, 503);

@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { CallContext } from '@mondapac-drive/shared-kernel';
 import { Call } from '../../../platform/call-context/call-context.decorator';
+import { RateLimit } from '../../../platform/rate-limit/rate-limit.decorator';
 import {
   ReadsSession,
   RoutePopulation,
@@ -92,6 +93,7 @@ export class CourierSafetyController {
   }
 
   @Post('emergency')
+  @RateLimit('safety-emergency')
   @HttpCode(200)
   @ReadsSession()
   @ApiOperation({
@@ -104,6 +106,7 @@ export class CourierSafetyController {
   }
 
   @Post('emergency/:alertId/safe')
+  @RateLimit('safety-emergency')
   @HttpCode(200)
   @ReadsSession()
   @ApiOperation({ summary: '"I\'m safe now" on the courier\'s emergency (ops still close it)' })
