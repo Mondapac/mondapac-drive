@@ -124,8 +124,8 @@ export interface FeeLineNotice {
 
 /**
  * Notifications' read of a line just recorded, to tell the merchant (rule `system`): the line
- * and what the delivery has been charged so far, so a merchant that missed a call still holds
- * the right total on the next one. Undefined when the Market has no such line.
+ * and what the delivery had been charged up to and including it (the recorded order of the
+ * listing), so a merchant that missed a call still holds the right total on the next one. Undefined when the Market has no such line.
  */
 export class ViewFeeLineNotice extends UseCase<
   { readonly feeLineId: string },
@@ -162,7 +162,14 @@ export class ViewFeeLineNotice extends UseCase<
       async (): Promise<Result<FeeLineNotice | undefined, BillingFailure>> => {
         const line = await this.deps.lines.findById(market, input.feeLineId);
         if (line === undefined) return ok(undefined);
-        const deliveryTotal = await this.deps.lines.deliveryTotal(market, line.deliveryId);
+        // The total as of this line (Hassan L1), of the line's merchant only (L2): a later line
+        // recorded before this notice is sent does not change what this notice says.
+        const deliveryTotal = await this.deps.lines.deliveryTotal(
+          market,
+          line.deliveryId,
+          line.merchantId,
+          line,
+        );
         return ok(deliveryTotal === undefined ? undefined : { line, deliveryTotal });
       },
       { readOnly: true },

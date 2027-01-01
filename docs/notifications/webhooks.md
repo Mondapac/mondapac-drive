@@ -64,7 +64,8 @@ compare `occurredAt` or the status sequence before applying a change.
   ```
 
   Amounts are minor units as text, signed (a credit is negative), `tax` inside `amount`.
-  `deliveryTotal` is the delivery's charges after this line: keep the latest and a missed call
+  `deliveryTotal` is the delivery's charges up to and including this line, in the order Drive
+  recorded the lines (`recordedAt`, then `id`): keep the one of the latest line and a missed call
   is healed by the next one. `GET /billing/fee-lines` reads every line back
   (docs/delivery/carrier-api.md).
 - `delivery.status-changed` to `DELIVERED` adds `data.proof`: `{ method: "pin" | "photo" |

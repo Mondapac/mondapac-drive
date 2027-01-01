@@ -69,12 +69,14 @@ export interface FeeLineRepository {
   findById(market: MarketContext, id: string): Promise<FeeLine | undefined>;
   /**
    * What a delivery's lines sum to so far, every kind (credits negative), in its currency; only
-   * the merchant's lines when `merchantId` is given (a merchant's read).
+   * the merchant's lines when `merchantId` is given; only the lines recorded up to and including
+   * `upTo` when given (a webhook's total as of its line, package 109).
    */
   deliveryTotal(
     market: MarketContext,
     deliveryId: string,
     merchantId?: string,
+    upTo?: Pick<FeeLine, 'id' | 'createdAt'>,
   ): Promise<DeliveryFeeTotal | undefined>;
   /**
    * A merchant's lines in the order they were recorded (created, then id), after the `after`

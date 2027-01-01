@@ -244,6 +244,7 @@ export class PrismaFeeLineRepository implements FeeLineRepository {
     market: MarketContext,
     deliveryId: string,
     merchantId?: string,
+    upTo?: Pick<FeeLine, 'id' | 'createdAt'>,
   ): Promise<DeliveryFeeTotal | undefined> {
     // One currency per delivery (its booked quote's): grouped so a second one would show.
     const groups = await this.prisma.tx(market).billingFeeLine.groupBy({
@@ -253,6 +254,15 @@ export class PrismaFeeLineRepository implements FeeLineRepository {
         tenantId: market.tenantId,
         deliveryId,
         ...(merchantId === undefined ? {} : { merchantId }),
+        // The recorded order of the listing: lines before `upTo`, and `upTo` itself.
+        ...(upTo === undefined
+          ? {}
+          : {
+              OR: [
+                { createdAt: { lt: toDate(upTo.createdAt) } },
+                { createdAt: toDate(upTo.createdAt), id: { lte: upTo.id } },
+              ],
+            }),
       },
       _count: { _all: true },
       _sum: { amount: true, tax: true },
