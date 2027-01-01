@@ -605,6 +605,69 @@
     "openShifts": { "minMinutes": 120, "maxPerCourierPerDay": 1, "claimCutoffMinutes": 30 },
     "accuracyDays": 28
   },
+  "trackingPage": {
+    "actions": {
+      "instructions": true,
+      "dropPreference": true,
+      "reschedule": false,
+      "redelivery": false,
+      "proofPhoto": true,
+      "reportProblem": true
+    },
+    "preferences": { "maxLength": 200, "maxChanges": 10 },
+    "reschedule": {
+      "minLeadMinutes": 120,
+      "maxDaysAhead": 7,
+      "windowMinutes": 120,
+      "dayStart": "08:00",
+      "dayEnd": "20:00",
+      "maxRequests": 2
+    },
+    "ratings": {
+      "recipientEnabled": true,
+      "courierEnabled": true,
+      "windowDays": 7,
+      "reviewAtOrBelow": 2,
+      "commentMaxLength": 500,
+      "tags": {
+        "delivery": [
+          { "code": "on-time", "label": "On time" },
+          { "code": "friendly", "label": "Friendly" },
+          { "code": "careful", "label": "Handled with care" },
+          { "code": "late", "label": "Late" },
+          { "code": "damaged", "label": "Damaged" },
+          { "code": "wrong-place", "label": "Left in the wrong place" },
+          { "code": "cold-chain", "label": "Not cold enough" }
+        ],
+        "pickup": [
+          { "code": "ready", "label": "Order was ready" },
+          { "code": "not-ready", "label": "Order not ready" },
+          { "code": "hard-to-find", "label": "Hard to find" },
+          { "code": "packed-well", "label": "Packed well" },
+          { "code": "poorly-packed", "label": "Poorly packed" }
+        ],
+        "dropoff": [
+          { "code": "easy", "label": "Easy drop-off" },
+          { "code": "hard-to-find", "label": "Hard to find" },
+          { "code": "no-answer", "label": "No answer" },
+          { "code": "unsafe", "label": "Felt unsafe" }
+        ]
+      }
+    },
+    "problems": {
+      "types": ["not-received", "damaged", "wrong-item", "missing-item", "late", "other"],
+      "maxPerDelivery": 3,
+      "commentMaxLength": 500
+    },
+    "tips": {
+      "enabled": false,
+      "presetsMinor": [300, 500, 1000],
+      "maxMinor": 5000,
+      "windowHours": 48
+    },
+    "languages": ["en", "fa", "ar", "ur", "tr"],
+    "retention": { "instructionsDays": 7, "feedbackDays": 730, "proofPhotoDays": 7 }
+  },
   "events": {
     "inboxRetentionDays": 30
   }

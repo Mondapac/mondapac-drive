@@ -1,0 +1,159 @@
+// Feedback (handoff 95): what the recipient says on the tracking page (delivery instructions, a
+// safe place, leave at the door or hand it to me, a reschedule or redelivery request, a problem
+// report, a rating, a tip) and the courier's ratings of the pickup and the drop-off. Low scores go
+// to a review list for a person; nothing here acts on a courier automatically (Fair Work, handoff
+// 89 rule 5). Every model carries marketId and tenantId, which the platform's market guard pins on
+// every query. Deliveries, merchants and couriers are referenced by id only.
+
+/// The recipient's wishes for one delivery while it runs. Personal (free text): purged
+/// `trackingPage.retention.instructionsDays` after the last change.
+model FeedbackPreference {
+  marketId        String   @map("market_id") @db.VarChar(8)
+  tenantId        String   @map("tenant_id")
+  deliveryId      String   @map("delivery_id") @db.Uuid
+  /// leave_at_door | hand_to_me (CHECK), or none chosen.
+  dropPreference  String?  @map("drop_preference") @db.VarChar(16)
+  instructions    String?  @db.VarChar(500)
+  safePlace       String?  @map("safe_place") @db.VarChar(500)
+  /// How often the recipient changed them (capped by the settings).
+  changes         Int      @db.SmallInt
+  updatedAt       DateTime @map("updated_at") @db.Timestamptz(6)
+  version         Int
+
+  @@id([marketId, deliveryId])
+  @@index([marketId, updatedAt])
+  @@map("preferences")
+  @@schema("feedback")
+}
+
+/// One rating: the recipient's of the delivery, or the courier's of the pickup or the drop-off.
+/// One per delivery and target. The courier, merchant and seller are copied when it is made.
+model FeedbackRating {
+  id           String    @id @db.Uuid
+  marketId     String    @map("market_id") @db.VarChar(8)
+  tenantId     String    @map("tenant_id")
+  deliveryId   String    @map("delivery_id") @db.Uuid
+  /// delivery (by the recipient) | pickup | dropoff (by the courier) (CHECK).
+  target       String    @db.VarChar(10)
+  score        Int       @db.SmallInt
+  /// Codes of the Market's tag list at the time.
+  tags         String[]
+  comment      String?   @db.VarChar(1000)
+  courierId    String?   @map("courier_id") @db.VarChar(64)
+  merchantId   String    @map("merchant_id") @db.VarChar(64)
+  /// The seller as the scorecard keys it (trimmed, lower case) and as booked.
+  sellerKey    String?   @map("seller_key") @db.VarChar(200)
+  sellerName   String?   @map("seller_name") @db.VarChar(200)
+  /// The courier account that rated (pickup, drop-off); null for the recipient.
+  ratedBy      String?   @map("rated_by") @db.VarChar(64)
+  createdAt    DateTime  @map("created_at") @db.Timestamptz(6)
+  /// none | open | closed (CHECK): a low score opens a review for a person.
+  reviewStatus String    @map("review_status") @db.VarChar(8)
+  reviewNote   String?   @map("review_note") @db.VarChar(1000)
+  reviewedBy   String?   @map("reviewed_by") @db.VarChar(64)
+  reviewedAt   DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  version      Int
+
+  @@unique([marketId, deliveryId, target])
+  @@index([marketId, reviewStatus, createdAt])
+  @@index([marketId, createdAt])
+  @@map("ratings")
+  @@schema("feedback")
+}
+
+/// A problem the recipient reported on the tracking page, for a person to follow up.
+model FeedbackProblem {
+  id         String    @id @db.Uuid
+  marketId   String    @map("market_id") @db.VarChar(8)
+  tenantId   String    @map("tenant_id")
+  deliveryId String    @map("delivery_id") @db.Uuid
+  merchantId String    @map("merchant_id") @db.VarChar(64)
+  courierId  String?   @map("courier_id") @db.VarChar(64)
+  /// The Market's list of recipient problem types (CHECK).
+  type       String    @db.VarChar(24)
+  comment    String?   @db.VarChar(1000)
+  /// open | closed (CHECK).
+  status     String    @db.VarChar(8)
+  createdAt  DateTime  @map("created_at") @db.Timestamptz(6)
+  closedBy   String?   @map("closed_by") @db.VarChar(64)
+  closedAt   DateTime? @map("closed_at") @db.Timestamptz(6)
+  closeNote  String?   @map("close_note") @db.VarChar(1000)
+  version    Int
+
+  @@index([marketId, status, createdAt])
+  @@index([marketId, deliveryId])
+  @@map("problems")
+  @@schema("feedback")
+}
+
+/// A recipient's request for a new window: reschedule (before pickup) or redelivery (after a
+/// failed attempt). Sent to the merchant as a webhook; an admin records the outcome.
+model FeedbackRequest {
+  id          String    @id @db.Uuid
+  marketId    String    @map("market_id") @db.VarChar(8)
+  tenantId    String    @map("tenant_id")
+  deliveryId  String    @map("delivery_id") @db.Uuid
+  merchantId  String    @map("merchant_id") @db.VarChar(64)
+  /// reschedule | redelivery (CHECK).
+  kind        String    @db.VarChar(12)
+  windowStart DateTime  @map("window_start") @db.Timestamptz(6)
+  windowEnd   DateTime  @map("window_end") @db.Timestamptz(6)
+  /// sent | done | declined (CHECK).
+  status      String    @db.VarChar(10)
+  createdAt   DateTime  @map("created_at") @db.Timestamptz(6)
+  closedBy    String?   @map("closed_by") @db.VarChar(64)
+  closedAt    DateTime? @map("closed_at") @db.Timestamptz(6)
+  version     Int
+
+  @@index([marketId, status, createdAt])
+  @@index([marketId, deliveryId])
+  @@map("requests")
+  @@schema("feedback")
+}
+
+/// A tip for the courier of a delivery: all of it goes to the courier. Pending until the payment
+/// gateway (handoff 105) confirms it.
+model FeedbackTip {
+  id          String    @id @db.Uuid
+  marketId    String    @map("market_id") @db.VarChar(8)
+  tenantId    String    @map("tenant_id")
+  deliveryId  String    @map("delivery_id") @db.Uuid
+  courierId   String    @map("courier_id") @db.VarChar(64)
+  /// Minor units of `currency`, above zero.
+  amount      BigInt
+  currency    String    @db.VarChar(3)
+  /// pending | paid | failed | expired (CHECK).
+  status      String    @db.VarChar(8)
+  provider    String?   @db.VarChar(24)
+  providerRef String?   @map("provider_ref") @db.VarChar(200)
+  createdAt   DateTime  @map("created_at") @db.Timestamptz(6)
+  paidAt      DateTime? @map("paid_at") @db.Timestamptz(6)
+  version     Int
+
+  @@index([marketId, createdAt])
+  @@index([marketId, deliveryId])
+  @@map("tips")
+  @@schema("feedback")
+}
+
+/// The feedback module's transactional outbox (platform persistence design 6.1).
+model FeedbackOutbox {
+  /// UUIDv7 stamped by the outbox writer.
+  eventId          String    @id @map("event_id") @db.Uuid
+  /// "feedback.<subject>-<verb>.v<N>"; the CHECK refuses another module's type.
+  type             String
+  occurredAt       DateTime  @map("occurred_at") @db.Timestamptz(6)
+  marketId         String    @map("market_id") @db.VarChar(8)
+  tenantId         String    @map("tenant_id")
+  aggregateType    String    @map("aggregate_type")
+  aggregateId      String    @map("aggregate_id") @db.Uuid
+  aggregateVersion Int       @map("aggregate_version")
+  correlationId    String    @map("correlation_id")
+  causationId      String?   @map("causation_id") @db.Uuid
+  payload          Json      @db.JsonB
+  publishedAt      DateTime? @map("published_at") @db.Timestamptz(6)
+
+  @@unique([marketId, aggregateId, aggregateVersion])
+  @@map("outbox")
+  @@schema("feedback")
+}

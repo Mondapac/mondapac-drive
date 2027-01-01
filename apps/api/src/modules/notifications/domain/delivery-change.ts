@@ -11,6 +11,9 @@ export const WEBHOOK_EVENT_TYPES = [
   // The delay watch (handoff 96): the delivery is predicted late, with the new time. Only
   // subscriptions that name it get it.
   'delivery.delayed',
+  // Handoff 95: the recipient asked for a new window on the tracking page (reschedule before
+  // pickup, redelivery after a failure); the merchant rebooks or declines.
+  'delivery.recipient-request',
 ] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
 
@@ -57,6 +60,16 @@ export interface DeliveryChange {
     readonly predictedAt: Temporal.Instant;
     readonly lateMinutes: number;
   };
+  /** For `delivery.recipient-request`: the request's id, kind and window (handoff 95). */
+  readonly request?: RecipientRequestFacts;
+}
+
+/** What a `delivery.recipient-request` webhook says of the request: never the recipient's words. */
+export interface RecipientRequestFacts {
+  readonly id: string;
+  readonly kind: 'reschedule' | 'redelivery';
+  readonly windowStart: Temporal.Instant;
+  readonly windowEnd: Temporal.Instant;
 }
 
 /** The recipient SMS a change sends, if any: booked, picked up, delivered or failed. */
@@ -92,6 +105,13 @@ export interface WebhookBody {
     readonly dueAt?: string;
     readonly estimatedArrivalAt?: string;
     readonly lateMinutes?: number;
+    /** A `delivery.recipient-request` body: the window the recipient asked for. */
+    readonly request?: {
+      readonly id: string;
+      readonly kind: string;
+      readonly windowStart: string;
+      readonly windowEnd: string;
+    };
   };
 }
 
@@ -113,6 +133,16 @@ export function webhookBody(marketId: MarketId, change: DeliveryChange): Webhook
             dueAt: change.delay.dueAt.toString(),
             estimatedArrivalAt: change.delay.predictedAt.toString(),
             lateMinutes: change.delay.lateMinutes,
+          }),
+      ...(change.request === undefined
+        ? {}
+        : {
+            request: {
+              id: change.request.id,
+              kind: change.request.kind,
+              windowStart: change.request.windowStart.toString(),
+              windowEnd: change.request.windowEnd.toString(),
+            },
           }),
     },
   };

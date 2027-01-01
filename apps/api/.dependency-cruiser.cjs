@@ -35,6 +35,11 @@ const INVENTORY_ORDERING_PORT_FILE = '^src/modules/inventory/contracts/ordering-
 const COURIER_POSITIONS_CONTRACT_FILE =
   '^src/modules/tracking/contracts/courier-positions\\.contract\\.ts$';
 
+// delivery's DeliveryFeedbackFacts: a delivery's status, parties and proof photo without the
+// UseCaseGate, for the recipient's tracking page feedback only (handoff 95). Not in index.ts.
+const DELIVERY_FEEDBACK_FACTS_CONTRACT_FILE =
+  '^src/modules/delivery/contracts/delivery-feedback-facts\\.contract\\.ts$';
+
 const MARKET_EXEMPTION_FILE = '^src/platform/market-context/no-market-context\\.decorator\\.ts$';
 const MARKET_EXEMPTION_IMPORTERS = [
   '^src/platform/market-context/market-context\\.guard\\.ts$',
@@ -370,6 +375,7 @@ module.exports = {
           APPROVED_SELLER_ZONES_CONTRACT_FILE,
           INVENTORY_ORDERING_PORT_FILE,
           COURIER_POSITIONS_CONTRACT_FILE,
+          DELIVERY_FEEDBACK_FACTS_CONTRACT_FILE,
         ],
       },
     },
@@ -405,6 +411,18 @@ module.exports = {
       severity: 'error',
       from: { pathNot: ['^src/modules/tracking/', '^src/modules/dispatch/infrastructure/'] },
       to: { path: COURIER_POSITIONS_CONTRACT_FILE },
+    },
+    {
+      name: 'delivery-feedback-facts-are-for-feedback',
+      comment:
+        "Only feedback's infrastructure imports delivery's DeliveryFeedbackFacts " +
+        '(contracts/delivery-feedback-facts.contract.ts): it reads a delivery and its proof photo ' +
+        'without the UseCaseGate (handoff 95). Not an index.ts, so no re-export carries it further.',
+      severity: 'error',
+      from: {
+        pathNot: ['^src/modules/delivery/', '^src/modules/feedback/infrastructure/'],
+      },
+      to: { path: DELIVERY_FEEDBACK_FACTS_CONTRACT_FILE },
     },
     {
       name: 'approved-seller-zones-contract-is-for-certification',

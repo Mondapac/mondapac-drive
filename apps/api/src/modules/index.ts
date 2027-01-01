@@ -4,6 +4,7 @@ import { AgentsModule } from './agents';
 import { BillingModule } from './billing';
 import { DeliveryModule } from './delivery';
 import { DispatchModule } from './dispatch';
+import { FeedbackModule } from './feedback';
 import { FleetModule } from './fleet';
 import { ForecastingModule } from './forecasting';
 import { IdentityModule } from './identity';
@@ -28,4 +29,5 @@ export const CORE_MODULES = [
   SettingsModule,
   PlacesModule,
   ForecastingModule,
+  FeedbackModule,
 ];

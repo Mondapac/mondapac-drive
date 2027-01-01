@@ -12,6 +12,7 @@ import { FLEET_PERMISSIONS } from '../../src/modules/fleet/contracts/permissions
 import { IDENTITY_PERMISSIONS } from '../../src/modules/identity/contracts/permissions';
 import { NOTIFICATIONS_PERMISSIONS } from '../../src/modules/notifications/contracts/permissions';
 import { PAYOUTS_PERMISSIONS } from '../../src/modules/payouts/contracts/permissions';
+import { FEEDBACK_PERMISSIONS } from '../../src/modules/feedback/contracts/permissions';
 import { PLACES_PERMISSIONS } from '../../src/modules/places/contracts/permissions';
 import { REPORTING_PERMISSIONS } from '../../src/modules/reporting/contracts/permissions';
 import { FORECASTING_PERMISSIONS } from '../../src/modules/forecasting/contracts/permissions';
@@ -37,6 +38,7 @@ export function realPermissionRegistry(): PermissionRegistry {
   registry.register('billing', BILLING_PERMISSIONS);
   registry.register('reporting', REPORTING_PERMISSIONS);
   registry.register('places', PLACES_PERMISSIONS);
+  registry.register('feedback', FEEDBACK_PERMISSIONS);
   registry.register('forecasting', FORECASTING_PERMISSIONS);
   registry.register('settings', SETTINGS_PERMISSIONS);
   registry.seal();

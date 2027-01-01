@@ -28,7 +28,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'operator',
-    seedVersion: 14,
+    seedVersion: 15,
     nameKey: 'identity.role.operator',
     permissionKeys: [
       'identity.admin-account.view',
@@ -70,6 +70,9 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       'places.place.manage',
       // Handoff 100: the demand forecast, gaps, open shifts and the forecast's accuracy.
       'forecasting.forecast.view',
+      // Package 95: ratings, the review list, problem reports, requests and tips; close them.
+      'feedback.feedback.view',
+      'feedback.feedback.manage',
     ],
   },
   {
@@ -79,7 +82,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'dispatcher',
-    seedVersion: 12,
+    seedVersion: 13,
     nameKey: 'identity.role.dispatcher',
     permissionKeys: [
       'identity.courier-account.view',
@@ -119,6 +122,8 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       // Handoff 100: the demand forecast, and open shifts for gig couriers from its gaps.
       'forecasting.forecast.view',
       'forecasting.open-shift.manage',
+      // Package 95: read ratings, problem reports and the recipient's requests.
+      'feedback.feedback.view',
     ],
   },
 ];

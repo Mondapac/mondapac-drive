@@ -45,6 +45,8 @@ export interface DeliveryEventInput {
     readonly notifyRecipient: boolean;
     readonly notifyMerchant: boolean;
   };
+  /** A `delivery.recipient-request` (handoff 95): the window asked for. */
+  readonly request?: NonNullable<DeliveryChange['request']>;
 }
 
 /** What one change queued: webhook calls written, and whether a recipient SMS was. */
@@ -117,6 +119,7 @@ export class RecordDeliveryChange extends UseCase<
               lateMinutes: input.delay.lateMinutes,
             },
           }),
+      ...(input.request === undefined ? {} : { request: input.request }),
     };
     const body = JSON.stringify(webhookBody(market.marketId, change));
     // A delay tells only whom the Market's delay watch names (dispatch decided it).

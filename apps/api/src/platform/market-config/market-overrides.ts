@@ -34,6 +34,7 @@ export const SETTING_SECTIONS = [
   'seller-sla',
   'places',
   'forecasting',
+  'tracking-page',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -192,6 +193,44 @@ const FORECASTING_INTEGERS = [
   'openShifts.minMinutes',
   'openShifts.maxPerCourierPerDay',
   'openShifts.claimCutoffMinutes',
+] as const;
+/** The tracking page's switches, numbers and lists (handoff 95), in the order the panel shows them. */
+const TRACKING_PAGE_BOOLEANS = [
+  'actions.instructions',
+  'actions.dropPreference',
+  'actions.reschedule',
+  'actions.redelivery',
+  'actions.proofPhoto',
+  'actions.reportProblem',
+  'ratings.recipientEnabled',
+  'ratings.courierEnabled',
+  'tips.enabled',
+] as const;
+const TRACKING_PAGE_INTEGERS = [
+  'preferences.maxLength',
+  'preferences.maxChanges',
+  'reschedule.minLeadMinutes',
+  'reschedule.maxDaysAhead',
+  'reschedule.windowMinutes',
+  'reschedule.maxRequests',
+  'ratings.windowDays',
+  'ratings.reviewAtOrBelow',
+  'ratings.commentMaxLength',
+  'problems.maxPerDelivery',
+  'problems.commentMaxLength',
+  'tips.maxMinor',
+  'tips.windowHours',
+  'retention.instructionsDays',
+  'retention.feedbackDays',
+  'retention.proofPhotoDays',
+] as const;
+const TRACKING_PAGE_LISTS = [
+  'ratings.tags.delivery',
+  'ratings.tags.pickup',
+  'ratings.tags.dropoff',
+  'problems.types',
+  'tips.presetsMinor',
+  'languages',
 ] as const;
 const PLANNER_BOOLEANS = ['lockManualEdits', 'roadLines'] as const;
 const PLANNER_NUMBERS = ['averageSpeedKmh', 'roadFactor'] as const;
@@ -405,6 +444,21 @@ export function leavesOf(
         ...FORECASTING_INTEGERS.map((leaf) => integer(`forecasting.${leaf}`)),
         { path: 'forecasting.deliveriesPerCourierHour', kind: 'number' },
         { path: 'forecasting.events', kind: 'list' },
+      ];
+    // The recipient's tracking page, ratings and tips (handoff 95): two admins (tips move money).
+    case 'tracking-page':
+      return [
+        ...TRACKING_PAGE_BOOLEANS.map((leaf) => ({
+          path: `trackingPage.${leaf}`,
+          kind: 'boolean' as const,
+        })),
+        ...TRACKING_PAGE_INTEGERS.map((leaf) => integer(`trackingPage.${leaf}`)),
+        { path: 'trackingPage.reschedule.dayStart', kind: 'text' },
+        { path: 'trackingPage.reschedule.dayEnd', kind: 'text' },
+        ...TRACKING_PAGE_LISTS.map((leaf) => ({
+          path: `trackingPage.${leaf}`,
+          kind: 'list' as const,
+        })),
       ];
     case 'service-areas':
       return areas.flatMap((area) => [

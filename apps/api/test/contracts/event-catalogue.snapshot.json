@@ -134,6 +134,15 @@
     }
   },
   {
+    "type": "dispatch.assignment-declined.v1",
+    "aggregateType": "dispatch-job",
+    "fields": {
+      "deliveryId": "id",
+      "courierId": "id",
+      "reason": "enumOf(vehicle-problem|safety-concern|on-break|cannot-carry|other)"
+    }
+  },
+  {
     "type": "dispatch.courier-assigned.v1",
     "aggregateType": "dispatch-job",
     "fields": {
@@ -158,12 +167,15 @@
     }
   },
   {
-    "type": "dispatch.assignment-declined.v1",
-    "aggregateType": "dispatch-job",
+    "type": "dispatch.delivery-delayed.v1",
+    "aggregateType": "dispatch-eta-watch",
     "fields": {
       "deliveryId": "id",
-      "courierId": "id",
-      "reason": "enumOf(vehicle-problem|safety-concern|on-break|cannot-carry|other)"
+      "dueAt": "instant",
+      "predictedAt": "instant",
+      "lateMinutes": "integer",
+      "notifyRecipient": "boolean",
+      "notifyMerchant": "boolean"
     }
   },
   {
@@ -172,15 +184,6 @@
     "fields": {
       "deliveryId": "id",
       "rounds": "integer"
-    }
-  },
-  {
-    "type": "dispatch.route-released.v1",
-    "aggregateType": "dispatch-route",
-    "fields": {
-      "routeId": "id",
-      "courierId": "id",
-      "stops": "integer"
     }
   },
   {
@@ -231,15 +234,34 @@
     }
   },
   {
-    "type": "dispatch.delivery-delayed.v1",
-    "aggregateType": "dispatch-eta-watch",
+    "type": "dispatch.route-released.v1",
+    "aggregateType": "dispatch-route",
     "fields": {
+      "routeId": "id",
+      "courierId": "id",
+      "stops": "integer"
+    }
+  },
+  {
+    "type": "feedback.problem-reported.v1",
+    "aggregateType": "feedback-problem",
+    "fields": {
+      "problemId": "id",
       "deliveryId": "id",
-      "dueAt": "instant",
-      "predictedAt": "instant",
-      "lateMinutes": "integer",
-      "notifyRecipient": "boolean",
-      "notifyMerchant": "boolean"
+      "merchantId": "id",
+      "type": "enumOf(not-received|damaged|wrong-item|missing-item|late|courier-conduct|other)"
+    }
+  },
+  {
+    "type": "feedback.recipient-request-made.v1",
+    "aggregateType": "feedback-request",
+    "fields": {
+      "requestId": "id",
+      "deliveryId": "id",
+      "merchantId": "id",
+      "kind": "enumOf(reschedule|redelivery)",
+      "windowStart": "instant",
+      "windowEnd": "instant"
     }
   },
   {

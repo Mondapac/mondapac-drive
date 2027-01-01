@@ -80,6 +80,7 @@ import {
 } from './presentation/notifications.controller';
 import { deliveryChangeSubscriptions } from './presentation/subscribers/delivery-change.subscriptions';
 import { pushSubscriptions } from './presentation/subscribers/push.subscriptions';
+import { recipientRequestSubscriptions } from './presentation/subscribers/recipient-request.subscriptions';
 
 /** A merchant's change of its own subscription: the gate, the store, the signer, the audit. */
 function subscriptionChange<U>(
@@ -409,6 +410,8 @@ function subscriptionChange<U>(
         message: SendMessagePush,
       ) => [
         ...deliveryChangeSubscriptions(record),
+        // Handoff 95: the recipient's request for a new window as `delivery.recipient-request`.
+        ...recipientRequestSubscriptions(record),
         ...pushSubscriptions(push, forget),
         ...messagePushSubscriptions(message),
       ],
