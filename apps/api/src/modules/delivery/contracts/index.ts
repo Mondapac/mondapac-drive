@@ -47,3 +47,16 @@ export type { WaitingSeconds } from '../domain/waiting-time';
 // For incidents (handoff 92): the facts an incident copies from the delivery it reports on.
 export { DeliveryIncidentFacts } from '../application/use-cases/incident-facts.use-case';
 export type { DeliveryForIncident } from '../application/use-cases/incident-facts.use-case';
+export {
+  DeliveryPlacesView,
+  ViewStopsOfDeliveries,
+} from '../application/use-cases/places-view.use-case';
+export type {
+  DeliveryForPlaces,
+  PlaceStop,
+  StopArrival,
+} from '../application/use-cases/places-view.use-case';
+export { RecordAutoArrival, UndoAutoArrival } from '../application/use-cases/auto-arrival.use-case';
+export { ViewAssignment } from '../application/use-cases/courier-deliveries.use-case';
+export { ViewDelivery } from '../application/use-cases/admin-deliveries.use-case';
+export type { DeliveryState } from '../domain/delivery';

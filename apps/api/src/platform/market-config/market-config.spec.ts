@@ -69,6 +69,7 @@ const ZZ_FILE = JSON.parse(
   billing: unknown;
   incidents: { credit: { maxAmount: number } };
   ai: unknown;
+  places: unknown;
 };
 const DISPATCH = {
   offerTimeoutSeconds: 30,
@@ -189,6 +190,7 @@ const VALID = {
   billing: ZZ_FILE.billing,
   incidents: ZZ_FILE.incidents,
   ai: ZZ_FILE.ai,
+  places: ZZ_FILE.places,
   events: { inboxRetentionDays: 30 },
 };
 

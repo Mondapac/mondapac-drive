@@ -52,7 +52,9 @@ export type InvalidUnitOfWorkOptionsReason =
   | 'read-only-run-once'
   | 'unknown-isolation'
   | 'timeout-out-of-range'
-  | 'lock-timeout-out-of-range';
+  | 'lock-timeout-out-of-range'
+  | 'read-only-with-statement-timeout'
+  | 'statement-timeout-out-of-range';
 
 /**
  * The market guard refused a query (P 4). The reason is one of a closed set of codes, with the

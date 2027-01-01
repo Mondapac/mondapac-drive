@@ -64,6 +64,7 @@ const AUDITING_MODULES: readonly string[] = [
   'IncidentsModule',
   'NotificationsModule',
   'PayoutsModule',
+  'PlacesModule',
   'SettingsModule',
   'TrackingModule',
 ];
@@ -407,6 +408,7 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       ['IncidentsModule', 'incidents'],
       ['NotificationsModule', 'notifications'],
       ['PayoutsModule', 'payouts'],
+      ['PlacesModule', 'places'],
       ['SettingsModule', 'settings'],
       ['TrackingModule', 'tracking'],
     ]);
@@ -448,6 +450,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       ['NotificationsModule', 'writer'],
       ['PayoutsModule', 'actions'],
       ['PayoutsModule', 'writer'],
+      ['PlacesModule', 'actions'],
+      ['PlacesModule', 'writer'],
       ['SettingsModule', 'actions'],
       ['SettingsModule', 'writer'],
       ['TrackingModule', 'actions'],
@@ -548,6 +552,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       `${path.join('modules', 'notifications', 'notifications.module.ts')}: registerAuditActions('notifications')`,
       `${path.join('modules', 'payouts', 'payouts.module.ts')}: auditWriterFor('payouts')`,
       `${path.join('modules', 'payouts', 'payouts.module.ts')}: registerAuditActions('payouts')`,
+      `${path.join('modules', 'places', 'places.module.ts')}: auditWriterFor('places')`,
+      `${path.join('modules', 'places', 'places.module.ts')}: registerAuditActions('places')`,
       `${path.join('modules', 'settings', 'settings.module.ts')}: auditWriterFor('settings')`,
       `${path.join('modules', 'settings', 'settings.module.ts')}: registerAuditActions('settings')`,
       `${path.join('modules', 'tracking', 'tracking.module.ts')}: auditWriterFor('tracking')`,

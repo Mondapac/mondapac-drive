@@ -202,6 +202,15 @@ export const adminNav: NavConfig = {
       group: 'integrations',
       anyOf: ['identity.merchant.view'],
     },
+    // Package 94: what couriers have added to addresses (entrance, parking, pin, notes).
+    {
+      id: 'places',
+      icon: 'map-pin',
+      labelKey: 'nav.places',
+      href: '/places',
+      group: 'deliveries',
+      anyOf: ['places.place.view'],
+    },
     {
       id: 'settings',
       icon: 'sliders',

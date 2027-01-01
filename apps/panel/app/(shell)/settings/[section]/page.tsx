@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import { RolesNoAccess } from '../../../../src/roles/roles-page-gate.tsx';
+import { GeofenceSummaryCard } from '../../../../src/places/geofence-summary-card.tsx';
 import { panelHostFor } from '../../../../src/server/bff.ts';
 import { panelConfig } from '../../../../src/server/config.ts';
 import { mapConfig } from '../../../../src/server/map-config.ts';
@@ -235,6 +236,8 @@ export default async function SettingsSectionPage({
           <AiStatusCard status={aiStatus} />
         </div>
       ) : null}
+
+      {page.section === 'places' ? <GeofenceSummaryCard /> : null}
 
       <SettingsForm
         page={page}

@@ -113,6 +113,8 @@ const LEAD_KEYS = [
   'identity.platform-role.assign',
   'identity.platform-role.view',
   'notifications.recipient-sms.resend',
+  'places.place.manage',
+  'places.place.view',
   'reporting.report.export',
   'reporting.money.view',
   'reporting.report.view',
@@ -357,11 +359,11 @@ describe.each(TEST_MARKETS)('ListPlatformRoles in market %s (slice 10a)', (code)
       roleId: roleOf('operator'),
       kind: 'default',
       seedCode: 'operator',
-      permissionCount: 30,
+      permissionCount: 32,
       grantable: true,
     });
     expect(byId(items, roleOf('operator')).name).toBeNull();
-    expect(byId(items, roleOf('operator')).permissionKeys).toHaveLength(30);
+    expect(byId(items, roleOf('operator')).permissionKeys).toHaveLength(32);
     expect(byId(items, LEAD_ROLE)).toMatchObject({
       kind: 'custom',
       seedCode: null,

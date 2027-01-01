@@ -4,7 +4,8 @@
 // `tracking.breadcrumbRetentionDays` and then deleted by the `tracking.purge-expired` job. Other
 // modules' records are referenced by id only.
 
-/// Tracking's view of one delivery, reported by delivery and dispatch.
+/// Tracking's view of one delivery, reported by delivery and dispatch. The running ones have a
+/// partial index (migration 20270101094200, not in this schema).
 model TrackingDelivery {
   marketId         String    @map("market_id") @db.VarChar(8)
   tenantId         String    @map("tenant_id")

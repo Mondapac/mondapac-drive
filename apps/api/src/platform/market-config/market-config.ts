@@ -10,6 +10,7 @@ import { agentsSchema } from './agents-config';
 import { billingSchema } from './billing-config';
 import { incidentsSchema } from './incidents-config';
 import { aiSchema } from './ai-config';
+import { placesSchema } from './places-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 const TIME_ZONES = new Set(Intl.supportedValuesOf('timeZone'));
@@ -1302,6 +1303,8 @@ const marketSchema = z
      * data; the settings inside default to off and 0.
      */
     ai: aiSchema,
+    /** Address memory and automatic arrival (package 94, places-config.ts). */
+    places: placesSchema,
     events: eventsSchema,
   })
   .refine((market) => market.supportedLocales.includes(market.defaultLocale), {

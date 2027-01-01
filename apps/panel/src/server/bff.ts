@@ -206,13 +206,21 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'incidents/admin/incidents/:id/close',
     'incidents/admin/incidents/:id/reopen',
     'incidents/admin/incidents/:id/courier-adjustment',
+    // Address memory (package 94, places.place.manage, audited): hide a courier's note.
+    'places/admin/places/:id/notes/:id/hide',
   ],
   PUT: [
     'identity/admin/roles/:id',
     'fleet/admin/couriers/:id/tax-registration',
     'fleet/admin/couriers/:id/vehicles/:id/capacity',
   ],
-  DELETE: ['identity/admin/roles/:id'],
+  DELETE: [
+    'identity/admin/roles/:id',
+    // Address memory (package 94, places.place.manage, audited): remove a place's access code,
+    // or forget its learned pin and samples.
+    'places/admin/places/:id/access-code',
+    'places/admin/places/:id/pin',
+  ],
   GET: [
     // Drive live map: a delivery's breadcrumb trail.
     'tracking/admin/deliveries/:id/trail',
