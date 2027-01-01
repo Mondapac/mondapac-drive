@@ -50,6 +50,8 @@ const requestLimitsSchema = z.strictObject({
   anonymousIdentityPerMinute: perMinute,
   /** Every other market-scoped route. */
   defaultPerMinute: perMinute,
+  /** A courier's emergency button and "I'm safe now" (package 91): their own budget. */
+  safetyEmergencyPerMinute: perMinute.default(120),
 });
 
 /** Minutes, at most 60 days: the unit of every lifetime, window and block below. */

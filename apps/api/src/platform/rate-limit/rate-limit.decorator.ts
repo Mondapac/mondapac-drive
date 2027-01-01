@@ -7,11 +7,15 @@ import { Reflector } from '@nestjs/core';
  * - `anonymous-identity`: anonymous `identity` routes (sign-up, sign-in, reset requests), the
  *   ones that hash a password or send a mail. 20 a minute for AU.
  * - `default`: every other market-scoped route. 300 a minute for AU.
+ * - `safety-emergency`: a courier's emergency button and "I'm safe now" (package 91). Its own
+ *   budget, so no other traffic from the same origin (a carrier's shared address, heartbeats)
+ *   can use it up; and the only class that lets the request through when the limiter cannot
+ *   decide, because refusing an emergency is worse than an unlimited one.
  *
  * A new class also needs a migration that widens `rate_limit_counters_key_check`
  * (docs/design/data/platform.md section 12), or its requests fail closed with 503.
  */
-export const RATE_LIMIT_CLASSES = ['anonymous-identity', 'default'] as const;
+export const RATE_LIMIT_CLASSES = ['anonymous-identity', 'default', 'safety-emergency'] as const;
 export type RateLimitClass = (typeof RATE_LIMIT_CLASSES)[number];
 
 /** The metadata of {@link RateLimit}; read only by the rate-limit guard. */

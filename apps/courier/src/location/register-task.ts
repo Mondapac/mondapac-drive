@@ -1,6 +1,9 @@
 import * as TaskManager from 'expo-task-manager';
 import { courierApi } from '../api';
+import { systemClock } from '../platform/clock/clock';
+import { syncSafetyReminders } from '../safety/device-reminders';
 import {
+  activeJobMemory,
   clearSession,
   isOnlineFlagSet,
   loadSession,
@@ -18,5 +21,10 @@ TaskManager.defineTask<unknown>(LOCATION_TASK, (body: TaskBody) =>
     isOnline: isOnlineFlagSet,
     stopUpdates: stopTracking,
     clearSession,
+    safety: {
+      activeDelivery: () => activeJobMemory.current(),
+      now: () => systemClock.now(),
+      syncReminders: syncSafetyReminders,
+    },
   }),
 );

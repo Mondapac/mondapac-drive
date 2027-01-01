@@ -783,6 +783,11 @@
       "remove": "Unblock {{place}}",
       "added": "Blocked {{date}}",
       "until": "Blocked until {{date}}"
+    },
+    "reminder": {
+      "checkInTitle": "Safety check-in due",
+      "checkInBody": "Open the app and tap I'm OK so operations know you're safe.",
+      "checkBody": "You haven't moved for a while. Open the app to tell us you're all right."
     }
   }
 }

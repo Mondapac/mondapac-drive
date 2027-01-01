@@ -149,6 +149,9 @@ jest.mock('expo-notifications', () => ({
   addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
   getLastNotificationResponse: jest.fn(() => null),
   clearLastNotificationResponse: jest.fn(),
+  SchedulableTriggerInputTypes: { DATE: 'date' },
+  scheduleNotificationAsync: jest.fn(() => Promise.resolve('scheduled')),
+  cancelScheduledNotificationAsync: jest.fn(() => Promise.resolve()),
 }));
 
 // React Native's Jest preset answers AppState listeners with nothing; the home screen removes
