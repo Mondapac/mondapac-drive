@@ -32,6 +32,7 @@ export const SETTING_SECTIONS = [
   'ai',
   'eta-watch',
   'seller-sla',
+  'scanning',
   'places',
   'forecasting',
   'quote-terms',
@@ -377,6 +378,18 @@ export function leavesOf(
     // The Market's AI settings (handoff 84): one senior admin, audited. The Market's own regions
     // (`ai.routing`) are file only; which route kinds may process outside them, and each
     // capability's routes in order, are settings (package 85, ADR-0003).
+    // Parcel scanning and labels (package 93): one operations admin, audited.
+    case 'scanning':
+      return [
+        { path: 'delivery.scanning.pickup', kind: 'text' },
+        { path: 'delivery.scanning.dropoff', kind: 'text' },
+        { path: 'delivery.scanning.allowManualEntry', kind: 'boolean' },
+        { path: 'delivery.scanning.labelFormat', kind: 'text' },
+        integer('delivery.scanning.maxParcels'),
+        integer('delivery.scanning.pointRetentionDays'),
+        { path: 'delivery.scanning.areas', kind: 'json' },
+        { path: 'delivery.scanning.merchants', kind: 'json' },
+      ];
     case 'ai':
       return [
         { path: 'ai.stopped', kind: 'boolean' },

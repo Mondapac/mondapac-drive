@@ -107,6 +107,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.operations.manage'],
       },
+      // Package 93: when couriers scan parcels, typed codes and the labels Drive prints.
+      {
+        id: 'scanning',
+        labelKey: 'settings.hub.link.scanning',
+        keywordsKey: 'settings.hub.words.scanning',
+        descriptionKey: 'settings.hub.about.scanning',
+        href: '/settings/scanning',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
       // What a quote tells the merchant beside its price (package 109): one admin, audited.
       {
         id: 'quote-terms',

@@ -279,6 +279,18 @@
     }
   },
   {
+    "action": "delivery.custody.overridden",
+    "targetType": "delivery.delivery",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "guard": "enumOf(parcel.scan-required|parcel.wrong-parcel)",
+      "missing": "integer",
+      "stage": "enumOf(pickup|dropoff)"
+    }
+  },
+  {
     "action": "delivery.delivery.booked-again",
     "targetType": "delivery.delivery",
     "targetId": "id",
@@ -1185,7 +1197,7 @@
     "after": {
       "effectiveFrom": "instant",
       "proposedBy": "id",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|forecasting|quote-terms|payouts-instant|communications|merchant-api|payments)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|scanning|places|forecasting|quote-terms|payouts-instant|communications|merchant-api|payments)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valuesDigest": "listOf(integer, max 8)"
     }
@@ -1199,7 +1211,7 @@
     "after": {
       "effectiveFrom": "instant",
       "resetToDefaults": "boolean",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|forecasting|quote-terms|payouts-instant|communications|merchant-api|payments)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|scanning|places|forecasting|quote-terms|payouts-instant|communications|merchant-api|payments)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valueCount": "integer",
       "valuesDigest": "listOf(integer, max 8)"

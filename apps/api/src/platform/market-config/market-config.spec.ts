@@ -291,6 +291,17 @@ describe('loadMarketConfigs', () => {
       },
       surcharges: NO_SURCHARGES,
       areaHours: {},
+      // No parcel scanning (package 93).
+      scanning: {
+        pickup: 'off',
+        dropoff: 'off',
+        allowManualEntry: true,
+        labelFormat: 'qr',
+        maxParcels: 20,
+        pointRetentionDays: 30,
+        areas: {},
+        merchants: {},
+      },
       // Package 109: the quote's ETA and validity.
       quoteTerms: {
         validMinutes: 10,

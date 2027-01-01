@@ -30,6 +30,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'operating-hours',
   'recipient-texts',
   'seller-sla',
+  'scanning',
   'quote-terms',
   'communications',
   'rate-card',
@@ -186,6 +187,22 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('payouts.instant.hours.from', 'text', 'instant-hours-from'),
     field('payouts.instant.hours.to', 'text', 'instant-hours-to'),
     // AI gateway lite (handoff 84): the emergency stop and the Market's caps in US dollars.
+    // Package 93: parcel scanning; the area and merchant overrides have their own editor.
+    {
+      ...field('delivery.scanning.pickup', 'choice', 'scan-pickup'),
+      choices: ['off', 'optional', 'required'],
+    },
+    {
+      ...field('delivery.scanning.dropoff', 'choice', 'scan-dropoff'),
+      choices: ['off', 'optional', 'required'],
+    },
+    field('delivery.scanning.allowManualEntry', 'toggle', 'scan-manual'),
+    {
+      ...field('delivery.scanning.labelFormat', 'choice', 'scan-label-format'),
+      choices: ['qr', 'code128'],
+    },
+    field('delivery.scanning.maxParcels', 'count', 'scan-max-parcels'),
+    field('delivery.scanning.pointRetentionDays', 'days', 'scan-point-retention'),
     field('ai.stopped', 'toggle', 'ai-stopped'),
     field('ai.caps.marketDayMicroUsd', 'usd', 'ai-market-day'),
     field('ai.caps.marketMonthMicroUsd', 'usd', 'ai-market-month'),
@@ -637,6 +654,22 @@ export function cardsOf(
         ...card('eta-watch-rescue', rescue),
       ];
     }
+    case 'scanning':
+      return [
+        ...card(
+          'scan-checks',
+          named(
+            'delivery.scanning.pickup',
+            'delivery.scanning.dropoff',
+            'delivery.scanning.allowManualEntry',
+            'delivery.scanning.pointRetentionDays',
+          ),
+        ),
+        ...card(
+          'scan-labels',
+          named('delivery.scanning.labelFormat', 'delivery.scanning.maxParcels'),
+        ),
+      ];
     case 'forecasting':
       return [
         ...card('forecast-state', named('forecasting.state')),

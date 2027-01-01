@@ -17,7 +17,10 @@ import { prepMinutesOf, readyFactsOf } from '../../domain/sellers-sla';
 import { ACCESS_DENIED, merchantOf } from '../deliveries';
 import { refusingBrokenRules, type DeliveryFailure } from '../failure';
 import type { DeliveryPricing, QuoteDeliveryInput } from '../pricing';
-import type { DeliveryRepository, MarketSettingsProvider } from '../ports';
+import type { DeliveryRepository, MarketSettingsProvider, ParcelCustodyRepository } from '../ports';
+import type { CustodyEntry } from '../../domain/custody';
+import { labelsFor } from '../../domain/parcel-labels';
+import { NO_SCANNING } from '../../domain/parcel-scanning';
 import type { CreditHoldCheck } from '../../../../platform/payments/credit-hold';
 
 /** The refusal while billing holds the merchant's credit (package 105). */
@@ -54,6 +57,11 @@ export interface BookDeliveryInput extends Omit<QuoteDeliveryInput, 'pickup' | '
    * after booking. Absent, an on-demand booking takes the Market's default (`seller-sla`).
    */
   readonly prepMinutes?: number;
+  /**
+   * The parcels, each with the merchant's barcode or none (package 93): a parcel without one gets
+   * a Drive code and label. Absent: one Drive-labelled parcel.
+   */
+  readonly parcels?: readonly { readonly barcode?: string }[];
 }
 
 /** The stop as stored: the request's, at its point, with the geocoder's suburb if any. */
@@ -90,6 +98,8 @@ export interface BookDeliveryDependencies {
   readonly ids: IdGenerator;
   readonly clock: Clock;
   readonly outbox: OutboxWriter;
+  /** Parcel labels (package 93). */
+  readonly custody: ParcelCustodyRepository;
   /** The Market's settings, for the seller SLA's prep minutes (package 101). */
   readonly markets?: MarketSettingsProvider;
   /** Billing's credit hold (package 105): a held merchant books nothing new. */
@@ -176,6 +186,23 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
           : prepMinutesOf(input.prepMinutes, delivery.mode, sla),
         delivery.createdAt,
       );
+      const maxParcels = (this.deps.markets?.get(market.marketId).scanning ?? NO_SCANNING)
+        .maxParcels;
+      const labels = labelsFor(delivery.id, input.parcels, maxParcels);
+      const labelled: CustodyEntry[] = labels.map((label) => ({
+        id: this.deps.ids.next<'CustodyEvent'>(),
+        deliveryId: delivery.id,
+        attempt: 1,
+        step: 'labelled',
+        stage: null,
+        code: label.code,
+        parcelSeq: label.seq,
+        method: null,
+        reason: null,
+        actor: { kind: 'merchant', id: merchantId },
+        point: null,
+        at: delivery.createdAt,
+      }));
       return this.deps.unitOfWork.run(
         market,
         async (): Promise<Result<BookedDelivery, DeliveryFailure>> => {
@@ -188,6 +215,7 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
               ready,
             )
           ) {
+            await this.deps.custody.insertLabels(market, delivery.id, labels, labelled);
             await this.deps.outbox.append(context, [bookedEvent(delivery)]);
             return ok({ delivery, created: true });
           }

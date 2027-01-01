@@ -161,6 +161,9 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // each audited by the API (delivery.delivery.manage; the credit request
     // delivery.credit.request), the operator's tracking link (tracking.link.issue) and the
     // recipient's tracking SMS sent again (notifications.recipient-sms.resend).
+    // Package 93: a dispatcher lifts a stage's scan guard with a reason (audited;
+    // delivery.delivery.manage).
+    'delivery/admin/deliveries/:id/custody/override',
     'delivery/admin/deliveries/:id/notes',
     'delivery/admin/deliveries/:id/dropoff',
     'delivery/admin/deliveries/:id/fail',
@@ -253,6 +256,10 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'dispatch/admin/deliveries/:id/rescue-options',
     // Package 81 (dispatch.route.view): a planned route's line on the planner map (read-only).
     'dispatch/admin/planner/routes/:id/line',
+    // Package 93 (delivery.delivery.view): a delivery's chain of custody, and its parcel
+    // labels as a PDF (same-origin only, below).
+    'delivery/admin/deliveries/:id/custody',
+    'delivery/admin/deliveries/:id/labels.pdf',
   ],
 };
 
@@ -263,6 +270,7 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
 const SAME_ORIGIN_GET: readonly string[] = [
   'fleet/admin/couriers/:id/documents/:id/file',
   'delivery/admin/deliveries/:id/proof-photos/:id',
+  'delivery/admin/deliveries/:id/labels.pdf',
 ];
 
 /**

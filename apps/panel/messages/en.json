@@ -3024,7 +3024,8 @@
         "payouts-instant": "Cash out now",
         "communications": "Calls and chat",
         "merchant-api": "Merchant API",
-        "payments": "Payments"
+        "payments": "Payments",
+        "scanning": "Parcel scanning"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -3054,7 +3055,8 @@
         "payouts-instant": "Couriers move settled earnings to a debit card in minutes, for a fee, with daily limits (needs a second admin)",
         "communications": "Masked calling, delivery chat, quick replies and how long transcripts are kept",
         "merchant-api": "The public API for other store systems: access, limits, sandbox and plugins",
-        "payments": "How merchants pay Drive: gateways, terms, automatic charges, credit, wallet and refunds."
+        "payments": "How merchants pay Drive: gateways, terms, automatic charges, credit, wallet and refunds.",
+        "scanning": "When couriers scan parcels, typed codes, labels and per-area or per-merchant rules"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -3084,7 +3086,8 @@
         "payouts-instant": "instant payout cash out debit card fee daily cap minimum hours stripe earnings",
         "communications": "phone, masking, messages, chat, quick replies, sms, blocked words, retention",
         "merchant-api": "api, developer, shopify, woocommerce, webhook, sandbox, rate limit, integration",
-        "payments": "stripe, square, card, direct debit, becs, wallet, prepaid, postpaid, credit limit, refund"
+        "payments": "stripe, square, card, direct debit, becs, wallet, prepaid, postpaid, credit limit, refund",
+        "scanning": "barcode, qr, label, parcel, custody, scan"
       }
     },
     "optional": "optional",
@@ -3288,7 +3291,9 @@
       "payments-auto": "Automatic charging",
       "payments-credit": "Credit",
       "payments-wallet": "Wallet top-ups",
-      "payments-refunds": "Refunds"
+      "payments-refunds": "Refunds",
+      "scan-checks": "Scanning checks",
+      "scan-labels": "Parcels and labels"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3489,7 +3494,13 @@
       "pay-top-up-max": "Largest top-up",
       "pay-auto-top-up-below": "Top up when the balance falls below",
       "pay-auto-top-up-amount": "Automatic top-up amount",
-      "pay-refund-days": "Days a charge can be refunded"
+      "pay-refund-days": "Days a charge can be refunded",
+      "scan-pickup": "Scan at pickup",
+      "scan-dropoff": "Scan at drop-off",
+      "scan-manual": "Couriers may type a code",
+      "scan-label-format": "Label format",
+      "scan-max-parcels": "Most parcels per delivery",
+      "scan-point-retention": "Keep the courier's position at a scan for"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3682,7 +3693,13 @@
       "pay-top-up-max": "For top-ups an admin takes.",
       "pay-auto-top-up-below": "Prepaid accounts only. 0 turns it off.",
       "pay-auto-top-up-amount": "Charged to the default method. 0 turns it off.",
-      "pay-refund-days": "Counted from the day of the charge."
+      "pay-refund-days": "Counted from the day of the charge.",
+      "scan-pickup": "Required stops the pickup until every parcel is scanned.",
+      "scan-dropoff": "Required stops the delivery until every parcel is scanned.",
+      "scan-manual": "For a code the camera cannot read. The courier gives a reason, which is kept in the custody log.",
+      "scan-label-format": "The kind of code on the labels Drive prints.",
+      "scan-max-parcels": "Bookings with more parcels are refused. From 1 to 50.",
+      "scan-point-retention": "After this many days the position is cleared from the custody log (privacy). The scan itself is kept. From 1 to 365."
     },
     "day": {
       "mon": "Monday",
@@ -3835,6 +3852,20 @@
         "off": "Off",
         "shadow": "Shadow",
         "on": "On"
+      },
+      "scan-pickup": {
+        "off": "Off",
+        "optional": "Optional",
+        "required": "Required"
+      },
+      "scan-dropoff": {
+        "off": "Off",
+        "optional": "Optional",
+        "required": "Required"
+      },
+      "scan-label-format": {
+        "qr": "QR code",
+        "code128": "Code 128 barcode"
       }
     },
     "windows": {
@@ -4148,6 +4179,33 @@
       "prefixes": {
         "label": "Prefixes, one per line",
         "help": "A recipient's number must start with one of these before Drive calls or texts it. Each starts with + and the country code."
+      }
+    },
+    "scanning": {
+      "follow": "Follow the wider rule",
+      "mode": {
+        "off": "Off",
+        "optional": "Optional",
+        "required": "Required"
+      },
+      "pickup-for": "Pickup, {name}",
+      "dropoff-for": "Drop-off, {name}",
+      "areas": {
+        "title": "Rules by service area",
+        "help": "An area rule replaces the Market rule for deliveries in that area.",
+        "none": "This Market has no service areas.",
+        "name": "Area {area}"
+      },
+      "merchants": {
+        "title": "Rules by merchant",
+        "help": "A merchant rule replaces both the area rule and the Market rule.",
+        "none": "No merchant has its own rule.",
+        "add-label": "Merchant",
+        "choose": "Choose a merchant",
+        "id-label": "Merchant id",
+        "add": "Add merchant rule",
+        "pick-error": "Choose a merchant first.",
+        "id-error": "Enter the merchant id in full."
       }
     }
   },
@@ -6383,6 +6441,94 @@
         "same-admin": "Another admin must decide this request.",
         "not-pending": "This request was already decided. Reload the page.",
         "not-yours": "Only the admin who asked can withdraw it."
+      }
+    }
+  },
+  "custody": {
+    "title": "Chain of custody",
+    "unavailable": "The custody record could not be loaded. Reload the page to try again.",
+    "labels": "Download labels (PDF)",
+    "manual-on": "Couriers may type a code the camera cannot read.",
+    "manual-off": "Codes can only be scanned with the camera.",
+    "stage": {
+      "pickup": "Pickup",
+      "dropoff": "Drop-off"
+    },
+    "mode": {
+      "off": "Scanning is off.",
+      "optional": "Scanning is optional.",
+      "required": "Every parcel must be scanned."
+    },
+    "guard": {
+      "clear": "Clear",
+      "blocked": "Blocked",
+      "off": "Not checked"
+    },
+    "why": {
+      "scan-required": "Parcels have not been scanned.",
+      "wrong-parcel": "The last scan was a parcel of another delivery."
+    },
+    "missing": "Missing:",
+    "no-parcels": "No parcels are recorded for this delivery.",
+    "parcels-caption": "Parcels of this delivery",
+    "parcel": "Parcel",
+    "code": "Code",
+    "source": "Code from",
+    "from": {
+      "merchant": "Merchant",
+      "drive": "Drive"
+    },
+    "parcel-n": "Parcel {n}:",
+    "all-parcels": "All parcels",
+    "log": "Custody log",
+    "log-empty": "Nothing has been recorded yet.",
+    "step": {
+      "labelled": "Parcel registered",
+      "scanned": "Scanned",
+      "wrong_parcel": "Wrong parcel scanned",
+      "override": "Guard overridden",
+      "handed_to_courier": "Handed to courier",
+      "handed_to_recipient": "Handed to recipient",
+      "returned_to_sender": "Returned to sender"
+    },
+    "method": {
+      "camera": "Camera scan",
+      "manual": "Typed by hand: {reason}"
+    },
+    "reason": "Reason: {reason}",
+    "actor": {
+      "courier": "Courier {name}",
+      "admin": "Admin {name}",
+      "merchant": "Merchant {name}",
+      "system": "System"
+    },
+    "no-location": "no location",
+    "attempt": "attempt {n}",
+    "override": {
+      "button": {
+        "pickup": "Override pickup scan",
+        "dropoff": "Override drop-off scan"
+      },
+      "body": {
+        "pickup": "The courier can then complete the pickup without the missing scans.",
+        "dropoff": "The courier can then complete the delivery despite the scan problem."
+      },
+      "reason": "Reason",
+      "help": "Kept in the custody log and the audit record.",
+      "action": "Override",
+      "done": {
+        "pickup": "Pickup scan overridden.",
+        "dropoff": "Drop-off scan overridden."
+      },
+      "no-permission": "A dispatcher can override this."
+    },
+    "error": {
+      "parcel": {
+        "override-not-needed": "This stage is no longer blocked.",
+        "reason-required": "Enter a reason."
+      },
+      "delivery": {
+        "not-found": "This delivery was not found."
       }
     }
   }
