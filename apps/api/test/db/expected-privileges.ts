@@ -126,7 +126,8 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     // Proof photos are append-only (20261026011000).
     'delivery.proof_photos': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     // Parcels and the custody log are append-only (20270101093000, package 93).
-    'delivery.parcels': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    // 20270101111000 (package 93 follow-up): DELETE to replace the parcels before any scan.
+    'delivery.parcels': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     'delivery.custody_events': { table: ['INSERT', 'SELECT'], columnUpdate: ['lat', 'lng'] },
     'delivery.delivery_events': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     'delivery.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },

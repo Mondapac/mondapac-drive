@@ -89,6 +89,21 @@ const language = z
 /** The drop-off of a booking: a stop, and the recipient's language. */
 const dropoffStop = stop.extend({ language: language.optional() });
 
+/** A delivery's parcels (package 93): 1 to 50, each with the merchant's barcode or none. */
+export const parcelList = z
+  .array(z.strictObject({ barcode: z.string().min(1).max(64).optional() }))
+  .min(1)
+  .max(50);
+
+/** `PUT /delivery/deliveries/:id/parcels`: the parcels as packed, replacing the booked list. */
+export const setParcelsBody = z.strictObject({ parcels: parcelList });
+
+/**
+ * `POST /delivery/deliveries/:id/ready`: optionally the parcels as packed (package 93). Other
+ * fields are ignored, as before the body had any (package 101's signal takes none).
+ */
+export const readyBody = z.object({ parcels: parcelList.optional() });
+
 /** A booking: the merchant is the API key's, never a field. */
 export const createDeliveryBody = z.strictObject({
   externalReference: plainText(z.string().min(1).max(128)),
@@ -129,11 +144,7 @@ export const createDeliveryBody = z.strictObject({
    * The parcels (package 93), each with the merchant's barcode or none: one without gets a Drive
    * code and label. Absent: one Drive-labelled parcel.
    */
-  parcels: z
-    .array(z.strictObject({ barcode: z.string().min(1).max(64).optional() }))
-    .min(1)
-    .max(50)
-    .optional(),
+  parcels: parcelList.optional(),
   ...shared,
 });
 

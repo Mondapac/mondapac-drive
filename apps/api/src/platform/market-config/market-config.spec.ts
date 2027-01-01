@@ -297,6 +297,7 @@ describe('loadMarketConfigs', () => {
         labelFormat: 'qr',
         maxParcels: 20,
         pointRetentionDays: 30,
+        maxParcelChanges: 10,
         areas: {},
         merchants: {},
       },

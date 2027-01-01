@@ -202,6 +202,7 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     },
     field('delivery.scanning.maxParcels', 'count', 'scan-max-parcels'),
     field('delivery.scanning.pointRetentionDays', 'days', 'scan-point-retention'),
+    field('delivery.scanning.maxParcelChanges', 'count', 'scan-max-parcel-changes'),
     field('ai.stopped', 'toggle', 'ai-stopped'),
     field('ai.caps.marketDayMicroUsd', 'usd', 'ai-market-day'),
     field('ai.caps.marketMonthMicroUsd', 'usd', 'ai-market-month'),
@@ -629,7 +630,11 @@ export function cardsOf(
         ),
         ...card(
           'scan-labels',
-          named('delivery.scanning.labelFormat', 'delivery.scanning.maxParcels'),
+          named(
+            'delivery.scanning.labelFormat',
+            'delivery.scanning.maxParcels',
+            'delivery.scanning.maxParcelChanges',
+          ),
         ),
       ];
     case 'forecasting':

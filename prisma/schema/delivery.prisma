@@ -244,7 +244,7 @@ model DeliveryParcel {
   marketId   String   @map("market_id") @db.VarChar(8)
   tenantId   String   @map("tenant_id")
   deliveryId String   @map("delivery_id") @db.Uuid
-  /// 1, 2, 3, ... in the order the booking listed them (CHECK 1..50).
+  /// 1, 2, 3, ... in the order the booking (or a later PUT parcels) listed them (CHECK 1..50).
   seq        Int      @db.SmallInt
   /// Printable ASCII, 1..64 characters (CHECK).
   code       String   @db.VarChar(64)

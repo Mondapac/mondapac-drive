@@ -39,6 +39,49 @@ export class PrismaParcelCustodyRepository implements ParcelCustodyRepository {
     await this.append(market, entries);
   }
 
+  async replaceLabels(
+    market: MarketContext,
+    deliveryId: Id<'Delivery'>,
+    labels: readonly ParcelLabel[],
+    entries: readonly CustodyEntry[],
+  ): Promise<void> {
+    await this.prisma.tx(market).deliveryParcel.deleteMany({
+      where: { marketId: market.marketId, tenantId: market.tenantId, deliveryId },
+    });
+    await this.insertLabels(market, deliveryId, labels, entries);
+  }
+
+  async labelledLists(
+    market: MarketContext,
+    deliveryId: Id<'Delivery'>,
+    upTo: number,
+  ): Promise<number> {
+    // Every list has exactly one parcel 1: its `labelled` entry counts the list.
+    return this.prisma.tx(market).deliveryCustodyEvent.count({
+      where: {
+        marketId: market.marketId,
+        tenantId: market.tenantId,
+        deliveryId,
+        step: 'labelled',
+        parcelSeq: 1,
+      },
+      take: upTo,
+    });
+  }
+
+  async hasScans(market: MarketContext, deliveryId: Id<'Delivery'>): Promise<boolean> {
+    const row = await this.prisma.tx(market).deliveryCustodyEvent.findFirst({
+      where: {
+        marketId: market.marketId,
+        tenantId: market.tenantId,
+        deliveryId,
+        step: { not: 'labelled' },
+      },
+      select: { id: true },
+    });
+    return row !== null;
+  }
+
   async labelsOf(market: MarketContext, deliveryId: Id<'Delivery'>): Promise<ParcelLabel[]> {
     const rows = await this.prisma.tx(market).deliveryParcel.findMany({
       where: { marketId: market.marketId, tenantId: market.tenantId, deliveryId },

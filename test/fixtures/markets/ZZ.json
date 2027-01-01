@@ -238,6 +238,7 @@
       "labelFormat": "code128",
       "maxParcels": 10,
       "pointRetentionDays": 7,
+      "maxParcelChanges": 3,
       "areas": {},
       "merchants": {}
     }

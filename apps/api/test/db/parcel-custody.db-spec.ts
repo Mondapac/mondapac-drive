@@ -25,6 +25,8 @@ import { ownerTestDatabaseUrl, testDatabaseUrl } from './test-database';
 
 const POSTCODE: Readonly<Record<string, string>> = { AU: '4000', ZZ: '1000' };
 const MAX_PARCELS: Readonly<Record<string, number>> = { AU: 20, ZZ: 10 };
+/** `scanning.maxParcelChanges` of each Market fixture. */
+const CHANGES: Readonly<Record<string, number>> = { AU: 10, ZZ: 3 };
 
 describe('parcel custody (database integration)', () => {
   let app: NestExpressApplication;
@@ -405,6 +407,110 @@ describe('parcel custody (database integration)', () => {
       expect(
         (await get(`/delivery/deliveries/${id}/labels.pdf`, otherMerchant.headers)).status,
       ).toBe(404);
+    });
+
+    it('lets the merchant set the parcels after booking, until the courier scans one', async () => {
+      const put = (id: string, headers: object, body: object) =>
+        request(server())
+          .put(`/delivery/deliveries/${id}/parcels`)
+          .set({ 'x-market-id': code, ...headers })
+          .send(body);
+      const { id } = await assigned();
+      const [booked] = (await custody(id)).parcels;
+      const barcode = `BOX-${randomUUID().slice(0, 8)}`;
+      const set = await put(id, merchant.headers, { parcels: [{}, { barcode }, {}] });
+      expect(set.status).toBe(200);
+      const body = set.body as {
+        parcels: { seq: number; code: string; source: string }[];
+        changed: boolean;
+      };
+      expect(body.changed).toBe(true);
+      expect(body.parcels.map((p) => [p.seq, p.source])).toEqual([
+        [1, 'drive'],
+        [2, 'merchant'],
+        [3, 'drive'],
+      ]);
+      // Parcel 1 keeps its Drive code: a label printed at booking stays right.
+      expect(body.parcels[0]!.code).toBe(booked!.code);
+      const view = await custody(id);
+      expect(view.parcels.map((p) => p.code)).toEqual(body.parcels.map((p) => p.code));
+      expect(view.entries.filter((e) => e.step === 'labelled')).toHaveLength(4);
+
+      const again = await put(id, merchant.headers, { parcels: [{}, { barcode }, {}] });
+      expect([again.status, (again.body as { changed: boolean }).changed]).toEqual([200, false]);
+      const codeOf = (answer: { body: unknown }) => (answer.body as { code: string }).code;
+      expect(codeOf(await put(id, merchant.headers, { parcels: [{ barcode }, { barcode }] }))).toBe(
+        'parcel.duplicate-code',
+      );
+      const tooMany = Array.from({ length: MAX_PARCELS[code]! + 1 }, () => ({}));
+      expect(codeOf(await put(id, merchant.headers, { parcels: tooMany }))).toBe('parcel.too-many');
+      expect((await put(id, merchant.headers, { parcels: [] })).status).toBe(400);
+      expect((await put(id, otherMerchant.headers, { parcels: [{}] })).status).toBe(404);
+      // The Market caps how often the list changes (AU 10, ZZ 3); the booking's list is the first.
+      for (let change = 2; change <= CHANGES[code]!; change += 1) {
+        const next = await put(id, merchant.headers, {
+          parcels: Array.from({ length: change % 2 === 0 ? 2 : 3 }, () => ({})),
+        });
+        expect(next.status).toBe(200);
+      }
+      const capped = await put(id, merchant.headers, { parcels: [{}, { barcode }, {}, {}] });
+      expect([capped.status, codeOf(capped)]).toEqual([409, 'parcel.too-many-changes']);
+      // The list as it stands is still answered (a retry after a lost answer), without a write.
+      const current = CHANGES[code]! % 2 === 0 ? [{}, {}] : [{}, {}, {}];
+      const retry = await put(id, merchant.headers, { parcels: current });
+      expect([retry.status, (retry.body as { changed: boolean }).changed]).toEqual([200, false]);
+
+      expect((await report(id, { type: 'arrived_at_pickup' })).status).toBe(200);
+      expect(
+        (await scan(id, 'pickup', [{ code: body.parcels[0]!.code, method: 'camera' }])).status,
+      ).toBe(200);
+      const locked = await put(id, merchant.headers, { parcels: [{}] });
+      expect([locked.status, codeOf(locked)]).toEqual([409, 'parcel.locked']);
+      const same = await put(id, merchant.headers, { parcels: current });
+      expect([same.status, (same.body as { changed: boolean }).changed]).toEqual([200, false]);
+
+      // The database refuses too, whoever asks (Hassan M1): a scanned delivery keeps its parcels.
+      const owner = new Client({ connectionString: ownerTestDatabaseUrl() });
+      await owner.connect();
+      try {
+        await expect(
+          owner.query('DELETE FROM delivery.parcels WHERE delivery_id = $1', [id]),
+        ).rejects.toThrow(/scanned delivery/u);
+      } finally {
+        await owner.end();
+      }
+      expect((await custody(id)).parcels).toHaveLength(current.length);
+    });
+
+    it('takes the parcels with the ready signal, and marks nothing ready when they are refused', async () => {
+      const ready = (id: string, body?: object) => {
+        const call = request(server())
+          .post(`/delivery/deliveries/${id}/ready`)
+          .set({ 'x-market-id': code, ...merchant.headers });
+        return body === undefined ? call : call.send(body);
+      };
+      const created = await book();
+      expect(created.status).toBe(201);
+      const { id } = created.body as { id: string };
+
+      const tooMany = Array.from({ length: MAX_PARCELS[code]! + 1 }, () => ({}));
+      const refused = await ready(id, { parcels: tooMany });
+      expect([refused.status, (refused.body as { code: string }).code]).toEqual([
+        422,
+        'parcel.too-many',
+      ]);
+
+      const marked = await ready(id, { parcels: [{}, {}] });
+      expect(marked.status).toBe(200);
+      expect(marked.body).toMatchObject({ deliveryId: id, changed: true });
+      expect((marked.body as { parcels: unknown[] }).parcels).toHaveLength(2);
+      expect((await custody(id)).parcels).toHaveLength(2);
+
+      // Without parcels the signal is as before: no `parcels` in the answer.
+      const repeat = await ready(id);
+      expect(repeat.status).toBe(200);
+      expect(repeat.body).toMatchObject({ changed: false });
+      expect(repeat.body).not.toHaveProperty('parcels');
     });
 
     it("prints the booking's display reference when it gives one, else its own reference", async () => {

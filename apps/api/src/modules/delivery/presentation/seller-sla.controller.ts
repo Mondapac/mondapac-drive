@@ -1,5 +1,15 @@
 import { RequiresApiScope } from '../../../platform/api-key-policy';
-import { Controller, Get, HttpCode, HttpException, Param, Post, Query, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpException,
+  Param,
+  Post,
+  Query,
+  Res,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { parseId, type CallContext, type Id, type Result } from '@mondapac-drive/shared-kernel';
 import type { Response } from 'express';
@@ -19,8 +29,11 @@ import {
   type ReadinessView,
   type Scorecard,
 } from '../application/use-cases/seller-sla.use-case';
+import { SetParcels } from '../application/use-cases/parcel-custody.use-case';
 import { scorecardCsv, type SellerScore } from '../domain/sellers-sla';
 import { MAX_SELLER_KEY, sellerKeyOf, type SellerRange } from '../domain/sellers';
+import { readyBody } from './delivery.schemas';
+import { presentParcels } from './parcel-custody.controller';
 
 // Package 101: the seller's order-ready signal (merchant API), the seller scorecard (panel and
 // the marketplace's weekly pull, JSON or CSV) and a delivery's readiness for operators.
@@ -30,6 +43,8 @@ const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'delivery.not-found': 404,
   'delivery.conflict': 409,
   'ready.too-late': 409,
+  'parcel.locked': 409,
+  'parcel.too-many-changes': 409,
   'scorecard.week-ahead': 422,
   'validation.failed': 400,
   ...ACCESS_DENIED_STATUS,
@@ -150,6 +165,7 @@ export class MerchantSellerSlaController {
   constructor(
     private readonly markReady: MarkOrderReady,
     private readonly merchantScorecards: ViewMerchantScorecards,
+    private readonly setParcels: SetParcels,
   ) {}
 
   @Post('deliveries/:id/ready')
@@ -160,11 +176,25 @@ export class MerchantSellerSlaController {
     summary: "Say one of the merchant's orders is ready for pickup",
     description:
       'Recorded once; a repeat answers the first signal with `changed: false`. 409 ' +
-      '`ready.too-late` after the pickup. With ready gating on, a held offer goes out at once.',
+      '`ready.too-late` after the pickup. With ready gating on, a held offer goes out at once. ' +
+      'Optional body `parcels` (package 93): the parcels as packed, set first as by PUT ' +
+      '`parcels`; when they are refused, the order is not marked ready.',
   })
-  async ready(@Call() context: CallContext, @Param('id') id: string) {
+  async ready(@Call() context: CallContext, @Param('id') id: string, @Body() body: unknown) {
     const deliveryId = deliveryIdOf(id);
-    return readinessBody(answer(await this.markReady.execute(context, { deliveryId })));
+    const input = parsed(() =>
+      readyBody.parse(
+        typeof body === 'object' && body !== null && !Array.isArray(body) ? body : {},
+      ),
+    );
+    const parcels =
+      input.parcels === undefined
+        ? undefined
+        : presentParcels(
+            answer(await this.setParcels.execute(context, { deliveryId, parcels: input.parcels })),
+          );
+    const ready = readinessBody(answer(await this.markReady.execute(context, { deliveryId })));
+    return parcels === undefined ? ready : { ...ready, parcels: parcels.parcels };
   }
 
   @Get('seller-scorecards')
