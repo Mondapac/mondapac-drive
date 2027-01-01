@@ -73,6 +73,27 @@ A booking may name the recipient's language for the SMS in `dropoff.language`:
 - It applies to every SMS of the delivery (booked, on the way, arriving, delivered, failed) and
   is kept when an operator books the delivery again. It is never in an event or a webhook.
 
+## Parcels and labels (optional, package 93)
+
+A booking may list its parcels: `parcels: [{ "barcode": "9300000000017" }, {}]` (1 to the
+Market's `scanning.maxParcels`, at most 50). A parcel with a `barcode` keeps it (printable
+ASCII, no spaces, 1-64 characters, unique in the booking); one without gets a Drive code such
+as `MDB2C3D4E5F601`. Without `parcels` the delivery has one Drive-labelled parcel. Too many
+answers 422 `parcel.too-many`, a code twice `parcel.duplicate-code`.
+
+`GET /delivery/deliveries/{id}/labels.pdf` (the merchant's own booking) answers the labels,
+one A6 page per parcel: delivery number, reference (`displayReference` when the booking gives
+one, else `externalReference`), drop-off suburb and postcode, "parcel i of
+n" and the code as a QR symbol or a Code 128 barcode (the Market's `scanning.labelFormat`).
+No name, phone or street is printed.
+
+Couriers scan the parcels at pickup and at the drop-off where the Market, area or merchant asks
+for it (`scanning.pickup` / `scanning.dropoff`: `off`, `optional`, `required`). Every scan,
+wrong parcel and dispatcher override is kept in the delivery's chain of custody (panel, delivery
+page). A wrong parcel, or a missing scan where required, holds pickup or delivery until the
+courier scans the right parcels or a dispatcher overrides with a reason (audited). The courier's
+position at a scan is cleared after `scanning.pointRetentionDays`.
+
 ## Prep time, order ready and the seller scorecard (package 101)
 
 - A booking may name the seller's expected prep minutes, `prepMinutes` (0 to 240, at most the

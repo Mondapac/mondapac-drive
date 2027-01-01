@@ -33,6 +33,7 @@ import type {
   PayoutOnboardingLink,
   VehicleInput,
 } from './schemas';
+import type { DeliveryParcels, ScanInput, ScanResult } from '../scan/schemas';
 import type { OpenShiftsApi } from '../open-shifts/api';
 import type { PlacesApi } from '../place-notes/api';
 
@@ -130,6 +131,10 @@ export interface CourierApi extends ChatApi, PlacesApi, OpenShiftsApi {
   registerPushDevice(device: PushDevice): Promise<void>;
   /** Stops offer pushes to this session's device; idempotent. */
   removePushDevice(): Promise<void>;
+  /** A job's parcels, the scanning rules of its stops and whether they hold it back. */
+  parcels(deliveryId: string): Promise<DeliveryParcels>;
+  /** Records parcel codes the courier scanned or typed at a stop (handoff 93). */
+  scanParcels(deliveryId: string, input: ScanInput): Promise<ScanResult>;
 }
 
 /**

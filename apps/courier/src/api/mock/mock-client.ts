@@ -28,6 +28,7 @@ import {
   type CourierRoute,
   type OnboardingRules,
 } from '../schemas';
+import { createMockParcels } from '../../scan/mock-parcels';
 import type {
   CourierStatement,
   DeliveryPay,
@@ -126,6 +127,7 @@ export function createMockCourierApi(options: MockOptions) {
   let pending: Offer | null = null;
   let offerCount = 0;
   const jobs = new Map<string, Job>();
+  const parcels = createMockParcels(jobs);
   const pings: LocationPing[] = [];
   const events: { deliveryId: string; event: JobEvent }[] = [];
   const pinAttempts = new Map<string, number>();
@@ -391,6 +393,14 @@ export function createMockCourierApi(options: MockOptions) {
   });
 
   const api: CourierApi = {
+    parcels(deliveryId) {
+      requireSession();
+      return new Promise((resolve) => resolve(parcels.parcels(deliveryId)));
+    },
+    scanParcels(deliveryId, input) {
+      requireSession();
+      return new Promise((resolve) => resolve(parcels.scan(deliveryId, input)));
+    },
     ...chat.api,
     ...places.api,
     ...openShifts.api,
@@ -560,6 +570,11 @@ export function createMockCourierApi(options: MockOptions) {
           pinAttempts.set(deliveryId, used + 1);
           return Promise.reject(new ApiError(422, 'delivery.pin-wrong'));
         }
+      }
+      try {
+        parcels.check(deliveryId, event.type);
+      } catch (error) {
+        return Promise.reject(error instanceof ApiError ? error : new Error(String(error)));
       }
       const updated: Job = { ...job, status: TO[event.type] };
       jobs.set(deliveryId, updated);
@@ -875,6 +890,7 @@ export function createMockCourierApi(options: MockOptions) {
 
   /** What tests read back. */
   const inspect = {
+    ...parcels.inspect,
     ...chat.inspect,
     pings: (): readonly LocationPing[] => pings,
     places: places.inspect,

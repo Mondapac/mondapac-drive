@@ -20,6 +20,8 @@ import { FailureForm } from '../components/FailureForm';
 import { ProofOfDelivery, proofReady, type ProofDraft } from '../components/ProofOfDelivery';
 import { TemperatureEntry } from '../components/TemperatureEntry';
 import { discardPhoto } from '../pod/photo';
+import { ScanPanel } from '../scan/ScanPanel';
+import { useCustody } from '../scan/use-custody';
 import {
   alreadyApplied,
   outOfOrder,
@@ -271,6 +273,9 @@ function JobSteps({
     },
   });
 
+  const custody = useCustody(job.id, status);
+  const [scanning, setScanning] = useState(false);
+
   const step = nextStep(status);
   const stopKind = currentStop(status);
   const stop = stopKind === 'pickup' ? job.pickup : stopKind === 'dropoff' ? job.dropoff : null;
@@ -330,7 +335,7 @@ function JobSteps({
             label={t('job.pickedUp')}
             busy={busy}
             testID={slideId}
-            disabled={!readingOk}
+            disabled={!readingOk || custody.blocked}
             onConfirm={() =>
               record.mutate({
                 type: 'picked_up',
@@ -353,7 +358,7 @@ function JobSteps({
             label={t('job.deliver')}
             busy={busy}
             testID="job-deliver"
-            disabled={!readingOk || !proofReady(proof)}
+            disabled={!readingOk || !proofReady(proof) || custody.blocked}
             onPress={() => deliver.mutate(temperatureCelsius)}
           />
         )}
@@ -443,6 +448,7 @@ function JobSteps({
         />
       ) : (
         <>
+          <ScanPanel custody={custody} error={error} onCameraChange={setScanning} />
           {(step === 'pick_up' || step === 'deliver') && (
             <TemperatureEntry
               temperature={job.parcel.temperature}
@@ -459,7 +465,7 @@ function JobSteps({
               onPress={() => void Linking.openURL(`tel:${settings.supportPhone}`)}
             />
           )}
-          {step === 'deliver' && check.kind !== 'breach' && (
+          {step === 'deliver' && check.kind !== 'breach' && !scanning && (
             <ProofOfDelivery draft={proof} onChange={changeProof} pinLocked={pinLocked} />
           )}
           {deliver.isPending && proof.kind === 'photo' && <Notice text={t('proof.uploading')} />}
