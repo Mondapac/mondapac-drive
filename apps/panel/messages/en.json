@@ -2986,7 +2986,8 @@
         "eta-watch": "Delay alerts and rescue",
         "places": "Places and arrival",
         "forecasting": "Demand forecast",
-        "quote-terms": "Quote ETA and validity"
+        "quote-terms": "Quote ETA and validity",
+        "payouts-instant": "Cash out now"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -3012,7 +3013,8 @@
         "eta-watch": "When a delivery counts as at risk or late, who is told, and whether it can move to another courier by itself",
         "places": "Automatic arrival at a stop, courier notes and access codes, learned pins and address warnings (needs a second admin)",
         "forecasting": "Expected deliveries, suggested couriers, open shifts for gig couriers, and holidays and promotions",
-        "quote-terms": "How long a merchant’s quote stays valid and the pickup and drop-off times it shows"
+        "quote-terms": "How long a merchant’s quote stays valid and the pickup and drop-off times it shows",
+        "payouts-instant": "Couriers move settled earnings to a debit card in minutes, for a fee, with daily limits (needs a second admin)"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -3038,7 +3040,8 @@
         "eta-watch": "eta watch delay late at risk alert rescue reassign automatic shadow sms webhook cold chain",
         "places": "places address geofence arrival radius notes gate door access code retention pin entrance parking warning",
         "forecasting": "forecast demand shifts gaps couriers promotion holiday accuracy mape",
-        "quote-terms": "quote, eta, expiry, valid, merchant, marketplace, arrival"
+        "quote-terms": "quote, eta, expiry, valid, merchant, marketplace, arrival",
+        "payouts-instant": "instant payout cash out debit card fee daily cap minimum hours stripe earnings"
       }
     },
     "optional": "optional",
@@ -3216,7 +3219,11 @@
       "forecast-state": "Demand forecast",
       "forecast-model": "How the forecast learns",
       "forecast-couriers": "Couriers it suggests",
-      "open-shifts": "Open shifts for gig couriers"
+      "open-shifts": "Open shifts for gig couriers",
+      "instant-switch": "Cash out now",
+      "instant-fee": "Fee to the courier",
+      "instant-limits": "Limits",
+      "instant-hours": "Hours"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3367,7 +3374,18 @@
       "forecast-accuracy-days": "Days the accuracy covers",
       "open-shift-min": "Shortest open shift",
       "open-shift-per-day": "Open shifts one courier may take a day",
-      "open-shift-cutoff": "Taking closes before the start"
+      "open-shift-cutoff": "Taking closes before the start",
+      "instant-state": "Cash out now",
+      "instant-fee-fixed": "Fixed fee",
+      "instant-fee-share": "Fee share",
+      "instant-fee-minimum": "Lowest fee",
+      "instant-minimum": "Smallest cash-out",
+      "instant-maximum": "Largest cash-out",
+      "instant-daily-cap": "Daily cap",
+      "instant-per-day": "Cash-outs a day",
+      "instant-settle": "Settling time",
+      "instant-hours-from": "Open from",
+      "instant-hours-to": "Open until"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3517,7 +3535,18 @@
       "forecast-accuracy-days": "7 to 90 days back, to yesterday.",
       "open-shift-min": "A short gap is stretched to this length so the shift is worth taking (60 to 720 minutes).",
       "open-shift-per-day": "How many open shifts one gig courier may take on one day.",
-      "open-shift-cutoff": "Couriers can take an open shift until this many minutes before it starts. They can let one go until it starts."
+      "open-shift-cutoff": "Couriers can take an open shift until this many minutes before it starts. They can let one go until it starts.",
+      "instant-state": "Off: couriers wait for the scheduled payout. Shadow: the app shows what a cash-out would pay, but none is made. On: a contractor with a payout account can cash out settled earnings to a debit card. The scheduled payout always pays the rest.",
+      "instant-fee-fixed": "Charged on every cash-out, on top of the share.",
+      "instant-fee-share": "Share of the amount cashed out, added to the fixed fee.",
+      "instant-fee-minimum": "A cash-out never costs less than this.",
+      "instant-minimum": "The smallest amount a courier can cash out, fee included.",
+      "instant-maximum": "The most one cash-out can take, fee included. Not above the daily cap.",
+      "instant-daily-cap": "The most one courier can cash out in a local day, fees included.",
+      "instant-per-day": "How many times one courier can cash out in a local day.",
+      "instant-settle": "Earnings younger than this wait, so a delivery reversed soon after is not paid out already.",
+      "instant-hours-from": "Local time, HH:MM. A cash-out can be asked from this time.",
+      "instant-hours-to": "Local time, HH:MM. Before the opening time means the hours run past midnight; the same time means all day."
     },
     "day": {
       "mon": "Monday",
@@ -3642,6 +3671,11 @@
       "forecast-state": {
         "off": "Off",
         "shadow": "Shadow (panel only)",
+        "on": "On"
+      },
+      "instant-state": {
+        "off": "Off",
+        "shadow": "Shadow (show only)",
         "on": "On"
       }
     },

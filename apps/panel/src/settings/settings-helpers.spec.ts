@@ -353,6 +353,44 @@ describe('smart dispatch and pay boost pages', () => {
     expect(boost[0]!.fields[1]!.unit).toBe('money');
   });
 
+  it('lays out cash out now (package 97): switch, fee, limits and hours, every field named', () => {
+    const paths: [string, unknown][] = [
+      ['payouts.instant.state', 'off'],
+      ['payouts.instant.feeFixed', 0],
+      ['payouts.instant.feeBps', 150],
+      ['payouts.instant.feeMinimum', 50],
+      ['payouts.instant.minimum', 1000],
+      ['payouts.instant.maximum', 50000],
+      ['payouts.instant.dailyCap', 100000],
+      ['payouts.instant.perDay', 3],
+      ['payouts.instant.settleMinutes', 60],
+      ['payouts.instant.hours.from', '06:00'],
+      ['payouts.instant.hours.to', '22:00'],
+    ];
+    const cards = cardsOf(
+      'payouts-instant',
+      paths.map(([path, value]) => leaf(path, value)),
+    );
+    expect(cards.map((card) => card.id)).toEqual([
+      'instant-switch',
+      'instant-fee',
+      'instant-limits',
+      'instant-hours',
+    ]);
+    expect(cards.flatMap((card) => card.fields).map((spec) => spec.path)).toHaveLength(
+      paths.length,
+    );
+    for (const card of cards) {
+      expect(t(card.titleKey)).not.toContain('settings.');
+      for (const spec of card.fields) {
+        expect(t(spec.labelKey)).not.toContain('settings.');
+        expect(t(spec.helpKey!)).not.toContain('settings.');
+      }
+    }
+    expect(cards[0]!.fields[0]!.choices).toEqual(['off', 'shadow', 'on']);
+    expect(t('settings.hub.about.payouts-instant')).toContain('second admin');
+  });
+
   it('gives the cold-chain limit its own page: no cards, the cold-chain editor only', () => {
     expect(SETTING_PAGES).toContain('cold-chain-dispatch');
     expect(cardsOf('cold-chain-dispatch', [leaf('dispatch.smart.coldChain', {})])).toEqual([]);

@@ -154,6 +154,22 @@ class FakeGateway implements PayoutGateway {
     return Promise.resolve(ok({ transferId: id }));
   }
 
+  readonly instantPayouts: { account: string; amount: Money; idempotencyKey: string }[] = [];
+  readonly instantRefusals = new Map<string, GatewayRefusal[]>();
+  #payoutIds = new Map<string, string>();
+
+  createInstantPayout(request: { account: string; amount: Money; idempotencyKey: string }) {
+    this.instantPayouts.push(request);
+    const refusal = this.instantRefusals.get(request.account)?.shift();
+    if (refusal !== undefined) return Promise.resolve(err(refusal));
+    let id = this.#payoutIds.get(request.idempotencyKey);
+    if (id === undefined) {
+      id = `po_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
+      this.#payoutIds.set(request.idempotencyKey, id);
+    }
+    return Promise.resolve(ok({ payoutId: id }));
+  }
+
   transfersOfGroup(group: string) {
     const sent = this.transfers
       .filter((transfer) => transfer.metadata.runId === group)

@@ -39,6 +39,16 @@ const offerBody = (offer: CourierOffer) => ({
     offer.earnings === null
       ? null
       : { amount: offer.earnings.amount.toString(), currency: offer.earnings.currency },
+  // The same, part by part, before the courier accepts (handoff 97).
+  earningsBreakdown:
+    offer.earningsBreakdown === null
+      ? null
+      : Object.fromEntries(
+          Object.entries(offer.earningsBreakdown).map(([part, value]) => [
+            part,
+            { amount: value.amount.toString(), currency: value.currency },
+          ]),
+        ),
 });
 
 const sentOfferBody = (offer: Offer) => ({
@@ -95,6 +105,7 @@ export class CourierOffersController {
       "Each stop's suburb (null when unknown), postcode and point, never its address: the " +
       "address is on the delivery's courier job after accepting. Also the trip distance, the " +
       'temperature, the expiry and ' +
+      '`earningsBreakdown`: the same part by part (base, distance, coldChain, boost, tax). ' +
       '`earnings`: what the courier earns for it, `{ amount, currency }` in minor units as ' +
       'decimal text, tax included and without waiting time; null for an employee, a courier ' +
       'without a payee profile or a vehicle the Market has no courier rate for.',
