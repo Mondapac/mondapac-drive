@@ -74,7 +74,7 @@ the account) without charging or stopping bookings.
 - The credit hold is checked before the booking unit and not on an admin rebook (manual always
   wins).
 
-Open follow-ups: a job to re-send refunds left `sending`, a row lock for two refund decisions at
+Open follow-ups: store the extra payment's provider reference of a `paid-twice` / `paid-after-end` charge and raise it in an admin queue (needed before automatic charging leaves shadow), a way out for a charge stuck `sending` for hours, a job to re-send refunds left `sending`, a row lock for two refund decisions at
 once (the provider refuses the overrun today), the fake gateway's webhook key from the
 environment, and a trigger that keeps a decided request decided.
 

@@ -1502,7 +1502,9 @@ export class HandlePaymentWebhook extends UseCase<
         // A failure of an earlier try says nothing of the current one.
         if (next === undefined) return 'ignored';
         await this.deps.payments.saveCharge(market, next);
-        await afterSettled(this.deps, context, next, settings, now);
+        // A flag on a charge that keeps its state (paid twice, paid after its end) settles nothing again.
+        if (next.status !== charge.status)
+          await afterSettled(this.deps, context, next, settings, now);
         return 'applied';
       }
       case 'refund-settled': {
