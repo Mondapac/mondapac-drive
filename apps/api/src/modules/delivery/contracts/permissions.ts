@@ -20,6 +20,10 @@ export const BOOKING_CREATE = merchant('delivery.booking.create');
 export const BOOKING_VIEW = merchant('delivery.booking.view');
 /** Cancel one of the merchant's own deliveries before pickup. */
 export const BOOKING_CANCEL = merchant('delivery.booking.cancel');
+/** Change the drop-off contact or notes of the merchant's own delivery before pickup (v1). */
+export const BOOKING_UPDATE = merchant('delivery.booking.update');
+/** In a sandbox Market only: move the merchant's own delivery through a simulated courier. */
+export const SANDBOX_SIMULATE = merchant('delivery.sandbox.simulate');
 
 /** Read the deliveries assigned to the courier. */
 export const ASSIGNMENT_VIEW = courier('delivery.assignment.view');
@@ -54,6 +58,8 @@ export const DELIVERY_PERMISSIONS = declarePermissions('delivery', [
   BOOKING_CREATE,
   BOOKING_VIEW,
   BOOKING_CANCEL,
+  BOOKING_UPDATE,
+  SANDBOX_SIMULATE,
   ASSIGNMENT_VIEW,
   ASSIGNMENT_REPORT,
   DELIVERY_VIEW,

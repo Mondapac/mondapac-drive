@@ -12,6 +12,7 @@ import { aiSchema } from './ai-config';
 import { placesSchema } from './places-config';
 import { FORECASTING_DEFAULTS, forecastingSchema } from './forecasting-config';
 import { communicationsSchema } from './communications-config';
+import { merchantApiSchema } from './merchant-api-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 const TIME_ZONES = new Set(Intl.supportedValuesOf('timeZone'));
@@ -1326,6 +1327,8 @@ const marketSchema = z
     places: placesSchema,
     /** Demand forecast and shift suggestions (handoff 100, forecasting-config.ts). Absent: off. */
     forecasting: forecastingSchema.default(FORECASTING_DEFAULTS),
+    /** The public merchant API v1 and store plugins (package 104, merchant-api-config.ts). */
+    merchantApi: merchantApiSchema.optional(),
     events: eventsSchema,
     /** Number masking and chat (communications-config.ts). */
     communications: communicationsSchema,

@@ -49,6 +49,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'courier-rules',
   'ai',
   'places',
+  'merchant-api',
 ];
 
 export function isSettingPage(value: string): value is SettingSection {
@@ -205,6 +206,18 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('delivery.quoteTerms.pickupEtaMinutes', 'minutes', 'quote-pickup-eta'),
     field('delivery.quoteTerms.averageSpeedKmh', 'kmh', 'quote-average-speed'),
     field('delivery.quoteTerms.dropoffStopMinutes', 'minutes', 'quote-dropoff-stop'),
+    // Public merchant API v1 and store plugins (package 104).
+    field('merchantApi.enabled', 'toggle', 'api-enabled'),
+    field('merchantApi.openSignUp', 'toggle', 'api-open-sign-up'),
+    field('merchantApi.defaultRequestsPerMinute', 'count', 'api-default-limit'),
+    field('merchantApi.maxRequestsPerMinute', 'count', 'api-max-limit'),
+    field('merchantApi.idempotencyHours', 'count', 'api-idempotency-hours'),
+    field('merchantApi.defaultPageSize', 'count', 'api-default-page'),
+    field('merchantApi.maxPageSize', 'count', 'api-max-page'),
+    field('merchantApi.sandbox.enabled', 'toggle', 'api-sandbox'),
+    field('merchantApi.plugins.shopify', 'toggle', 'api-shopify'),
+    field('merchantApi.plugins.woocommerce', 'toggle', 'api-woocommerce'),
+    field('merchantApi.webhookHosts', 'hosts', 'api-webhook-hosts'),
     // Delay alerts and rescue (package 96).
     { ...field('dispatch.etaWatch.state', 'choice', 'eta-watch-state'), choices: ['off', 'on'] },
     field('dispatch.etaWatch.intervalSeconds', 'seconds', 'eta-watch-interval'),
@@ -556,6 +569,23 @@ export function cardsOf(
             'dispatch.planner.roadMatrix.concurrency',
           ),
         ),
+      ];
+    case 'merchant-api':
+      return [
+        ...card('api-access', named('merchantApi.enabled', 'merchantApi.openSignUp')),
+        ...card(
+          'api-limits',
+          named(
+            'merchantApi.defaultRequestsPerMinute',
+            'merchantApi.maxRequestsPerMinute',
+            'merchantApi.idempotencyHours',
+            'merchantApi.defaultPageSize',
+            'merchantApi.maxPageSize',
+          ),
+        ),
+        ...card('api-sandbox', named('merchantApi.sandbox.enabled')),
+        ...card('api-plugins', having('merchantApi.plugins.')),
+        ...card('api-hosts', named('merchantApi.webhookHosts')),
       ];
     case 'eta-watch': {
       const who = having('dispatch.etaWatch.notify.');

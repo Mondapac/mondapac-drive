@@ -37,6 +37,7 @@ export const SETTING_SECTIONS = [
   'quote-terms',
   'payouts-instant',
   'communications',
+  'merchant-api',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -437,6 +438,22 @@ export function leavesOf(
         ...INSTANT_INTEGERS.map((leaf) => integer(`payouts.instant.${leaf}`)),
         { path: 'payouts.instant.hours.from', kind: 'text' },
         { path: 'payouts.instant.hours.to', kind: 'text' },
+      ];
+    // The public merchant API v1 (package 104): one admin, audited. Whether the Market may be a
+    // sandbox, and its sandbox courier, are file only.
+    case 'merchant-api':
+      return [
+        { path: 'merchantApi.enabled', kind: 'boolean' },
+        { path: 'merchantApi.openSignUp', kind: 'boolean' },
+        integer('merchantApi.defaultRequestsPerMinute'),
+        integer('merchantApi.maxRequestsPerMinute'),
+        integer('merchantApi.idempotencyHours'),
+        integer('merchantApi.defaultPageSize'),
+        integer('merchantApi.maxPageSize'),
+        { path: 'merchantApi.sandbox.enabled', kind: 'boolean' },
+        { path: 'merchantApi.plugins.shopify', kind: 'boolean' },
+        { path: 'merchantApi.plugins.woocommerce', kind: 'boolean' },
+        { path: 'merchantApi.webhookHosts', kind: 'list' },
       ];
     case 'service-areas':
       return areas.flatMap((area) => [

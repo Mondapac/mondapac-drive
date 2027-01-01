@@ -25,7 +25,8 @@ export type SettingSection =
   | 'forecasting'
   | 'quote-terms'
   | 'payouts-instant'
-  | 'communications';
+  | 'communications'
+  | 'merchant-api';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
 

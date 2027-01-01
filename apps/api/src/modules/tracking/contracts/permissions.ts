@@ -25,9 +25,20 @@ export const LINK_ISSUE = definePermission('tracking', {
   protected: false,
 });
 
+/**
+ * Issue a recipient tracking link for one of the merchant's own deliveries (public API v1,
+ * package 104). The caller (merchant-api) has read the delivery as the key's merchant first.
+ */
+export const MERCHANT_LINK_ISSUE = definePermission('tracking', {
+  key: 'tracking.merchant-link.issue',
+  scope: 'merchant',
+  protected: false,
+});
+
 /** Every permission tracking declares, for its module's registration. */
 export const TRACKING_PERMISSIONS = declarePermissions('tracking', [
   LOCATION_RECORD,
   MAP_VIEW,
   LINK_ISSUE,
+  MERCHANT_LINK_ISSUE,
 ]);

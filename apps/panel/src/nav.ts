@@ -220,6 +220,15 @@ export const adminNav: NavConfig = {
       group: 'deliveries',
       anyOf: ['places.place.view'],
     },
+    // Package 104: the merchants as clients of the public API (keys, access, webhooks).
+    {
+      id: 'api-clients',
+      icon: 'key',
+      labelKey: 'nav.api-clients',
+      href: '/api-clients',
+      group: 'integrations',
+      anyOf: ['identity.merchant.view'],
+    },
     {
       id: 'settings',
       icon: 'sliders',

@@ -85,7 +85,8 @@
     "reports": "Reports",
     "places": "Places",
     "forecast": "Demand forecast",
-    "communications": "Calls and chat"
+    "communications": "Calls and chat",
+    "api-clients": "API clients"
   },
   "home": {
     "title": "Dashboard",
@@ -2989,7 +2990,8 @@
         "dispatch": "Dispatch",
         "couriers": "Couriers",
         "ai": "AI assistant",
-        "places": "Places"
+        "places": "Places",
+        "integrations": "Integrations"
       },
       "link": {
         "admins": "Admins",
@@ -3017,7 +3019,8 @@
         "forecasting": "Demand forecast",
         "quote-terms": "Quote ETA and validity",
         "payouts-instant": "Cash out now",
-        "communications": "Calls and chat"
+        "communications": "Calls and chat",
+        "merchant-api": "Merchant API"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -3045,7 +3048,8 @@
         "forecasting": "Expected deliveries, suggested couriers, open shifts for gig couriers, and holidays and promotions",
         "quote-terms": "How long a merchant’s quote stays valid and the pickup and drop-off times it shows",
         "payouts-instant": "Couriers move settled earnings to a debit card in minutes, for a fee, with daily limits (needs a second admin)",
-        "communications": "Masked calling, delivery chat, quick replies and how long transcripts are kept"
+        "communications": "Masked calling, delivery chat, quick replies and how long transcripts are kept",
+        "merchant-api": "The public API for other store systems: access, limits, sandbox and plugins"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -3073,7 +3077,8 @@
         "forecasting": "forecast demand shifts gaps couriers promotion holiday accuracy mape",
         "quote-terms": "quote, eta, expiry, valid, merchant, marketplace, arrival",
         "payouts-instant": "instant payout cash out debit card fee daily cap minimum hours stripe earnings",
-        "communications": "phone, masking, messages, chat, quick replies, sms, blocked words, retention"
+        "communications": "phone, masking, messages, chat, quick replies, sms, blocked words, retention",
+        "merchant-api": "api, developer, shopify, woocommerce, webhook, sandbox, rate limit, integration"
       }
     },
     "optional": "optional",
@@ -3175,7 +3180,8 @@
       "factor": "times",
       "choice": "choice",
       "metres": "m",
-      "usd": "US$"
+      "usd": "US$",
+      "hosts": "host names"
     },
     "unit-error": {
       "money": "Enter an amount, like 12.50.",
@@ -3192,7 +3198,8 @@
       "factor": "Enter a number like 1.3.",
       "choice": "Choose one.",
       "metres": "Enter a whole number of metres, like 500.",
-      "usd": "Enter an amount in US dollars, like 2.50."
+      "usd": "Enter an amount in US dollars, like 2.50.",
+      "hosts": "Enter host names like shop.example.com, one per line, at most 50."
     },
     "card": {
       "vehicle": "Vehicle: {vehicle}",
@@ -3258,7 +3265,12 @@
       "instant-hours": "Hours",
       "comms-masking": "Masked calling",
       "comms-chat": "Delivery chat",
-      "comms-retention": "Keeping transcripts"
+      "comms-retention": "Keeping transcripts",
+      "api-access": "Access",
+      "api-limits": "Limits",
+      "api-sandbox": "Sandbox",
+      "api-plugins": "Store plugins",
+      "api-hosts": "Webhook hosts"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3433,7 +3445,18 @@
       "comms-rate": "Messages one person may send in 10 minutes",
       "comms-redact": "Hide contact details in messages",
       "comms-retention": "Keep transcripts and call logs for",
-      "comms-wrong-codes": "Wrong call codes allowed per Drive number each minute"
+      "comms-wrong-codes": "Wrong call codes allowed per Drive number each minute",
+      "api-enabled": "Public API",
+      "api-open-sign-up": "Open sign-up",
+      "api-default-limit": "Default requests per minute",
+      "api-max-limit": "Highest requests per minute",
+      "api-idempotency-hours": "Hours an idempotency key is kept",
+      "api-default-page": "Default page size",
+      "api-max-page": "Largest page size",
+      "api-sandbox": "Sandbox",
+      "api-shopify": "Shopify plugin",
+      "api-woocommerce": "WooCommerce plugin",
+      "api-webhook-hosts": "Allowed webhook hosts"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3600,7 +3623,18 @@
       "comms-sms-relay": "Sent from the Drive number.",
       "comms-recipient-chat": "The recipient uses the tracking page.",
       "comms-redact": "Phone numbers and email addresses are removed.",
-      "comms-wrong-codes": "After this many, the line hangs up."
+      "comms-wrong-codes": "After this many, the line hangs up.",
+      "api-enabled": "Off: every API call from a client is refused.",
+      "api-open-sign-up": "Outside stores may sign themselves up.",
+      "api-default-limit": "For keys without their own limit.",
+      "api-max-limit": "No key may be given more than this.",
+      "api-idempotency-hours": "A repeated request with the same key gets the same answer in this time.",
+      "api-default-page": "Rows of a list when the request names none.",
+      "api-max-page": "The most rows one request may ask for.",
+      "api-sandbox": "Test keys and a simulated courier. Works only where the Market file allows a sandbox.",
+      "api-shopify": "Offered in the panel and the docs.",
+      "api-woocommerce": "Offered in the panel and the docs.",
+      "api-webhook-hosts": "One host per line; its sub-domains are included. Empty: any public host."
     },
     "day": {
       "mon": "Monday",
@@ -5891,6 +5925,93 @@
       "validation": {
         "failed": "Check the text: it may be too long."
       }
+    }
+  },
+  "api-clients": {
+    "title": "API clients",
+    "intro": "The merchants that use the API: their keys, access and webhooks.",
+    "table-caption": "API clients of the Market",
+    "unknown": "Unknown",
+    "separator": ", ",
+    "label": {
+      "client": "Client",
+      "status": "Status",
+      "keys": "Active keys",
+      "endpoints": "Webhook endpoints",
+      "added": "Added",
+      "access": "Access"
+    },
+    "search": {
+      "label": "Search by name",
+      "submit": "Search"
+    },
+    "sort": {
+      "label": "Sort by",
+      "name": "Name",
+      "keys": "Most keys",
+      "endpoints": "Most webhook endpoints",
+      "recent": "Newest first"
+    },
+    "empty": {
+      "title": "No API clients yet",
+      "body": "Add a merchant under Merchants, then issue it an API key.",
+      "search-title": "No client matches",
+      "search-body": "Try a shorter part of the name."
+    },
+    "no-access": {
+      "title": "You don't have access to API clients",
+      "body": "Your role doesn't include it."
+    },
+    "off": {
+      "title": "The public API is switched off",
+      "body": "Every call from a client is refused until it is switched on.",
+      "action": "Open Settings > Merchant API"
+    },
+    "tabs": {
+      "label": "Client sections",
+      "keys": "Keys",
+      "webhooks": "Webhook endpoints",
+      "status": "Status",
+      "integration": "Integration"
+    },
+    "scope": {
+      "quotes-write": "Request quotes",
+      "deliveries-read": "Read deliveries",
+      "deliveries-write": "Book and change deliveries",
+      "webhooks-read": "Read webhooks",
+      "webhooks-write": "Manage webhooks"
+    },
+    "access": {
+      "button": "Edit access",
+      "button-name": "Edit access of {label}",
+      "title": "Access of the key “{label}”",
+      "save": "Save access",
+      "done": "Access of the key “{label}” was saved.",
+      "scopes": "What this key may do",
+      "scopes-error": "Choose at least one.",
+      "limit": "Requests per minute",
+      "limit-help": "Leave empty to use the Market default.",
+      "limit-error": "Enter a whole number of at least 1, or leave it empty.",
+      "limit-error-max": "Enter a whole number from 1 to {max}, or leave it empty.",
+      "all-scopes": "All scopes",
+      "default-limit": "default limit",
+      "per-minute": "{count} requests a minute",
+      "unavailable": "Not available",
+      "load-error": "The access of these keys could not be read, so it cannot be changed now. Reload the page."
+    },
+    "status": {
+      "title": "Client status",
+      "active": "Suspending stops the client at once: every API key is revoked. Deliveries already booked stay as they are.",
+      "suspended": "This client is suspended. Reinstating it does not restore the old keys: issue new ones.",
+      "view-only": "Your role cannot change the status."
+    },
+    "integration": {
+      "title": "Integration",
+      "base-url": "API base path",
+      "docs": "Documentation",
+      "on": "Enabled",
+      "off": "Disabled",
+      "unknown": "Unknown"
     }
   }
 }

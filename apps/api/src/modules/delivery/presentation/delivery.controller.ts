@@ -1,3 +1,4 @@
+import { RequiresApiScope } from '../../../platform/api-key-policy';
 import {
   Body,
   Controller,
@@ -348,6 +349,7 @@ export class MerchantDeliveryController {
   ) {}
 
   @Post('quotes')
+  @RequiresApiScope('quotes:write')
   @HttpCode(200)
   @ReadsSession()
   @ApiOperation({ summary: 'Price a delivery without booking it' })
@@ -372,6 +374,7 @@ export class MerchantDeliveryController {
   }
 
   @Post('deliveries')
+  @RequiresApiScope('deliveries:write')
   @ReadsSession()
   @ApiOperation({
     summary: 'Book a delivery',
@@ -391,6 +394,7 @@ export class MerchantDeliveryController {
   }
 
   @Get('deliveries/:id')
+  @RequiresApiScope('deliveries:read')
   @ReadsSession()
   @ApiOperation({ summary: "One of the merchant's deliveries, with its history" })
   async get(@Call() context: CallContext, @Param('id') id: string) {
@@ -399,6 +403,7 @@ export class MerchantDeliveryController {
   }
 
   @Post('deliveries/:id/cancel')
+  @RequiresApiScope('deliveries:write')
   @HttpCode(200)
   @ReadsSession()
   @ApiOperation({ summary: "Cancel one of the merchant's deliveries before pickup" })
