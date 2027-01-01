@@ -69,6 +69,7 @@ const ZZ_FILE = JSON.parse(
   billing: unknown;
   ai: unknown;
   places: unknown;
+  communications: unknown;
 };
 const DISPATCH = {
   offerTimeoutSeconds: 30,
@@ -159,6 +160,19 @@ const PAYOUTS = {
   schedule: { cadence: 'weekly', weekday: 1, time: '03:00' },
   minimumPayout: 1000,
   tax: { rateBps: 1500, onTips: false, businessIdRequired: false },
+  instant: {
+    state: 'off',
+    feeFixed: 0,
+    feeBps: 150,
+    feeMinimum: 50,
+    minimum: 1000,
+    maximum: 50000,
+    dailyCap: 100000,
+    perDay: 3,
+    settleMinutes: 60,
+    hours: { from: '06:00', to: '22:00' },
+  },
+  statements: { taxYearStartMonth: 7 },
   provider: {
     accountCountry: 'NZ',
     onboardingReturnUrl: 'https://drive.example.test/return',
@@ -189,6 +203,14 @@ const VALID = {
   billing: ZZ_FILE.billing,
   ai: ZZ_FILE.ai,
   places: ZZ_FILE.places,
+  // Pool numbers belong to the Market's own calling codes.
+  communications: {
+    ...(ZZ_FILE.communications as { masking: object }),
+    masking: {
+      ...(ZZ_FILE.communications as { masking: object }).masking,
+      poolNumbers: ['+6400000001'],
+    },
+  },
   events: { inboxRetentionDays: 30 },
 };
 

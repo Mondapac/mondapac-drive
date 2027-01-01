@@ -234,14 +234,26 @@ function presentForMerchant(delivery: DeliveryState) {
  * The courier's view (Hassan, WP2 review): the job without the merchant's price (only the
  * vehicle and distance of the quote), and no other courier's id in the history.
  */
+/**
+ * A courier never gets the contacts' phone numbers (handoff 90): calls and messages go through
+ * communications' masked number or a dispatcher.
+ */
 function presentForCourier(delivery: DeliveryState) {
   const { exception: flag, ...full } = present(delivery);
   void flag;
   return {
     ...full,
+    pickup: withoutPhone(full.pickup),
+    dropoff: withoutPhone(full.dropoff),
     quote: { vehicle: delivery.quote.vehicle, distanceMetres: delivery.quote.distanceMetres },
     history: withoutCourier(full),
   };
+}
+
+function withoutPhone<T extends { readonly contactPhone: string }>(stop: T) {
+  const { contactPhone, ...rest } = stop;
+  void contactPhone;
+  return rest;
 }
 
 function presentSummary(delivery: DeliveryListRow) {

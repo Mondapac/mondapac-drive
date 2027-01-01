@@ -59,6 +59,7 @@ export class LocalStackSecretsRefusedError extends Error {
 const STAND_IN_INPUT: Readonly<Record<StackSecretLabel, string>> = {
   'identity.throttle': 'mondapac.identity.throttle.stand-in.v1',
   'platform.rate-limit': 'mondapac.platform.rate-limit.secret.stand-in.v1',
+  'communications.hmac': 'mondapac.communications.hmac.stand-in.v1',
 };
 
 /**

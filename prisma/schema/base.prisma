@@ -17,5 +17,5 @@ generator modelMap {
 
 datasource db {
   provider = "postgresql"
-  schemas  = ["agents", "billing", "delivery", "dispatch", "fleet", "forecasting", "identity", "merchant_api", "notifications", "payouts", "places", "platform", "reporting", "settings", "tracking"]
+  schemas  = ["agents", "billing", "communications", "delivery", "dispatch", "fleet", "forecasting", "identity", "merchant_api", "notifications", "payouts", "places", "platform", "reporting", "settings", "tracking"]
 }

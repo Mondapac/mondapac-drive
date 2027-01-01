@@ -24,6 +24,22 @@ export interface PayoutSchedule {
   readonly time: string;
 }
 
+/** Cash out now (handoff 97): the `payouts.instant` section, a setting `payouts-instant`. */
+export interface InstantPayoutSettings {
+  /** off: not offered; shadow: quoted, never made; on. */
+  readonly state: 'off' | 'shadow' | 'on';
+  readonly feeFixed: number;
+  readonly feeBps: number;
+  readonly feeMinimum: number;
+  readonly minimum: number;
+  readonly maximum: number;
+  readonly dailyCap: number;
+  readonly perDay: number;
+  readonly settleMinutes: number;
+  /** Local "HH:MM"; `to` before `from` spans midnight. */
+  readonly hours: { readonly from: string; readonly to: string };
+}
+
 /**
  * Everything about courier pay that differs by Market: the `payouts` section of
  * `config/markets/<CODE>.json` and the Market's settlement currency and time zone. Money values
@@ -57,6 +73,11 @@ export interface MarketPayoutSettings {
     readonly onTips: boolean;
     /** A contractor is paid only with a verified business id (AU: ABN). */
     readonly businessIdRequired: boolean;
+  };
+  readonly instant: InstantPayoutSettings;
+  readonly statements: {
+    /** The month (1 to 12) the tax year starts. */
+    readonly taxYearStartMonth: number;
   };
   readonly provider: {
     /** ISO 3166 country of the couriers' connected accounts. */

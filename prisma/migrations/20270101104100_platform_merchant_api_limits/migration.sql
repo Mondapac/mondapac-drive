@@ -6,4 +6,4 @@ SET lock_timeout = '5s';
 ALTER TABLE "platform"."rate_limit_counters" DROP CONSTRAINT "rate_limit_counters_key_check";
 ALTER TABLE "platform"."rate_limit_counters"
   ADD CONSTRAINT "rate_limit_counters_key_check"
-    CHECK ("key" ~ '^(anonymous-identity|default|assistant-message|agents-message|agents-referral-link|merchant-api-key):[0-9a-f]{64}$');
+    CHECK ("key" ~ '^(anonymous-identity|default|assistant-message|agents-message|agents-referral-link|communications-message|merchant-api-key):[0-9a-f]{64}$');

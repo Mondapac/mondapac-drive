@@ -1,3 +1,12 @@
+import type { ChatApi } from '../chat/chat-api';
+import type {
+  CourierStatement,
+  DeliveryPay,
+  InstantOverview,
+  RequestedInstant,
+  StatementPeriod,
+} from '../earnings/schemas';
+
 import type {
   CourierSession,
   CourierSettings,
@@ -9,6 +18,7 @@ import type {
   FailureReason,
   Job,
   LocationPing,
+  Money,
   Offer,
   PushDevice,
   ShiftState,
@@ -58,7 +68,7 @@ export class ApiError extends Error {
  * Everything the app asks of the backend. Two adapters implement it: HTTP for the real API and
  * a mock that runs the app and its tests before the backend routes exist.
  */
-export interface CourierApi extends PlacesApi, OpenShiftsApi {
+export interface CourierApi extends ChatApi, PlacesApi, OpenShiftsApi {
   signIn(input: SignInInput): Promise<CourierSession>;
   signOut(): Promise<void>;
   settings(): Promise<CourierSettings>;
@@ -100,6 +110,16 @@ export interface CourierApi extends PlacesApi, OpenShiftsApi {
   linkReferral(code: string): Promise<CourierReferral>;
   /** The balance and the latest `limit` ledger entries (1 to 200), newest first. */
   balance(limit: number): Promise<EarningsBalance>;
+  /** What can be cashed out to a debit card now, its fee, and recent cash-outs (handoff 97). */
+  instantOverview(): Promise<InstantOverview>;
+  /** Cashes out `amount` (fee included) now; `key` is one idempotency key per tap. */
+  requestInstant(amount: Money, key: string): Promise<RequestedInstant>;
+  /** The statement of the week or tax year holding today. */
+  statement(period: StatementPeriod): Promise<CourierStatement>;
+  /** The same statement as CSV text, to share. */
+  statementCsv(period: StatementPeriod): Promise<string>;
+  /** What one delivery paid, part by part. */
+  deliveryPay(deliveryId: string): Promise<DeliveryPay>;
   /** This week's and next week's published shifts (empty weeks for a contractor). */
   shiftPlan(): Promise<CourierShiftPlan>;
   /** Dispatch's messages to this courier, newest first (kept 30 days). */

@@ -47,6 +47,7 @@ import {
   ViewNearbyCouriers,
 } from './application/use-cases/view-courier-positions.use-case';
 import { ViewTrackingLink } from './application/use-cases/view-tracking-link.use-case';
+import { ResolveTrackingLink } from './application/use-cases/resolve-tracking-link.use-case';
 import { TRACKING_PERMISSIONS } from './contracts/permissions';
 import { TRACKING_AUDIT_ACTIONS } from './domain/audit-actions';
 import { DeliveryDispatchRoutes } from './infrastructure/delivery-routes.adapter';
@@ -70,6 +71,7 @@ const PUBLIC_USE_CASES = [
   FindStopPresence,
   PositionAtTime,
   OwnLivePosition,
+  ResolveTrackingLink,
   IssueMerchantTrackingLink,
 ];
 
@@ -279,6 +281,17 @@ function positionUseCase<U>(
           unitOfWork,
           clock,
         }),
+    },
+    {
+      provide: ResolveTrackingLink,
+      inject: [USE_CASE_GATE, TRACKING_REPOSITORY, TRACKING_TOKENS, UNIT_OF_WORK, CLOCK],
+      useFactory: (
+        gate: UseCaseGate,
+        tracking: TrackingRepository,
+        tokens: TrackingTokens,
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+      ) => new ResolveTrackingLink(gate, { tracking, tokens, unitOfWork, clock }),
     },
     {
       provide: PurgeTrackingData,

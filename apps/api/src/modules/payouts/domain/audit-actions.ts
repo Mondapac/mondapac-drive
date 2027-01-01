@@ -35,4 +35,23 @@ export const lineSettledAudit = defineAuditAction({
   },
 });
 
-export const PAYOUTS_AUDIT_ACTIONS = [adjustmentRecorded, lineSettledAudit] as const;
+/**
+ * A courier cashed out (handoff 97): the gross left the balance, the fee included. Target: the
+ * courier. The card and the account are never named.
+ */
+export const instantRequestedAudit = defineAuditAction({
+  action: 'payouts.instant.requested',
+  targetType: 'payouts.courier',
+  actors: ['authenticated'],
+  after: {
+    instantPayoutId: auditField.id(),
+    gross: auditField.money(),
+    fee: auditField.money(),
+  },
+});
+
+export const PAYOUTS_AUDIT_ACTIONS = [
+  adjustmentRecorded,
+  lineSettledAudit,
+  instantRequestedAudit,
+] as const;

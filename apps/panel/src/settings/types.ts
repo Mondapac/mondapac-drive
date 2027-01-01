@@ -23,6 +23,8 @@ export type SettingSection =
   | 'places'
   | 'forecasting'
   | 'quote-terms'
+  | 'payouts-instant'
+  | 'communications'
   | 'merchant-api';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';

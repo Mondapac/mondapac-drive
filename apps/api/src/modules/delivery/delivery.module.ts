@@ -63,6 +63,7 @@ import {
   type RecipientPins,
 } from './application/ports';
 import { UploadProofPhoto } from './application/use-cases/upload-proof-photo.use-case';
+import { DeliveryContacts } from './contracts/delivery-contacts.contract';
 import {
   CancelDelivery,
   DispatchDelivery,
@@ -527,6 +528,12 @@ function scorecardUseCase<U>(
     deliveryUseCase(RecordAutoArrival),
     deliveryUseCase(UndoAutoArrival),
     {
+      provide: DeliveryContacts,
+      inject: [DELIVERY_REPOSITORY, UNIT_OF_WORK],
+      useFactory: (deliveries: DeliveryRepository, unitOfWork: UnitOfWork) =>
+        new DeliveryContacts({ deliveries, unitOfWork }),
+    },
+    {
       provide: DeliveryRecipients,
       inject: [...DELIVERY_DEPENDENCIES, RECIPIENT_PINS],
       useFactory: (
@@ -565,6 +572,7 @@ function scorecardUseCase<U>(
     UndoAutoArrival,
     ViewAssignment,
     ViewDelivery,
+    DeliveryContacts,
     // The merchant's use cases, for the public merchant API v1 (package 104).
     QuoteDelivery,
     BookDelivery,

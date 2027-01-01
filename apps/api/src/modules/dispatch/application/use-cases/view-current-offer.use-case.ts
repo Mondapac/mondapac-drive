@@ -16,7 +16,7 @@ import type { Temperature } from '../../domain/courier';
 import { openOfferOf, type OfferArea } from '../../domain/dispatch-job';
 import { courierOf } from '../callers';
 import { accessDenied, type DispatchFailure } from '../failure';
-import type { DispatchJobRepository, OfferEarnings } from '../ports';
+import type { DispatchJobRepository, OfferEarnings, OfferPay } from '../ports';
 
 /** What the courier app shows of an offer: where, how far, how cold, and until when. */
 export interface CourierOffer {
@@ -32,6 +32,8 @@ export interface CourierOffer {
    * an employee, a courier without a payee profile or a vehicle the Market has no rate for.
    */
   readonly earnings: Money | null;
+  /** The same, part by part (handoff 97); null with it. */
+  readonly earningsBreakdown: Omit<OfferPay, 'total'> | null;
 }
 
 export interface ViewCurrentOfferDependencies {
@@ -108,6 +110,8 @@ export class ViewCurrentOffer extends UseCase<
       temperature: offer.temperature,
       ...(payBoost === undefined ? {} : { payBoost }),
     });
-    return ok({ ...offer, earnings: pay });
+    if (pay === null) return ok({ ...offer, earnings: null, earningsBreakdown: null });
+    const { total, ...parts } = pay;
+    return ok({ ...offer, earnings: total, earningsBreakdown: parts });
   }
 }
