@@ -19,6 +19,7 @@ import {
   OverrideScanGuard,
   PurgeCustodyPoints,
   RecordParcelScans,
+  SetParcels,
   ViewAssignmentParcels,
   ViewBookingLabels,
   ViewCustody,
@@ -71,4 +72,5 @@ export const parcelCustodyProviders: Provider[] = [
   custodyUseCase(ViewParcelLabels),
   custodyUseCase(ViewBookingLabels),
   custodyUseCase(PurgeCustodyPoints),
+  custodyUseCase(SetParcels),
 ];

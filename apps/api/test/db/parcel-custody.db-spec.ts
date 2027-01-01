@@ -407,6 +407,86 @@ describe('parcel custody (database integration)', () => {
       ).toBe(404);
     });
 
+    it('lets the merchant set the parcels after booking, until the courier scans one', async () => {
+      const put = (id: string, headers: object, body: object) =>
+        request(server())
+          .put(`/delivery/deliveries/${id}/parcels`)
+          .set({ 'x-market-id': code, ...headers })
+          .send(body);
+      const { id } = await assigned();
+      const [booked] = (await custody(id)).parcels;
+      const barcode = `BOX-${randomUUID().slice(0, 8)}`;
+      const set = await put(id, merchant.headers, { parcels: [{}, { barcode }, {}] });
+      expect(set.status).toBe(200);
+      const body = set.body as {
+        parcels: { seq: number; code: string; source: string }[];
+        changed: boolean;
+      };
+      expect(body.changed).toBe(true);
+      expect(body.parcels.map((p) => [p.seq, p.source])).toEqual([
+        [1, 'drive'],
+        [2, 'merchant'],
+        [3, 'drive'],
+      ]);
+      // Parcel 1 keeps its Drive code: a label printed at booking stays right.
+      expect(body.parcels[0]!.code).toBe(booked!.code);
+      const view = await custody(id);
+      expect(view.parcels.map((p) => p.code)).toEqual(body.parcels.map((p) => p.code));
+      expect(view.entries.filter((e) => e.step === 'labelled')).toHaveLength(4);
+
+      const again = await put(id, merchant.headers, { parcels: [{}, { barcode }, {}] });
+      expect([again.status, (again.body as { changed: boolean }).changed]).toEqual([200, false]);
+      const codeOf = (answer: { body: unknown }) => (answer.body as { code: string }).code;
+      expect(codeOf(await put(id, merchant.headers, { parcels: [{ barcode }, { barcode }] }))).toBe(
+        'parcel.duplicate-code',
+      );
+      const tooMany = Array.from({ length: MAX_PARCELS[code]! + 1 }, () => ({}));
+      expect(codeOf(await put(id, merchant.headers, { parcels: tooMany }))).toBe('parcel.too-many');
+      expect((await put(id, merchant.headers, { parcels: [] })).status).toBe(400);
+      expect((await put(id, otherMerchant.headers, { parcels: [{}] })).status).toBe(404);
+
+      expect((await report(id, { type: 'arrived_at_pickup' })).status).toBe(200);
+      expect(
+        (await scan(id, 'pickup', [{ code: body.parcels[0]!.code, method: 'camera' }])).status,
+      ).toBe(200);
+      const locked = await put(id, merchant.headers, { parcels: [{}] });
+      expect([locked.status, codeOf(locked)]).toEqual([409, 'parcel.locked']);
+      // The same list is still answered (a retry after a lost answer), without a write.
+      const same = await put(id, merchant.headers, { parcels: [{}, { barcode }, {}] });
+      expect([same.status, (same.body as { changed: boolean }).changed]).toEqual([200, false]);
+    });
+
+    it('takes the parcels with the ready signal, and marks nothing ready when they are refused', async () => {
+      const ready = (id: string, body?: object) => {
+        const call = request(server())
+          .post(`/delivery/deliveries/${id}/ready`)
+          .set({ 'x-market-id': code, ...merchant.headers });
+        return body === undefined ? call : call.send(body);
+      };
+      const created = await book();
+      expect(created.status).toBe(201);
+      const { id } = created.body as { id: string };
+
+      const tooMany = Array.from({ length: MAX_PARCELS[code]! + 1 }, () => ({}));
+      const refused = await ready(id, { parcels: tooMany });
+      expect([refused.status, (refused.body as { code: string }).code]).toEqual([
+        422,
+        'parcel.too-many',
+      ]);
+
+      const marked = await ready(id, { parcels: [{}, {}] });
+      expect(marked.status).toBe(200);
+      expect(marked.body).toMatchObject({ deliveryId: id, changed: true });
+      expect((marked.body as { parcels: unknown[] }).parcels).toHaveLength(2);
+      expect((await custody(id)).parcels).toHaveLength(2);
+
+      // Without parcels the signal is as before: no `parcels` in the answer.
+      const repeat = await ready(id);
+      expect(repeat.status).toBe(200);
+      expect(repeat.body).toMatchObject({ changed: false });
+      expect(repeat.body).not.toHaveProperty('parcels');
+    });
+
     it("prints the booking's display reference when it gives one, else its own reference", async () => {
       const pdfOf = async (id: string): Promise<string> => {
         const answer = await get(`/delivery/deliveries/${id}/labels.pdf`, merchant.headers)

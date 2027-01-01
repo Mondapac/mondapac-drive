@@ -1,5 +1,15 @@
 import { RequiresApiScope } from '../../../platform/api-key-policy';
-import { Body, Controller, Get, HttpCode, HttpException, Param, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpException,
+  Param,
+  Post,
+  Put,
+  Res,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { parseId, type CallContext, type Id, type Result } from '@mondapac-drive/shared-kernel';
 import type { Response } from 'express';
@@ -14,15 +24,17 @@ import {
 import {
   OverrideScanGuard,
   RecordParcelScans,
+  SetParcels,
   ViewAssignmentParcels,
   ViewBookingLabels,
   ViewCustody,
   ViewParcelLabels,
   type CustodyView,
   type LabelSheet,
+  type ParcelsSet,
 } from '../application/use-cases/parcel-custody.use-case';
 import { parcelLabelsPdf } from '../infrastructure/parcel-label-pdf';
-import { custodyOverrideBody, scansBody } from './delivery.schemas';
+import { custodyOverrideBody, scansBody, setParcelsBody } from './delivery.schemas';
 
 // Parcel scanning, chain of custody and labels (package 93).
 
@@ -30,6 +42,7 @@ const STATUS: Readonly<Record<string, number>> = {
   ...(ACCESS_DENIED_STATUS as Readonly<Record<string, number>>),
   'delivery.not-found': 404,
   'parcel.override-not-needed': 409,
+  'parcel.locked': 409,
   'parcel.too-many-scans': 429,
 };
 
@@ -68,6 +81,19 @@ function deliveryIdOf(raw: string): Id<'Delivery'> {
   const parsedId = parseId<'Delivery'>(raw);
   if (!parsedId.ok) throw new HttpException({ statusCode: 404, code: 'delivery.not-found' }, 404);
   return parsedId.value;
+}
+
+/** A delivery's parcels after the merchant set them (PUT parcels, or the ready signal). */
+export function presentParcels(set: ParcelsSet) {
+  return {
+    deliveryId: set.deliveryId,
+    parcels: set.parcels.map((label) => ({
+      seq: label.seq,
+      code: label.code,
+      source: label.source,
+    })),
+    changed: set.changed,
+  };
 }
 
 function presentCustody(view: CustodyView) {
@@ -181,7 +207,29 @@ export class AdminCustodyController {
 @RoutePopulation('merchant')
 @Controller('delivery')
 export class MerchantLabelController {
-  constructor(private readonly viewLabels: ViewBookingLabels) {}
+  constructor(
+    private readonly viewLabels: ViewBookingLabels,
+    private readonly setParcels: SetParcels,
+  ) {}
+
+  @Put('deliveries/:id/parcels')
+  @RequiresApiScope('deliveries:write')
+  @HttpCode(200)
+  @ReadsSession()
+  @ApiOperation({
+    summary: "Set the parcels of the merchant's booking once they are packed",
+    description:
+      'The list replaces the booked one, with the same rules as at booking. Parcel i keeps its ' +
+      'Drive code, so a printed label stays right. 409 `parcel.locked` after the pickup or once ' +
+      'the courier has scanned a parcel. Price and vehicle do not change.',
+  })
+  async parcels(@Call() context: CallContext, @Param('id') id: string, @Body() body: unknown) {
+    const deliveryId = deliveryIdOf(id);
+    const input = parsed(() => setParcelsBody.parse(body));
+    return presentParcels(
+      answer(await this.setParcels.execute(context, { deliveryId, parcels: input.parcels })),
+    );
+  }
 
   @Get('deliveries/:id/labels.pdf')
   @RequiresApiScope('deliveries:read')

@@ -81,6 +81,18 @@ ASCII, no spaces, 1-64 characters, unique in the booking); one without gets a Dr
 as `MDB2C3D4E5F601`. Without `parcels` the delivery has one Drive-labelled parcel. Too many
 answers 422 `parcel.too-many`, a code twice `parcel.duplicate-code`.
 
+The parcels can be set after booking, once they are packed (a scheduled order is often booked
+before the seller knows the box count): `PUT /delivery/deliveries/{id}/parcels` with
+`{ "parcels": [...] }` (same rules as at booking), or the same `parcels` on
+`POST /delivery/deliveries/{id}/ready`. The list replaces the booked one. Parcel i keeps its
+Drive code, so a label printed earlier stays right; print the labels again only for added
+parcels or if "parcel i of n" matters. The answer is `{ deliveryId, parcels: [{ seq, code,
+source }], changed }` (`changed: false` when the list is the same; the ready answer adds
+`parcels`). After the pickup, or once the courier has scanned any parcel, a different list is
+refused with 409 `parcel.locked`. When the ready call's `parcels` is refused, the order is not
+marked ready. Price and vehicle never change with the parcel count: they follow the booked
+`parcel` size and weight.
+
 `GET /delivery/deliveries/{id}/labels.pdf` (the merchant's own booking) answers the labels,
 one A6 page per parcel: delivery number, reference (`displayReference` when the booking gives
 one, else `externalReference`), drop-off suburb and postcode, "parcel i of

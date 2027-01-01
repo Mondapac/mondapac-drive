@@ -12,6 +12,7 @@ import type { AuditWriter } from '../../../../platform/audit/audit-writer';
 import {
   ASSIGNMENT_REPORT,
   ASSIGNMENT_VIEW,
+  BOOKING_CREATE,
   BOOKING_VIEW,
   DELIVERY_MANAGE,
   DELIVERY_VIEW,
@@ -31,7 +32,7 @@ import {
 } from '../../domain/custody';
 import type { DeliveryState } from '../../domain/delivery';
 import { isFinal, type DeliveryStatus } from '../../domain/delivery-status';
-import { legacyLabels, type ParcelLabel } from '../../domain/parcel-labels';
+import { labelsFor, legacyLabels, type ParcelLabel } from '../../domain/parcel-labels';
 import {
   NO_SCANNING,
   scanPolicyFor,
@@ -598,6 +599,110 @@ export class ViewBookingLabels extends UseCase<DeliveryRef, LabelSheet, Delivery
         return ok(await labelSheet(this.deps, market, delivery));
       },
       { readOnly: true },
+    );
+  }
+}
+
+/** The statuses in which the merchant may still change a delivery's parcels. */
+export const PARCELS_OPEN_STATUSES: readonly DeliveryStatus[] = Object.freeze([
+  'SCHEDULED',
+  'DISPATCHING',
+  'ASSIGNED',
+  'AT_PICKUP',
+]);
+
+export interface SetParcelsInput {
+  readonly deliveryId: Id<'Delivery'>;
+  /** The parcels as packed, each with the merchant's barcode or none (1 to maxParcels). */
+  readonly parcels: readonly { readonly barcode?: string }[];
+}
+
+/** A delivery's parcels after the merchant set them. */
+export interface ParcelsSet {
+  readonly deliveryId: Id<'Delivery'>;
+  readonly parcels: readonly ParcelLabel[];
+  /** False when the list was the same as stored: nothing was written. */
+  readonly changed: boolean;
+}
+
+const PARCELS_LOCKED: DeliveryFailure = Object.freeze({
+  code: 'parcel.locked',
+  message: 'The parcels can no longer change: the courier has scanned them or picked them up',
+});
+
+function sameLabels(a: readonly ParcelLabel[], b: readonly ParcelLabel[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((label, i) => label.code === b[i]!.code && label.source === b[i]!.source)
+  );
+}
+
+/**
+ * The merchant sets a booked delivery's parcels once they are packed (a scheduled order is
+ * booked before the seller knows how many boxes it takes): the same rules as at booking, and
+ * the list replaces the booked one. Parcel i keeps its Drive code, so a label already printed
+ * for it stays right; only added parcels need a new label. Refused with 409 `parcel.locked`
+ * after the pickup, or once the courier has scanned any parcel of the delivery (the custody
+ * log then speaks of the old list). Price and vehicle do not change: the booked size and weight
+ * stay the booking's. The new list is logged as `labelled` entries by the merchant. Another
+ * merchant's delivery answers 404. Rule `permissions [delivery.booking.create]`, as booking.
+ */
+export class SetParcels extends UseCase<SetParcelsInput, ParcelsSet, DeliveryFailure> {
+  static override readonly access: AccessDeclaration = {
+    name: 'delivery.set-parcels',
+    rule: { kind: 'permissions', allOf: [BOOKING_CREATE.key] },
+  };
+
+  constructor(
+    gate: UseCaseGate,
+    private readonly deps: CustodyDependencies,
+  ) {
+    super(gate);
+  }
+
+  protected handle(
+    context: CallContext,
+    input: SetParcelsInput,
+  ): Promise<Result<ParcelsSet, DeliveryFailure>> {
+    const merchantId = merchantOf(context);
+    if (merchantId === null) return Promise.resolve(err(ACCESS_DENIED));
+    const { market } = context;
+    return this.deps.unitOfWork.run(market, () =>
+      refusingBrokenRules(async (): Promise<Result<ParcelsSet, DeliveryFailure>> => {
+        const delivery = await this.deps.deliveries.findById(market, input.deliveryId);
+        if (delivery === undefined || delivery.merchantId !== merchantId) {
+          return err(notFound(input.deliveryId));
+        }
+        const { maxParcels } = this.deps.markets.get(market.marketId).scanning ?? NO_SCANNING;
+        const labels = labelsFor(delivery.id, input.parcels, maxParcels);
+        const stored = await this.deps.custody.labelsOf(market, delivery.id);
+        if (sameLabels(stored, labels)) {
+          return ok({ deliveryId: delivery.id, parcels: stored, changed: false });
+        }
+        if (
+          !PARCELS_OPEN_STATUSES.includes(delivery.status) ||
+          (await this.deps.custody.hasScans(market, delivery.id))
+        ) {
+          return err(PARCELS_LOCKED);
+        }
+        const at = this.deps.clock.now();
+        const labelled: CustodyEntry[] = labels.map((label) => ({
+          id: this.deps.ids.next<'CustodyEvent'>(),
+          deliveryId: delivery.id,
+          attempt: delivery.attempt,
+          step: 'labelled',
+          stage: null,
+          code: label.code,
+          parcelSeq: label.seq,
+          method: null,
+          reason: null,
+          actor: { kind: 'merchant', id: merchantId },
+          point: null,
+          at,
+        }));
+        await this.deps.custody.replaceLabels(market, delivery.id, labels, labelled);
+        return ok({ deliveryId: delivery.id, parcels: labels, changed: true });
+      }),
     );
   }
 }
