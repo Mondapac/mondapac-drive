@@ -26,13 +26,15 @@ interface Props {
   readonly onOpenShifts?: () => void;
   /** Open shifts to take (package 100), offered to gig couriers. */
   readonly onOpenOpenShifts?: () => void;
+  /** Bonuses, tier and busy areas (package 98). */
+  readonly onOpenIncentives?: () => void;
 }
 
 /**
  * The account tab (Uber's and Dasher's account menu): who the courier is, their vehicles and
  * documents, the app preferences kept on this phone, help, and sign-out.
  */
-export function AccountScreen({ onOpenShifts, onOpenOpenShifts }: Props) {
+export function AccountScreen({ onOpenShifts, onOpenOpenShifts, onOpenIncentives }: Props) {
   const styles = useStyles();
   const palette = useTheme();
   const { api, clock } = useServices();
@@ -104,6 +106,12 @@ export function AccountScreen({ onOpenShifts, onOpenOpenShifts }: Props) {
               onPress={() => onOpenOpenShifts?.()}
             />
           )}
+          <ListRow
+            icon="trophy-outline"
+            title={t('incentives.title')}
+            testID="account-incentives"
+            onPress={() => onOpenIncentives?.()}
+          />
           <ListRow
             icon="car-side"
             title={t('account.vehicles')}

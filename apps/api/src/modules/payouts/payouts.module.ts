@@ -71,6 +71,8 @@ import {
 import { ProviderWebhookController } from './presentation/provider-webhook.controller';
 import { assignmentBoostSubscriptions } from './presentation/subscribers/assignment-boost.subscriptions';
 import { RecordAssignmentBoost } from './application/use-cases/record-assignment-boost.use-case';
+import { RecordIncentiveAward } from './application/use-cases/record-incentive-award.use-case';
+import { incentiveAwardSubscriptions } from './presentation/subscribers/incentive-award.subscriptions';
 import { deliveryEarningSubscriptions } from './presentation/subscribers/delivery-earning.subscriptions';
 
 /** The ports of {@link PayoutsDependencies}, in the order the factory receives them. */
@@ -157,6 +159,7 @@ function useCase<U>(
     useCase(AcknowledgeDeliveryStatus),
     useCase(RecordAssignmentBoost),
     useCase(RecordTip),
+    useCase(RecordIncentiveAward),
     useCase(RecordAdjustment),
     useCase(ReverseDeliveryEarning),
     useCase(DriverEarnings),
@@ -189,6 +192,12 @@ function useCase<U>(
       'payouts',
       [RecordAssignmentBoost],
       (recordBoost: RecordAssignmentBoost) => assignmentBoostSubscriptions(recordBoost),
+    ),
+    // Incentives (handoff 98): a granted award is credited as a bonus adjustment.
+    registerSubscriptionsFrom(
+      'payouts',
+      [RecordIncentiveAward],
+      (recordAward: RecordIncentiveAward) => incentiveAwardSubscriptions(recordAward),
     ),
   ],
   exports: [EarningsQuote, DeliveryCourierCost, DriverEarnings],

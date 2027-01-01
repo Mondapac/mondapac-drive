@@ -34,6 +34,13 @@ import {
   type ForecastEvent,
 } from '../forecast/events-editor.tsx';
 import {
+  TIER_LEVELS_PATH,
+  TierLevelsEditor,
+  tierRowsFrom,
+  tierRowsValue,
+  type TierRow,
+} from '../incentives/tiers-editor.tsx';
+import {
   CourierRulesEditor,
   DOCUMENTS_PATH,
   VEHICLE_TYPES_PATH,
@@ -136,6 +143,7 @@ export function SettingsForm({
   const holidaysLeaf = leafOf(HOLIDAYS_PATH);
   const eventsLeaf = leafOf(FORECAST_EVENTS_PATH);
   const translationsLeaf = leafOf(TRANSLATIONS_PATH);
+  const tiersLeaf = leafOf(TIER_LEVELS_PATH);
   const areaHoursLeaves = page.leaves.filter((leaf) => AREA_HOURS.test(leaf.path));
   const areaHoursOf = (pick: 'value' | 'defaultValue'): AreaHours =>
     Object.fromEntries(areaHoursLeaves.map((leaf) => [leaf.path, hoursFrom(leaf[pick])]));
@@ -196,6 +204,7 @@ export function SettingsForm({
   const [events, setEvents] = useState<readonly ForecastEvent[]>(() =>
     forecastEventsFrom(eventsLeaf?.value),
   );
+  const [tiers, setTiers] = useState<readonly TierRow[]>(() => tierRowsFrom(tiersLeaf?.value));
   const [areaHours, setAreaHours] = useState<AreaHours>(() => areaHoursOf('value'));
   const [translations, setTranslations] = useState<readonly TranslationRow[]>(() =>
     translationsFrom(translationsLeaf?.value),
@@ -216,6 +225,7 @@ export function SettingsForm({
   const windowsDirty = windowsLeaf !== undefined && !same(windows, windowsFrom(windowsLeaf.value));
   const boundariesDirty = !same(boundaries, boundariesOf('value'));
   const listsDirty =
+    (tiersLeaf !== undefined && !same(tiers, tierRowsFrom(tiersLeaf.value))) ||
     (peakLeaf !== undefined && !same(peak, peakWindowsFrom(peakLeaf.value))) ||
     (holidaysLeaf !== undefined && !same(holidays, holidaysFrom(holidaysLeaf.value))) ||
     (eventsLeaf !== undefined && !same(events, forecastEventsFrom(eventsLeaf.value))) ||
@@ -254,6 +264,7 @@ export function SettingsForm({
     setPeak(peakWindowsFrom(peakLeaf?.value));
     setHolidays(holidaysFrom(holidaysLeaf?.value));
     setEvents(forecastEventsFrom(eventsLeaf?.value));
+    setTiers(tierRowsFrom(tiersLeaf?.value));
     setAreaHours(areaHoursOf('value'));
     setTranslations(translationsFrom(translationsLeaf?.value));
     setWrong({});
@@ -279,6 +290,7 @@ export function SettingsForm({
     setPeak(peakWindowsFrom(peakLeaf?.defaultValue));
     setHolidays(holidaysFrom(holidaysLeaf?.defaultValue));
     setEvents(forecastEventsFrom(eventsLeaf?.defaultValue));
+    setTiers(tierRowsFrom(tiersLeaf?.defaultValue));
     setAreaHours(areaHoursOf('defaultValue'));
     setTranslations(translationsFrom(translationsLeaf?.defaultValue));
   }
@@ -320,6 +332,14 @@ export function SettingsForm({
       const value = forecastEventsValue(events);
       if (value === undefined) bad[FORECAST_EVENTS_PATH] = t('settings.forecast-events.error');
       else if (!same(value, eventsLeaf.defaultValue)) values[FORECAST_EVENTS_PATH] = value;
+    }
+    if (tiersLeaf !== undefined) {
+      const value = tierRowsValue(tiers);
+      if (value === undefined) bad[TIER_LEVELS_PATH] = t('settings.incentive-tiers.error');
+      // Compared as rows read back, so the order of a stored object's keys does not count.
+      else if (!same(value, tierRowsValue(tierRowsFrom(tiersLeaf.defaultValue)))) {
+        values[TIER_LEVELS_PATH] = value;
+      }
     }
     if (translationsLeaf !== undefined) {
       const value = translationsValue(translations);
@@ -580,6 +600,14 @@ export function SettingsForm({
               onChange={setEvents}
               disabled={locked}
               error={wrong[FORECAST_EVENTS_PATH]}
+            />
+          )}
+          {tiersLeaf === undefined ? null : (
+            <TierLevelsEditor
+              value={tiers}
+              onChange={setTiers}
+              disabled={locked}
+              error={wrong[TIER_LEVELS_PATH]}
             />
           )}
           {translationsLeaf === undefined ? null : (

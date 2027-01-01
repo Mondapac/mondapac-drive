@@ -266,6 +266,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.pricing.propose'],
       },
+      // Courier incentives (handoff 98): money, so two admins.
+      {
+        id: 'incentives',
+        labelKey: 'settings.hub.link.incentives',
+        keywordsKey: 'settings.hub.words.incentives',
+        descriptionKey: 'settings.hub.about.incentives',
+        href: '/settings/incentives',
+        view: ['settings.market.view'],
+        manage: ['settings.pricing.propose'],
+      },
       // Vehicle types and required documents: two admins (a change can relax vetting).
       {
         id: 'courier-rules',

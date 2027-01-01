@@ -2,6 +2,7 @@ import { Temporal, type Id, type MarketContext } from '@mondapac-drive/shared-ke
 import type { PrismaService } from '../../../platform/persistence/prisma.service';
 import { StaleAggregateError } from '../../../platform/unit-of-work/errors';
 import type {
+  CourierTierStore,
   DemandCountRow,
   DemandFact,
   DemandStore,
@@ -334,6 +335,45 @@ export class PrismaOpenShiftRepository implements OpenShiftRepository {
     if (taken.length === 0) return 0;
     return this.prisma.tx(market).forecastingOpenShift.count({
       where: { ...scope, id: { in: taken.map((claim) => claim.openShiftId) }, status: 'open' },
+    });
+  }
+}
+
+/** {@link CourierTierStore} over `forecasting.courier_tiers` (handoff 98). */
+export class PrismaCourierTierStore implements CourierTierStore {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async rankOf(market: MarketContext, accountId: string): Promise<number> {
+    const row = await this.prisma.tx(market).forecastingCourierTier.findFirst({
+      where: { marketId: market.marketId, tenantId: market.tenantId, courierAccountId: accountId },
+      select: { rank: true },
+    });
+    return row?.rank ?? 0;
+  }
+
+  async set(
+    market: MarketContext,
+    accountId: string,
+    rank: number,
+    changedAt: Temporal.Instant,
+  ): Promise<void> {
+    const scope = { marketId: market.marketId, tenantId: market.tenantId };
+    const at = toDate(changedAt);
+    const existing = await this.prisma.tx(market).forecastingCourierTier.findFirst({
+      where: { ...scope, courierAccountId: accountId },
+      select: { changedAt: true },
+    });
+    if (existing === null) {
+      await this.prisma.tx(market).forecastingCourierTier.createMany({
+        data: [{ ...scope, courierAccountId: accountId, rank, changedAt: at }],
+        skipDuplicates: true,
+      });
+      return;
+    }
+    if (existing.changedAt.getTime() > at.getTime()) return;
+    await this.prisma.tx(market).forecastingCourierTier.updateMany({
+      where: { ...scope, courierAccountId: accountId },
+      data: { rank, changedAt: at },
     });
   }
 }

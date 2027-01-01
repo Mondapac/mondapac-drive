@@ -63,6 +63,7 @@ import {
   ResolveFlag,
 } from './application/use-cases/conversation.use-case';
 import { RecordDriverDelivery } from './application/use-cases/driver-deliveries.use-case';
+import { DriverReferralFacts } from './application/use-cases/driver-referral-facts.use-case';
 import { JoinAsAgent, RedeemCode } from './application/use-cases/join.use-case';
 import {
   MyAgent,
@@ -194,6 +195,8 @@ function useCase<U>(
     PersistenceModule.auditWriterFor('agents'),
     ...agentsProviders,
     useCase(JoinAsAgent),
+    // For incentives (handoff 98): when referred drivers' referrals started.
+    useCase(DriverReferralFacts),
     useCase(RedeemCode),
     useCase(MyAgent),
     useCase(MyDrivers),
@@ -242,5 +245,6 @@ function useCase<U>(
       driverDeliverySubscriptions(record),
     ),
   ],
+  exports: [DriverReferralFacts],
 })
 export class AgentsModule {}

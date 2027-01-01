@@ -7,6 +7,7 @@ import { PrismaService } from '../../../platform/persistence/prisma.service';
 import { DeliveryReportView } from '../../delivery';
 import { ShiftCoverage } from '../../fleet';
 import {
+  COURIER_TIER_STORE,
   DELIVERY_DEMAND_READS,
   DEMAND_STORE,
   FLEET_COVERAGE,
@@ -20,6 +21,7 @@ import {
   FleetShiftCoverage,
 } from './forecasting-adapters';
 import {
+  PrismaCourierTierStore,
   PrismaDemandStore,
   PrismaOpenShiftRepository,
   PrismaSnapshotStore,
@@ -37,6 +39,11 @@ export const forecastingProviders: Provider[] = [
     provide: SNAPSHOT_STORE,
     inject: [PrismaService],
     useFactory: (prisma: PrismaService) => new PrismaSnapshotStore(prisma),
+  },
+  {
+    provide: COURIER_TIER_STORE,
+    inject: [PrismaService],
+    useFactory: (prisma: PrismaService) => new PrismaCourierTierStore(prisma),
   },
   {
     provide: OPEN_SHIFT_REPOSITORY,

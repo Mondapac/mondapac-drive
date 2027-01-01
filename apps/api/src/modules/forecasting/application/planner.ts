@@ -18,7 +18,9 @@ import {
   type ForecastSettings,
 } from '../domain/forecast';
 import type { OpenShiftState } from '../domain/open-shift';
+import type { OutboxWriter } from '../../../platform/events/outbox-writer';
 import type {
+  CourierTierStore,
   DemandStore,
   FleetCoverage,
   ForecastingConfiguration,
@@ -34,7 +36,11 @@ export interface ForecastingDependencies {
   readonly openShifts: OpenShiftRepository;
   readonly settings: ForecastingSettingsProvider;
   readonly fleet: FleetCoverage;
+  /** Couriers' tiers from incentives (handoff 98), for earlier open-shift booking. */
+  readonly tiers: CourierTierStore;
   readonly unitOfWork: UnitOfWork;
+  /** Tells gig couriers of a new open shift (notifications pushes it, handoff 98). */
+  readonly outbox: OutboxWriter;
   readonly audit: AuditWriter;
   readonly ids: IdGenerator;
   readonly clock: Clock;

@@ -38,6 +38,7 @@ const POSTCODE: Readonly<Record<string, string>> = { AU: '4000', ZZ: '1000' };
 const fleet: FleetCoverage = {
   plannedSpans: () => Promise.resolve([]),
   mayTakeOpenShift: () => Promise.resolve(true),
+  openShiftCandidates: () => Promise.resolve([]),
 };
 
 describe('forecasting (database integration)', () => {
@@ -270,6 +271,23 @@ describe('forecasting (database integration)', () => {
       const list = await get('/forecasting/courier/open-shifts', courier.headers);
       expect(list.status).toBe(200);
       expect((list.body as { shifts: { id: string }[] }).shifts.map((row) => row.id)).toContain(id);
+
+      // Package 98: while incentives' tiers are on, a base-tier courier waits for the higher
+      // tiers' head start; a top-tier courier takes it at once.
+      const early = await post(`/forecasting/courier/open-shifts/${id}/claim`, courier.headers);
+      expect(early.status).toBe(409);
+      expect((early.body as { code: string }).code).toBe('forecasting.open-shift.not-yet');
+      for (const who of [courier, other]) {
+        await deliver(
+          'forecasting.record-courier-tier',
+          'incentives.courier-tier-changed.v1',
+          randomUUID(),
+          {
+            courierId: who.accountId,
+            rank: 2,
+          },
+        );
+      }
 
       const taken = await post(`/forecasting/courier/open-shifts/${id}/claim`, courier.headers);
       expect(taken.status).toBe(200);

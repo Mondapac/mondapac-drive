@@ -37,6 +37,16 @@ export const DISPATCH_ROUTE_RELEASED = defineEvent({
   payload: { routeId: eventField.id(), courierId: eventField.id(), stops: eventField.integer() },
 });
 
+/**
+ * A new open shift was offered to one gig courier (forecasting, handoff 98's follow-up of 100):
+ * ids only, one event per courier.
+ */
+export const FORECASTING_OPEN_SHIFT_OFFERED = defineEvent({
+  type: 'forecasting.open-shift-offered.v1',
+  aggregateType: 'open-shift-offer',
+  payload: { openShiftId: eventField.id(), courierId: eventField.id() },
+});
+
 /** An account was disabled: every session of it was revoked. */
 export const IDENTITY_ACCOUNT_DISABLED = defineEvent({
   type: 'identity.account-disabled.v1',
@@ -86,6 +96,7 @@ export const CONSUMED_PUSH_EVENTS = [
   DISPATCH_OFFER_SENT,
   FLEET_COURIER_MESSAGED,
   DISPATCH_ROUTE_RELEASED,
+  FORECASTING_OPEN_SHIFT_OFFERED,
   IDENTITY_ACCOUNT_DISABLED,
   IDENTITY_PASSWORD_CHANGED,
   IDENTITY_OTHER_SESSIONS_SIGNED_OUT,

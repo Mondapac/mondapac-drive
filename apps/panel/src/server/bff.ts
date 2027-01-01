@@ -84,6 +84,9 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     // Demand forecast (handoff 100): open a shift for gig couriers from a gap
     // (forecasting.open-shift.manage, audited; only while the forecast is on).
     'forecasting/admin/open-shifts',
+    // Courier incentives (handoff 98): a new campaign, pending until a second admin approves
+    // (incentives.campaign.manage, audited).
+    'incentives/admin/campaigns',
   ]),
 };
 
@@ -199,6 +202,11 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'places/admin/places/:id/notes/:id/hide',
     // Demand forecast (handoff 100): cancel an open shift before it starts (audited).
     'forecasting/admin/open-shifts/:id/cancel',
+    // Courier incentives: approve or reject (incentives.campaign.approve, another admin than
+    // the creator) and cancel (incentives.campaign.manage). All audited.
+    'incentives/admin/campaigns/:id/approve',
+    'incentives/admin/campaigns/:id/reject',
+    'incentives/admin/campaigns/:id/cancel',
   ],
   PUT: [
     'identity/admin/roles/:id',

@@ -35,6 +35,7 @@ const MESSAGES: Readonly<Record<string, TranslationKey>> = {
   'forecasting.open-shift.day-limit': 'openShifts.errors.dayLimit',
   'forecasting.open-shift.not-taken': 'openShifts.errors.gone',
   'forecasting.open-shift.started': 'openShifts.errors.started',
+  'incentives.off': 'incentives.notOffered',
 };
 
 /** The courier-facing message for a failed call; never the raw server text. */

@@ -22,7 +22,8 @@ export type SettingSection =
   | 'seller-sla'
   | 'places'
   | 'forecasting'
-  | 'payouts-instant';
+  | 'payouts-instant'
+  | 'incentives';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';

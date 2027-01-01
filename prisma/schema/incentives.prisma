@@ -1,0 +1,183 @@
+// Incentives (handoff 98): courier incentive campaigns and their awards, the delivery and
+// online facts campaigns are worked out from (fed by subscribers to delivery's and fleet's
+// events; no recipient data), the recent bookings of the demand map, and couriers' tiers.
+
+/// A campaign an admin created and a second admin approved (handoff 98). Never edited: decided,
+/// cancelled, or exhausted.
+model IncentivesCampaign {
+  id               String    @id @db.Uuid
+  marketId         String    @map("market_id") @db.VarChar(8)
+  tenantId         String    @map("tenant_id")
+  kind             String    @db.VarChar(12)
+  name             String    @db.VarChar(60)
+  /// pending, approved, rejected, cancelled, exhausted (scheduled/active/ended come from time).
+  status           String    @db.VarChar(10)
+  /// The kind's rule (amounts in minor units), checked by the domain.
+  rule             Json      @db.JsonB
+  /// Service area codes; empty for every area.
+  areas            String[]  @db.VarChar(64)
+  fromDate         DateTime  @map("from_date") @db.Date
+  toDate           DateTime  @map("to_date") @db.Date
+  dailyFromMinute  Int?      @map("daily_from_minute") @db.SmallInt
+  dailyToMinute    Int?      @map("daily_to_minute") @db.SmallInt
+  /// ISO weekdays 1..7; empty for every day.
+  weekdays         Int[]     @db.SmallInt
+  /// Instants of the first and last local day's bounds, for the queries.
+  startsAt         DateTime  @map("starts_at") @db.Timestamptz(6)
+  endsAt           DateTime  @map("ends_at") @db.Timestamptz(6)
+  budgetMinor      BigInt    @map("budget_minor")
+  currency         String    @db.Char(3)
+  createdBy        String    @map("created_by") @db.VarChar(64)
+  createdAt        DateTime  @map("created_at") @db.Timestamptz(6)
+  decidedBy        String?   @map("decided_by") @db.VarChar(64)
+  decidedAt        DateTime? @map("decided_at") @db.Timestamptz(6)
+  decisionNote     String?   @map("decision_note") @db.VarChar(200)
+  cancelledBy      String?   @map("cancelled_by") @db.VarChar(64)
+  cancelledAt      DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  version          Int
+
+  @@index([marketId, status, endsAt])
+  @@index([marketId, createdAt])
+  @@map("campaigns")
+  @@schema("incentives")
+}
+
+/// One award of a campaign to a courier, once per (campaign, courier, reason). Never changed.
+model IncentivesAward {
+  id          String   @id @db.Uuid
+  marketId    String   @map("market_id") @db.VarChar(8)
+  tenantId    String   @map("tenant_id")
+  campaignId  String   @map("campaign_id") @db.Uuid
+  /// The courier's identity account id.
+  courierId   String   @map("courier_id") @db.VarChar(64)
+  /// What earned it: delivery:<id>, day:<date>, challenge, streak, referral.
+  reason      String   @db.VarChar(80)
+  amountMinor BigInt   @map("amount_minor")
+  currency    String   @db.Char(3)
+  /// shadow (worked out, never paid) or granted (paid through payouts).
+  mode        String   @db.VarChar(8)
+  localDate   DateTime @map("local_date") @db.Date
+  recordedAt  DateTime @map("recorded_at") @db.Timestamptz(6)
+
+  @@unique([marketId, campaignId, courierId, reason])
+  @@index([marketId, localDate])
+  @@index([marketId, courierId, localDate])
+  @@map("awards")
+  @@schema("incentives")
+}
+
+/// A delivered delivery as campaigns count it: courier, area and when; its pay once payouts has
+/// recorded it (contractors only earn awards).
+model IncentivesDelivery {
+  marketId        String    @map("market_id") @db.VarChar(8)
+  tenantId        String    @map("tenant_id")
+  deliveryId      String    @map("delivery_id") @db.Uuid
+  courierId       String    @map("courier_id") @db.VarChar(64)
+  serviceAreaCode String    @map("service_area_code") @db.VarChar(64)
+  deliveredAt     DateTime  @map("delivered_at") @db.Timestamptz(6)
+  localDate       DateTime  @map("local_date") @db.Date
+  /// Minutes after local midnight.
+  localMinute     Int       @map("local_minute") @db.SmallInt
+  /// pending (payouts has not recorded it yet), paid (a contractor's earning), unpaid (an employee).
+  payStatus       String    @map("pay_status") @db.VarChar(8)
+  earningMinor    BigInt?   @map("earning_minor")
+  recordedAt      DateTime  @map("recorded_at") @db.Timestamptz(6)
+
+  @@id([marketId, deliveryId])
+  @@index([marketId, deliveredAt])
+  @@index([marketId, courierId, deliveredAt])
+  @@index([marketId, payStatus])
+  @@map("deliveries")
+  @@schema("incentives")
+}
+
+/// A courier's time online (from fleet's online and offline events), for guaranteed minimums.
+model IncentivesOnlineSession {
+  id        String    @id @db.Uuid
+  marketId  String    @map("market_id") @db.VarChar(8)
+  tenantId  String    @map("tenant_id")
+  courierId String    @map("courier_id") @db.VarChar(64)
+  startedAt DateTime  @map("started_at") @db.Timestamptz(6)
+  endedAt   DateTime? @map("ended_at") @db.Timestamptz(6)
+
+  @@index([marketId, courierId, startedAt])
+  @@index([marketId, startedAt])
+  @@map("online_sessions")
+  @@schema("incentives")
+}
+
+/// A booking of the last hours, for the demand map without the forecast (area and time only).
+model IncentivesBooking {
+  marketId        String   @map("market_id") @db.VarChar(8)
+  tenantId        String   @map("tenant_id")
+  deliveryId      String   @map("delivery_id") @db.Uuid
+  serviceAreaCode String   @map("service_area_code") @db.VarChar(64)
+  bookedAt        DateTime @map("booked_at") @db.Timestamptz(6)
+
+  @@id([marketId, deliveryId])
+  @@index([marketId, bookedAt])
+  @@map("bookings")
+  @@schema("incentives")
+}
+
+/// A courier's tier, by completed deliveries in the rolling window only (never acceptance).
+model IncentivesCourierTier {
+  id          String   @id @db.Uuid
+  marketId    String   @map("market_id") @db.VarChar(8)
+  tenantId    String   @map("tenant_id")
+  courierId   String   @map("courier_id") @db.VarChar(64)
+  rank        Int      @db.SmallInt
+  deliveries  Int
+  /// The rank forecasting was last told; null when never told (it assumes the first level).
+  publishedRank Int?   @map("published_rank") @db.SmallInt
+  updatedAt   DateTime @map("updated_at") @db.Timestamptz(6)
+  version     Int
+
+  @@unique([marketId, courierId])
+  @@index([marketId, rank])
+  @@map("courier_tiers")
+  @@schema("incentives")
+}
+
+model IncentivesOutbox {
+  /// UUIDv7 stamped by the outbox writer.
+  eventId          String    @id @map("event_id") @db.Uuid
+  /// "incentives.<subject>-<verb>.v<N>"; the CHECK refuses another module's type.
+  type             String
+  /// The instant the use case took from Clock (UTC).
+  occurredAt       DateTime  @map("occurred_at") @db.Timestamptz(6)
+  /// Market of the unit that wrote the event; stamped by the writer.
+  marketId         String    @map("market_id") @db.VarChar(8)
+  /// Tenant seam; stamped by the writer, no database default.
+  tenantId         String    @map("tenant_id")
+  aggregateType    String    @map("aggregate_type")
+  aggregateId      String    @map("aggregate_id") @db.Uuid
+  /// The aggregate's version after the change; unique per aggregate.
+  aggregateVersion Int       @map("aggregate_version")
+  correlationId    String    @map("correlation_id")
+  /// The consumed event that caused this one, or null.
+  causationId      String?   @map("causation_id") @db.Uuid
+  payload          Json      @db.JsonB
+  /// Set by the relay when the event was handed to the bus; the only column that changes.
+  publishedAt      DateTime? @map("published_at") @db.Timestamptz(6)
+
+  @@unique([marketId, aggregateId, aggregateVersion])
+  @@map("outbox")
+  @@schema("incentives")
+}
+
+/// The events an incentives subscriber has handled (platform persistence design 6.4): `runOnce`
+/// inserts (event_id, handler) in the handler's own unit and skips the work when the row exists.
+/// Written only by platform/persistence/outbox/.
+model IncentivesInbox {
+  eventId     String   @map("event_id") @db.Uuid
+  /// The subscriber's name, "incentives.<handler>".
+  handler     String
+  marketId    String   @map("market_id") @db.VarChar(8)
+  tenantId    String   @map("tenant_id")
+  processedAt DateTime @map("processed_at") @db.Timestamptz(6)
+
+  @@id([eventId, handler])
+  @@map("inbox")
+  @@schema("incentives")
+}

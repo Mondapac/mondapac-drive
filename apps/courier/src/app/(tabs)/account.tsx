@@ -10,6 +10,7 @@ export default function AccountRoute() {
     <AccountScreen
       onOpenShifts={() => router.push('/shifts')}
       onOpenOpenShifts={() => router.push('/open-shifts')}
+      onOpenIncentives={() => router.push('/incentives')}
     />
   );
 }

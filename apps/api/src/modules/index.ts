@@ -7,6 +7,7 @@ import { DispatchModule } from './dispatch';
 import { FleetModule } from './fleet';
 import { ForecastingModule } from './forecasting';
 import { IdentityModule } from './identity';
+import { IncentivesModule } from './incentives';
 import { NotificationsModule } from './notifications';
 import { PayoutsModule } from './payouts';
 import { PlacesModule } from './places';
@@ -28,4 +29,5 @@ export const CORE_MODULES = [
   SettingsModule,
   PlacesModule,
   ForecastingModule,
+  IncentivesModule,
 ];

@@ -144,5 +144,27 @@ export function routePush(routeId: string): RoutePush {
   };
 }
 
+export const OPEN_SHIFT_PUSH_TITLE = 'New open shift';
+export const OPEN_SHIFT_PUSH_BODY = 'Dispatch needs more couriers. Open the app to take it.';
+/** An open shift push is worth showing for half a day. */
+export const OPEN_SHIFT_PUSH_TTL_SECONDS = 12 * 60 * 60;
+
+/** One push of a new open shift (handoff 98 follow-up of 100): the shift id only. */
+export interface OpenShiftPush {
+  readonly title: string;
+  readonly body: string;
+  readonly data: { readonly kind: 'open-shift'; readonly openShiftId: string };
+  readonly ttlSeconds: number;
+}
+
+export function openShiftPush(openShiftId: string): OpenShiftPush {
+  return {
+    title: OPEN_SHIFT_PUSH_TITLE,
+    body: OPEN_SHIFT_PUSH_BODY,
+    data: { kind: 'open-shift', openShiftId },
+    ttlSeconds: OPEN_SHIFT_PUSH_TTL_SECONDS,
+  };
+}
+
 /** What the push sender sends. */
-export type CourierPush = OfferPush | MessagePush | RoutePush;
+export type CourierPush = OfferPush | MessagePush | RoutePush | OpenShiftPush;

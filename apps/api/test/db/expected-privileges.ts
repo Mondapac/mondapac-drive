@@ -52,6 +52,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     places: ['USAGE'],
     settings: ['USAGE'],
     forecasting: ['USAGE'],
+    incentives: ['USAGE'],
   },
   tables: {
     'platform.audit_log': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
@@ -605,6 +606,42 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     'forecasting.open_shift_claims': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     'forecasting.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    // Package 98: forecasting keeps couriers' tiers and publishes open-shift offers.
+    'forecasting.courier_tiers': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: ['changed_at', 'rank'],
+    },
+    'forecasting.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
+    // Package 98: courier incentives. Campaigns are inserted once and only their decision moves;
+    // awards are append-only; the facts are kept a while and purged.
+    'incentives.campaigns': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: [
+        'cancelled_at',
+        'cancelled_by',
+        'decided_at',
+        'decided_by',
+        'decision_note',
+        'status',
+        'version',
+      ],
+    },
+    'incentives.awards': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'incentives.deliveries': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['earning_minor', 'pay_status'],
+    },
+    'incentives.online_sessions': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['ended_at'],
+    },
+    'incentives.bookings': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    'incentives.courier_tiers': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: ['deliveries', 'published_rank', 'rank', 'updated_at', 'version'],
+    },
+    'incentives.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
+    'incentives.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     // Package 69: a setting change is inserted once; only its decision moves.
     'settings.changes': {
       table: ['INSERT', 'SELECT'],

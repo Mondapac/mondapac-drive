@@ -28,7 +28,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'operator',
-    seedVersion: 14,
+    seedVersion: 15,
     nameKey: 'identity.role.operator',
     permissionKeys: [
       'identity.admin-account.view',
@@ -70,6 +70,9 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       'places.place.manage',
       // Handoff 100: the demand forecast, gaps, open shifts and the forecast's accuracy.
       'forecasting.forecast.view',
+      // Handoff 98: incentive campaigns, their awards, the cost report and tiers (read only;
+      // creating and approving a campaign are protected keys).
+      'incentives.campaign.view',
     ],
   },
   {

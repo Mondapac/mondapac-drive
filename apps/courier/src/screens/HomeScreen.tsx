@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import type { ShiftState } from '../api/schemas';
 import { OfferCard, OfferTakeover } from '../components/OfferCard';
 import { EarningsPill } from '../goals/EarningsPill';
+import { IncentivesEntry } from '../incentives/IncentivesEntry';
 import { usePrefs } from '../prefs/PrefsProvider';
 import { retryable } from '../outbox/outbox';
 import { haptics } from '../ui/haptics';
@@ -61,6 +62,8 @@ interface Props {
   readonly onOpenShifts?: () => void;
   /** Open shifts to take (package 100), offered to gig couriers. */
   readonly onOpenOpenShifts?: () => void;
+  /** Bonuses, tier and busy areas (package 98). */
+  readonly onOpenIncentives?: () => void;
   readonly onOpenMessages?: () => void;
   /** The released multi-drop route's screen. */
   readonly onOpenRoute?: () => void;
@@ -79,6 +82,7 @@ export function HomeScreen({
   onOpenEarnings,
   onOpenShifts,
   onOpenOpenShifts,
+  onOpenIncentives,
   onOpenMessages,
   onOpenRoute,
   onNeedLocation,
@@ -367,6 +371,8 @@ export function HomeScreen({
           })}
         </Text>
       )}
+
+      {onOpenIncentives && <IncentivesEntry onPress={onOpenIncentives} />}
 
       {forced && (
         <View testID="home-forced-offline">

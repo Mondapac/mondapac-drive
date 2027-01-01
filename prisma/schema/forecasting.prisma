@@ -97,3 +97,44 @@ model ForecastingInbox {
   @@map("inbox")
   @@schema("forecasting")
 }
+
+/// A courier's tier as incentives published it (handoff 98): higher tiers take new open shifts
+/// earlier. A courier with no row is at the first tier.
+model ForecastingCourierTier {
+  marketId         String   @map("market_id") @db.VarChar(8)
+  tenantId         String   @map("tenant_id")
+  courierAccountId String   @map("courier_account_id") @db.VarChar(64)
+  rank             Int      @db.SmallInt
+  changedAt        DateTime @map("changed_at") @db.Timestamptz(6)
+
+  @@id([marketId, courierAccountId])
+  @@map("courier_tiers")
+  @@schema("forecasting")
+}
+
+model ForecastingOutbox {
+  /// UUIDv7 stamped by the outbox writer.
+  eventId          String    @id @map("event_id") @db.Uuid
+  /// "forecasting.<subject>-<verb>.v<N>"; the CHECK refuses another module's type.
+  type             String
+  /// The instant the use case took from Clock (UTC).
+  occurredAt       DateTime  @map("occurred_at") @db.Timestamptz(6)
+  /// Market of the unit that wrote the event; stamped by the writer.
+  marketId         String    @map("market_id") @db.VarChar(8)
+  /// Tenant seam; stamped by the writer, no database default.
+  tenantId         String    @map("tenant_id")
+  aggregateType    String    @map("aggregate_type")
+  aggregateId      String    @map("aggregate_id") @db.Uuid
+  /// The aggregate's version after the change; unique per aggregate.
+  aggregateVersion Int       @map("aggregate_version")
+  correlationId    String    @map("correlation_id")
+  /// The consumed event that caused this one, or null.
+  causationId      String?   @map("causation_id") @db.Uuid
+  payload          Json      @db.JsonB
+  /// Set by the relay when the event was handed to the bus; the only column that changes.
+  publishedAt      DateTime? @map("published_at") @db.Timestamptz(6)
+
+  @@unique([marketId, aggregateId, aggregateVersion])
+  @@map("outbox")
+  @@schema("forecasting")
+}

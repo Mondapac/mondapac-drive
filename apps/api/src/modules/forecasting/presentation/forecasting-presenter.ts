@@ -42,4 +42,5 @@ export const courierOpenShiftBody = (shift: CourierOpenShiftView) => ({
   wanted: shift.wanted,
   taken: shift.taken,
   mine: shift.mine,
+  opensAt: shift.opensAt.toString(),
 });

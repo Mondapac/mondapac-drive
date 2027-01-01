@@ -37,6 +37,7 @@ import type {
 import fixture from './mock-market.json';
 import { createMockOpenShifts } from '../../open-shifts/mock';
 import { createMockPlaces } from '../../place-notes/mock';
+import { createMockIncentives } from '../../incentives/mock';
 
 type FixtureOffer = (typeof fixture.offers)[number];
 
@@ -382,7 +383,15 @@ export function createMockCourierApi(options: MockOptions) {
     isEmployee: () => profile?.employmentType === 'employee',
   });
 
+  const incentives = createMockIncentives({
+    clock,
+    requireSession,
+    currency: settings.currency,
+    around: fixture.offers[0]!.pickup.point,
+  });
+
   const api: CourierApi = {
+    ...incentives.api,
     ...places.api,
     ...openShifts.api,
     signIn(input) {
@@ -869,6 +878,7 @@ export function createMockCourierApi(options: MockOptions) {
     pings: (): readonly LocationPing[] => pings,
     places: places.inspect,
     openShifts: openShifts.inspect,
+    incentives: incentives.inspect,
     events: () => events,
     pushDevice: (): PushDevice | null => device,
     /** Dispatch publishes the courier's weeks, as the operator's planner would. */

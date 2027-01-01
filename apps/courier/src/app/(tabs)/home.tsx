@@ -13,6 +13,7 @@ export default function HomeRoute() {
       onOpenEarnings={() => router.navigate('/earnings')}
       onOpenShifts={() => router.push('/shifts')}
       onOpenOpenShifts={() => router.push('/open-shifts')}
+      onOpenIncentives={() => router.push('/incentives')}
       onOpenMessages={() => router.navigate('/messages')}
       onOpenRoute={() => router.push('/route')}
       onNeedLocation={() => router.push('/location-permission')}
