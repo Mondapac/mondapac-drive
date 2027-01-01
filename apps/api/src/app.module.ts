@@ -3,8 +3,10 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import type { DestinationStream } from 'pino';
 import { CORE_MODULES } from './modules';
 import { IdentityModule } from './modules/identity';
+import { MerchantApiModule } from './modules/merchant-api';
 import { AiModule } from './platform/ai/ai.module';
 import { AuditModule } from './platform/audit/audit.module';
+import { ApiKeyPolicyModule } from './platform/api-key-policy/api-key-policy.module';
 import { AuthzModule } from './platform/authz/authz.module';
 import { ActorGuard } from './platform/call-context/actor.guard';
 import { CallContextModule } from './platform/call-context/call-context.module';
@@ -88,6 +90,8 @@ export class AppModule {
         // Handoff 84: the AI gateway (lite); every capability off until an admin turns it on.
         AiModule,
         ...CORE_MODULES,
+        // Package 104: the public API's key policy guards the older merchant routes too.
+        ApiKeyPolicyModule.register(MerchantApiModule),
       ],
       providers: [
         ...GLOBAL_GUARDS.map((guard) => ({ provide: APP_GUARD, useClass: guard })),

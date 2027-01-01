@@ -210,11 +210,24 @@ export interface OfferToPrice {
 }
 
 /**
+ * What an offer pays, part by part (payouts' `OfferPay`, handoff 97): the parts before tax, the
+ * tax added and the total the courier earns.
+ */
+export interface OfferPay {
+  readonly base: Money;
+  readonly distance: Money;
+  readonly coldChain: Money;
+  readonly boost: Money;
+  readonly tax: Money;
+  readonly total: Money;
+}
+
+/**
  * What the signed-in courier will earn for an offered delivery (payouts' `EarningsQuote`), asked
  * as the courier; null when there is nothing to show (an employee, no payee profile, no rate).
  */
 export interface OfferEarnings {
-  forOffer(context: CallContext, offer: OfferToPrice): Promise<Money | null>;
+  forOffer(context: CallContext, offer: OfferToPrice): Promise<OfferPay | null>;
 }
 export const OFFER_EARNINGS = Symbol('OfferEarnings');
 

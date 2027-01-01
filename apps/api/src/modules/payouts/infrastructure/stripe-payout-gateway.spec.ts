@@ -29,6 +29,64 @@ const json = (status: number, body: unknown): HttpResponse => ({
 const fields = (request: HttpRequest) => Object.fromEntries(new URLSearchParams(request.body));
 
 describe('StripePayoutGateway', () => {
+  it('pays out instantly on the connected account, in minor units, idempotently', async () => {
+    const { sent, gateway } = fakeStripe(json(200, { id: 'po_123', object: 'payout' }));
+
+    const result = await gateway.createInstantPayout({
+      account: 'acct_1',
+      amount: money(4925n, 'AUD'),
+      idempotencyKey: 'instant-payout-abc',
+      metadata: { marketId: 'AU', instantPayoutId: 'abc' },
+    });
+
+    expect(result).toEqual({ ok: true, value: { payoutId: 'po_123' } });
+    expect(sent[0]).toEqual(
+      expect.objectContaining({ method: 'POST', url: 'https://api.stripe.com/v1/payouts' }),
+    );
+    expect(sent[0]!.headers).toEqual({
+      authorization: `Bearer ${KEY}`,
+      'content-type': 'application/x-www-form-urlencoded',
+      'idempotency-key': 'instant-payout-abc',
+      'stripe-account': 'acct_1',
+    });
+    expect(fields(sent[0]!)).toEqual({
+      amount: '4925',
+      currency: 'aud',
+      method: 'instant',
+      'metadata[marketId]': 'AU',
+      'metadata[instantPayoutId]': 'abc',
+    });
+  });
+
+  it('reads a card that takes no instant payout as a refusal for good, and never calls for a bad account', async () => {
+    const { sent, gateway } = fakeStripe(
+      json(400, { error: { type: 'invalid_request_error', code: 'instant_payouts_unsupported' } }),
+    );
+    const refused = await gateway.createInstantPayout({
+      account: 'acct_1',
+      amount: money(500n, 'JPY'),
+      idempotencyKey: 'k',
+      metadata: {},
+    });
+    expect(refused).toEqual({
+      ok: false,
+      error: { code: 'stripe.instant_payouts_unsupported', transient: false },
+    });
+    expect(fields(sent[0]!).amount).toBe('500');
+
+    const bad = await gateway.createInstantPayout({
+      account: 'acct_1/../x',
+      amount: money(500n, 'JPY'),
+      idempotencyKey: 'k',
+      metadata: {},
+    });
+    expect(bad).toEqual({
+      ok: false,
+      error: { code: 'stripe.unsupported-amount', transient: false },
+    });
+    expect(sent).toHaveLength(1);
+  });
+
   it('creates a transfer in minor units with the line’s idempotency key', async () => {
     const { sent, gateway } = fakeStripe(json(200, { id: 'tr_123', object: 'transfer' }));
 

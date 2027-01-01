@@ -23,7 +23,10 @@ export type SettingSection =
   | 'scanning'
   | 'places'
   | 'forecasting'
-  | 'quote-terms';
+  | 'quote-terms'
+  | 'payouts-instant'
+  | 'communications'
+  | 'merchant-api';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';

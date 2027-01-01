@@ -175,6 +175,7 @@
       "adjustment": "Adjustment",
       "reversal": "Reversal",
       "payout": "Paid to your account",
+      "fee": "Cash-out fee",
       "other": "Other"
     }
   },
@@ -607,6 +608,110 @@
       "taken": "You already have this shift.",
       "dayLimit": "You have reached the number of open shifts you can take that day.",
       "started": "This shift has started, so it can no longer be given back."
+    }
+  },
+  "pay": {
+    "base": "Base",
+    "distance": "Distance",
+    "coldChain": "Cold chain",
+    "waiting": "Waiting time",
+    "boost": "Boost",
+    "tip": "Tips",
+    "tax": "Tax (GST)",
+    "reversed": "Reversed"
+  },
+  "instant": {
+    "title": "Cash out now",
+    "feeLine": "{{gross}} from your balance, less a {{fee}} fee",
+    "limits": "At least {{minimum}} · {{count}} cash-outs left today",
+    "cashOut": "Cash out {{amount}}",
+    "sent": "On its way to your debit card. It usually arrives within minutes.",
+    "busy": "Another cash-out is being made. Try again in a moment.",
+    "refusals": {
+      "off": "Cash out now is not available.",
+      "shadow": "Cash out now is not available yet.",
+      "closed-hours": "Cash out now is closed at this hour. Try again later.",
+      "not-eligible": "Set up your payout account first, or ask support: your payouts are on hold.",
+      "run-in-progress": "This week's payout is being made now. Try again in a few minutes.",
+      "below-minimum": "Your balance is below the minimum for cashing out now.",
+      "above-maximum": "That is more than one cash-out allows.",
+      "over-available": "That is more than you have ready to cash out. Recent pay becomes available after a short wait.",
+      "daily-cap": "You reached today's cash-out limit. Your weekly payout pays the rest.",
+      "daily-count": "You used all of today's cash-outs. Your weekly payout pays the rest.",
+      "fee-too-high": "The fee would take the whole amount.",
+      "other": "Cash out now is not possible right now."
+    },
+    "statuses": {
+      "sending": "Sending",
+      "paid": "Sent to your card",
+      "standard": "Paid with the weekly payout",
+      "failed": "Did not go through: back in your balance",
+      "checking": "Being checked by support"
+    }
+  },
+  "statements": {
+    "open": "Statements for tax",
+    "title": "Statements",
+    "week": "This week",
+    "year": "This tax year",
+    "share": "Share CSV",
+    "range": "{{from}} to {{to}} · {{count}} deliveries",
+    "employee": "Your wages are paid through payroll. This shows your deliveries and tips only.",
+    "truncated": "This statement is too long to show in full. Ask support for the complete one.",
+    "deliveryPay": "Delivery pay",
+    "adjustments": "Adjustments",
+    "reversed": "Reversed",
+    "gross": "Gross pay",
+    "fees": "Cash-out fees",
+    "paidOut": "Paid out",
+    "deliveries": "Deliveries",
+    "deliveryLine": "{{when}} · {{amount}}",
+    "months": "By month"
+  },
+  "deliveryPay": {
+    "title": "Delivery pay",
+    "waited": "Includes {{minutes}} minutes of paid waiting time."
+  },
+  "chat": {
+    "title": "Delivery chat",
+    "message": "Message",
+    "callRecipient": "Call recipient",
+    "masked": "This call goes through a Mondapac number, so your number stays private. If asked for a code, enter {{code}} then #. It works once, until {{time}}.",
+    "dialFailed": "The phone app did not open. Call {{dial}} and enter {{code}} then #.",
+    "relay": "Dispatch will contact the recipient for you.",
+    "tabs": {
+      "recipient": "Recipient",
+      "dispatch": "Dispatch"
+    },
+    "authors": {
+      "you": "You",
+      "courier": "Courier",
+      "recipient": "Recipient",
+      "dispatcher": "Dispatch",
+      "system": "Automatic"
+    },
+    "empty": {
+      "recipient": "No messages with the recipient yet.",
+      "dispatch": "No messages with dispatch for this delivery yet."
+    },
+    "input": {
+      "recipient": "Message the recipient",
+      "dispatch": "Message dispatch"
+    },
+    "send": "Send",
+    "sms": "by SMS",
+    "filtered": "Filtered",
+    "off": "Chat is switched off. Call support if you need help.",
+    "closed": "This chat is closed. You can still read and report messages.",
+    "report": "Report",
+    "reportHint": "Press and hold to report this message.",
+    "reportReason": "Why are you reporting this message?",
+    "sendReport": "Send report",
+    "reported": "Report sent. Dispatch will review it.",
+    "errors": {
+      "closed": "This chat is closed.",
+      "gone": "This delivery is no longer yours.",
+      "throttled": "Too many messages. Wait a few minutes and try again."
     }
   }
 }

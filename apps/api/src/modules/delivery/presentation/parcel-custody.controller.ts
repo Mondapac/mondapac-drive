@@ -1,3 +1,4 @@
+import { RequiresApiScope } from '../../../platform/api-key-policy';
 import { Body, Controller, Get, HttpCode, HttpException, Param, Post, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { parseId, type CallContext, type Id, type Result } from '@mondapac-drive/shared-kernel';
@@ -183,6 +184,7 @@ export class MerchantLabelController {
   constructor(private readonly viewLabels: ViewBookingLabels) {}
 
   @Get('deliveries/:id/labels.pdf')
+  @RequiresApiScope('deliveries:read')
   @ReadsSession()
   @ApiOperation({ summary: "The parcel labels of the merchant's booking as a PDF" })
   async labels(

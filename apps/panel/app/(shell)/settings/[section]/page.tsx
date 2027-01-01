@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import { namesFor } from '../../../../src/deliveries/names.ts';
+import { COMMS_IDS } from '../../../../src/communications/settings-state.ts';
 import { RolesNoAccess } from '../../../../src/roles/roles-page-gate.tsx';
 import { GeofenceSummaryCard } from '../../../../src/places/geofence-summary-card.tsx';
 import { panelHostFor } from '../../../../src/server/bff.ts';
@@ -135,6 +136,8 @@ export default async function SettingsSectionPage({
     if (aiId !== undefined) return t(`settings.ai.label.${aiId}`);
     const scanning = SCANNING_LABELS[path];
     if (scanning !== undefined) return t(`settings.scanning.${scanning}.title`);
+    const commsId = COMMS_IDS[path];
+    if (commsId !== undefined) return t(`settings.comms.label.${commsId}`);
     const smartId = SMART_IDS[path];
     if (smartId !== undefined) return t(`settings.smart.label.${smartId}`);
     const spec = fieldOf(path, postcodes);

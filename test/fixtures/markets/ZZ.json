@@ -515,6 +515,19 @@
       "onTips": true,
       "businessIdRequired": false
     },
+    "instant": {
+      "state": "on",
+      "feeFixed": 20,
+      "feeBps": 100,
+      "feeMinimum": 0,
+      "minimum": 100,
+      "maximum": 30000,
+      "dailyCap": 50000,
+      "perDay": 2,
+      "settleMinutes": 30,
+      "hours": { "from": "22:00", "to": "06:00" }
+    },
+    "statements": { "taxYearStartMonth": 4 },
     "provider": {
       "accountCountry": "JP",
       "onboardingReturnUrl": "https://drive.example.test/zz/payouts/return",
@@ -612,7 +625,63 @@
     "openShifts": { "minMinutes": 120, "maxPerCourierPerDay": 1, "claimCutoffMinutes": 30 },
     "accuracyDays": 28
   },
+  "merchantApi": {
+    "enabled": true,
+    "openSignUp": false,
+    "defaultRequestsPerMinute": 120,
+    "maxRequestsPerMinute": 1200,
+    "idempotencyHours": 24,
+    "defaultPageSize": 25,
+    "maxPageSize": 100,
+    "sandbox": {
+      "allowed": true,
+      "enabled": true,
+      "courierAccountId": "01990000-0000-7000-8000-00000000c104"
+    },
+    "plugins": { "shopify": true, "woocommerce": true },
+    "webhookHosts": []
+  },
   "events": {
     "inboxRetentionDays": 14
+  },
+  "communications": {
+    "masking": {
+      "enabled": true,
+      "provider": "twilio",
+      "poolNumbers": ["+99910000101", "+99910000102"],
+      "sessionMinutesAfterEnd": 15,
+      "callCodeSeconds": 90,
+      "smsRelay": true,
+      "recipientCallback": "dispatcher",
+      "dialablePrefixes": ["+9991", "+9995"],
+      "wrongCodesPerMinute": 20
+    },
+    "chat": {
+      "recipientEnabled": true,
+      "dispatcherEnabled": true,
+      "maxLength": 300,
+      "messagesPer10Minutes": 20,
+      "redactContactDetails": true,
+      "blockedWords": ["blorp", "grumble", "shit"],
+      "quickReplies": {
+        "courier": {
+          "en": [
+            "I'm outside",
+            "I can't find the address",
+            "I'm running a few minutes late",
+            "Please call me back through the app"
+          ]
+        },
+        "recipient": {
+          "en": [
+            "Please leave it at the door",
+            "I'm coming down now",
+            "Please ring the bell",
+            "Please wait a moment"
+          ]
+        }
+      }
+    },
+    "transcriptRetentionDays": 30
   }
 }

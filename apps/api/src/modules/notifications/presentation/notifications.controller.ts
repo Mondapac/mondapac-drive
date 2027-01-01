@@ -1,3 +1,4 @@
+import { RequiresApiScope } from '../../../platform/api-key-policy';
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { CallContext } from '@mondapac-drive/shared-kernel';
@@ -93,6 +94,7 @@ export class MerchantWebhookController {
   ) {}
 
   @Post()
+  @RequiresApiScope('webhooks:write', { webhookUrlField: 'url' })
   @ReadsSession()
   @ApiOperation({
     summary: 'Subscribe an HTTPS endpoint to delivery events',
@@ -106,6 +108,7 @@ export class MerchantWebhookController {
   }
 
   @Get()
+  @RequiresApiScope('webhooks:read')
   @ReadsSession()
   @ApiOperation({ summary: "The merchant's subscriptions, newest first, without secrets" })
   async index(@Call() context: CallContext) {
@@ -114,6 +117,7 @@ export class MerchantWebhookController {
   }
 
   @Put(':id/event-types')
+  @RequiresApiScope('webhooks:write')
   @ReadsSession()
   @ApiOperation({ summary: 'Change which delivery events a subscription receives' })
   async events(@Call() context: CallContext, @Param('id') id: string, @Body() body: unknown) {
@@ -125,6 +129,7 @@ export class MerchantWebhookController {
   }
 
   @Post(':id/rotate-secret')
+  @RequiresApiScope('webhooks:write')
   @HttpCode(200)
   @ReadsSession()
   @ApiOperation({
@@ -139,6 +144,7 @@ export class MerchantWebhookController {
   }
 
   @Post(':id/disable')
+  @RequiresApiScope('webhooks:write')
   @HttpCode(200)
   @ReadsSession()
   @ApiOperation({ summary: 'Disable a subscription: no new calls; queued ones are dropped' })

@@ -9,6 +9,7 @@ import {
   DELIVERY_FACTS,
   LEDGER_REPOSITORY,
   PAYEE_DIRECTORY,
+  INSTANT_PAYOUT_REPOSITORY,
   PAYOUT_ACCOUNT_REPOSITORY,
   PAYOUT_GATEWAY,
   PAYOUT_RUN_REPOSITORY,
@@ -16,6 +17,7 @@ import {
   PROVIDER_WEBHOOK_VERIFIER,
 } from '../application/ports';
 import { ConfigPayoutSettingsProvider } from './config-payout-settings.provider';
+import { PrismaInstantPayoutRepository } from './prisma-instant-payouts.repository';
 import { DeliveryModuleFacts } from './delivery-facts.adapter';
 import { FleetPayeeDirectory } from './fleet-payee-directory';
 import { PrismaLedgerRepository } from './prisma-ledger.repository';
@@ -40,6 +42,11 @@ export const payoutsProviders: Provider[] = [
     provide: PAYOUT_ACCOUNT_REPOSITORY,
     inject: [PrismaService],
     useFactory: (prisma: PrismaService) => new PrismaPayoutAccountRepository(prisma),
+  },
+  {
+    provide: INSTANT_PAYOUT_REPOSITORY,
+    inject: [PrismaService],
+    useFactory: (prisma: PrismaService) => new PrismaInstantPayoutRepository(prisma),
   },
   {
     provide: PAYOUT_SETTINGS,

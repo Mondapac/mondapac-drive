@@ -1,3 +1,4 @@
+import { RequiresApiScope } from '../../../platform/api-key-policy';
 import { Controller, Get, HttpCode, HttpException, Param, Post, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { parseId, type CallContext, type Id, type Result } from '@mondapac-drive/shared-kernel';
@@ -152,6 +153,7 @@ export class MerchantSellerSlaController {
   ) {}
 
   @Post('deliveries/:id/ready')
+  @RequiresApiScope('deliveries:write')
   @HttpCode(200)
   @ReadsSession()
   @ApiOperation({
@@ -166,6 +168,7 @@ export class MerchantSellerSlaController {
   }
 
   @Get('seller-scorecards')
+  @RequiresApiScope('deliveries:read')
   @ReadsSession()
   @ApiOperation({
     summary: "The weekly scorecard of the merchant's sellers (JSON, or CSV with format=csv)",

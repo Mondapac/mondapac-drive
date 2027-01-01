@@ -149,6 +149,15 @@ export const adminNav: NavConfig = {
       group: 'couriers',
       anyOf: ['identity.courier-account.view', 'fleet.courier.view'],
     },
+    // Package 90: reported chat messages and relay requests.
+    {
+      id: 'communications',
+      icon: 'mail',
+      labelKey: 'nav.communications',
+      href: '/communications',
+      group: 'dispatch',
+      anyOf: ['communications.report.manage', 'communications.relay.manage'],
+    },
     // Package 66: the weekly plan of employed couriers, under Couriers.
     {
       id: 'shifts',
@@ -210,6 +219,15 @@ export const adminNav: NavConfig = {
       href: '/places',
       group: 'deliveries',
       anyOf: ['places.place.view'],
+    },
+    // Package 104: the merchants as clients of the public API (keys, access, webhooks).
+    {
+      id: 'api-clients',
+      icon: 'key',
+      labelKey: 'nav.api-clients',
+      href: '/api-clients',
+      group: 'integrations',
+      anyOf: ['identity.merchant.view'],
     },
     {
       id: 'settings',

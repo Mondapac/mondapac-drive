@@ -1,3 +1,4 @@
+import { RequiresApiScope } from '../../../platform/api-key-policy';
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { CallContext } from '@mondapac-drive/shared-kernel';
@@ -25,6 +26,7 @@ export class MerchantBillingController {
   constructor(private readonly listLines: ListMerchantFeeLines) {}
 
   @Get('fee-lines')
+  @RequiresApiScope('deliveries:read')
   @ReadsSession()
   @ApiOperation({
     summary: "The merchant's fee lines, in the order Drive recorded them",
