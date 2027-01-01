@@ -319,11 +319,7 @@
       "unassignedAssumeMinutes": 5,
       "maxDeliveries": 300,
       "etaSource": "osrm",
-      "notify": {
-        "recipient": "off",
-        "merchant": "off",
-        "minDelayMinutes": 10
-      },
+      "notify": { "recipient": "off", "merchant": "off", "minDelayMinutes": 10 },
       "autoRescue": {
         "state": "shadow",
         "minGainMinutes": 5,
@@ -568,20 +564,11 @@
     }
   },
   "ai": {
-    "routing": {
-      "dataResidency": "in-market-region",
-      "regions": ["ap-southeast-2", "au"]
-    },
+    "routing": { "dataResidency": "in-market-region", "regions": ["ap-southeast-2", "au"] },
     "stopped": false,
     "capabilities": {},
-    "caps": {
-      "marketDayMicroUsd": 0,
-      "marketMonthMicroUsd": 0,
-      "capabilityDayMicroUsd": {}
-    },
-    "models": {
-      "write": []
-    },
+    "caps": { "marketDayMicroUsd": 0, "marketMonthMicroUsd": 0, "capabilityDayMicroUsd": {} },
+    "models": { "write": [] },
     "outsideRegion": ["anthropic-api"],
     "routes": {}
   },
@@ -601,59 +588,21 @@
       "maxPerCourierPerDay": 3,
       "maxPerPlace": 50
     },
-    "learnedPin": {
-      "enabled": true,
-      "minSamples": 3,
-      "maxSamples": 15,
-      "maxShiftMetres": 300
-    },
-    "lowConfidence": {
-      "warn": true,
-      "pinGapMetres": 150
-    }
+    "learnedPin": { "enabled": true, "minSamples": 3, "maxSamples": 15, "maxShiftMetres": 300 },
+    "lowConfidence": { "warn": true, "pinGapMetres": 150 }
   },
   "integrity": {
     "signals": {
-      "mock-location": {
-        "mode": "shadow",
-        "score": 50
-      },
-      "device-tampered": {
-        "mode": "shadow",
-        "score": 10
-      },
-      "impossible-speed": {
-        "mode": "shadow",
-        "score": 40
-      },
-      "far-drop-off": {
-        "mode": "shadow",
-        "score": 30
-      },
-      "no-stop": {
-        "mode": "shadow",
-        "score": 20
-      },
-      "shared-device": {
-        "mode": "shadow",
-        "score": 40
-      },
-      "account-sharing": {
-        "mode": "shadow",
-        "score": 40
-      },
-      "boost-abuse": {
-        "mode": "shadow",
-        "score": 30
-      },
-      "tip-abuse": {
-        "mode": "off",
-        "score": 30
-      },
-      "repeated-not-delivered": {
-        "mode": "shadow",
-        "score": 20
-      }
+      "mock-location": { "mode": "shadow", "score": 50 },
+      "device-tampered": { "mode": "shadow", "score": 10 },
+      "impossible-speed": { "mode": "shadow", "score": 40 },
+      "far-drop-off": { "mode": "shadow", "score": 30 },
+      "no-stop": { "mode": "shadow", "score": 20 },
+      "shared-device": { "mode": "shadow", "score": 40 },
+      "account-sharing": { "mode": "shadow", "score": 40 },
+      "boost-abuse": { "mode": "shadow", "score": 30 },
+      "tip-abuse": { "mode": "off", "score": 30 },
+      "repeated-not-delivered": { "mode": "shadow", "score": 20 }
     },
     "mockMinReadings": 3,
     "maxSpeedKmh": 160,
