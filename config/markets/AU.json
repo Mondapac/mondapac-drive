@@ -601,7 +601,11 @@
     "deliveriesPerCourierHour": 2.5,
     "bufferPercent": 15,
     "minCouriers": 1,
-    "integrity": {
+    "events": [],
+    "openShifts": { "minMinutes": 120, "maxPerCourierPerDay": 1, "claimCutoffMinutes": 30 },
+    "accuracyDays": 28
+  },
+  "integrity": {
     "signals": {
       "mock-location": { "mode": "shadow", "score": 50 },
       "device-tampered": { "mode": "shadow", "score": 10 },
@@ -633,10 +637,6 @@
     "highScore": 60,
     "photoProofDays": 14,
     "retentionDays": 90
-  },
-  "events": [],
-    "openShifts": { "minMinutes": 120, "maxPerCourierPerDay": 1, "claimCutoffMinutes": 30 },
-    "accuracyDays": 28
   },
   "events": {
     "inboxRetentionDays": 30
