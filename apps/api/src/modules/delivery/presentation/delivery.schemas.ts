@@ -92,6 +92,14 @@ const dropoffStop = stop.extend({ language: language.optional() });
 /** A booking: the merchant is the API key's, never a field. */
 export const createDeliveryBody = z.strictObject({
   externalReference: plainText(z.string().min(1).max(128)),
+  /**
+   * The reference the recipient sees in SMS and on the tracking page (package 109), such as a
+   * short order number; absent, `externalReference` is shown. No personal data.
+   */
+  displayReference: z
+    .string()
+    .regex(/^[A-Za-z0-9\-_#]{1,32}$/)
+    .optional(),
   pickup: stop,
   dropoff: dropoffStop,
   /** Minor units as decimal text, as every amount in this API (JSON has no 64-bit integer). */

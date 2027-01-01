@@ -39,6 +39,7 @@ export class ConfigMarketSettingsProvider implements MarketSettingsProvider {
       cancellationFeeBps: market.billing.cancellationFeeBps,
       sellers: market.delivery.sellers,
       scanning: market.delivery.scanning,
+      quoteTerms: market.delivery.quoteTerms,
       returns: market.delivery.returns,
       consolidation: market.delivery.consolidation,
       verification: market.delivery.verification,

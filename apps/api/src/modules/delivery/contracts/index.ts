@@ -59,3 +59,6 @@ export { DeliveryOrderGroupView } from '../application/use-cases/returns-verific
 export type { OrderGroup } from '../application/use-cases/returns-verification.use-case';
 export { ViewDelivery } from '../application/use-cases/admin-deliveries.use-case';
 export type { DeliveryState } from '../domain/delivery';
+// Package 109: the proof summary the merchant may know of a delivered delivery.
+export { proofSummaryBody } from '../domain/proof-summary';
+export type { ProofSummary } from '../domain/proof-summary';

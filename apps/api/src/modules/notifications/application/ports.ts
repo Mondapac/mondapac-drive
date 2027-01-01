@@ -1,5 +1,11 @@
 import type { CallContext, MarketContext, MarketId, Temporal } from '@mondapac-drive/shared-kernel';
-import type { SmsKind, WebhookEventType } from '../domain/delivery-change';
+import type {
+  DeliveredProof,
+  DeliveryTotalFacts,
+  FeeLineFacts,
+  SmsKind,
+  WebhookEventType,
+} from '../domain/delivery-change';
 import type { OutboundMessage, RetryPolicy } from '../domain/outbound-message';
 import type { CourierPush, ExpoPushToken, OfferPushText, PushDevice } from '../domain/push-device';
 import type { PhoneNumber, SmsSettings } from '../domain/sms';
@@ -173,15 +179,38 @@ export interface DeliveryContact {
 }
 
 /**
+ * The merchant side of a delivery: its reference for webhooks, and `shownReference`, what the
+ * recipient's SMS shows (the booking's `displayReference`, else `externalReference`; package
+ * 109). Absent `shownReference` means `externalReference`.
+ */
+export type DeliveryReferenceOf = Pick<DeliveryContact, 'merchantId' | 'externalReference'> & {
+  readonly shownReference?: string;
+  /** How the delivery was proved, once delivered (package 109); null or absent before. */
+  readonly proof?: DeliveredProof | null;
+};
+
+/** A fee line billing recorded, as the merchant is told of it (package 109). */
+export interface FeeLineNoticeFacts {
+  readonly merchantId: string;
+  readonly deliveryId: string;
+  readonly externalReference: string;
+  readonly feeLine: FeeLineFacts;
+  readonly deliveryTotal: DeliveryTotalFacts;
+}
+
+/** Billing's system read of a recorded line (`ViewFeeLineNotice`); undefined when unknown. */
+export interface FeeLineNotices {
+  noticeOf(context: CallContext, feeLineId: string): Promise<FeeLineNoticeFacts | undefined>;
+}
+export const FEE_LINE_NOTICES = Symbol('FeeLineNotices');
+
+/**
  * The delivery module's read for notifications. Undefined when the delivery is unknown.
  * `referenceOf` answers the merchant side only, for queueing a change; `contactOf` the
  * recipient's phone and PIN too, for an SMS attempt only.
  */
 export interface DeliveryContacts {
-  referenceOf(
-    context: CallContext,
-    deliveryId: string,
-  ): Promise<Pick<DeliveryContact, 'merchantId' | 'externalReference'> | undefined>;
+  referenceOf(context: CallContext, deliveryId: string): Promise<DeliveryReferenceOf | undefined>;
   contactOf(context: CallContext, deliveryId: string): Promise<DeliveryContact | undefined>;
 }
 export const DELIVERY_CONTACTS = Symbol('DeliveryContacts');

@@ -193,6 +193,26 @@ describe('pages', () => {
   });
 });
 
+describe('quote terms page (package 109)', () => {
+  it('lays out the validity, then the estimated times, every field named', () => {
+    const cards = cardsOf('quote-terms', [
+      leaf('delivery.quoteTerms.validMinutes', 10),
+      leaf('delivery.quoteTerms.pickupEtaMinutes', 15),
+      leaf('delivery.quoteTerms.averageSpeedKmh', 30),
+      leaf('delivery.quoteTerms.dropoffStopMinutes', 5),
+    ]);
+    expect(cards.map((card) => card.id)).toEqual(['quote-validity', 'quote-eta']);
+    expect(cards.flatMap((card) => card.fields)).toHaveLength(4);
+    for (const card of cards) {
+      expect(t(card.titleKey)).not.toContain('settings.');
+      for (const spec of card.fields) {
+        expect(t(spec.labelKey)).not.toContain('settings.');
+        expect(t(spec.helpKey!)).not.toContain('settings.');
+      }
+    }
+  });
+});
+
 describe('seller SLA page (handoff 101)', () => {
   it('lays out the ready signal, then the scorecard targets, every field named', () => {
     const cards = cardsOf('seller-sla', [

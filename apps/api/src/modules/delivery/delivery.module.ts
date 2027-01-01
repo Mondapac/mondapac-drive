@@ -348,9 +348,9 @@ function scorecardUseCase<U>(
     pricingProvider,
     {
       provide: QuoteDelivery,
-      inject: [USE_CASE_GATE, DeliveryPricing],
-      useFactory: (gate: UseCaseGate, pricing: DeliveryPricing) =>
-        new QuoteDelivery(gate, { pricing }),
+      inject: [USE_CASE_GATE, DeliveryPricing, CLOCK],
+      useFactory: (gate: UseCaseGate, pricing: DeliveryPricing, clock: Clock) =>
+        new QuoteDelivery(gate, { pricing, clock }),
     },
     {
       provide: BookDelivery,

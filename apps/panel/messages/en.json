@@ -2988,6 +2988,7 @@
         "places": "Places and arrival",
         "scanning": "Parcel scanning",
         "forecasting": "Demand forecast",
+        "quote-terms": "Quote ETA and validity",
         "returns-verification": "Returns, multi-seller orders and ID checks"
       },
       "about": {
@@ -3015,6 +3016,7 @@
         "places": "Automatic arrival at a stop, courier notes and access codes, learned pins and address warnings (needs a second admin)",
         "scanning": "When couriers scan parcels, typed codes, labels and per-area or per-merchant rules",
         "forecasting": "Expected deliveries, suggested couriers, open shifts for gig couriers, and holidays and promotions",
+        "quote-terms": "How long a merchant’s quote stays valid and the pickup and drop-off times it shows",
         "returns-verification": "Return pickups and their fees, keeping one order's pickups with one courier, and ID checks at the door"
       },
       "words": {
@@ -3042,6 +3044,7 @@
         "places": "places address geofence arrival radius notes gate door access code retention pin entrance parking warning",
         "scanning": "barcode, qr, label, parcel, custody, scan",
         "forecasting": "forecast demand shifts gaps couriers promotion holiday accuracy mape",
+        "quote-terms": "quote, eta, expiry, valid, merchant, marketplace, arrival",
         "returns-verification": "return, rma, exchange, consolidation, multi-seller, id, age, 18+, verification"
       }
     },
@@ -3221,6 +3224,8 @@
       "forecast-model": "How the forecast learns",
       "forecast-couriers": "Couriers it suggests",
       "open-shifts": "Open shifts for gig couriers",
+      "quote-validity": "Quote validity",
+      "quote-eta": "Estimated times on a quote",
       "rv-returns": "Return pickups",
       "rv-consolidation": "Multi-seller orders",
       "rv-verification": "ID check at drop-off"
@@ -3377,6 +3382,10 @@
       "open-shift-min": "Shortest open shift",
       "open-shift-per-day": "Open shifts one courier may take a day",
       "open-shift-cutoff": "Taking closes before the start",
+      "quote-valid": "Quote valid for",
+      "quote-pickup-eta": "Pickup ETA",
+      "quote-average-speed": "Average speed",
+      "quote-dropoff-stop": "Time at the drop-off",
       "returns-enabled": "Merchants may book return pickups",
       "returns-scheduled-only": "Returns need a pickup window",
       "returns-max-days": "Latest return after delivery",
@@ -3540,6 +3549,10 @@
       "open-shift-min": "A short gap is stretched to this length so the shift is worth taking (60 to 720 minutes).",
       "open-shift-per-day": "How many open shifts one gig courier may take on one day.",
       "open-shift-cutoff": "Couriers can take an open shift until this many minutes before it starts. They can let one go until it starts.",
+      "quote-valid": "A quote tells the merchant to quote again after this many minutes. Drive does not hold prices: a booking with the quoted total is refused if the price has changed.",
+      "quote-pickup-eta": "The minutes to the pickup an on-demand quote shows.",
+      "quote-average-speed": "The speed the drop-off estimate takes over the quoted distance.",
+      "quote-dropoff-stop": "Minutes at the drop-off added to the estimate. The drop-off ETA is the pickup ETA, plus the drive, plus this.",
       "returns-enabled": "A return goes from the customer back to the seller or a hub, with the return fee added to its price.",
       "returns-scheduled-only": "Return pickups are booked for a window, never on demand.",
       "returns-max-days": "A return that names its original delivery is refused after this many days. From 1 to 365.",

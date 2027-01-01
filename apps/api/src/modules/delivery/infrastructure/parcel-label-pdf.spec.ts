@@ -32,7 +32,7 @@ describe('parcel label PDF', () => {
     // "Ref " and 52 letters leave room for a backslash and three of the five brackets.
     const pdf = parcelLabelsPdf({
       format: 'code128',
-      externalReference: `${'a'.repeat(52)}\\(((((`,
+      reference: `${'a'.repeat(52)}\\(((((`,
       dropoffArea: '',
       parcels: [{ seq: 1, code: 'A1', source: 'merchant' }],
     }).toString('latin1');
@@ -44,7 +44,7 @@ describe('parcel label PDF', () => {
     const pdf = parcelLabelsPdf({
       format,
       deliveryNumber: 42,
-      externalReference: 'SO-1 (a)',
+      reference: 'SO-1 (a)',
       dropoffArea: 'Fortitude Valley 4006',
       parcels: [
         { seq: 1, code: 'A1', source: 'merchant' },

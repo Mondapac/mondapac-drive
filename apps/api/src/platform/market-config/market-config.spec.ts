@@ -278,6 +278,12 @@ describe('loadMarketConfigs', () => {
         areas: {},
         merchants: {},
       },
+      // Package 109: the quote's ETA and validity.
+      quoteTerms: {
+        validMinutes: 10,
+        pickupEtaMinutes: 15,
+        averageSpeedKmh: 30,
+        dropoffStopMinutes: 5,
       // No returns, consolidation or ID checks (package 102).
       returns: { enabled: false, types: {}, scheduledOnly: true, maxDaysAfterDelivery: 30 },
       consolidation: { mode: 'off', maxPickups: 4, maxDropoffGapMetres: 150 },
@@ -432,6 +438,18 @@ describe('loadMarketConfigs', () => {
         sellers: { latePickupMinutes: 10, sla: { ...SELLER_SLA, readyGating: 'always' } },
       }),
       /delivery\.sellers\.sla\.readyGating/,
+    ],
+    [
+      'a quote valid for no minute',
+      delivery({
+        quoteTerms: {
+          validMinutes: 0,
+          pickupEtaMinutes: 15,
+          averageSpeedKmh: 30,
+          dropoffStopMinutes: 5,
+        },
+      }),
+      /delivery\.quoteTerms\.validMinutes/,
     ],
     ['no billing section', { billing: undefined }, /billing/],
     [

@@ -89,8 +89,9 @@ describe('parcel custody (database integration)', () => {
       contactName: 'Sam',
       contactPhone: '+61 400 000 000',
     });
-    const book = (parcels?: object[]) =>
+    const book = (parcels?: object[], extra: object = {}) =>
       post('/delivery/deliveries', merchant.headers, {
+        ...extra,
         externalReference: `order-${randomUUID()}`,
         pickup: stop(-27.47),
         dropoff: stop(-27.49),
@@ -404,6 +405,28 @@ describe('parcel custody (database integration)', () => {
       expect(
         (await get(`/delivery/deliveries/${id}/labels.pdf`, otherMerchant.headers)).status,
       ).toBe(404);
+    });
+
+    it("prints the booking's display reference when it gives one, else its own reference", async () => {
+      const pdfOf = async (id: string): Promise<string> => {
+        const answer = await get(`/delivery/deliveries/${id}/labels.pdf`, merchant.headers)
+          .buffer(true)
+          .parse((res, done) => {
+            const chunks: Buffer[] = [];
+            res.on('data', (chunk: Buffer) => chunks.push(chunk));
+            res.on('end', () => done(null, Buffer.concat(chunks)));
+          });
+        expect(answer.status).toBe(200);
+        return (answer.body as Buffer).toString('latin1');
+      };
+      const shown = await book(undefined, { displayReference: 'SHOP-1042' });
+      expect(shown.status).toBe(201);
+      const withDisplay = await pdfOf((shown.body as { id: string }).id);
+      expect(withDisplay).toContain('Ref SHOP-1042');
+      expect(withDisplay).not.toContain('Ref order-');
+      const plain = await book();
+      expect(plain.status).toBe(201);
+      expect(await pdfOf((plain.body as { id: string }).id)).toContain('Ref order-');
     });
   });
 });

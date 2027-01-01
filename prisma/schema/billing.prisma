@@ -40,6 +40,8 @@ model BillingFeeLine {
   @@index([marketId, merchantId, statementId, occurredAt])
   @@index([marketId, statementId])
   @@index([marketId, deliveryId])
+  /// The merchant's fee-line listing in recorded order (package 109).
+  @@index([marketId, merchantId, createdAt, id])
   @@map("fee_lines")
   @@schema("billing")
 }

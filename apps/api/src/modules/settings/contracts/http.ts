@@ -24,6 +24,7 @@ export type SettingSection =
   | 'scanning'
   | 'places'
   | 'forecasting'
+  | 'quote-terms'
   | 'returns-verification';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
