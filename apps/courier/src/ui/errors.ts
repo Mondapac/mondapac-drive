@@ -33,6 +33,15 @@ const MESSAGES: Readonly<Record<string, TranslationKey>> = {
   'parcel.invalid-code': 'scan.unreadable',
   'parcel.wrong-stage': 'scan.wrongStage',
   'parcel.too-many-scans': 'scan.tooMany',
+  'forecasting.courier-not-eligible': 'openShifts.errors.notEligible',
+  'forecasting.open-shift.full': 'openShifts.errors.full',
+  'forecasting.open-shift.closed': 'openShifts.errors.closed',
+  'forecasting.open-shift.cancelled': 'openShifts.errors.gone',
+  'forecasting.open-shift.not-found': 'openShifts.errors.gone',
+  'forecasting.open-shift.taken': 'openShifts.errors.taken',
+  'forecasting.open-shift.day-limit': 'openShifts.errors.dayLimit',
+  'forecasting.open-shift.not-taken': 'openShifts.errors.gone',
+  'forecasting.open-shift.started': 'openShifts.errors.started',
 };
 
 /** The courier-facing message for a failed call; never the raw server text. */
