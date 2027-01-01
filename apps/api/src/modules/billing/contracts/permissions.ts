@@ -36,10 +36,47 @@ export const FEE_LINE_VIEW = definePermission('billing', {
   protected: false,
 });
 
+// Payment gateways (package 105).
+
+/** Read merchants' payment accounts, methods, charges, wallets and approvals. */
+export const PAYMENT_VIEW = definePermission('billing', {
+  key: 'billing.payment.view',
+  scope: 'platform',
+  protected: false,
+});
+
+/** Open an account, start adding or remove a method, set the default, hold or release credit. */
+export const PAYMENT_MANAGE = definePermission('billing', {
+  key: 'billing.payment.manage',
+  scope: 'platform',
+  protected: false,
+});
+
+/** Charge a merchant now: a statement or a wallet top-up. Moves money: protected. */
+export const PAYMENT_CHARGE = definePermission('billing', {
+  key: 'billing.payment.charge',
+  scope: 'platform',
+  protected: true,
+});
+
+/**
+ * Ask for and decide the two-admin money changes: refunds, account terms, a statement paid
+ * outside Drive. The asker never decides their own request. Protected.
+ */
+export const PAYMENT_APPROVE = definePermission('billing', {
+  key: 'billing.payment.approve',
+  scope: 'platform',
+  protected: true,
+});
+
 /** Every permission billing declares, for its module's registration. */
 export const BILLING_PERMISSIONS = declarePermissions('billing', [
   STATEMENT_VIEW,
   STATEMENT_PREPARE,
   STATEMENT_ISSUE,
   FEE_LINE_VIEW,
+  PAYMENT_VIEW,
+  PAYMENT_MANAGE,
+  PAYMENT_CHARGE,
+  PAYMENT_APPROVE,
 ]);

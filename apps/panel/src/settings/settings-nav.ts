@@ -349,6 +349,23 @@ export const settingsGroups: readonly SettingsGroup[] = [
       },
     ],
   },
+  // Payment gateways (package 105): how merchants pay Drive; prices, so two admins.
+  {
+    id: 'payments',
+    labelKey: 'settings.hub.group.payments',
+    icon: 'wallet',
+    links: [
+      {
+        id: 'payments',
+        labelKey: 'settings.hub.link.payments',
+        keywordsKey: 'settings.hub.words.payments',
+        descriptionKey: 'settings.hub.about.payments',
+        href: '/settings/payments',
+        view: ['settings.market.view'],
+        manage: ['settings.pricing.propose'],
+      },
+    ],
+  },
 ];
 
 /** Every key that opens a settings page: the sidebar's Settings item shows with any one. */

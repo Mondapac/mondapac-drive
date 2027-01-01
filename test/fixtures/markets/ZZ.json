@@ -622,6 +622,23 @@
     "plugins": { "shopify": true, "woocommerce": true },
     "webhookHosts": []
   },
+  "payments": {
+    "gateways": ["fake", "square"],
+    "methods": ["card"],
+    "defaultTerms": "prepaid",
+    "termsDays": 14,
+    "autoCharge": "on",
+    "chargeDelayDays": 1,
+    "retryDays": [2, 5],
+    "creditLimit": 0,
+    "creditHold": "on",
+    "overdueGraceDays": 0,
+    "topUp": { "min": 1000, "max": 500000 },
+    "autoTopUp": { "below": 2000, "amount": 10000 },
+    "refundDays": 90,
+    "setupReturnUrl": "https://dispatch.zz.drive.example.test/billing/accounts/{merchantId}?setup=done",
+    "setupCancelUrl": "https://dispatch.zz.drive.example.test/billing/accounts/{merchantId}?setup=cancelled"
+  },
   "events": {
     "inboxRetentionDays": 14
   },

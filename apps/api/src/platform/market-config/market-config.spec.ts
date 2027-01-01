@@ -70,6 +70,7 @@ const ZZ_FILE = JSON.parse(
   ai: unknown;
   places: unknown;
   communications: unknown;
+  payments: unknown;
 };
 const DISPATCH = {
   offerTimeoutSeconds: 30,
@@ -211,6 +212,7 @@ const VALID = {
       poolNumbers: ['+6400000001'],
     },
   },
+  payments: ZZ_FILE.payments,
   events: { inboxRetentionDays: 30 },
 };
 

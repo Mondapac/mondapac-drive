@@ -86,7 +86,9 @@
     "places": "Places",
     "forecast": "Demand forecast",
     "communications": "Calls and chat",
-    "api-clients": "API clients"
+    "api-clients": "API clients",
+    "payment-accounts": "Payment accounts",
+    "payment-approvals": "Payment requests"
   },
   "home": {
     "title": "Dashboard",
@@ -2991,7 +2993,8 @@
         "couriers": "Couriers",
         "ai": "AI assistant",
         "places": "Places",
-        "integrations": "Integrations"
+        "integrations": "Integrations",
+        "payments": "Payments"
       },
       "link": {
         "admins": "Admins",
@@ -3020,7 +3023,8 @@
         "quote-terms": "Quote ETA and validity",
         "payouts-instant": "Cash out now",
         "communications": "Calls and chat",
-        "merchant-api": "Merchant API"
+        "merchant-api": "Merchant API",
+        "payments": "Payments"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -3049,7 +3053,8 @@
         "quote-terms": "How long a merchant’s quote stays valid and the pickup and drop-off times it shows",
         "payouts-instant": "Couriers move settled earnings to a debit card in minutes, for a fee, with daily limits (needs a second admin)",
         "communications": "Masked calling, delivery chat, quick replies and how long transcripts are kept",
-        "merchant-api": "The public API for other store systems: access, limits, sandbox and plugins"
+        "merchant-api": "The public API for other store systems: access, limits, sandbox and plugins",
+        "payments": "How merchants pay Drive: gateways, terms, automatic charges, credit, wallet and refunds."
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -3078,7 +3083,8 @@
         "quote-terms": "quote, eta, expiry, valid, merchant, marketplace, arrival",
         "payouts-instant": "instant payout cash out debit card fee daily cap minimum hours stripe earnings",
         "communications": "phone, masking, messages, chat, quick replies, sms, blocked words, retention",
-        "merchant-api": "api, developer, shopify, woocommerce, webhook, sandbox, rate limit, integration"
+        "merchant-api": "api, developer, shopify, woocommerce, webhook, sandbox, rate limit, integration",
+        "payments": "stripe, square, card, direct debit, becs, wallet, prepaid, postpaid, credit limit, refund"
       }
     },
     "optional": "optional",
@@ -3181,7 +3187,10 @@
       "choice": "choice",
       "metres": "m",
       "usd": "US$",
-      "hosts": "host names"
+      "hosts": "host names",
+      "gateways": "stripe, square, fake",
+      "methods": "card, becs",
+      "day-list": "days, with commas"
     },
     "unit-error": {
       "money": "Enter an amount, like 12.50.",
@@ -3199,7 +3208,10 @@
       "choice": "Choose one.",
       "metres": "Enter a whole number of metres, like 500.",
       "usd": "Enter an amount in US dollars, like 2.50.",
-      "hosts": "Enter host names like shop.example.com, one per line, at most 50."
+      "hosts": "Enter host names like shop.example.com, one per line, at most 50.",
+      "gateways": "Enter gateway names from stripe, square and fake, each once, with commas.",
+      "methods": "Enter card, becs or both.",
+      "day-list": "Enter up to 6 whole days from 1 to 30, like 1, 3, 7."
     },
     "card": {
       "vehicle": "Vehicle: {vehicle}",
@@ -3270,7 +3282,13 @@
       "api-limits": "Limits",
       "api-sandbox": "Sandbox",
       "api-plugins": "Store plugins",
-      "api-hosts": "Webhook hosts"
+      "api-hosts": "Webhook hosts",
+      "payments-gateways": "Gateways and methods",
+      "payments-terms": "Terms of new accounts",
+      "payments-auto": "Automatic charging",
+      "payments-credit": "Credit",
+      "payments-wallet": "Wallet top-ups",
+      "payments-refunds": "Refunds"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3456,7 +3474,22 @@
       "api-sandbox": "Sandbox",
       "api-shopify": "Shopify plugin",
       "api-woocommerce": "WooCommerce plugin",
-      "api-webhook-hosts": "Allowed webhook hosts"
+      "api-webhook-hosts": "Allowed webhook hosts",
+      "pay-gateways": "Gateways, the first is the default",
+      "pay-methods": "Payment methods",
+      "pay-default-terms": "Default terms",
+      "pay-terms-days": "Days to pay a statement",
+      "pay-auto-charge": "Charge issued statements automatically",
+      "pay-charge-delay": "Days before the first charge",
+      "pay-retry-days": "Days between retries",
+      "pay-credit-limit": "Credit limit of a new account",
+      "pay-credit-hold": "Stop bookings over the limit or overdue",
+      "pay-grace-days": "Days overdue before bookings stop",
+      "pay-top-up-min": "Smallest top-up",
+      "pay-top-up-max": "Largest top-up",
+      "pay-auto-top-up-below": "Top up when the balance falls below",
+      "pay-auto-top-up-amount": "Automatic top-up amount",
+      "pay-refund-days": "Days a charge can be refunded"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3634,7 +3667,22 @@
       "api-sandbox": "Test keys and a simulated courier. Works only where the Market file allows a sandbox.",
       "api-shopify": "Offered in the panel and the docs.",
       "api-woocommerce": "Offered in the panel and the docs.",
-      "api-webhook-hosts": "One host per line; its sub-domains are included. Empty: any public host."
+      "api-webhook-hosts": "One host per line; its sub-domains are included. Empty: any public host.",
+      "pay-gateways": "A deployment also needs each gateway's credentials.",
+      "pay-methods": "A gateway offers only the methods it supports.",
+      "pay-default-terms": "Prepaid pays ahead into a wallet. Postpaid pays statements after.",
+      "pay-terms-days": "For postpaid statements, counted from the day issued.",
+      "pay-auto-charge": "Shadow records the charge it would make and sends nothing.",
+      "pay-charge-delay": "Counted from the day the statement is issued.",
+      "pay-retry-days": "Empty means one try only.",
+      "pay-credit-limit": "Postpaid: the most a merchant may owe. Prepaid: how far a wallet may go below zero.",
+      "pay-credit-hold": "Shadow only records who would be stopped.",
+      "pay-grace-days": "Counted from the due date.",
+      "pay-top-up-min": "For top-ups an admin takes.",
+      "pay-top-up-max": "For top-ups an admin takes.",
+      "pay-auto-top-up-below": "Prepaid accounts only. 0 turns it off.",
+      "pay-auto-top-up-amount": "Charged to the default method. 0 turns it off.",
+      "pay-refund-days": "Counted from the day of the charge."
     },
     "day": {
       "mon": "Monday",
@@ -3773,6 +3821,20 @@
       "comms-callback": {
         "dispatcher": "Put them through to dispatch",
         "message": "Play a message"
+      },
+      "pay-default-terms": {
+        "prepaid": "Prepaid",
+        "postpaid": "Postpaid"
+      },
+      "pay-auto-charge": {
+        "off": "Off",
+        "shadow": "Shadow",
+        "on": "On"
+      },
+      "pay-credit-hold": {
+        "off": "Off",
+        "shadow": "Shadow",
+        "on": "On"
       }
     },
     "windows": {
@@ -6012,6 +6074,315 @@
       "on": "Enabled",
       "off": "Disabled",
       "unknown": "Unknown"
+    }
+  },
+  "payments": {
+    "no-access": {
+      "title": "You don't have access to payments",
+      "body": "Your role doesn't include merchants' payment accounts."
+    },
+    "label": {
+      "merchant": "Merchant",
+      "status": "Bookings",
+      "terms": "Terms",
+      "gateway": "Gateway",
+      "method": "Default method",
+      "actions": "Actions",
+      "state": "Status"
+    },
+    "terms": {
+      "prepaid": "Prepaid",
+      "postpaid": "Postpaid"
+    },
+    "gateway": {
+      "stripe": "Stripe",
+      "square": "Square",
+      "fake": "Test gateway"
+    },
+    "reason": "Reason",
+    "reason-error": "Enter a reason.",
+    "amount": "Amount ({currency})",
+    "amount-error": "Enter an amount above zero, in the currency shown.",
+    "send-request": "Send for approval",
+    "request-sent": "Sent. A second admin decides it.",
+    "list": {
+      "title": "Payment accounts",
+      "intro": "How each merchant pays Drive. Merchants whose bookings are stopped come first.",
+      "tabs": "Accounts",
+      "all": "All ({count})",
+      "held": "Held ({count})",
+      "caption": "Merchant payment accounts",
+      "empty-title": "No payment accounts",
+      "empty-body": "Open an account to set how a merchant pays.",
+      "empty-held-title": "No merchant is held",
+      "empty-held-body": "Every merchant can book.",
+      "no-method": "None",
+      "method-saved": "Saved"
+    },
+    "open": {
+      "button": "Open account",
+      "title": "Open a payment account",
+      "body": "The account starts with the Market's default terms and gateway.",
+      "choose": "Choose a merchant",
+      "choose-error": "Choose a merchant.",
+      "merchant-id": "Merchant ID",
+      "id-error": "Enter the full merchant ID.",
+      "done": "Account opened."
+    },
+    "detail": {
+      "title": "Payment account",
+      "prepaid-line": "Prepaid through {gateway}.",
+      "postpaid-line": "Postpaid through {gateway}, due {days, plural, =0 {on issue} one {in # day} other {in # days}}.",
+      "auto-on": "Charged automatically.",
+      "auto-off": "Not charged automatically.",
+      "money": "Money on this account",
+      "balance": "Wallet balance",
+      "balance-scope": "Paid ahead and not yet used",
+      "unpaid": "Unpaid statements",
+      "unpaid-scope": "Issued and not yet paid",
+      "open-fees": "Open fees",
+      "open-fees-scope": "Not yet on an issued statement",
+      "limit": "Credit limit",
+      "limit-scope-prepaid": "How far the wallet may go below zero",
+      "limit-scope-postpaid": "The most this merchant may owe",
+      "not-ready-title": "{gateway} is not set up here",
+      "not-ready-body": "This deployment has no credentials for it, so nothing can be charged and no method can be added."
+    },
+    "method": {
+      "title": "Payment methods",
+      "none": "No payment method saved yet.",
+      "bank": "Bank account",
+      "card": "Card",
+      "default": "Default",
+      "expires": "Expires {date}",
+      "set-default": "Make default",
+      "set-default-name": "Make default: {name}",
+      "default-done": "{name} is now the default.",
+      "remove": "Remove",
+      "remove-name": "Remove: {name}",
+      "remove-title": "Remove {name}?",
+      "remove-body": "Drive can no longer charge this method. To use it again it has to be added again.",
+      "removed": "Method removed.",
+      "add": "Add method",
+      "refresh": "Refresh methods",
+      "refreshed": "Methods refreshed.",
+      "added": "Method added.",
+      "redirect-title": "Finish on the gateway's page",
+      "redirect-body": "The page opened in a new tab. Come back here and refresh the methods.",
+      "redirect-link": "Open the page again",
+      "form-title": "Cards are entered in the merchant portal",
+      "form-body": "Square's card form lives in the merchant portal, where the merchant enters the card. It is not available here.",
+      "token": "Sandbox source token",
+      "token-help": "For testing only, for example cnon:card-nonce-ok.",
+      "token-error": "Enter a token.",
+      "token-save": "Save test method"
+    },
+    "setup": {
+      "done-title": "Method setup finished",
+      "done-body": "Refresh the methods to see what the gateway saved.",
+      "cancelled": "Adding a method was cancelled. Nothing was saved."
+    },
+    "hold": {
+      "title": "Credit hold",
+      "held": "Held",
+      "open": "Open",
+      "held-body": "New bookings are stopped.",
+      "open-body": "New bookings are accepted.",
+      "by-admin": "Held by an admin",
+      "would": "Would hold: {reason}",
+      "released": "Released by an admin: {reason}",
+      "decided-by": "Who decides",
+      "manual": {
+        "none": "The rules decide.",
+        "hold": "Held by an admin.",
+        "release": "Released by an admin, whatever the rules find."
+      },
+      "rules": "What the rules find",
+      "rules-clear": "No reason to hold.",
+      "shadow-note": "Recorded only (shadow): bookings are not stopped.",
+      "reason": {
+        "credit-limit": "over the credit limit",
+        "overdue": "overdue statement",
+        "payment-failed": "payment failed"
+      },
+      "action": {
+        "hold": "Hold bookings",
+        "release": "Release",
+        "none": "Let rules decide"
+      },
+      "explain": {
+        "hold": "New bookings of this merchant stop until an admin changes this.",
+        "release": "New bookings are accepted even when the rules would stop them.",
+        "none": "The credit rules decide again, as they are set in Settings."
+      },
+      "done": {
+        "hold": "Bookings are held.",
+        "release": "Bookings are released.",
+        "none": "The rules decide again."
+      }
+    },
+    "top-up": {
+      "button": "Top up wallet",
+      "title": "Top up the wallet",
+      "body": "The default method is charged now.",
+      "submit": "Charge and top up"
+    },
+    "charge": {
+      "title": "Charges",
+      "caption": "Charges, newest first",
+      "none": "No charges yet.",
+      "for": "For",
+      "amount": "Amount",
+      "how": "Paid by",
+      "purpose": {
+        "statement": "Statement",
+        "top-up": "Wallet top-up"
+      },
+      "status": {
+        "scheduled": "Scheduled",
+        "sending": "Sending",
+        "processing": "Processing",
+        "succeeded": "Paid",
+        "failed": "Failed",
+        "cancelled": "Cancelled",
+        "shadow": "Would charge"
+      },
+      "via": {
+        "gateway": "Gateway",
+        "wallet": "Wallet",
+        "offline": "Outside Drive"
+      },
+      "next": "Next try {when}",
+      "refunded": "{amount} refunded",
+      "now": "Charge now",
+      "now-title": "Charge this statement now?",
+      "now-body": "The merchant's default method is charged the statement's total.",
+      "succeeded": "Paid.",
+      "sent": "Sent to the gateway. The result follows.",
+      "failed": "The charge failed ({code})."
+    },
+    "paid": {
+      "button": "Record paid outside Drive",
+      "title": "Record a payment made outside Drive",
+      "body": "Use this when the merchant paid by bank transfer or another way. A second admin confirms it.",
+      "reference": "Payment reference",
+      "reference-error": "Enter the transfer or receipt reference."
+    },
+    "refund": {
+      "button": "Request refund",
+      "button-name": "Request refund of {amount}",
+      "title": "Request a refund",
+      "body": "Up to {amount} can be refunded. A second admin decides it.",
+      "too-much": "At most {amount} can be refunded."
+    },
+    "terms-change": {
+      "button": "Change terms",
+      "title": "Request new terms",
+      "body": "Nothing changes until a second admin approves.",
+      "days": "Days to pay a statement",
+      "days-error": "Enter whole days from 0 to 90.",
+      "limit": "Credit limit ({currency})",
+      "limit-error": "Enter an amount, 0 or more.",
+      "auto": "Charge statements automatically",
+      "gateway-help": "A different gateway needs the payment methods added again."
+    },
+    "wallet": {
+      "title": "Wallet",
+      "caption": "Wallet entries, newest first",
+      "none": "No wallet entries yet.",
+      "what": "Entry",
+      "when": "When",
+      "kind": {
+        "top-up": "Top-up",
+        "statement": "Statement",
+        "refund": "Refund"
+      }
+    },
+    "approvals": {
+      "title": "Payment requests",
+      "intro": "Refunds, terms changes and outside payments. The admin who asks cannot be the one who approves."
+    },
+    "approval": {
+      "title": "Requests",
+      "caption": "Two-admin requests, pending first",
+      "none": "No requests.",
+      "request": "Request",
+      "asked": "Asked by",
+      "you": "You",
+      "other": "Another admin",
+      "on": "on",
+      "off": "off",
+      "kind": {
+        "refund": "Refund",
+        "account-terms": "Terms change",
+        "mark-paid": "Paid outside Drive"
+      },
+      "status": {
+        "pending": "Waiting",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "withdrawn": "Withdrawn"
+      },
+      "what": {
+        "refund": "Refund {amount}",
+        "mark-paid": "{amount}, reference {reference}",
+        "terms": "{terms}, {days} days to pay, limit {limit}, automatic charge {auto}, {gateway}",
+        "terms-no-limit": "{terms}, {days} days to pay, automatic charge {auto}, {gateway}"
+      }
+    },
+    "decision": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "withdraw": "Withdraw",
+      "note": "Note",
+      "explain": {
+        "approve": "The change takes effect now.",
+        "reject": "Nothing changes.",
+        "withdraw": "Your request is closed and nothing changes."
+      },
+      "done": {
+        "approve": "Approved.",
+        "reject": "Rejected.",
+        "withdraw": "Withdrawn."
+      }
+    },
+    "statement": {
+      "title": "Payment",
+      "none": "Not charged yet.",
+      "unknown": "The payment state could not be read.",
+      "account": "Payment account"
+    },
+    "error": {
+      "payments": {
+        "account-exists": "This merchant already has a payment account.",
+        "account-not-found": "This payment account was not found.",
+        "no-gateway": "No gateway is turned on for this Market. Set one in Settings, Payments.",
+        "gateway-refused": "The gateway refused the request. Try again or check the gateway.",
+        "gateway-not-offered": "This Market does not offer that gateway.",
+        "method-not-found": "This method is no longer saved. Reload the page.",
+        "no-method": "Add a payment method first.",
+        "no-method-kind": "This gateway offers none of the methods the Market allows.",
+        "not-prepaid": "Only prepaid accounts have a wallet to top up.",
+        "top-up-out-of-range": "This amount is outside the allowed top-up range.",
+        "already-charging": "A charge for this statement is already under way.",
+        "top-up-pending": "A top-up for this account is still under way.",
+        "already-paid": "This statement is already paid.",
+        "nothing-due": "Nothing is due on this statement.",
+        "statement-not-issued": "Only an issued statement can be paid.",
+        "charge-in-flight": "A charge is still under way. Wait for its result.",
+        "charge-not-found": "This charge was not found.",
+        "refund-too-large": "This is more than can still be refunded.",
+        "refund-window-closed": "The time to refund this charge has passed.",
+        "request-pending": "A request like this is already waiting for a second admin.",
+        "approval-not-found": "This request was not found.",
+        "bad-terms": "These terms are not allowed.",
+        "currency-mismatch": "The currency does not match the account."
+      },
+      "approval": {
+        "same-admin": "Another admin must decide this request.",
+        "not-pending": "This request was already decided. Reload the page.",
+        "not-yours": "Only the admin who asked can withdraw it."
+      }
     }
   }
 }

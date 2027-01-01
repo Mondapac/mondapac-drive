@@ -41,6 +41,7 @@ describe('loadAppConfig', () => {
       redisUrl: null,
       paymentProvider: null,
       communicationsWebhookBaseUrl: null,
+      paymentGateways: { stripe: null, square: null, fake: false },
       metrics: null,
       aiModels: {
         killSwitch: false,

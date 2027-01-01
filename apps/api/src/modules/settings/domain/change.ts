@@ -33,6 +33,7 @@ export const SETTING_SECTIONS = [
   'payouts-instant',
   'communications',
   'merchant-api',
+  'payments',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -49,7 +50,9 @@ export function categoryOf(section: SettingSection): SettingCategory {
     section === 'courier-pay' ||
     section === 'surcharges' ||
     section === 'dispatch-pay-boost' ||
-    section === 'payouts-instant'
+    section === 'payouts-instant' ||
+    // What merchants are charged and when (package 105): the pricing key.
+    section === 'payments'
   ) {
     return 'pricing';
   }
@@ -98,7 +101,9 @@ export function needsApproval(section: SettingSection): boolean {
     section === 'cold-chain-dispatch' ||
     // Automatic arrival starts the merchant's waiting fee (package 94, owner rule 3).
     section === 'places' ||
-    section === 'payouts-instant'
+    section === 'payouts-instant' ||
+    // How merchants pay: gateways, automatic charges, credit (package 105, owner rule 3).
+    section === 'payments'
   );
 }
 

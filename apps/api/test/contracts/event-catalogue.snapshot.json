@@ -69,6 +69,36 @@
     }
   },
   {
+    "type": "billing.charge-settled.v1",
+    "aggregateType": "charge",
+    "fields": {
+      "chargeId": "id",
+      "merchantId": "id",
+      "purpose": "enumOf(statement|top-up)",
+      "outcome": "enumOf(succeeded|failed)",
+      "statementId": "optional(id)"
+    }
+  },
+  {
+    "type": "billing.credit-hold-changed.v1",
+    "aggregateType": "payment-account",
+    "fields": {
+      "accountId": "id",
+      "merchantId": "id",
+      "held": "boolean",
+      "reason": "enumOf(credit-limit|overdue|payment-failed|manual|none)"
+    }
+  },
+  {
+    "type": "billing.one-off-payment-completed.v1",
+    "aggregateType": "one-off-payment",
+    "fields": {
+      "paymentId": "id",
+      "purpose": "enumOf(tip)",
+      "gateway": "enumOf(stripe|square|fake)"
+    }
+  },
+  {
     "type": "billing.fee-line-recorded.v1",
     "aggregateType": "fee-line",
     "fields": {

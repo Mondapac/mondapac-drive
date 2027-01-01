@@ -38,6 +38,7 @@ export const SETTING_SECTIONS = [
   'payouts-instant',
   'communications',
   'merchant-api',
+  'payments',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -454,6 +455,25 @@ export function leavesOf(
         { path: 'merchantApi.plugins.shopify', kind: 'boolean' },
         { path: 'merchantApi.plugins.woocommerce', kind: 'boolean' },
         { path: 'merchantApi.webhookHosts', kind: 'list' },
+      ];
+    // How merchants pay Drive (package 105): two admins (settings change.ts).
+    case 'payments':
+      return [
+        { path: 'payments.gateways', kind: 'list' },
+        { path: 'payments.methods', kind: 'list' },
+        { path: 'payments.defaultTerms', kind: 'text' },
+        integer('payments.termsDays'),
+        { path: 'payments.autoCharge', kind: 'text' },
+        integer('payments.chargeDelayDays'),
+        { path: 'payments.retryDays', kind: 'list' },
+        integer('payments.creditLimit'),
+        { path: 'payments.creditHold', kind: 'text' },
+        integer('payments.overdueGraceDays'),
+        integer('payments.topUp.min'),
+        integer('payments.topUp.max'),
+        integer('payments.autoTopUp.below'),
+        integer('payments.autoTopUp.amount'),
+        integer('payments.refundDays'),
       ];
     case 'service-areas':
       return areas.flatMap((area) => [

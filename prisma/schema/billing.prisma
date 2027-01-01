@@ -125,3 +125,192 @@ model BillingInbox {
   @@map("inbox")
   @@schema("billing")
 }
+
+// Payment gateways (package 105): how merchants pay Drive. Gateway references only: no card or
+// bank number is stored. Money is minor units plus a currency.
+
+/// A merchant's payment account: terms, gateway customer, default method, credit hold.
+model BillingPaymentAccount {
+  marketId         String    @map("market_id") @db.VarChar(8)
+  tenantId         String    @map("tenant_id")
+  id               String    @db.Uuid
+  merchantId       String    @map("merchant_id") @db.VarChar(64)
+  /// stripe | square | fake (CHECK).
+  gateway          String    @db.VarChar(12)
+  customerRef      String?   @map("customer_ref") @db.VarChar(128)
+  currency         String    @db.VarChar(3)
+  /// prepaid | postpaid (CHECK).
+  terms            String    @db.VarChar(8)
+  termsDays        Int       @map("terms_days")
+  creditLimit      BigInt    @map("credit_limit")
+  autoCharge       Boolean   @map("auto_charge")
+  defaultMethodId  String?   @map("default_method_id") @db.Uuid
+  /// none | hold | release (CHECK).
+  manualHold       String    @map("manual_hold") @db.VarChar(8)
+  manualHoldReason String?   @map("manual_hold_reason") @db.VarChar(500)
+  /// credit-limit | overdue | payment-failed (CHECK), or null.
+  ruleHold         String?   @map("rule_hold") @db.VarChar(16)
+  held             Boolean
+  heldSince        DateTime? @map("held_since") @db.Timestamptz(6)
+  reviewedAt       DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  createdAt        DateTime  @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @map("updated_at") @db.Timestamptz(6)
+  version          Int
+
+  @@id([marketId, id])
+  @@unique([marketId, merchantId])
+  @@index([marketId, reviewedAt])
+  @@map("payment_accounts")
+  @@schema("billing")
+}
+
+/// A saved method as the gateway lists it: its reference, kind, brand and last four digits.
+model BillingPaymentMethod {
+  marketId   String    @map("market_id") @db.VarChar(8)
+  tenantId   String    @map("tenant_id")
+  id         String    @db.Uuid
+  accountId  String    @map("account_id") @db.Uuid
+  ref        String    @db.VarChar(128)
+  /// card | becs (CHECK).
+  kind       String    @db.VarChar(8)
+  brand      String?   @db.VarChar(24)
+  last4      String?   @db.VarChar(4)
+  expMonth   Int?      @map("exp_month")
+  expYear    Int?      @map("exp_year")
+  createdAt  DateTime  @map("created_at") @db.Timestamptz(6)
+  removedAt  DateTime? @map("removed_at") @db.Timestamptz(6)
+
+  @@id([marketId, id])
+  @@unique([marketId, accountId, ref])
+  @@map("payment_methods")
+  @@schema("billing")
+}
+
+/// A charge of a merchant: a statement or a top-up, by gateway, wallet or offline.
+model BillingCharge {
+  marketId      String    @map("market_id") @db.VarChar(8)
+  tenantId      String    @map("tenant_id")
+  id            String    @db.Uuid
+  accountId     String    @map("account_id") @db.Uuid
+  merchantId    String    @map("merchant_id") @db.VarChar(64)
+  /// statement | top-up (CHECK).
+  purpose       String    @db.VarChar(10)
+  statementId   String?   @map("statement_id") @db.Uuid
+  amount        BigInt
+  currency      String    @db.VarChar(3)
+  /// gateway | wallet | offline (CHECK).
+  via           String    @db.VarChar(8)
+  gateway       String?   @db.VarChar(12)
+  methodId      String?   @map("method_id") @db.Uuid
+  /// scheduled | sending | processing | succeeded | failed | cancelled | shadow (CHECK).
+  status        String    @db.VarChar(12)
+  attempts      Int
+  nextAttemptAt DateTime? @map("next_attempt_at") @db.Timestamptz(6)
+  chargeRef     String?   @map("charge_ref") @db.VarChar(128)
+  failureCode   String?   @map("failure_code") @db.VarChar(64)
+  refunded      BigInt
+  requestedBy   String    @map("requested_by") @db.VarChar(64)
+  reference     String?   @db.VarChar(120)
+  createdAt     DateTime  @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @map("updated_at") @db.Timestamptz(6)
+  settledAt     DateTime? @map("settled_at") @db.Timestamptz(6)
+  version       Int
+
+  @@id([marketId, id])
+  @@index([marketId, status, nextAttemptAt])
+  @@index([marketId, merchantId, createdAt])
+  @@index([marketId, statementId])
+  @@index([marketId, chargeRef])
+  @@map("charges")
+  @@schema("billing")
+}
+
+/// A refund of a gateway charge, made once a second admin approved it.
+model BillingRefund {
+  marketId    String   @map("market_id") @db.VarChar(8)
+  tenantId    String   @map("tenant_id")
+  id          String   @db.Uuid
+  chargeId    String   @map("charge_id") @db.Uuid
+  merchantId  String   @map("merchant_id") @db.VarChar(64)
+  amount      BigInt
+  currency    String   @db.VarChar(3)
+  /// sending | pending | succeeded | failed (CHECK).
+  status      String   @db.VarChar(10)
+  refundRef   String?  @map("refund_ref") @db.VarChar(128)
+  failureCode String?  @map("failure_code") @db.VarChar(64)
+  reason      String   @db.VarChar(500)
+  requestedBy String   @map("requested_by") @db.VarChar(64)
+  approvedBy  String?  @map("approved_by") @db.VarChar(64)
+  createdAt   DateTime @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @map("updated_at") @db.Timestamptz(6)
+  version     Int
+
+  @@id([marketId, id])
+  @@index([marketId, chargeId])
+  @@index([marketId, refundRef])
+  @@map("refunds")
+  @@schema("billing")
+}
+
+/// A prepaid wallet's append-only entries; the balance is their sum.
+model BillingWalletEntry {
+  marketId   String   @map("market_id") @db.VarChar(8)
+  tenantId   String   @map("tenant_id")
+  id         String   @db.Uuid
+  accountId  String   @map("account_id") @db.Uuid
+  merchantId String   @map("merchant_id") @db.VarChar(64)
+  /// top-up | statement | refund (CHECK).
+  kind       String   @db.VarChar(10)
+  amount     BigInt
+  currency   String   @db.VarChar(3)
+  sourceId   String   @map("source_id") @db.Uuid
+  occurredAt DateTime @map("occurred_at") @db.Timestamptz(6)
+
+  @@id([marketId, id])
+  @@unique([marketId, kind, sourceId])
+  @@index([marketId, accountId, occurredAt])
+  @@map("wallet_entries")
+  @@schema("billing")
+}
+
+/// A money change waiting for a second admin: a refund, account terms, a statement paid offline.
+model BillingPaymentApproval {
+  marketId     String    @map("market_id") @db.VarChar(8)
+  tenantId     String    @map("tenant_id")
+  id           String    @db.Uuid
+  /// refund | account-terms | mark-paid (CHECK).
+  kind         String    @db.VarChar(16)
+  merchantId   String    @map("merchant_id") @db.VarChar(64)
+  targetId     String    @map("target_id") @db.Uuid
+  payload      Json      @db.JsonB
+  reason       String    @db.VarChar(500)
+  /// pending | approved | rejected | withdrawn (CHECK).
+  status       String    @db.VarChar(10)
+  requestedBy  String    @map("requested_by") @db.VarChar(64)
+  requestedAt  DateTime  @map("requested_at") @db.Timestamptz(6)
+  decidedBy    String?   @map("decided_by") @db.VarChar(64)
+  decidedAt    DateTime? @map("decided_at") @db.Timestamptz(6)
+  decisionNote String?   @map("decision_note") @db.VarChar(500)
+  version      Int
+
+  @@id([marketId, id])
+  @@index([marketId, status, requestedAt])
+  @@index([marketId, targetId])
+  @@map("payment_approvals")
+  @@schema("billing")
+}
+
+/// The gateway webhook events billing has handled: a redelivery does nothing.
+model BillingProviderEvent {
+  marketId   String   @map("market_id") @db.VarChar(8)
+  tenantId   String   @map("tenant_id")
+  gateway    String   @db.VarChar(12)
+  eventId    String   @map("event_id") @db.VarChar(255)
+  type       String   @db.VarChar(64)
+  receivedAt DateTime @map("received_at") @db.Timestamptz(6)
+
+  @@id([marketId, gateway, eventId])
+  @@index([marketId, receivedAt])
+  @@map("provider_events")
+  @@schema("billing")
+}

@@ -13,6 +13,7 @@ import { CallContextModule } from './platform/call-context/call-context.module';
 import { ClockModule } from './platform/clock/clock.module';
 import type { AppConfig } from './platform/config/app-config';
 import { ConfigModule } from './platform/config/config.module';
+import { PaymentsModule } from './platform/payments/payments.module';
 import { EventsModule } from './platform/events/events.module';
 import { HealthModule } from './platform/health/health.module';
 import { I18nModule } from './platform/i18n/i18n.module';
@@ -89,6 +90,8 @@ export class AppModule {
         RoutingModule,
         // Handoff 84: the AI gateway (lite); every capability off until an admin turns it on.
         AiModule,
+        // Package 105: the payment gateways and the credit-hold seam.
+        PaymentsModule,
         ...CORE_MODULES,
         // Package 104: the public API's key policy guards the older merchant routes too.
         ApiKeyPolicyModule.register(MerchantApiModule),

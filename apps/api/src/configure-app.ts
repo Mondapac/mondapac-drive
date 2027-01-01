@@ -28,8 +28,12 @@ export const APP_OPTIONS = {
   rawBody: true,
 } as const satisfies NestApplicationOptions;
 
-/** The payouts provider webhook's path, `payouts/:market/provider-webhook`, with its Market. */
-const PROVIDER_WEBHOOK_PATH = /^\/payouts\/([A-Z][A-Z0-9_]{1,7})\/provider-webhook\/?$/;
+/**
+ * The payment providers' webhook paths with their Market: payouts' `payouts/:market/provider-webhook`
+ * and the merchant charges' `payments/:market/webhooks/:gateway` (package 105).
+ */
+const PROVIDER_WEBHOOK_PATH =
+  /^\/(?:payouts\/([A-Z][A-Z0-9_]{1,7})\/provider-webhook|payments\/([A-Z][A-Z0-9_]{1,7})\/webhooks\/(?:stripe|square|fake))\/?$/;
 
 /** The voice provider's webhook paths, `communications/:market/twilio/*`, with their Market. */
 const TWILIO_WEBHOOK_PATH =
@@ -77,8 +81,8 @@ export function configureApp(app: NestExpressApplication): void {
   const webhookParser = json({ limit: '512kb', strict: true, inflate: false, verify: keepRawBody });
   const hosted = new Set<string>(config.hostedMarkets);
   app.use(function providerWebhookParser(request: Request, response: Response, next: NextFunction) {
-    const market =
-      request.method === 'POST' ? PROVIDER_WEBHOOK_PATH.exec(request.path)?.[1] : undefined;
+    const found = request.method === 'POST' ? PROVIDER_WEBHOOK_PATH.exec(request.path) : null;
+    const market = found?.[1] ?? found?.[2];
     if (market === undefined || !hosted.has(market)) {
       next();
       return;

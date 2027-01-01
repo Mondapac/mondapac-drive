@@ -589,6 +589,57 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     'communications.code_failures': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     'communications.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    // Package 105: payment accounts, saved methods, charges, refunds and two-admin requests move
+    // only in the columns their use cases change; wallet entries are append-only; handled
+    // webhook events are purged after 90 days.
+    'billing.charges': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: [
+        'attempts',
+        'charge_ref',
+        'failure_code',
+        'next_attempt_at',
+        'refunded',
+        'settled_at',
+        'status',
+        'updated_at',
+        'version',
+      ],
+    },
+    'billing.payment_accounts': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: [
+        'auto_charge',
+        'credit_limit',
+        'customer_ref',
+        'default_method_id',
+        'gateway',
+        'held',
+        'held_since',
+        'manual_hold',
+        'manual_hold_reason',
+        'reviewed_at',
+        'rule_hold',
+        'terms',
+        'terms_days',
+        'updated_at',
+        'version',
+      ],
+    },
+    'billing.payment_approvals': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: ['decided_at', 'decided_by', 'decision_note', 'status', 'version'],
+    },
+    'billing.payment_methods': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: ['brand', 'exp_month', 'exp_year', 'last4', 'removed_at'],
+    },
+    'billing.provider_events': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    'billing.refunds': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: ['failure_code', 'refund_ref', 'status', 'updated_at', 'version'],
+    },
+    'billing.wallet_entries': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     // Package 104: key profiles are kept and only their scopes and limit change; idempotency
     // keys get their first answer once and are deleted when expired or freed.
     'merchant_api.key_profiles': {

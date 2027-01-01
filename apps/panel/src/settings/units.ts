@@ -19,6 +19,12 @@ export type Unit =
   | 'choice'
   /** A list of host names, one per line. */
   | 'hosts'
+  /** Payment gateway codes, the first being the default (package 105). */
+  | 'gateways'
+  /** Kinds of payment method (package 105). */
+  | 'methods'
+  /** Whole days from 1 to 30, each a retry (package 105). */
+  | 'day-list'
   /** US micro-dollars (the AI caps), shown as dollars. */
   | 'usd';
 
@@ -61,6 +67,9 @@ function placesOf(unit: Unit, currency: string): number {
 export function displayOf(unit: Unit, value: unknown, currency: string): string | boolean {
   if (unit === 'hosts') return Array.isArray(value) ? value.join('\n') : '';
   if (unit === 'toggle') return value === true;
+  if (unit === 'gateways' || unit === 'methods' || unit === 'day-list') {
+    return Array.isArray(value) ? value.join(', ') : '';
+  }
   if (unit === 'text' || unit === 'choice') return typeof value === 'string' ? value : '';
   if (typeof value !== 'number') return '';
   if (unit === 'percent' || unit === 'kmh' || unit === 'factor') return String(value);
@@ -85,11 +94,45 @@ function hostsOf(text: string): readonly string[] | null {
   return fine ? hosts : null;
 }
 
+/** What a list unit's words may be, how many, and whether the list may be empty. */
+const CODE_LISTS = {
+  gateways: { allowed: ['stripe', 'square', 'fake'], min: 0 },
+  methods: { allowed: ['card', 'becs'], min: 1 },
+} as const;
+
+const wordsOf = (text: string): readonly string[] =>
+  text
+    .toLowerCase()
+    .split(/[\s,]+/u)
+    .filter((word) => word !== '');
+
+/** Known codes in the order typed, none twice; null otherwise. */
+function codesOf(text: string, unit: keyof typeof CODE_LISTS): readonly string[] | null {
+  const { allowed, min } = CODE_LISTS[unit];
+  const words = wordsOf(text);
+  const fine =
+    words.length >= min &&
+    new Set(words).size === words.length &&
+    words.every((word) => (allowed as readonly string[]).includes(word));
+  return fine ? words : null;
+}
+
+/** At most six whole days from 1 to 30, in the order typed; empty is one try only. */
+function dayListOf(text: string): readonly number[] | null {
+  const words = wordsOf(text);
+  const fine =
+    words.length <= 6 &&
+    words.every((word) => /^\d{1,2}$/u.test(word) && Number(word) >= 1 && Number(word) <= 30);
+  return fine ? words.map(Number) : null;
+}
+
 /** The API value of a field's text, or null when the text is not a value of the unit. */
 export function valueOf(unit: Unit, shown: string | boolean, currency: string): unknown {
   if (unit === 'toggle') return shown === true;
   if (typeof shown !== 'string') return null;
   if (unit === 'hosts') return hostsOf(shown);
+  if (unit === 'gateways' || unit === 'methods') return codesOf(shown, unit);
+  if (unit === 'day-list') return dayListOf(shown);
   if (unit === 'text' || unit === 'choice') return shown;
   if (unit === 'percent' || unit === 'kmh' || unit === 'factor') {
     const parsed = scaledValue(shown, 2);
