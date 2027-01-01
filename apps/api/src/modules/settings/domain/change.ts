@@ -27,6 +27,7 @@ export const SETTING_SECTIONS = [
   'ai',
   'eta-watch',
   'seller-sla',
+  'places',
   'payouts-instant',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
@@ -89,6 +90,8 @@ export function needsApproval(section: SettingSection): boolean {
     section === 'sign-in' ||
     section === 'dispatch-pay-boost' ||
     section === 'cold-chain-dispatch' ||
+    // Automatic arrival starts the merchant's waiting fee (package 94, owner rule 3).
+    section === 'places' ||
     section === 'payouts-instant'
   );
 }

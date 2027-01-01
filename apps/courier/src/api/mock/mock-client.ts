@@ -35,6 +35,7 @@ import type {
   StatementPeriod,
 } from '../../earnings/schemas';
 import fixture from './mock-market.json';
+import { createMockPlaces } from '../../place-notes/mock';
 
 type FixtureOffer = (typeof fixture.offers)[number];
 
@@ -55,6 +56,8 @@ interface MockOptions {
   readonly alreadyReferred?: boolean;
   /** Start with a released two-delivery route, so the home and route screens have one to show. */
   readonly sampleRoute?: boolean;
+  /** Every stop already has place notes (the demo build). */
+  readonly samplePlaces?: boolean;
 }
 
 /** Which event may follow which status, as the delivery API enforces it. */
@@ -365,7 +368,15 @@ export function createMockCourierApi(options: MockOptions) {
     return BigInt(source?.earnings ?? '0');
   }
 
+  const places = createMockPlaces({
+    clock,
+    jobs,
+    requireSession,
+    samplePlaces: options.samplePlaces,
+  });
+
   const api: CourierApi = {
+    ...places.api,
     signIn(input) {
       const parsed = signInInput.safeParse(input);
       if (!parsed.success) return Promise.reject(new ApiError(400, 'validation.failed'));
@@ -848,6 +859,7 @@ export function createMockCourierApi(options: MockOptions) {
   /** What tests read back. */
   const inspect = {
     pings: (): readonly LocationPing[] => pings,
+    places: places.inspect,
     events: () => events,
     pushDevice: (): PushDevice | null => device,
     /** Dispatch publishes the courier's weeks, as the operator's planner would. */
