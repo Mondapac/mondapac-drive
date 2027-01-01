@@ -22,7 +22,8 @@ export type SettingSection =
   | 'seller-sla'
   | 'scanning'
   | 'places'
-  | 'forecasting';
+  | 'forecasting'
+  | 'returns-verification';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';

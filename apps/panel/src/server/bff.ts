@@ -233,6 +233,8 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // labels as a PDF (same-origin only, below).
     'delivery/admin/deliveries/:id/custody',
     'delivery/admin/deliveries/:id/labels.pdf',
+    // Package 102 (delivery.delivery.view): a delivery's return, order and ID checks.
+    'delivery/admin/deliveries/:id/checks',
   ],
 };
 

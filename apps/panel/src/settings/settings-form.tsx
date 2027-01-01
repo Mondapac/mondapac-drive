@@ -64,6 +64,17 @@ import {
   overridesValue,
   type ScanOverrides,
 } from './scanning-editor.tsx';
+import {
+  CategoriesEditor,
+  MethodsEditor,
+  RETURNS_VERIFICATION_PATHS,
+  ReturnTypesEditor,
+  categoriesFrom,
+  methodsFrom,
+  returnTypesFrom,
+  sortedMethods,
+  sortedRows,
+} from './returns-verification-editor.tsx';
 import { SmsTranslationsEditor } from './sms-translations-editor.tsx';
 import {
   TRANSLATIONS_PATH,
@@ -169,6 +180,17 @@ export function SettingsForm({
   );
   const scanningOf = (pick: 'value' | 'defaultValue'): Readonly<Record<string, ScanOverrides>> =>
     Object.fromEntries(scanningLeaves.map((leaf) => [leaf.path, overridesFrom(leaf[pick])]));
+  // Package 102: return types, item categories and ID check methods.
+  const rvPaths: readonly string[] = Object.values(RETURNS_VERIFICATION_PATHS);
+  const rvLeaves = page.leaves.filter((leaf) => rvPaths.includes(leaf.path));
+  const rvValue = (path: string, raw: unknown): unknown =>
+    path === RETURNS_VERIFICATION_PATHS.types
+      ? sortedRows(returnTypesFrom(raw))
+      : path === RETURNS_VERIFICATION_PATHS.categories
+        ? sortedRows(categoriesFrom(raw))
+        : sortedMethods(methodsFrom(raw));
+  const rvOf = (pick: 'value' | 'defaultValue'): Readonly<Record<string, unknown>> =>
+    Object.fromEntries(rvLeaves.map((leaf) => [leaf.path, rvValue(leaf.path, leaf[pick])]));
   const smartLeaves = page.leaves.filter((leaf) => leaf.path in SMART_IDS);
   const aiPaths: readonly string[] = Object.values(AI_PATHS);
   const aiLeaves = page.leaves.filter((leaf) => aiPaths.includes(leaf.path));
@@ -217,6 +239,7 @@ export function SettingsForm({
   );
   const [rules, setRules] = useState<CourierRules>(() => rulesOf('value'));
   const [scanning, setScanning] = useState(() => scanningOf('value'));
+  const [rv, setRv] = useState(() => rvOf('value'));
   const [smart, setSmart] = useState<SmartState>(() => smartOf('value'));
   const [ai, setAi] = useState<AiState>(() => aiOf('value'));
   const [when, setWhen] = useState<When>('now');
@@ -252,7 +275,11 @@ export function SettingsForm({
     (leaf) =>
       !same(overridesValue(scanning[leaf.path] ?? {}), overridesValue(overridesFrom(leaf.value))),
   );
+  const rvDirty = rvLeaves.some(
+    (leaf) => !same(rvValue(leaf.path, rv[leaf.path]), rvValue(leaf.path, leaf.value)),
+  );
   const dirty =
+    rvDirty ||
     scanningDirty ||
     smartDirty ||
     aiDirty ||
@@ -271,6 +298,7 @@ export function SettingsForm({
     setBoundaries(boundariesOf('value'));
     setRules(rulesOf('value'));
     setScanning(scanningOf('value'));
+    setRv(rvOf('value'));
     setSmart(smartOf('value'));
     setAi(aiOf('value'));
     setPeak(peakWindowsFrom(peakLeaf?.value));
@@ -297,6 +325,7 @@ export function SettingsForm({
     setBoundaries(boundariesOf('defaultValue'));
     setRules(rulesOf('defaultValue'));
     setScanning(scanningOf('defaultValue'));
+    setRv(rvOf('defaultValue'));
     setSmart(smartOf('defaultValue'));
     setAi(aiOf('defaultValue'));
     setPeak(peakWindowsFrom(peakLeaf?.defaultValue));
@@ -373,6 +402,10 @@ export function SettingsForm({
           values[DOCUMENTS_PATH] = value.documents;
         }
       }
+    }
+    for (const leaf of rvLeaves) {
+      const value = rvValue(leaf.path, rv[leaf.path]);
+      if (!same(value, rvValue(leaf.path, leaf.defaultValue))) values[leaf.path] = value;
     }
     for (const leaf of scanningLeaves) {
       const value = overridesValue(scanning[leaf.path] ?? {});
@@ -625,6 +658,28 @@ export function SettingsForm({
               error={wrong[WINDOWS_PATH]}
             />
           )}
+          {rvLeaves.some((leaf) => leaf.path === RETURNS_VERIFICATION_PATHS.types) ? (
+            <ReturnTypesEditor
+              value={returnTypesFrom(rv[RETURNS_VERIFICATION_PATHS.types])}
+              onChange={(next) => setRv({ ...rv, [RETURNS_VERIFICATION_PATHS.types]: next })}
+              disabled={locked}
+              currency={currency}
+            />
+          ) : null}
+          {rvLeaves.some((leaf) => leaf.path === RETURNS_VERIFICATION_PATHS.categories) ? (
+            <CategoriesEditor
+              value={categoriesFrom(rv[RETURNS_VERIFICATION_PATHS.categories])}
+              onChange={(next) => setRv({ ...rv, [RETURNS_VERIFICATION_PATHS.categories]: next })}
+              disabled={locked}
+            />
+          ) : null}
+          {rvLeaves.some((leaf) => leaf.path === RETURNS_VERIFICATION_PATHS.methods) ? (
+            <MethodsEditor
+              value={methodsFrom(rv[RETURNS_VERIFICATION_PATHS.methods])}
+              onChange={(next) => setRv({ ...rv, [RETURNS_VERIFICATION_PATHS.methods]: next })}
+              disabled={locked}
+            />
+          ) : null}
           {scanningLeaves.map((leaf) => {
             const kind = leaf.path === SCANNING_PATHS.areas ? 'areas' : 'merchants';
             return (

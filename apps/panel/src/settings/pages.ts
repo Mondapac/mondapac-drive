@@ -47,6 +47,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'courier-rules',
   'ai',
   'places',
+  'returns-verification',
 ];
 
 export function isSettingPage(value: string): value is SettingSection {
@@ -183,6 +184,25 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     },
     field('delivery.scanning.maxParcels', 'count', 'scan-max-parcels'),
     field('delivery.scanning.pointRetentionDays', 'days', 'scan-point-retention'),
+    // Package 102: returns, multi-seller orders and the ID check; the return types, categories
+    // and methods have their own editors (returns-verification-editor).
+    field('delivery.returns.enabled', 'toggle', 'returns-enabled'),
+    field('delivery.returns.scheduledOnly', 'toggle', 'returns-scheduled-only'),
+    field('delivery.returns.maxDaysAfterDelivery', 'days', 'returns-max-days'),
+    {
+      ...field('delivery.consolidation.mode', 'choice', 'consolidation-mode'),
+      choices: FEATURE_STATES,
+    },
+    field('delivery.consolidation.maxPickups', 'count', 'consolidation-max-pickups'),
+    field('delivery.consolidation.maxDropoffGapMetres', 'metres', 'consolidation-gap'),
+    {
+      ...field('delivery.verification.mode', 'choice', 'verification-mode'),
+      choices: ['off', 'on'],
+    },
+    field('delivery.verification.keepLast4AndExpiry', 'toggle', 'verification-keep-last4'),
+    field('delivery.verification.storeIdImages', 'toggle', 'verification-store-images'),
+    field('delivery.verification.imageRetentionDays', 'days', 'verification-image-retention'),
+    field('delivery.verification.refusalReturns', 'toggle', 'verification-refusal-returns'),
     field('ai.stopped', 'toggle', 'ai-stopped'),
     field('ai.caps.marketDayMicroUsd', 'usd', 'ai-market-day'),
     field('ai.caps.marketMonthMicroUsd', 'usd', 'ai-market-month'),
@@ -369,6 +389,19 @@ export function cardsOf(
       return [
         ...card('ai-stop', named('ai.stopped')),
         ...card('ai-caps', named('ai.caps.marketDayMicroUsd', 'ai.caps.marketMonthMicroUsd')),
+      ];
+    case 'returns-verification':
+      return [
+        ...card(
+          'rv-returns',
+          named(
+            'delivery.returns.enabled',
+            'delivery.returns.scheduledOnly',
+            'delivery.returns.maxDaysAfterDelivery',
+          ),
+        ),
+        ...card('rv-consolidation', having('delivery.consolidation.')),
+        ...card('rv-verification', having('delivery.verification.')),
       ];
     case 'places':
       return [

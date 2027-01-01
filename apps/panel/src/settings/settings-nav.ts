@@ -312,6 +312,23 @@ export const settingsGroups: readonly SettingsGroup[] = [
       },
     ],
   },
+  // Returns, multi-seller orders and ID checks (package 102): return fees take a second admin.
+  {
+    id: 'returns-verification',
+    labelKey: 'settings.hub.group.returns-verification',
+    icon: 'package',
+    links: [
+      {
+        id: 'returns-verification',
+        labelKey: 'settings.hub.link.returns-verification',
+        keywordsKey: 'settings.hub.words.returns-verification',
+        descriptionKey: 'settings.hub.about.returns-verification',
+        href: '/settings/returns-verification',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
+    ],
+  },
 ];
 
 /** Every key that opens a settings page: the sidebar's Settings item shows with any one. */
