@@ -162,7 +162,8 @@ describe.each(['AU', 'ZZ'] as const)(
       "SET LOCAL lock_timeout = '3001ms'",
       "SET LOCAL lock_timeout = '0ms'",
       "SET LOCAL lock_timeout = '100ms'; SELECT 1",
-      "SET LOCAL statement_timeout = '100ms'",
+      "SET LOCAL statement_timeout = '30001ms'",
+      "SET statement_timeout = '100ms'",
       "SET lock_timeout = '100ms'",
       'SELECT 1',
     ])('refuses the text %s', (text) => {

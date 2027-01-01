@@ -29,6 +29,7 @@ import { namesFor } from '../../../../src/deliveries/names.ts';
 import { NoAccess } from '../../../../src/ops/no-access.tsx';
 import { NoticeProvider } from '../../../../src/ops/notice.tsx';
 import { PERMISSION, UUID } from '../../../../src/ops/types.ts';
+import { AddressCheckCard } from '../../../../src/places/address-check-card.tsx';
 import { AdminShell } from '../../../../src/server/admin-shell.tsx';
 import { serverGet } from '../../../../src/server/server-fetch.ts';
 import { requireSession } from '../../../../src/server/session.ts';
@@ -210,6 +211,7 @@ export default async function DeliveryPage({
               canCancel={keys.has(PERMISSION.deliveryCancel)}
               csrfToken={session.csrfToken}
             />
+            <AddressCheckCard deliveryId={delivery.id} keys={keys} zone={zone} />
             {aiExplain ? (
               <AiSuggestion
                 kind="delay-explanation"

@@ -23,7 +23,9 @@ import { labelsFor } from '../../domain/parcel-labels';
 import { NO_SCANNING } from '../../domain/parcel-scanning';
 
 /** A stop as booked: its point may be left out, then it is geocoded from the address. */
-export type BookedStop = Omit<Stop, 'point' | 'suburb'> & { readonly point?: Stop['point'] };
+export type BookedStop = Omit<Stop, 'point' | 'suburb' | 'geocodePrecision'> & {
+  readonly point?: Stop['point'];
+};
 
 export interface BookDeliveryInput extends Omit<QuoteDeliveryInput, 'pickup' | 'dropoff'> {
   readonly externalReference: string;
@@ -54,8 +56,18 @@ export interface BookDeliveryInput extends Omit<QuoteDeliveryInput, 'pickup' | '
 }
 
 /** The stop as stored: the request's, at its point, with the geocoder's suburb if any. */
-function stopOf(stop: BookedStop, point: Stop['point'], suburb: string | undefined): Stop {
-  return { ...stop, point, ...(suburb === undefined ? {} : { suburb }) };
+function stopOf(
+  stop: BookedStop,
+  point: Stop['point'],
+  suburb: string | undefined,
+  precision: Stop['geocodePrecision'],
+): Stop {
+  return {
+    ...stop,
+    point,
+    ...(suburb === undefined ? {} : { suburb }),
+    ...(precision === undefined ? {} : { geocodePrecision: precision }),
+  };
 }
 
 /** The drop-off as a stop: the language is kept beside the delivery, not in its stop. */
@@ -118,6 +130,7 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
     if (!quoted.ok) return quoted;
     const { quote, serviceArea, pickupPoint, dropoffPoint, pickupSuburb, dropoffSuburb } =
       quoted.value;
+    const { pickupPrecision, dropoffPrecision } = quoted.value;
     if (input.expectedTotal !== undefined && input.expectedTotal !== quote.total.amount) {
       return err({
         code: 'quote.price-changed',
@@ -132,8 +145,13 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
         merchantId,
         externalReference: input.externalReference,
         serviceAreaCode: serviceArea.code,
-        pickup: stopOf(input.pickup, pickupPoint, pickupSuburb),
-        dropoff: stopOf(withoutLanguage(input.dropoff), dropoffPoint, dropoffSuburb),
+        pickup: stopOf(input.pickup, pickupPoint, pickupSuburb, pickupPrecision),
+        dropoff: stopOf(
+          withoutLanguage(input.dropoff),
+          dropoffPoint,
+          dropoffSuburb,
+          dropoffPrecision,
+        ),
         parcel: input.parcel,
         mode: input.mode,
         window: input.window,

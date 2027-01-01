@@ -156,6 +156,13 @@ recipient's language comes from the booking (`dropoff.language`, see
 (`DeliveryRecipients.forNotification`). The SMS is in that language when the Market has it
 (exact tag, else its primary language: `fa-IR` takes `fa`), else in the Market's own.
 
+## A status can move backwards
+
+A courier can undo an automatic (geofence) arrival within a short time (docs/places.md). Drive then
+publishes `delivery.status-changed` with the earlier status: `AT_PICKUP` -> `ASSIGNED` or
+`AT_DROPOFF` -> `PICKED_UP`. Consumers must take the latest event's `status` as the truth and must
+not assume the order of statuses only goes forward.
+
 ## Source events
 
 Subscriptions `notifications.delivery-booked`, `notifications.delivery-status-changed` and

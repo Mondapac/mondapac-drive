@@ -30,6 +30,7 @@ export const DELIVERY_EVENT_TYPES = [
   'returned',
   'cancelled',
   'reattempt_started',
+  'arrival_undone',
 ] as const;
 export type DeliveryEventType = (typeof DELIVERY_EVENT_TYPES)[number];
 
@@ -51,6 +52,9 @@ export const TRANSITIONS: Record<
   cancelled: { from: ['SCHEDULED', 'DISPATCHING', 'ASSIGNED', 'AT_PICKUP'], to: 'CANCELLED' },
   // A dispatcher sends the courier who still holds the parcel back to the door (package 64).
   reattempt_started: { from: ['DELIVERY_FAILED'], to: 'PICKED_UP' },
+  // The courier takes back an automatic arrival (package 94). From AT_DROPOFF it goes back to
+  // PICKED_UP instead (applyDeliveryEvent).
+  arrival_undone: { from: ['AT_PICKUP', 'AT_DROPOFF'], to: 'ASSIGNED' },
 };
 
 /** The statuses before the courier has the parcel: the drop-off may still be edited. */

@@ -1,0 +1,9 @@
+{
+  "place": {
+    "building": null,
+    "entrance": "Side gate on Lane St",
+    "parking": "Visitor bays behind the building",
+    "accessCode": "4821#",
+    "notes": ["Dog in the yard, ring before opening the gate"]
+  }
+}

@@ -484,6 +484,66 @@
     "signOut": "Sign out",
     "pick": "Choose {{title}}"
   },
+  "places": {
+    "title": {
+      "pickup": "Getting in at pickup",
+      "dropoff": "Getting in at drop-off"
+    },
+    "loading": "Loading place details…",
+    "unavailable": "Place details could not be loaded. Your job is not affected.",
+    "empty": "Nothing noted for this address yet.",
+    "lowConfidence": "This address may be imprecise. Check with the contact if you cannot find it.",
+    "building": "Building",
+    "entrance": "Entrance",
+    "parking": "Parking",
+    "accessCode": "Gate or door code",
+    "codeHidden": "Code hidden",
+    "showCode": "Show code",
+    "hideCode": "Hide code",
+    "notes": "Courier notes",
+    "yours": "Yours",
+    "navigatePin": "Navigate to the precise spot",
+    "pinSource": {
+      "learned": "Learned from earlier visits.",
+      "corrected": "Set by a courier who was there."
+    },
+    "add": "Add or edit details",
+    "pinWrong": "Pin is wrong — I'm at the right spot",
+    "pinSaved": "Thanks, we'll check it. One report may not move the pin straight away.",
+    "form": {
+      "title": "Help the next courier",
+      "note": "Add a note",
+      "count": "{{used}} of {{max}}",
+      "privacy": "Other couriers can read this. Leave out names and phone numbers.",
+      "save": "Save details",
+      "codeKept": "A code is saved. Leave the field empty to keep it.",
+      "codeWillGo": "The saved code will be removed when you save.",
+      "removeCode": "Remove the saved code",
+      "keepCode": "Keep the saved code"
+    },
+    "arrival": {
+      "title": "Arrived automatically",
+      "timeLeft": "{{time}} left to undo",
+      "undo": "Undo"
+    },
+    "errors": {
+      "notesDisabled": "Place notes are switched off right now.",
+      "inaccurate": "Your location is not accurate enough yet. Move into the open and try again.",
+      "locationOff": "Allow location access to send your spot.",
+      "noFix": "Your location could not be read. Try again.",
+      "undoExpired": "The time to undo has passed.",
+      "nothingToUndo": "There is no automatic arrival to undo.",
+      "positionUnknown": "We do not have your live location yet. Wait a moment and try again.",
+      "positionMismatch": "Your live location has not caught up with your phone. Wait a moment and try again.",
+      "tooFar": "You are too far from this address to move its pin.",
+      "pinDisabled": "Pin corrections are switched off right now.",
+      "notCurrentStop": "This is only available while you are working on this stop.",
+      "noteLimit": "You have added as many notes here as you can today.",
+      "codesDisabled": "Gate and door codes are switched off right now.",
+      "textInvalid": "That text could not be saved. Remove unusual characters and try again."
+    },
+    "noCode": "There is no code to show."
+  },
   "scan": {
     "title": "Parcels",
     "count": "{{done}} of {{total}} scanned",

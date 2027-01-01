@@ -1,7 +1,7 @@
 import type { MarketContext } from '@mondapac-drive/shared-kernel';
 import { Prisma } from '../../generated/prisma/client';
 import { NamedStatementRefusedError } from '../unit-of-work/errors';
-import { MAX_LOCK_TIMEOUT_MS } from '../unit-of-work/unit-of-work';
+import { MAX_LOCK_TIMEOUT_MS, MAX_STATEMENT_TIMEOUT_MS } from '../unit-of-work/unit-of-work';
 
 /**
  * The raw SQL of the platform (platform persistence design, "P", 4.2): a closed list of named
@@ -23,6 +23,8 @@ export interface RawStatementRequest {
 }
 
 const LOCK_TIMEOUT_TEXT = /^SET LOCAL lock_timeout = '([1-9][0-9]{0,3})ms'$/u;
+
+const STATEMENT_TIMEOUT_TEXT = /^SET LOCAL statement_timeout = '([1-9][0-9]{0,4})ms'$/u;
 
 /** True when the guard may let this raw operation through for a unit of `market`. */
 export function isApprovedStatement(request: RawStatementRequest, market: MarketContext): boolean {
@@ -60,8 +62,11 @@ export function isApprovedStatement(request: RawStatementRequest, market: Market
     );
   }
   if (operation === '$executeRaw') {
-    const match = LOCK_TIMEOUT_TEXT.exec(sql);
-    return match !== null && values.length === 0 && Number(match[1]) <= MAX_LOCK_TIMEOUT_MS;
+    if (values.length !== 0) return false;
+    const lock = LOCK_TIMEOUT_TEXT.exec(sql);
+    if (lock !== null) return Number(lock[1]) <= MAX_LOCK_TIMEOUT_MS;
+    const statement = STATEMENT_TIMEOUT_TEXT.exec(sql);
+    return statement !== null && Number(statement[1]) <= MAX_STATEMENT_TIMEOUT_MS;
   }
   return false;
 }
@@ -76,6 +81,18 @@ export function lockTimeoutStatement(milliseconds: number): Prisma.Sql {
     throw new RangeError('lock timeout out of range');
   }
   return Prisma.raw(`SET LOCAL lock_timeout = '${milliseconds}ms'`);
+}
+
+/** `SET LOCAL statement_timeout` for the `statementTimeoutMs` option: a bound of at most 30 s set by code, never by input (it does not check the role's own timeout). */
+export function statementTimeoutStatement(milliseconds: number): Prisma.Sql {
+  if (
+    !Number.isInteger(milliseconds) ||
+    milliseconds < 1 ||
+    milliseconds > MAX_STATEMENT_TIMEOUT_MS
+  ) {
+    throw new RangeError('statement timeout out of range');
+  }
+  return Prisma.raw(`SET LOCAL statement_timeout = '${milliseconds}ms'`);
 }
 
 /** The most stock items one `inventory.lock-stock-items` call locks (inventory data design 4.3). */
@@ -431,4 +448,9 @@ export async function runNamedStatement<K extends NamedStatementName>(
 /** Runs the `lockTimeoutMs` statement; kept beside the other approved builder. */
 export async function setLockTimeout(runner: RawRunner, milliseconds: number): Promise<void> {
   await runner.execute(lockTimeoutStatement(milliseconds));
+}
+
+/** Runs the `statementTimeoutMs` statement. */
+export async function setStatementTimeout(runner: RawRunner, milliseconds: number): Promise<void> {
+  await runner.execute(statementTimeoutStatement(milliseconds));
 }

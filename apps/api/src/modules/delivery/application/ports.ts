@@ -10,7 +10,7 @@ import type {
   Temporal,
 } from '@mondapac-drive/shared-kernel';
 import type { ActivityKind } from '../domain/admin-operations';
-import type { DeliveryException, DeliveryState } from '../domain/delivery';
+import type { DeliveryException, DeliveryState, Stop } from '../domain/delivery';
 import type { DeliveryStatus } from '../domain/delivery-status';
 import type { MarketDeliverySettings } from '../domain/market-settings';
 import type { ServiceArea } from '../domain/service-area';
@@ -23,6 +23,11 @@ import type { VehicleType } from '../domain/vehicle';
  */
 export interface DeliveryRepository {
   findById(market: MarketContext, id: Id<'Delivery'>): Promise<DeliveryState | undefined>;
+  /** The stops of the deliveries that exist among `ids`. */
+  stopsOf(
+    market: MarketContext,
+    ids: readonly Id<'Delivery'>[],
+  ): Promise<{ readonly id: Id<'Delivery'>; readonly pickup: Stop; readonly dropoff: Stop }[]>;
   findByExternalReference(
     market: MarketContext,
     merchantId: string,
@@ -191,6 +196,7 @@ export type GeocodeMiss = 'not-found' | 'unavailable';
 export interface LocatedStop {
   readonly point: GeoPoint;
   readonly suburb?: string;
+  readonly precision?: 'address' | 'postcode';
 }
 
 /** Who asks for a lookup: the merchant, so one merchant cannot time another's cache entries. */

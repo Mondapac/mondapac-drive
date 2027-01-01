@@ -13,6 +13,7 @@ import { checkReading, needsColdChain } from '../domain/cold-chain';
 import { canDeclineDirect, canReportFailure, currentStop, nextStep } from '../domain/job-flow';
 import { directionsUrlFor, webDirectionsUrl } from '../domain/navigation';
 import { ColdStrip } from '../components/ColdStrip';
+import { PlaceNotes } from '../place-notes/PlaceNotes';
 import { DeclineDirectForm } from '../components/DeclineDirectForm';
 import { FailureForm } from '../components/FailureForm';
 import { ProofOfDelivery, proofReady, type ProofDraft } from '../components/ProofOfDelivery';
@@ -413,6 +414,7 @@ function JobSteps({
     >
       <StepBar step={STEP_NUMBER[step]} total={STEPS} />
       {stop && stopKind && <StopCard stop={stop} kind={stopKind} />}
+      {stopKind && <PlaceNotes key={stopKind} deliveryId={job.id} stop={stopKind} />}
       {waitingNotice}
       {error && <Notice tone="danger" text={errorMessage(error)} />}
 

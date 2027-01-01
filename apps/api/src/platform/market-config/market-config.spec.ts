@@ -62,7 +62,14 @@ const DELIVERY = {
 /** The identity and origin sections of the ZZ fixture: this spec checks the other sections. */
 const ZZ_FILE = JSON.parse(
   readFileSync(path.join(TEST_MARKET_CONFIG_DIRS[1], 'ZZ.json'), 'utf8'),
-) as { allowedOrigins: unknown; identity: unknown; agents: unknown; billing: unknown; ai: unknown };
+) as {
+  allowedOrigins: unknown;
+  identity: unknown;
+  agents: unknown;
+  billing: unknown;
+  ai: unknown;
+  places: unknown;
+};
 const DISPATCH = {
   offerTimeoutSeconds: 30,
   waveSize: 1,
@@ -181,6 +188,7 @@ const VALID = {
   agents: ZZ_FILE.agents,
   billing: ZZ_FILE.billing,
   ai: ZZ_FILE.ai,
+  places: ZZ_FILE.places,
   events: { inboxRetentionDays: 30 },
 };
 

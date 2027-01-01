@@ -4,6 +4,7 @@ import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../p
 import { ASSIGNMENT_REPORT, ASSIGNMENT_VIEW } from '../../contracts/permissions';
 import {
   applyDeliveryEvent,
+  GEOFENCE_REASON,
   type DeliveryEventInput,
   type DeliveryState,
   type ProofOfDelivery,
@@ -143,6 +144,12 @@ export class ReportAssignmentEvent extends UseCase<ReportInput, DeliveryState, D
     } = input.report as CourierReport & { courierId?: unknown; reasonCode?: unknown };
     void dropped;
     void droppedCode;
+    // Only the geofence marks an arrival as automatic.
+    const manual =
+      report.reason === GEOFENCE_REASON &&
+      (report.type === 'arrived_at_pickup' || report.type === 'arrived_at_dropoff')
+        ? { ...report, reason: undefined }
+        : report;
     if (!COURIER_EVENT_TYPES.includes(report.type)) {
       return err({
         code: 'delivery.event-not-allowed',
@@ -181,7 +188,7 @@ export class ReportAssignmentEvent extends UseCase<ReportInput, DeliveryState, D
         if (offered?.kind === 'pin') {
           // Every other rule of the step first (a cold-chain reading, say): a refusal for another
           // reason would otherwise tell a right PIN from a wrong one without using an attempt.
-          applyDeliveryEvent(delivery, { ...report, proof: { kind: 'pin' } }, now, settings);
+          applyDeliveryEvent(delivery, { ...manual, proof: { kind: 'pin' } }, now, settings);
           const { pinLength, maxPinAttempts } = settings.proofOfDelivery;
           const used = await this.deps.deliveries.claimPinAttempt(
             market,
@@ -206,7 +213,7 @@ export class ReportAssignmentEvent extends UseCase<ReportInput, DeliveryState, D
           }
           proof = { kind: 'photo', photoRef: photoId.value };
         }
-        const event: DeliveryEventInput = { ...report, ...(proof ? { proof } : {}) };
+        const event: DeliveryEventInput = { ...manual, ...(proof ? { proof } : {}) };
         const next = applyDeliveryEvent(delivery, event, now, settings);
         await saveChange(this.deps, context, delivery, next);
         return ok({ kind: 'recorded', delivery: next });

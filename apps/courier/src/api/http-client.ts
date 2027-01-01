@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { createHttpPlacesApi } from '../place-notes/api';
 import {
   ApiError,
   type ActiveJobMemory,
@@ -294,6 +295,7 @@ export function createHttpCourierApi(options: Options): CourierApi {
     parcels: (deliveryId) => call('GET', () => ROUTES.parcels(deliveryId), deliveryParcels),
     scanParcels: (deliveryId, input) =>
       call('POST', () => ROUTES.scans(deliveryId), scanResult, input),
+    ...createHttpPlacesApi(call, segment),
   };
 }
 
