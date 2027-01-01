@@ -33,6 +33,7 @@ export const SETTING_SECTIONS = [
   'eta-watch',
   'seller-sla',
   'places',
+  'forecasting',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -177,6 +178,20 @@ const PLANNER_INTEGERS = [
   'roadMatrix.cacheSeconds',
   'roadMatrix.maxCallsPerRequest',
   'roadMatrix.concurrency',
+] as const;
+/** The forecast's whole numbers (handoff 100). */
+const FORECASTING_INTEGERS = [
+  'horizonDays',
+  'slotMinutes',
+  'historyWeeks',
+  'minHistoryWeeks',
+  'recencyPercent',
+  'bufferPercent',
+  'minCouriers',
+  'accuracyDays',
+  'openShifts.minMinutes',
+  'openShifts.maxPerCourierPerDay',
+  'openShifts.claimCutoffMinutes',
 ] as const;
 const PLANNER_BOOLEANS = ['lockManualEdits', 'roadLines'] as const;
 const PLANNER_NUMBERS = ['averageSpeedKmh', 'roadFactor'] as const;
@@ -382,6 +397,14 @@ export function leavesOf(
         integer('places.learnedPin.maxShiftMetres'),
         { path: 'places.lowConfidence.warn', kind: 'boolean' },
         integer('places.lowConfidence.pinGapMetres'),
+      ];
+    // Demand forecast and shift suggestions (handoff 100): the dispatcher's planning numbers.
+    case 'forecasting':
+      return [
+        { path: 'forecasting.state', kind: 'text' },
+        ...FORECASTING_INTEGERS.map((leaf) => integer(`forecasting.${leaf}`)),
+        { path: 'forecasting.deliveriesPerCourierHour', kind: 'number' },
+        { path: 'forecasting.events', kind: 'list' },
       ];
     case 'service-areas':
       return areas.flatMap((area) => [

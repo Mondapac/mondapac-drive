@@ -104,6 +104,8 @@ const LEAD_KEYS = [
   'fleet.document.review',
   'fleet.shift-plan.manage',
   'fleet.vehicle.manage',
+  'forecasting.forecast.view',
+  'forecasting.open-shift.manage',
   'identity.admin-account.disable',
   'identity.admin-account.invite',
   'identity.admin-account.reset-second-factor',
