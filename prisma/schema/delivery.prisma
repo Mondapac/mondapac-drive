@@ -10,6 +10,9 @@ model DeliveryDelivery {
   tenantId           String                                 @map("tenant_id")
   merchantId         String                                 @map("merchant_id") @db.VarChar(64)
   externalReference  String                                 @map("external_reference") @db.VarChar(128)
+  /// The reference the recipient sees (package 109): 1..32 of A-Z a-z 0-9 - _ # (CHECK); null:
+  /// the recipient sees external_reference.
+  displayReference   String?                                @map("display_reference") @db.VarChar(32)
   serviceAreaCode    String                                 @map("service_area_code") @db.VarChar(64)
   status             String                                 @db.VarChar(24)
   mode               String                                 @db.VarChar(16)

@@ -1,5 +1,5 @@
 import type { CallContext } from '@mondapac-drive/shared-kernel';
-import type { DeliveryRecipients, DeliveryReferences } from '../../delivery';
+import { proofSummaryBody, type DeliveryRecipients, type DeliveryReferences } from '../../delivery';
 import type { DeliveryContact, DeliveryContacts } from '../application/ports';
 
 /**
@@ -17,7 +17,12 @@ export class DeliveryRecipientContacts implements DeliveryContacts {
     const found = await this.references.referenceFor(context, deliveryId as never);
     return found === undefined
       ? undefined
-      : { merchantId: found.merchantId, externalReference: found.externalReference };
+      : {
+          merchantId: found.merchantId,
+          externalReference: found.externalReference,
+          shownReference: found.shownReference,
+          proof: found.proof === null ? null : proofSummaryBody(found.proof),
+        };
   }
 
   async contactOf(context: CallContext, deliveryId: string): Promise<DeliveryContact | undefined> {
