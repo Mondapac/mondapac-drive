@@ -117,6 +117,7 @@ export const createDeliveryBody = z.strictObject({
    * after booking. At most the Market's `seller-sla` longest (checked by the use case).
    */
   prepMinutes: z.number().int().min(0).max(240).optional(),
+  /**
    * The parcels (package 93), each with the merchant's barcode or none: one without gets a Drive
    * code and label. Absent: one Drive-labelled parcel.
    */

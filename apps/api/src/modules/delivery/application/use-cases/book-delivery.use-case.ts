@@ -46,6 +46,7 @@ export interface BookDeliveryInput extends Omit<QuoteDeliveryInput, 'pickup' | '
    * after booking. Absent, an on-demand booking takes the Market's default (`seller-sla`).
    */
   readonly prepMinutes?: number;
+  /**
    * The parcels, each with the merchant's barcode or none (package 93): a parcel without one gets
    * a Drive code and label. Absent: one Drive-labelled parcel.
    */
