@@ -591,7 +591,17 @@
     "learnedPin": { "enabled": true, "minSamples": 3, "maxSamples": 15, "maxShiftMetres": 300 },
     "lowConfidence": { "warn": true, "pinGapMetres": 150 }
   },
-  "integrity": {
+  "forecasting": {
+    "state": "shadow",
+    "horizonDays": 7,
+    "slotMinutes": 30,
+    "historyWeeks": 8,
+    "minHistoryWeeks": 3,
+    "recencyPercent": 80,
+    "deliveriesPerCourierHour": 2.5,
+    "bufferPercent": 15,
+    "minCouriers": 1,
+    "integrity": {
     "signals": {
       "mock-location": { "mode": "shadow", "score": 50 },
       "device-tampered": { "mode": "shadow", "score": 10 },
@@ -623,6 +633,10 @@
     "highScore": 60,
     "photoProofDays": 14,
     "retentionDays": 90
+  },
+  "events": [],
+    "openShifts": { "minMinutes": 120, "maxPerCourierPerDay": 1, "claimCutoffMinutes": 30 },
+    "accuracyDays": 28
   },
   "events": {
     "inboxRetentionDays": 30

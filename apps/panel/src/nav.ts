@@ -97,6 +97,15 @@ export const adminNav: NavConfig = {
       group: 'dispatch',
       anyOf: ['dispatch.route.view'],
     },
+    // Demand forecast and shift suggestions (handoff 100), after the planner.
+    {
+      id: 'forecast',
+      icon: 'bar-chart',
+      labelKey: 'nav.forecast',
+      href: '/forecast',
+      group: 'dispatch',
+      anyOf: ['forecasting.forecast.view'],
+    },
     {
       id: 'live-map',
       icon: 'map-pin',

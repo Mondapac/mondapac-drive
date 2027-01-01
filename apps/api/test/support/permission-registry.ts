@@ -15,6 +15,7 @@ import { PAYOUTS_PERMISSIONS } from '../../src/modules/payouts/contracts/permiss
 import { PLACES_PERMISSIONS } from '../../src/modules/places/contracts/permissions';
 import { INTEGRITY_PERMISSIONS } from '../../src/modules/integrity/contracts/permissions';
 import { REPORTING_PERMISSIONS } from '../../src/modules/reporting/contracts/permissions';
+import { FORECASTING_PERMISSIONS } from '../../src/modules/forecasting/contracts/permissions';
 import { TRACKING_PERMISSIONS } from '../../src/modules/tracking/contracts/permissions';
 import { PermissionRegistry } from '../../src/platform/authz/permission-registry';
 
@@ -37,6 +38,7 @@ export function realPermissionRegistry(): PermissionRegistry {
   registry.register('billing', BILLING_PERMISSIONS);
   registry.register('reporting', REPORTING_PERMISSIONS);
   registry.register('places', PLACES_PERMISSIONS);
+  registry.register('forecasting', FORECASTING_PERMISSIONS);
   registry.register('integrity', INTEGRITY_PERMISSIONS);
   registry.register('settings', SETTINGS_PERMISSIONS);
   registry.seal();
