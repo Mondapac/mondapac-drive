@@ -294,6 +294,8 @@ describe('marketplace integration gaps (database integration)', () => {
       });
 
       // A credit afterwards: a negative line, and the total drops by it.
+      // Recorded later than the fee, as a credit always is (it waits for the fee line).
+      clock.advance(Temporal.Duration.from({ minutes: 1 }));
       const credit = await send(
         'post',
         `/delivery/admin/deliveries/${delivered.id}/credit-requests`,

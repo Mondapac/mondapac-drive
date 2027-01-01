@@ -83,7 +83,8 @@
       "money": "report, fees, courier pay, revenue, cost"
     },
     "reports": "Reports",
-    "places": "Places"
+    "places": "Places",
+    "forecast": "Demand forecast"
   },
   "home": {
     "title": "Dashboard",
@@ -2910,6 +2911,28 @@
             "href": "/live-map"
           }
         ]
+      },
+      "forecast": {
+        "title": "Demand forecast",
+        "about": "Deliveries expected per time slot for the coming days, the couriers they need, the couriers already booked, and the gaps between them.",
+        "good": [
+          "The forecast learns from past bookings of the same weekday and time, recent weeks counting more. With little history it uses a plain average, then nothing.",
+          "Promotions and holidays from Settings > Demand forecast raise or lower a whole day.",
+          "Suggested couriers = expected deliveries ÷ deliveries per courier-hour, plus the buffer, never below the minimum.",
+          "Booked couriers are the published shift plans and the open shifts gig couriers took.",
+          "In shadow the page only shows. Once on, a gap opens as a shift gig couriers can take in the app; nobody is penalised for leaving one.",
+          "Times are in the Market's time zone ({zone})."
+        ],
+        "related": [
+          {
+            "label": "Shift plans",
+            "href": "/couriers/shifts"
+          },
+          {
+            "label": "Forecast settings",
+            "href": "/settings/forecasting"
+          }
+        ]
       }
     },
     "tabbed": {}
@@ -2962,6 +2985,7 @@
         "seller-sla": "Seller SLA",
         "eta-watch": "Delay alerts and rescue",
         "places": "Places and arrival",
+        "forecasting": "Demand forecast",
         "quote-terms": "Quote ETA and validity"
       },
       "about": {
@@ -2987,6 +3011,7 @@
         "seller-sla": "Seller prep targets, courier wait tolerance and holding offers until an order is ready",
         "eta-watch": "When a delivery counts as at risk or late, who is told, and whether it can move to another courier by itself",
         "places": "Automatic arrival at a stop, courier notes and access codes, learned pins and address warnings (needs a second admin)",
+        "forecasting": "Expected deliveries, suggested couriers, open shifts for gig couriers, and holidays and promotions",
         "quote-terms": "How long a merchant’s quote stays valid and the pickup and drop-off times it shows"
       },
       "words": {
@@ -3012,6 +3037,7 @@
         "seller-sla": "seller, sla, scorecard, ready, prep, wait, not ready, gating",
         "eta-watch": "eta watch delay late at risk alert rescue reassign automatic shadow sms webhook cold chain",
         "places": "places address geofence arrival radius notes gate door access code retention pin entrance parking warning",
+        "forecasting": "forecast demand shifts gaps couriers promotion holiday accuracy mape",
         "quote-terms": "quote, eta, expiry, valid, merchant, marketplace, arrival"
       }
     },
@@ -3186,7 +3212,11 @@
       "places-arrival": "Automatic arrival",
       "places-notes": "Courier notes and access codes",
       "places-pin": "Learned pin",
-      "places-warn": "Address warning"
+      "places-warn": "Address warning",
+      "forecast-state": "Demand forecast",
+      "forecast-model": "How the forecast learns",
+      "forecast-couriers": "Couriers it suggests",
+      "open-shifts": "Open shifts for gig couriers"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3324,7 +3354,20 @@
       "places-warn": "Warn about uncertain addresses",
       "places-warn-gap": "Pin distance that raises a warning",
       "places-notes-per-courier": "Notes per courier per address in a day",
-      "places-notes-per-place": "Most notes kept on one address"
+      "places-notes-per-place": "Most notes kept on one address",
+      "forecast-state": "Forecast and shift suggestions",
+      "forecast-horizon": "Days ahead to forecast",
+      "forecast-slot": "Slot length",
+      "forecast-history-weeks": "Weeks of history to learn from",
+      "forecast-min-history-weeks": "Weeks needed before the weekly pattern is used",
+      "forecast-recency": "Weight of each older week (%)",
+      "forecast-per-courier-hour": "Deliveries one courier makes per hour",
+      "forecast-buffer": "Buffer on top (%)",
+      "forecast-min-couriers": "Fewest couriers suggested for a busy slot",
+      "forecast-accuracy-days": "Days the accuracy covers",
+      "open-shift-min": "Shortest open shift",
+      "open-shift-per-day": "Open shifts one courier may take a day",
+      "open-shift-cutoff": "Taking closes before the start"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3461,7 +3504,20 @@
       "places-warn": "Marks a stop located only by postcode, or whose pin is far from the booked point.",
       "places-warn-gap": "From 10 to 5000 metres.",
       "places-notes-per-courier": "From 1 to 20, counted over 24 hours.",
-      "places-notes-per-place": "From 1 to 500."
+      "places-notes-per-place": "From 1 to 500.",
+      "forecast-state": "Off: no forecast is shown (bookings are still counted, so history builds up). Shadow: the forecast, its gaps and accuracy show in the panel only. On: a gap can be opened as a shift for gig couriers, and the forecast feeds the incentives' demand map. A dispatcher's choice always wins; nobody is penalised by the forecast.",
+      "forecast-horizon": "1 to 14 days, starting today.",
+      "forecast-slot": "15, 30 or 60 minutes. Shorter slots show more detail but each holds fewer deliveries.",
+      "forecast-history-weeks": "Up to 26 weeks of bookings of the same weekday and time.",
+      "forecast-min-history-weeks": "With fewer weeks of bookings than this, an area uses a plain average of its recent days instead.",
+      "forecast-recency": "100 counts every week the same; 80 counts last week fully, the week before at 80%, and so on.",
+      "forecast-per-courier-hour": "The target pace a courier keeps in a busy hour, pickup to drop-off.",
+      "forecast-buffer": "Extra couriers on top, for late pickups and no-shows.",
+      "forecast-min-couriers": "A slot that expects any delivery suggests at least this many couriers.",
+      "forecast-accuracy-days": "7 to 90 days back, to yesterday.",
+      "open-shift-min": "A short gap is stretched to this length so the shift is worth taking (60 to 720 minutes).",
+      "open-shift-per-day": "How many open shifts one gig courier may take on one day.",
+      "open-shift-cutoff": "Couriers can take an open shift until this many minutes before it starts. They can let one go until it starts."
     },
     "day": {
       "mon": "Monday",
@@ -3581,6 +3637,11 @@
       "places-arrival-mode": {
         "off": "Off",
         "shadow": "Shadow (record only)",
+        "on": "On"
+      },
+      "forecast-state": {
+        "off": "Off",
+        "shadow": "Shadow (panel only)",
         "on": "On"
       }
     },
@@ -3849,6 +3910,13 @@
       "outside-allow": "Allow {route} to process data outside this Market's region",
       "outside-where": "In region: {inside}. Outside: {outside}.",
       "none": "none"
+    },
+    "forecast-events": {
+      "title": "Promotions and holidays",
+      "help": "Days the forecast expects more or fewer deliveries than usual. 100% is a normal day, 150% half as many again, 0% a closed day.",
+      "percent": "Of a usual day (%)",
+      "add": "Add a day",
+      "error": "Each day needs a date, a name of up to 60 characters and a whole percent from 0 to 1000, each date once."
     }
   },
   "security": {
@@ -5429,6 +5497,116 @@
     "error": {
       "places": {
         "not-found": "This address or note is no longer there. Reload the page."
+      }
+    }
+  },
+  "forecast": {
+    "title": "Demand forecast",
+    "intro": "Deliveries expected per slot, the couriers they need, the couriers booked, and the gaps.",
+    "load-error": "The forecast could not be loaded.",
+    "area-unknown": "There is no service area with that code.",
+    "area": "Service area",
+    "all-areas": "All areas added up",
+    "show": "Show",
+    "no-access": {
+      "title": "No access to the forecast",
+      "body": "Your role cannot see the demand forecast. Ask an administrator if you need it."
+    },
+    "off": {
+      "title": "The demand forecast is off",
+      "body": "Bookings are still counted, so the forecast has history once it is turned on.",
+      "settings": "Open forecast settings"
+    },
+    "empty": {
+      "title": "Nothing to forecast yet",
+      "body": "No day of the horizon could be forecast."
+    },
+    "shadow": "Shadow: the forecast is shown here only. Open shifts can be offered to gig couriers once it is turned on in Settings > Demand forecast.",
+    "thin": "Little booking history in {areas}: those areas use a plain average until enough weeks build up.",
+    "days": "Days of the forecast",
+    "today": "Today, {date}",
+    "event": "{label}: {percent}% of a usual day",
+    "totals": "The day's figures",
+    "stat": {
+      "expected": "Expected deliveries",
+      "day": "the whole day",
+      "peak": "Couriers at the busiest slot",
+      "peak-scope": "at {per} deliveries per courier-hour",
+      "short": "Courier hours short",
+      "short-scope": "{slots, plural, =0 {no short slot} one {# short slot} other {# short slots}}",
+      "open": "Open shifts",
+      "open-scope": "posted for gig couriers, this area"
+    },
+    "slots": {
+      "title": "Slots of {minutes} minutes",
+      "none": "No deliveries expected on this day.",
+      "time": "Starts",
+      "expected": "Expected",
+      "suggested": "Couriers needed",
+      "booked": "Booked",
+      "gap": "Gap",
+      "short": "{count} short",
+      "covered": "Covered"
+    },
+    "gaps": {
+      "title": "Gaps",
+      "none": "Booked couriers cover every slot of this day.",
+      "wanted": "{count, plural, one {# more courier} other {# more couriers}}",
+      "posted": "Open shift posted, {taken} of {wanted} taken",
+      "pick-area": "Pick a service area to open a gap as a shift.",
+      "shadow": "Gaps open as shifts once the forecast is on."
+    },
+    "open-shift": {
+      "title": "Open shifts",
+      "none": "No open shift in the horizon.",
+      "open": "Open shift for gig couriers",
+      "opening": "Opening…",
+      "opened": "The shift is open to gig couriers.",
+      "cancel": "Cancel",
+      "cancelling": "Cancelling…",
+      "cancelled": "The open shift is cancelled.",
+      "line": "{area} · {taken} of {wanted} taken",
+      "fair": "Gig couriers choose to take an open shift and may let it go until it starts. Nobody is penalised for it."
+    },
+    "accuracy": {
+      "title": "Forecast accuracy",
+      "scope": "Day-ahead forecasts against bookings, {from} to {to}.",
+      "none": "No bookings to compare yet.",
+      "error": "The forecast's accuracy could not be loaded.",
+      "mape": "MAPE",
+      "wape": "WAPE",
+      "bias": "Bias",
+      "volume": "Booked / expected",
+      "grade": {
+        "neutral": "No figure",
+        "success": "Good",
+        "attention": "Fair",
+        "critical": "Poor"
+      },
+      "worst": "Furthest off: {days}.",
+      "help": "MAPE is the average miss per slot that had bookings; WAPE weighs misses by volume; a positive bias means the forecast expected too many."
+    },
+    "strip": {
+      "covered": "The forecast's next {days} days are covered by booked couriers.",
+      "short": "{hours} courier hours short against the forecast on {days}.",
+      "open": "See the forecast"
+    },
+    "error": {
+      "forecasting": {
+        "off": "The demand forecast is off.",
+        "shadow": "The forecast is in shadow: open shifts start once it is on.",
+        "service-area": {
+          "unknown": "There is no service area with that code."
+        },
+        "date-invalid": "That day is outside the forecast.",
+        "time-invalid": "That start time is not valid.",
+        "wanted-invalid": "An open shift needs 1 to 50 couriers.",
+        "open-shift": {
+          "not-found": "That open shift no longer exists.",
+          "started": "That shift has already started.",
+          "cancelled": "That shift was cancelled.",
+          "closed": "That shift is closed."
+        }
       }
     }
   }
