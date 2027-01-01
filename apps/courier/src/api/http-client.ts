@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { createHttpPlacesApi } from '../place-notes/api';
 import {
   ApiError,
   type ActiveJobMemory,
@@ -290,6 +291,7 @@ export function createHttpCourierApi(options: Options): CourierApi {
       await call('PUT', ROUTES.pushDevice, null, parsed.data);
     },
     removePushDevice: () => call('DELETE', ROUTES.pushDevice, null),
+    ...createHttpPlacesApi(call, segment),
     reportIntegrityDevice: (report) =>
       call('POST', ROUTES.integrityDevice, integrityStatus, {
         installId: report.installId,

@@ -23,6 +23,8 @@ export interface UnitOfWorkOptions {
    * `lock_timeout` (platform data design 10.8). Refused for a read-only unit.
    */
   readonly lockTimeoutMs?: number;
+  /** Bounds each statement of a read-write unit below the role's `statement_timeout`. */
+  readonly statementTimeoutMs?: number;
 }
 
 /**
@@ -79,6 +81,7 @@ export const MAX_UNIT_TIMEOUT_MS = 30_000;
  */
 export const MAX_LOCK_TIMEOUT_MS = 3000;
 /** The longest wait for a pooled connection, in a transaction and for every statement (row 8). */
+export const MAX_STATEMENT_TIMEOUT_MS = 30_000;
 export const CONNECTION_WAIT_MS = 2000;
 /** Attempts of a read-write unit on `40001` or `40P01` (row 7). */
 export const UNIT_ATTEMPTS = 3;

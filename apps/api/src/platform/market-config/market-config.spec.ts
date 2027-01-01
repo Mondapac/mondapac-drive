@@ -68,6 +68,7 @@ const ZZ_FILE = JSON.parse(
   agents: unknown;
   billing: unknown;
   ai: unknown;
+  places: unknown;
   integrity: unknown;
 };
 const DISPATCH = {
@@ -188,6 +189,7 @@ const VALID = {
   agents: ZZ_FILE.agents,
   billing: ZZ_FILE.billing,
   ai: ZZ_FILE.ai,
+  places: ZZ_FILE.places,
   integrity: ZZ_FILE.integrity,
   events: { inboxRetentionDays: 30 },
 };

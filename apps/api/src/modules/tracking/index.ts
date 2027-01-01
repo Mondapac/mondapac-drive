@@ -12,6 +12,13 @@ export { FindArrivingDeliveries } from './application/use-cases/find-arriving-de
 export type { ArrivingDeliveries } from './application/use-cases/find-arriving-deliveries.use-case';
 export type { NearbyQuery } from './application/use-cases/view-courier-positions.use-case';
 export type { LivePosition, NearbyCourier } from './domain/live-position';
+// Places (package 94) reads, as the system actor, where running couriers are (geofence
+// arrival) and where one was at a handover (learned pins).
+export { FindStopPresence } from './application/use-cases/stop-presence.use-case';
+export type { StopPresence } from './application/use-cases/stop-presence.use-case';
+export { PositionAtTime } from './application/use-cases/position-at-time.use-case';
+export type { PastPosition } from './application/use-cases/position-at-time.use-case';
+export { OwnLivePosition } from './application/use-cases/own-live-position.use-case';
 // Integrity's read of a delivered delivery's trail (handoff 99, rule `system`).
 export { DeliveryTrailForReview } from './application/use-cases/delivery-trail-for-review.use-case';
 export type { Breadcrumb } from './domain/breadcrumb';

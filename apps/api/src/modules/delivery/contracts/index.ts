@@ -44,6 +44,19 @@ export type {
   DispatchStop,
 } from '../application/use-cases/system-reads.use-case';
 export type { WaitingSeconds } from '../domain/waiting-time';
+export {
+  DeliveryPlacesView,
+  ViewStopsOfDeliveries,
+} from '../application/use-cases/places-view.use-case';
+export type {
+  DeliveryForPlaces,
+  PlaceStop,
+  StopArrival,
+} from '../application/use-cases/places-view.use-case';
+export { RecordAutoArrival, UndoAutoArrival } from '../application/use-cases/auto-arrival.use-case';
+export { ViewAssignment } from '../application/use-cases/courier-deliveries.use-case';
+export { ViewDelivery } from '../application/use-cases/admin-deliveries.use-case';
+export type { DeliveryState } from '../domain/delivery';
 // Handoff 99: where integrity plugs in "photo proof only" for a courier.
 export { PhotoProofPolicies } from './photo-proof-policy';
 export type { PhotoProofPolicy } from './photo-proof-policy';
