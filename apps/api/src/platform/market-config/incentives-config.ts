@@ -44,10 +44,10 @@ const limitsSchema = z
   .strictObject({
     /** The largest budget one campaign may have. */
     maxCampaignBudget: minor(AMOUNT_CEILING).default(500_000),
-    /** What all campaigns together may pay in one local month (granted awards); 0: no cap. */
-    monthlyBudget: minor(AMOUNT_CEILING).default(2_000_000),
-    /** The most one courier may be awarded in one local day across campaigns; 0: no cap. */
-    maxPerCourierPerDay: minor(AMOUNT_CEILING).default(10_000),
+    /** What all campaigns together may pay in one local month (granted awards); always a cap. */
+    monthlyBudget: minor(AMOUNT_CEILING).min(1).default(2_000_000),
+    /** The most one courier may be awarded in one local day across campaigns; always a cap. */
+    maxPerCourierPerDay: minor(AMOUNT_CEILING).min(1).default(10_000),
     /** The longest a campaign may run, in days. */
     maxCampaignDays: z.number().int().min(1).max(92).default(31),
     /** How many campaigns may be pending, scheduled or active at once. */

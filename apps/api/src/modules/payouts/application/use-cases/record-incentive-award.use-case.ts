@@ -81,7 +81,21 @@ export class RecordIncentiveAward extends UseCase<IncentiveAwardInput, void, Pay
         recordedAt: clock.now(),
       });
       const once = await unitOfWork.runOnce(market, input.event, async () => {
-        await ledger.append(market, [entry]);
+        if ((await ledger.append(market, [entry])) === 1) return ok<void>(undefined);
+        // The reference was taken: only this award itself may hold it (Hassan M1). Anything
+        // else fails loudly, so the event is retried and dead-lettered, never marked done.
+        const existing = await ledger.findByReference(market, entry.reference);
+        if (
+          existing === undefined ||
+          existing.courierId !== entry.courierId ||
+          existing.amount.amount !== entry.amount.amount ||
+          existing.amount.currency !== entry.amount.currency
+        ) {
+          return err({
+            code: 'payouts.key-reused',
+            message: 'Another ledger entry holds this incentive award reference',
+          });
+        }
         return ok<void>(undefined);
       });
       return once.ok ? ok<void>(undefined) : once;

@@ -217,7 +217,7 @@ export class EvaluateAwards extends UseCase<
           const usedToday = courierDays.get(dayKey) ?? 0n;
           const month = monthOf(candidate.date);
           let monthLeft: bigint | undefined;
-          if (mode === 'granted' && capPerMonth > 0n) {
+          if (mode === 'granted') {
             const used =
               monthUsed.get(month.from) ??
               (await awards.total(market, month.from, month.to, 'granted'));
@@ -227,7 +227,7 @@ export class EvaluateAwards extends UseCase<
           const amount = minBig(
             candidate.amountMinor,
             budgetLeft,
-            capPerDay > 0n ? capPerDay - usedToday : candidate.amountMinor,
+            capPerDay - usedToday,
             monthLeft ?? candidate.amountMinor,
           );
           const paid = amount > 0n ? amount : 0n;
