@@ -268,7 +268,7 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
 
   it('never downgrades a role stored at a newer version (an older build running), and warns', async () => {
     await seedRoles(
-      seedWith((role) => (role.seedCode === 'operator' ? { ...role, seedVersion: 15 } : role)),
+      seedWith((role) => (role.seedCode === 'operator' ? { ...role, seedVersion: 16 } : role)),
     ).execute(system, {});
     fakes.audits.length = 0;
 
@@ -277,11 +277,11 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
       value: { created: 0, upgraded: 0 },
     });
 
-    expect(roleOf('platform', 'operator').seedVersion).toBe(15);
+    expect(roleOf('platform', 'operator').seedVersion).toBe(16);
     expect(fakes.audits).toEqual([]);
     expect(logged('identity.seed-roles.stored-newer')?.[0]).toMatchObject({
       seedCode: 'operator',
-      storedSeedVersion: 15,
+      storedSeedVersion: 16,
       seedVersion: 15,
     });
   });
