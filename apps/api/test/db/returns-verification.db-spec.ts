@@ -27,6 +27,17 @@ const POSTCODE: Readonly<Record<string, string>> = { AU: '4000', ZZ: '1000' };
 const AGE_CATEGORY: Readonly<Record<string, string>> = { AU: 'tobacco', ZZ: 'restricted-a' };
 const MINIMUM_AGE: Readonly<Record<string, number>> = { AU: 18, ZZ: 21 };
 
+/** The application may not move a check's `at`: the owner does, as time passing would. */
+async function asOwner(query: string, values: unknown[]): Promise<void> {
+  const owner = new Client({ connectionString: ownerTestDatabaseUrl() });
+  await owner.connect();
+  try {
+    await owner.query(query, values);
+  } finally {
+    await owner.end();
+  }
+}
+
 describe('returns, orders and ID checks (database integration)', () => {
   let app: NestExpressApplication;
   let sql: Client;
@@ -252,6 +263,22 @@ describe('returns, orders and ID checks (database integration)', () => {
         200,
         { outcome: 'passed', status: 'AT_DROPOFF' },
       ]);
+      // A pass from before the latest arrival at the door does not count (Hassan L4): as if the
+      // arrival was undone and recorded again.
+      await asOwner(
+        "UPDATE delivery.id_checks SET at = at - interval '1 hour' WHERE delivery_id = $1",
+        [id],
+      );
+      const stale = await report(id, { type: 'delivered', proof: { kind: 'pin', pin } });
+      expect([stale.status, codeOf(stale)]).toEqual([422, 'verification.required']);
+      const afterUndo = await get(`/delivery/courier/deliveries/${id}/checks`, courier.headers);
+      expect((afterUndo.body as { verification: { outcome?: string } }).verification.outcome).toBe(
+        undefined,
+      );
+      await asOwner(
+        "UPDATE delivery.id_checks SET at = at + interval '1 hour' WHERE delivery_id = $1",
+        [id],
+      );
       expect((await report(id, { type: 'delivered', proof: { kind: 'pin', pin } })).status).toBe(
         200,
       );
@@ -280,17 +307,10 @@ describe('returns, orders and ID checks (database integration)', () => {
       });
 
       // After the Market's retention the hourly job clears the last four and the expiry.
-      // The application may not move `at`: the owner does, as time passing would.
-      const owner = new Client({ connectionString: ownerTestDatabaseUrl() });
-      await owner.connect();
-      try {
-        await owner.query(
-          "UPDATE delivery.id_checks SET at = at - interval '100 days' WHERE delivery_id = $1",
-          [id],
-        );
-      } finally {
-        await owner.end();
-      }
+      await asOwner(
+        "UPDATE delivery.id_checks SET at = at - interval '100 days' WHERE delivery_id = $1",
+        [id],
+      );
       const purged = await app
         .get(PurgeIdImages, { strict: false })
         .execute(testCallContext(marketOf(code), 'system'), {});

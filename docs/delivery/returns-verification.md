@@ -36,7 +36,7 @@ under `delivery.returns`, `delivery.consolidation` and `delivery.verification`.
   stored**; only the outcome, method, document type, whether the age was confirmed and, while
   `keepLast4AndExpiry` is on (off by default), the last 4 characters and the expiry, which the
   hourly job clears after `imageRetentionDays`. An attempt records at most 5 checks; only a
-  passed check by the courier who hands over counts.
+  passed check by the courier who hands over, made after the latest arrival at the door, counts.
 - `delivered` is refused with `verification.required` until a check of the current attempt
   passed. A refusal needs a reason; it fails the delivery and, while `refusalReturns` is on,
   starts the return to the pickup.

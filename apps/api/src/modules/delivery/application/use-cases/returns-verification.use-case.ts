@@ -1,12 +1,11 @@
 import { Logger } from '@nestjs/common';
-import { err, ok } from '@mondapac-drive/shared-kernel';
+import { Temporal, err, ok } from '@mondapac-drive/shared-kernel';
 import type {
   CallContext,
   Id,
   IdGenerator,
   MarketContext,
   Result,
-  Temporal,
 } from '@mondapac-drive/shared-kernel';
 import type { AuditWriter } from '../../../../platform/audit/audit-writer';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
@@ -147,14 +146,17 @@ function localDate(settings: MarketDeliverySettings, at: Temporal.Instant) {
 /** Whether the current attempt has a passed check. */
 function passedThisAttempt(
   checks: readonly IdCheckRecord[],
-  delivery: Pick<DeliveryState, 'attempt' | 'courierId'>,
+  delivery: Pick<DeliveryState, 'attempt' | 'courierId' | 'history'>,
 ): boolean {
-  // The courier who hands over is the one who checked (Hassan L4).
+  // The courier who hands over is the one who checked, at this arrival at the door: an arrival
+  // undone and recorded again asks for a new check (Hassan L4).
+  const arrived = delivery.history.findLast((entry) => entry.type === 'arrived_at_dropoff')?.at;
   return checks.some(
     (check) =>
       check.attempt === delivery.attempt &&
       check.courierId === delivery.courierId &&
-      check.outcome === 'passed',
+      check.outcome === 'passed' &&
+      (arrived === undefined || Temporal.Instant.compare(check.at, arrived) >= 0),
   );
 }
 
@@ -212,7 +214,10 @@ async function assignmentChecks(
   if (found.verification !== undefined) {
     checks = await deps.terms.checksOf(market, delivery.id, delivery.attempt);
   }
-  const last = checks.filter((check) => check.attempt === delivery.attempt).at(-1);
+  // What the courier's app shows: a pass only while it still counts for this arrival.
+  const last = passedThisAttempt(checks, delivery)
+    ? { outcome: 'passed' as const }
+    : checks.filter((check) => check.outcome === 'refused').at(-1);
   return {
     kind: found.kind,
     ...(found.return === undefined ? {} : { returnType: found.return.type }),
