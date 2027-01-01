@@ -46,6 +46,19 @@ export type {
   DispatchStop,
 } from '../application/use-cases/system-reads.use-case';
 export type { WaitingSeconds } from '../domain/waiting-time';
+export {
+  DeliveryPlacesView,
+  ViewStopsOfDeliveries,
+} from '../application/use-cases/places-view.use-case';
+export type {
+  DeliveryForPlaces,
+  PlaceStop,
+  StopArrival,
+} from '../application/use-cases/places-view.use-case';
+export { RecordAutoArrival, UndoAutoArrival } from '../application/use-cases/auto-arrival.use-case';
+export { ViewAssignment } from '../application/use-cases/courier-deliveries.use-case';
+export { ViewDelivery } from '../application/use-cases/admin-deliveries.use-case';
+export type { DeliveryState } from '../domain/delivery';
 // The merchant's use cases, for the public merchant API v1 (package 104).
 export { QuoteDelivery } from '../application/use-cases/quote-delivery.use-case';
 export type { DeliveryFailure } from '../application/use-cases/quote-delivery.use-case';

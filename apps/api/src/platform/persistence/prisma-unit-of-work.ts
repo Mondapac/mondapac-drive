@@ -13,6 +13,7 @@ import {
   CONNECTION_WAIT_MS,
   DEFAULT_UNIT_TIMEOUT_MS,
   MAX_LOCK_TIMEOUT_MS,
+  MAX_STATEMENT_TIMEOUT_MS,
   MAX_UNIT_TIMEOUT_MS,
   UNIT_ATTEMPTS,
   type HandledOnce,
@@ -34,7 +35,7 @@ import {
   recordInInbox,
   settleDelivery,
 } from './outbox/delivery-ledger';
-import { setLockTimeout, type RawRunner } from './named-statements';
+import { setLockTimeout, setStatementTimeout, type RawRunner } from './named-statements';
 import { OpenUnit, unitStorage } from './unit-store';
 
 /** Carries an `err` result out of the transaction callback, so that nothing commits (P 3.1 row 3). */
@@ -66,7 +67,19 @@ const randomPause: RetryPause = async () => {
 
 /** Refuses the option combinations of P 3.1 rows 8 and 9 (ADR-0025 condition (c)). */
 export function checkUnitOfWorkOptions(options: UnitOfWorkOptions): void {
-  const { readOnly, isolation, timeoutMs, lockTimeoutMs } = options;
+  const { readOnly, isolation, timeoutMs, lockTimeoutMs, statementTimeoutMs } = options;
+  if (statementTimeoutMs !== undefined) {
+    if (readOnly === true) {
+      throw new InvalidUnitOfWorkOptionsError('read-only-with-statement-timeout');
+    }
+    if (
+      !Number.isInteger(statementTimeoutMs) ||
+      statementTimeoutMs < 1 ||
+      statementTimeoutMs > MAX_STATEMENT_TIMEOUT_MS
+    ) {
+      throw new InvalidUnitOfWorkOptionsError('statement-timeout-out-of-range');
+    }
+  }
   if (readOnly === true && isolation !== undefined) {
     throw new InvalidUnitOfWorkOptionsError('read-only-with-isolation');
   }
@@ -213,6 +226,9 @@ export class PrismaUnitOfWork implements UnitOfWork {
               // First statement of every attempt (inventory data design 4.2 L7).
               if (options.lockTimeoutMs !== undefined) {
                 await setLockTimeout(current.raw!, options.lockTimeoutMs);
+              }
+              if (options.statementTimeoutMs !== undefined) {
+                await setStatementTimeout(current.raw!, options.statementTimeoutMs);
               }
               return await work();
             });

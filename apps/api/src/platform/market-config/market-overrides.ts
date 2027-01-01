@@ -32,6 +32,7 @@ export const SETTING_SECTIONS = [
   'ai',
   'eta-watch',
   'seller-sla',
+  'places',
   'merchant-api',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
@@ -361,6 +362,27 @@ export function leavesOf(
         { path: 'delivery.sellers.sla.readyGating', kind: 'text' },
         integer('delivery.sellers.latePickupMinutes'),
         ...SELLER_SLA_INTEGERS.map((leaf) => integer(`delivery.sellers.sla.${leaf}`)),
+      ];
+    // Address memory and automatic arrival (package 94): one admin, audited.
+    case 'places':
+      return [
+        { path: 'places.autoArrival.mode', kind: 'text' },
+        integer('places.autoArrival.radiusMetres'),
+        integer('places.autoArrival.dwellSeconds'),
+        integer('places.autoArrival.maxAccuracyMetres'),
+        integer('places.autoArrival.undoSeconds'),
+        { path: 'places.notes.enabled', kind: 'boolean' },
+        { path: 'places.notes.accessCodes', kind: 'boolean' },
+        integer('places.notes.retentionDays'),
+        integer('places.notes.maxLength'),
+        integer('places.notes.maxPerCourierPerDay'),
+        integer('places.notes.maxPerPlace'),
+        { path: 'places.learnedPin.enabled', kind: 'boolean' },
+        integer('places.learnedPin.minSamples'),
+        integer('places.learnedPin.maxSamples'),
+        integer('places.learnedPin.maxShiftMetres'),
+        { path: 'places.lowConfidence.warn', kind: 'boolean' },
+        integer('places.lowConfidence.pinGapMetres'),
       ];
     // The public merchant API v1 (package 104): one admin, audited. Whether the Market may be a
     // sandbox, and its sandbox courier, are file only.
