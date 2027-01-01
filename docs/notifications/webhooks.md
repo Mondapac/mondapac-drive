@@ -48,6 +48,29 @@ The reference implementation is `verifyWebhookSignature` in
 `infrastructure/hmac-webhook-signer.ts`. Delivery is at least once and in no guaranteed order;
 compare `occurredAt` or the status sequence before applying a change.
 
+### Fee lines and proof (package 109)
+
+- `delivery.fee-line-recorded` (subscribe to it by name): one call per fee line Drive records
+  for a delivery, at least once, deduplicated on `id` like every other type. Drive computes every
+  delivery cost; this is how the merchant learns each one, so subscribe to it.
+
+  ```json
+  { "id": "<event id>", "type": "delivery.fee-line-recorded", "occurredAt": "...", "marketId": "AU",
+    "data": { "deliveryId": "...", "externalReference": "...",
+      "feeLine": { "id": "...", "kind": "delivery-fee | waiting-fee | cancellation-fee | credit",
+        "amount": "1150", "tax": "105", "currency": "AUD", "occurredAt": "...",
+        "recordedAt": "...", "capped": false },
+      "deliveryTotal": { "amount": "1150", "tax": "105", "currency": "AUD", "lines": 1 } } }
+  ```
+
+  Amounts are minor units as text, signed (a credit is negative), `tax` inside `amount`.
+  `deliveryTotal` is the delivery's charges up to and including this line, in the order Drive
+  recorded the lines (`recordedAt`, then `id`): keep the one of the latest line and a missed call
+  is healed by the next one. `GET /billing/fee-lines` reads every line back
+  (docs/delivery/carrier-api.md).
+- `delivery.status-changed` to `DELIVERED` adds `data.proof`: `{ method: "pin" | "photo" |
+  null, deliveredAt, attempt, temperatureCelsius | null }`. Never the PIN or a photo.
+
 ## Secrets
 
 A subscription's secret is never stored. It is

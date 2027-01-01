@@ -68,6 +68,7 @@ import {
 } from '../application/use-cases/quote-delivery.use-case';
 import type { DeliveryState } from '../domain/delivery';
 import type { DeliveryQuote } from '../domain/pricing';
+import { proofSummaryBody, proofSummaryOf } from '../domain/proof-summary';
 import {
   bookAgainBody,
   cancelBody,
@@ -218,7 +219,14 @@ function presentForMerchant(delivery: DeliveryState) {
   const { courierId: hidden, exception: flag, ...rest } = full;
   void hidden;
   void flag;
-  return { ...rest, history: withoutCourier(full) };
+  const proof = proofSummaryOf(delivery);
+  return {
+    ...rest,
+    // Package 109: the recipient's reference when the booking gave one, and how it was proved.
+    displayReference: delivery.displayReference ?? null,
+    proof: proof === null ? null : proofSummaryBody(proof),
+    history: withoutCourier(full),
+  };
 }
 
 /**
@@ -349,8 +357,18 @@ export class MerchantDeliveryController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const input = parsed(() => quoteBody.parse(body));
-    const { quote, serviceArea } = answer(await this.quoteDelivery.execute(context, input), res);
-    return { serviceArea: serviceArea.code, ...quoteBodyOf(quote) };
+    const { quote, serviceArea, outlook } = answer(
+      await this.quoteDelivery.execute(context, input),
+      res,
+    );
+    return {
+      serviceArea: serviceArea.code,
+      ...quoteBodyOf(quote),
+      // Package 109: quote again after `expiresAt`; ETAs are minutes from now, null when scheduled.
+      expiresAt: outlook.expiresAt.toString(),
+      pickupEtaMinutes: outlook.pickupEtaMinutes,
+      dropoffEtaMinutes: outlook.dropoffEtaMinutes,
+    };
   }
 
   @Post('deliveries')

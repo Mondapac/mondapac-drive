@@ -160,6 +160,19 @@ const PAYOUTS = {
   schedule: { cadence: 'weekly', weekday: 1, time: '03:00' },
   minimumPayout: 1000,
   tax: { rateBps: 1500, onTips: false, businessIdRequired: false },
+  instant: {
+    state: 'off',
+    feeFixed: 0,
+    feeBps: 150,
+    feeMinimum: 50,
+    minimum: 1000,
+    maximum: 50000,
+    dailyCap: 100000,
+    perDay: 3,
+    settleMinutes: 60,
+    hours: { from: '06:00', to: '22:00' },
+  },
+  statements: { taxYearStartMonth: 7 },
   provider: {
     accountCountry: 'NZ',
     onboardingReturnUrl: 'https://drive.example.test/return',
@@ -276,6 +289,13 @@ describe('loadMarketConfigs', () => {
       },
       surcharges: NO_SURCHARGES,
       areaHours: {},
+      // Package 109: the quote's ETA and validity.
+      quoteTerms: {
+        validMinutes: 10,
+        pickupEtaMinutes: 15,
+        averageSpeedKmh: 30,
+        dropoffStopMinutes: 5,
+      },
     });
   });
 
@@ -418,6 +438,18 @@ describe('loadMarketConfigs', () => {
         sellers: { latePickupMinutes: 10, sla: { ...SELLER_SLA, readyGating: 'always' } },
       }),
       /delivery\.sellers\.sla\.readyGating/,
+    ],
+    [
+      'a quote valid for no minute',
+      delivery({
+        quoteTerms: {
+          validMinutes: 0,
+          pickupEtaMinutes: 15,
+          averageSpeedKmh: 30,
+          dropoffStopMinutes: 5,
+        },
+      }),
+      /delivery\.quoteTerms\.validMinutes/,
     ],
     ['no billing section', { billing: undefined }, /billing/],
     [

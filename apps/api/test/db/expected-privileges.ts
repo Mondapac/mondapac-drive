@@ -446,6 +446,19 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
       columnUpdate: ['payouts_enabled', 'provider_state_at', 'updated_at'],
     },
     'payouts.provider_events': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    // 20270101097000 (package 97): cash-outs; amounts, destination and courier never change.
+    'payouts.instant_payouts': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: [
+        'attempts',
+        'last_error_code',
+        'provider_payout_id',
+        'status',
+        'transfer_id',
+        'updated_at',
+        'version',
+      ],
+    },
     // 20261216100300: the pay boost an assignment carried, append-only; 20261216120400 records
     // every assignment, with or without a boost, still append-only.
     'payouts.assignment_boosts': { table: ['INSERT', 'SELECT'], columnUpdate: [] },

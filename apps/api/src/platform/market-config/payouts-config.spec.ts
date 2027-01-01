@@ -12,6 +12,19 @@ const VALID = {
   schedule: { cadence: 'weekly', weekday: 1, time: '03:00' },
   minimumPayout: 1000,
   tax: { rateBps: 1000, onTips: false, businessIdRequired: true },
+  instant: {
+    state: 'off',
+    feeFixed: 0,
+    feeBps: 150,
+    feeMinimum: 50,
+    minimum: 1000,
+    maximum: 50000,
+    dailyCap: 100000,
+    perDay: 3,
+    settleMinutes: 60,
+    hours: { from: '06:00', to: '22:00' },
+  },
+  statements: { taxYearStartMonth: 7 },
   provider: {
     accountCountry: 'AU',
     onboardingReturnUrl: 'https://drive.example.test/return',
@@ -49,6 +62,36 @@ describe('the payouts section of a Market file', () => {
     ['weekday 0', { schedule: { ...VALID.schedule, weekday: 0 } }, 'schedule.weekday'],
     ['a malformed time', { schedule: { ...VALID.schedule, time: '24:00' } }, 'schedule.time'],
     ['a negative minimum', { minimumPayout: -1 }, 'minimumPayout'],
+    [
+      'a cash-out state that is not off, shadow or on',
+      { instant: { ...VALID.instant, state: 'maybe' } },
+      'instant.state',
+    ],
+    [
+      'a cash-out fee above 20 %',
+      { instant: { ...VALID.instant, feeBps: 2001 } },
+      'instant.feeBps',
+    ],
+    [
+      'a cash-out minimum above its maximum',
+      { instant: { ...VALID.instant, minimum: 60000 } },
+      'instant.minimum',
+    ],
+    [
+      'one cash-out above the daily cap',
+      { instant: { ...VALID.instant, maximum: 200000 } },
+      'instant.maximum',
+    ],
+    [
+      'malformed cash-out hours',
+      { instant: { ...VALID.instant, hours: { from: '6:00', to: '22:00' } } },
+      'instant.hours.from',
+    ],
+    [
+      'a tax year starting in month 13',
+      { statements: { taxYearStartMonth: 13 } },
+      'statements.taxYearStartMonth',
+    ],
     ['a tax rate above 50 %', { tax: { ...VALID.tax, rateBps: 5001 } }, 'tax.rateBps'],
     [
       'a lower-case country',

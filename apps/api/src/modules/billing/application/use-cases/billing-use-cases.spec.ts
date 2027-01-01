@@ -1,4 +1,4 @@
-import { Temporal } from '@mondapac-drive/shared-kernel';
+import { Temporal, type PendingEvent } from '@mondapac-drive/shared-kernel';
 import { testCallContext, testMarketContext } from '@mondapac-drive/shared-kernel/testing';
 import { billingMarkets } from '../../../../../test/support/billing-markets';
 import { fakeRunOnce } from '../../../../../test/support/fake-run-once';
@@ -72,6 +72,7 @@ describe.each(TEST_MARKETS)('billing credit in %s', (code) => {
 
   function setup(billed: { lines: number; amount: bigint; tax: bigint }, credited = 0n) {
     const inserted: FeeLine[] = [];
+    const announced: PendingEvent[] = [];
     let n = 0;
     const deps = {
       lines: {
@@ -84,6 +85,12 @@ describe.each(TEST_MARKETS)('billing credit in %s', (code) => {
       },
       deliveries: { feeOf: () => Promise.resolve(delivery) },
       unitOfWork: { runOnce: fakeRunOnce() },
+      outbox: {
+        append: (_context: unknown, events: readonly PendingEvent[]) => {
+          announced.push(...events);
+          return Promise.resolve();
+        },
+      },
       clock: { now: () => Temporal.Instant.from('2026-11-03T00:00:00Z') },
       ids: { next: () => `00000000-0000-7000-8000-${String((n += 1)).padStart(12, '0')}` },
     } as unknown as BillingDependencies;
@@ -96,7 +103,7 @@ describe.each(TEST_MARKETS)('billing credit in %s', (code) => {
       requestId: 'r-1',
       amount: quote.total,
     };
-    return { use: new RecordCredit(gate, deps), context, input, inserted };
+    return { use: new RecordCredit(gate, deps), context, input, inserted, announced };
   }
 
   it('is retried, recording nothing, while the delivery has no fee line yet', async () => {
@@ -132,10 +139,11 @@ describe.each(TEST_MARKETS)('billing credit in %s', (code) => {
 
   it('records nothing once earlier credits used the billed fee up', async () => {
     const fee = cancellationFee(settings, 'assigned', { ...quote, currency: settings.currency })!;
-    const { use, context, input, inserted } = setup({ lines: 1, ...fee }, fee.amount);
+    const { use, context, input, inserted, announced } = setup({ lines: 1, ...fee }, fee.amount);
     const done = await use.execute(context, input);
     expect(done).toMatchObject({ ok: true, value: { recorded: false } });
     expect(inserted).toEqual([]);
+    expect(announced).toEqual([]);
   });
 });
 
@@ -148,6 +156,7 @@ describe.each(TEST_MARKETS)('billing waiting fee in %s', (code) => {
 
   function setup(waitingCharge: DeliveryForBilling['waitingCharge'], firstInsert = true) {
     const inserted: FeeLine[] = [];
+    const announced: PendingEvent[] = [];
     let n = 0;
     const delivery: DeliveryForBilling = {
       merchantId: 'm1',
@@ -171,6 +180,12 @@ describe.each(TEST_MARKETS)('billing waiting fee in %s', (code) => {
       },
       deliveries: { feeOf: () => Promise.resolve(delivery) },
       unitOfWork: { runOnce: fakeRunOnce() },
+      outbox: {
+        append: (_context: unknown, events: readonly PendingEvent[]) => {
+          announced.push(...events);
+          return Promise.resolve();
+        },
+      },
       clock: { now: () => Temporal.Instant.from('2026-11-03T00:00:00Z') },
       ids: { next: () => `00000000-0000-7000-8000-${String((n += 1)).padStart(12, '0')}` },
     } as unknown as BillingDependencies;
@@ -182,18 +197,25 @@ describe.each(TEST_MARKETS)('billing waiting fee in %s', (code) => {
       deliveryId: 'd-1',
       status: 'delivered',
     };
-    return { use: new RecordDeliveryFee(gate, deps), context, input, inserted };
+    return { use: new RecordDeliveryFee(gate, deps), context, input, inserted, announced };
   }
 
   it('bills the waiting beside the fee', async () => {
     const charge = { minutes: 4, total: money(120n), tax: money(11n) };
-    const { use, context, input, inserted } = setup(charge);
+    const { use, context, input, inserted, announced } = setup(charge);
     const done = await use.execute(context, input);
     expect(done).toMatchObject({ ok: true, value: { recorded: true } });
     expect(inserted.map((line) => [line.kind, line.amount, line.tax])).toEqual([
       ['delivery-fee', 1150n, 105n],
       ['waiting-fee', 120n, 11n],
     ]);
+    // Package 109: each recorded line is announced once, in the same unit (ids and kind only).
+    expect(announced.map((event) => [event.type, event.payload])).toEqual(
+      inserted.map((line) => [
+        'billing.fee-line-recorded.v1',
+        { feeLineId: line.id, deliveryId: 'd-1', merchantId: 'm1', kind: line.kind },
+      ]),
+    );
     expect(inserted[1]).toMatchObject({ sourceId: 'e-1', checkoutFee: null });
   });
 

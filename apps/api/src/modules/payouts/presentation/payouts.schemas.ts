@@ -32,3 +32,24 @@ export const lineQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(200).optional(),
   after: z.uuid().optional(),
 });
+
+/** `POST /payouts/courier/me/instant`: the gross to cash out, and one idempotency key per tap. */
+export const instantBody = z.strictObject({
+  amount: z.strictObject({
+    amount: z.string().regex(/^[1-9][0-9]{0,15}$/),
+    currency: z.string().regex(/^[A-Z]{3}$/),
+  }),
+  key: z.string().regex(/^[A-Za-z0-9._:-]{8,100}$/),
+});
+
+/** `GET /payouts/courier/me/statements`: a week or a tax year, the one holding `day` (today). */
+export const courierStatementQuery = z.strictObject({
+  period: z.enum(['week', 'year']),
+  day: z
+    .string()
+    .regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)
+    .optional(),
+  format: z.enum(['json', 'csv', 'pdf']).default('json'),
+});
+
+export const DELIVERY_ID_PARAM = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
