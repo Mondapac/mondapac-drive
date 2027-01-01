@@ -28,6 +28,9 @@ import {
 } from './application/ports';
 import type { PositionDependencies } from './application/positions';
 import { CourierPositions } from './application/use-cases/courier-positions.use-case';
+import { FindStopPresence } from './application/use-cases/stop-presence.use-case';
+import { OwnLivePosition } from './application/use-cases/own-live-position.use-case';
+import { PositionAtTime } from './application/use-cases/position-at-time.use-case';
 import { FindArrivingDeliveries } from './application/use-cases/find-arriving-deliveries.use-case';
 import { FollowDelivery } from './application/use-cases/follow-delivery.use-case';
 import { DeliveryTrail } from './application/use-cases/delivery-trail.use-case';
@@ -63,6 +66,9 @@ const PUBLIC_USE_CASES = [
   TrackDelivery,
   IssueTrackingLink,
   FindArrivingDeliveries,
+  FindStopPresence,
+  PositionAtTime,
+  OwnLivePosition,
 ];
 
 /** The provider of a use case over live positions: the gate, the store and the settings. */
@@ -159,6 +165,28 @@ function positionUseCase<U>(
         unitOfWork: UnitOfWork,
         clock: Clock,
       ) => new IssueTrackingLink(gate, { tracking, settings, tokens, unitOfWork, clock }),
+    },
+    {
+      provide: FindStopPresence,
+      inject: [USE_CASE_GATE, TRACKING_REPOSITORY, LIVE_POSITION_STORE, UNIT_OF_WORK],
+      useFactory: (
+        gate: UseCaseGate,
+        tracking: TrackingRepository,
+        positions: LivePositionStore,
+        unitOfWork: UnitOfWork,
+      ) => new FindStopPresence(gate, { tracking, positions, unitOfWork }),
+    },
+    {
+      provide: OwnLivePosition,
+      inject: [USE_CASE_GATE, LIVE_POSITION_STORE],
+      useFactory: (gate: UseCaseGate, positions: LivePositionStore) =>
+        new OwnLivePosition(gate, positions),
+    },
+    {
+      provide: PositionAtTime,
+      inject: [USE_CASE_GATE, TRACKING_REPOSITORY, UNIT_OF_WORK],
+      useFactory: (gate: UseCaseGate, tracking: TrackingRepository, unitOfWork: UnitOfWork) =>
+        new PositionAtTime(gate, { tracking, unitOfWork }),
     },
     {
       provide: FindArrivingDeliveries,

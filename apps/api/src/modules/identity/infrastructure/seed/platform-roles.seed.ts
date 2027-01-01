@@ -28,7 +28,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'operator',
-    seedVersion: 13,
+    seedVersion: 14,
     nameKey: 'identity.role.operator',
     permissionKeys: [
       'identity.admin-account.view',
@@ -65,6 +65,9 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       'settings.market.view',
       // Package 65: see the scheduled-delivery planner and its routes.
       'dispatch.route.view',
+      // Package 94: address memory and geofence figures; hide notes, remove codes and pins.
+      'places.place.view',
+      'places.place.manage',
       // Package 91: courier safety alerts and reports (with the courier's emergency contact).
       'safety.alert.view',
       'safety.alert.respond',
@@ -77,7 +80,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'dispatcher',
-    seedVersion: 11,
+    seedVersion: 12,
     nameKey: 'identity.role.dispatcher',
     permissionKeys: [
       'identity.courier-account.view',
@@ -112,6 +115,8 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       // Package 65: plan scheduled deliveries into routes, name their couriers, release them.
       'dispatch.route.view',
       'dispatch.route.plan',
+      // Package 94: read address memory (a delivery's stops, low-confidence addresses).
+      'places.place.view',
       // Package 91: courier safety alerts, reports and unsafe zones.
       'safety.alert.view',
       'safety.alert.respond',

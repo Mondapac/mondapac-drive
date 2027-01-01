@@ -4,6 +4,7 @@ import type {
   Id,
   MarketContext,
   MarketId,
+  Temporal,
 } from '@mondapac-drive/shared-kernel';
 import type { Breadcrumb, PurgeCutoffs } from '../domain/breadcrumb';
 import type { LivePosition, NearbyCourier } from '../domain/live-position';
@@ -70,6 +71,24 @@ export interface TrackingRepository {
     after: Id<'Delivery'> | undefined,
     limit: number,
   ): Promise<TrackedDelivery[]>;
+  /**
+   * Deliveries that have a courier and are between assignment and drop-off (ASSIGNED,
+   * AT_PICKUP, PICKED_UP, AT_DROPOFF), by delivery id ascending, those after the id `after`,
+   * at most `limit`.
+   */
+  runningDeliveries(
+    market: MarketContext,
+    after: Id<'Delivery'> | undefined,
+    limit: number,
+  ): Promise<TrackedDelivery[]>;
+  /** The delivery's breadcrumbs recorded from `from` to `to`, both included, at most `limit`. */
+  breadcrumbsBetween(
+    market: MarketContext,
+    deliveryId: Id<'Delivery'>,
+    from: Temporal.Instant,
+    to: Temporal.Instant,
+    limit: number,
+  ): Promise<Breadcrumb[]>;
   appendBreadcrumbs(market: MarketContext, breadcrumbs: readonly Breadcrumb[]): Promise<void>;
   /** The delivery's trail in recorded order, at most `limit` points. */
   trailOf(market: MarketContext, deliveryId: Id<'Delivery'>, limit: number): Promise<Breadcrumb[]>;

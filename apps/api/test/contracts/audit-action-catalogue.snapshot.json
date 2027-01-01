@@ -312,6 +312,23 @@
     }
   },
   {
+    "action": "dispatch.job.rescued",
+    "targetType": "dispatch.job",
+    "targetId": "id",
+    "actors": ["authenticated", "system"],
+    "before": {
+      "courierId": "optional(id)",
+      "status": "enumOf(waiting|offering|assigned|exhausted|collected|cancelled)"
+    },
+    "after": {
+      "automatic": "boolean",
+      "courierId": "id",
+      "gainMinutes": "optional(integer)",
+      "status": "enumOf(waiting|offering|assigned|exhausted|collected|cancelled)",
+      "vehicle": "enumOf(bicycle|motorbike|car|van)"
+    }
+  },
+  {
     "action": "dispatch.job.suggestion-confirmed",
     "targetType": "dispatch.job",
     "targetId": "id",
@@ -376,23 +393,6 @@
       "courierId": "id",
       "deliveryIds": "listOf(id, max 50)",
       "status": "enumOf(planned|released|in-progress|done|dissolved)",
-      "vehicle": "enumOf(bicycle|motorbike|car|van)"
-    }
-  },
-  {
-    "action": "dispatch.job.rescued",
-    "targetType": "dispatch.job",
-    "targetId": "id",
-    "actors": ["authenticated", "system"],
-    "before": {
-      "courierId": "optional(id)",
-      "status": "enumOf(waiting|offering|assigned|exhausted|collected|cancelled)"
-    },
-    "after": {
-      "automatic": "boolean",
-      "courierId": "id",
-      "gainMinutes": "optional(integer)",
-      "status": "enumOf(waiting|offering|assigned|exhausted|collected|cancelled)",
       "vehicle": "enumOf(bicycle|motorbike|car|van)"
     }
   },
@@ -532,10 +532,10 @@
     "actors": ["authenticated"],
     "before": null,
     "after": {
-      "copied": "integer",
       "fromWeek": "instant",
-      "skipped": "integer",
-      "toWeek": "instant"
+      "toWeek": "instant",
+      "copied": "integer",
+      "skipped": "integer"
     }
   },
   {
@@ -545,9 +545,9 @@
     "actors": ["authenticated"],
     "before": null,
     "after": {
-      "couriers": "integer",
+      "week": "instant",
       "shifts": "integer",
-      "week": "instant"
+      "couriers": "integer"
     }
   },
   {
@@ -569,8 +569,8 @@
     "before": null,
     "after": {
       "courierId": "id",
-      "minutes": "integer",
-      "startsAt": "instant"
+      "startsAt": "instant",
+      "minutes": "integer"
     }
   },
   {
@@ -980,6 +980,61 @@
     }
   },
   {
+    "action": "places.access-code.removed",
+    "targetType": "places.place",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "removed": "boolean"
+    }
+  },
+  {
+    "action": "places.access-code.revealed",
+    "targetType": "places.place",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "deliveryId": "id",
+      "stop": "enumOf(pickup|dropoff)"
+    }
+  },
+  {
+    "action": "places.note.hidden",
+    "targetType": "places.place",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "noteId": "id"
+    }
+  },
+  {
+    "action": "places.pin.forgotten",
+    "targetType": "places.place",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "samples": "integer"
+    }
+  },
+  {
+    "action": "places.place.changed",
+    "targetType": "places.place",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "deliveryId": "id",
+      "entrance": "boolean",
+      "parking": "boolean",
+      "accessCodeSet": "boolean",
+      "accessCodeCleared": "boolean"
+    }
+  },
+  {
     "action": "safety.alert.acknowledged",
     "targetType": "safety.alert",
     "targetId": "id",
@@ -1068,7 +1123,7 @@
     "after": {
       "effectiveFrom": "instant",
       "proposedBy": "id",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|safety)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|safety)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valuesDigest": "listOf(integer, max 8)"
     }
@@ -1082,7 +1137,7 @@
     "after": {
       "effectiveFrom": "instant",
       "resetToDefaults": "boolean",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|safety)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|safety)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valueCount": "integer",
       "valuesDigest": "listOf(integer, max 8)"

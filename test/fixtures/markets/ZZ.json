@@ -310,7 +310,11 @@
       "unassignedAssumeMinutes": 5,
       "maxDeliveries": 300,
       "etaSource": "straight",
-      "notify": { "recipient": "on", "merchant": "on", "minDelayMinutes": 10 },
+      "notify": {
+        "recipient": "on",
+        "merchant": "on",
+        "minDelayMinutes": 10
+      },
       "autoRescue": {
         "state": "on",
         "minGainMinutes": 5,
@@ -546,13 +550,52 @@
     }
   },
   "ai": {
-    "routing": { "dataResidency": "in-market-region", "regions": ["zz-test-1"] },
+    "routing": {
+      "dataResidency": "in-market-region",
+      "regions": ["zz-test-1"]
+    },
     "stopped": false,
     "capabilities": {},
-    "caps": { "marketDayMicroUsd": 0, "marketMonthMicroUsd": 0, "capabilityDayMicroUsd": {} },
-    "models": { "write": [] },
+    "caps": {
+      "marketDayMicroUsd": 0,
+      "marketMonthMicroUsd": 0,
+      "capabilityDayMicroUsd": {}
+    },
+    "models": {
+      "write": []
+    },
     "outsideRegion": [],
     "routes": {}
+  },
+  "places": {
+    "autoArrival": {
+      "mode": "shadow",
+      "radiusMetres": 60,
+      "dwellSeconds": 30,
+      "maxAccuracyMetres": 50,
+      "undoSeconds": 120
+    },
+    "notes": {
+      "enabled": true,
+      "accessCodes": true,
+      "retentionDays": 365,
+      "maxLength": 280,
+      "maxPerCourierPerDay": 3,
+      "maxPerPlace": 50
+    },
+    "learnedPin": {
+      "enabled": true,
+      "minSamples": 3,
+      "maxSamples": 15,
+      "maxShiftMetres": 300
+    },
+    "lowConfidence": {
+      "warn": true,
+      "pinGapMetres": 150
+    }
+  },
+  "events": {
+    "inboxRetentionDays": 14
   },
   "safety": {
     "emergency": {
@@ -577,7 +620,11 @@
       "flagDays": 180,
       "flagRadiusMetres": 75
     },
-    "zones": { "enabled": true, "maxHours": 72, "noticeRadiusMetres": 2000 },
+    "zones": {
+      "enabled": true,
+      "maxHours": 72,
+      "noticeRadiusMetres": 2000
+    },
     "longStop": {
       "state": "shadow",
       "stillMinutes": 12,
@@ -585,10 +632,10 @@
       "stopRadiusMetres": 150,
       "answerMinutes": 5
     },
-    "nightDrop": { "enabled": true, "text": "Please turn on an outside light for your courier." },
+    "nightDrop": {
+      "enabled": true,
+      "text": "Please turn on an outside light for your courier."
+    },
     "positionRetentionHours": 24
-  },
-  "events": {
-    "inboxRetentionDays": 14
   }
 }

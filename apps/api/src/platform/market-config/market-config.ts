@@ -9,6 +9,7 @@ import { payoutsSchema } from './payouts-config';
 import { agentsSchema } from './agents-config';
 import { billingSchema } from './billing-config';
 import { aiSchema } from './ai-config';
+import { placesSchema } from './places-config';
 import { safetySchema } from './safety-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
@@ -1300,6 +1301,8 @@ const marketSchema = z
      * data; the settings inside default to off and 0.
      */
     ai: aiSchema,
+    /** Address memory and automatic arrival (package 94, places-config.ts). */
+    places: placesSchema,
     /** Courier safety (package 91, safety-config.ts); absent: the defaults. */
     safety: safetySchema,
     events: eventsSchema,
