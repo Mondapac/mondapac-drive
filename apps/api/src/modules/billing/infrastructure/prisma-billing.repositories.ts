@@ -2,8 +2,10 @@ import { Temporal, type Id, type MarketContext } from '@mondapac-drive/shared-ke
 import type { Prisma } from '../../../generated/prisma/client';
 import type { PrismaService } from '../../../platform/persistence/prisma.service';
 import type {
+  DeliveryFeeTotal,
   FeeLineRepository,
   LineSelector,
+  MerchantLineQuery,
   StatementFilter,
   StatementRepository,
 } from '../application/ports';
@@ -229,6 +231,78 @@ export class PrismaFeeLineRepository implements FeeLineRepository {
       data: { statementId },
     });
     return taken.count;
+  }
+
+  async findById(market: MarketContext, id: string): Promise<FeeLine | undefined> {
+    const row = await this.prisma.tx(market).billingFeeLine.findFirst({
+      where: { marketId: market.marketId, tenantId: market.tenantId, id },
+    });
+    return row === null ? undefined : lineOf(row);
+  }
+
+  async deliveryTotal(
+    market: MarketContext,
+    deliveryId: string,
+    merchantId?: string,
+  ): Promise<DeliveryFeeTotal | undefined> {
+    // One currency per delivery (its booked quote's): grouped so a second one would show.
+    const groups = await this.prisma.tx(market).billingFeeLine.groupBy({
+      by: ['currency'],
+      where: {
+        marketId: market.marketId,
+        tenantId: market.tenantId,
+        deliveryId,
+        ...(merchantId === undefined ? {} : { merchantId }),
+      },
+      _count: { _all: true },
+      _sum: { amount: true, tax: true },
+      orderBy: { currency: 'asc' },
+    });
+    const group = groups[0];
+    if (group === undefined) return undefined;
+    if (groups.length > 1) throw new Error(`billing: delivery ${deliveryId} has two currencies`);
+    return {
+      amount: group._sum.amount ?? 0n,
+      tax: group._sum.tax ?? 0n,
+      currency: group.currency,
+      lines: group._count._all,
+    };
+  }
+
+  async merchantLines(market: MarketContext, query: MerchantLineQuery): Promise<FeeLine[]> {
+    const tx = this.prisma.tx(market);
+    const scope = { marketId: market.marketId, tenantId: market.tenantId };
+    const and: Prisma.BillingFeeLineWhereInput[] = [];
+    if (query.after !== undefined) {
+      const last = await tx.billingFeeLine.findFirst({
+        where: { ...scope, merchantId: query.merchantId, id: query.after },
+        select: { createdAt: true, id: true },
+      });
+      if (last === null) return [];
+      and.push({
+        OR: [
+          { createdAt: { gt: last.createdAt } },
+          { createdAt: last.createdAt, id: { gt: last.id } },
+        ],
+      });
+    }
+    const rows = await tx.billingFeeLine.findMany({
+      where: {
+        ...scope,
+        merchantId: query.merchantId,
+        ...(query.deliveryId === undefined ? {} : { deliveryId: query.deliveryId }),
+        ...(query.externalReference === undefined
+          ? {}
+          : { externalReference: query.externalReference }),
+        ...(query.recordedFrom === undefined
+          ? {}
+          : { createdAt: { gte: toDate(query.recordedFrom) } }),
+        ...(and.length === 0 ? {} : { AND: and }),
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: query.limit,
+    });
+    return rows.map(lineOf);
   }
 }
 

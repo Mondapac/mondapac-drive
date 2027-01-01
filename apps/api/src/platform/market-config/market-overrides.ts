@@ -32,6 +32,7 @@ export const SETTING_SECTIONS = [
   'ai',
   'eta-watch',
   'seller-sla',
+  'quote-terms',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -360,6 +361,14 @@ export function leavesOf(
         { path: 'delivery.sellers.sla.readyGating', kind: 'text' },
         integer('delivery.sellers.latePickupMinutes'),
         ...SELLER_SLA_INTEGERS.map((leaf) => integer(`delivery.sellers.sla.${leaf}`)),
+      ];
+    // The quote's ETA and validity (package 109): one admin (operations), audited; no price.
+    case 'quote-terms':
+      return [
+        integer('delivery.quoteTerms.validMinutes'),
+        integer('delivery.quoteTerms.pickupEtaMinutes'),
+        integer('delivery.quoteTerms.averageSpeedKmh'),
+        integer('delivery.quoteTerms.dropoffStopMinutes'),
       ];
     case 'service-areas':
       return areas.flatMap((area) => [

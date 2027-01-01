@@ -19,7 +19,8 @@ export type SettingSection =
   | 'sign-in'
   | 'ai'
   | 'eta-watch'
-  | 'seller-sla';
+  | 'seller-sla'
+  | 'quote-terms';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';

@@ -27,6 +27,7 @@ export const SETTING_SECTIONS = [
   'ai',
   'eta-watch',
   'seller-sla',
+  'quote-terms',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 

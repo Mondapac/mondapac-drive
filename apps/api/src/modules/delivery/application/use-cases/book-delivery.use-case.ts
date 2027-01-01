@@ -24,6 +24,8 @@ export type BookedStop = Omit<Stop, 'point' | 'suburb'> & { readonly point?: Sto
 
 export interface BookDeliveryInput extends Omit<QuoteDeliveryInput, 'pickup' | 'dropoff'> {
   readonly externalReference: string;
+  /** The reference the recipient sees (package 109); absent, `externalReference` is shown. */
+  readonly displayReference?: string;
   readonly pickup: BookedStop;
   /**
    * The drop-off, with the recipient's language for the SMS when the booking names one: a
@@ -121,6 +123,9 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
         marketId: market.marketId,
         merchantId,
         externalReference: input.externalReference,
+        ...(input.displayReference === undefined
+          ? {}
+          : { displayReference: input.displayReference }),
         serviceAreaCode: serviceArea.code,
         pickup: stopOf(input.pickup, pickupPoint, pickupSuburb),
         dropoff: stopOf(withoutLanguage(input.dropoff), dropoffPoint, dropoffSuburb),

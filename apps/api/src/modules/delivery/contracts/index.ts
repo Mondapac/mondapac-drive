@@ -44,3 +44,6 @@ export type {
   DispatchStop,
 } from '../application/use-cases/system-reads.use-case';
 export type { WaitingSeconds } from '../domain/waiting-time';
+// Package 109: the proof summary the merchant may know of a delivered delivery.
+export { proofSummaryBody } from '../domain/proof-summary';
+export type { ProofSummary } from '../domain/proof-summary';

@@ -28,6 +28,10 @@ import {
   RecordDeliveryFee,
 } from './application/use-cases/record-fee-lines.use-case';
 import {
+  ListMerchantFeeLines,
+  ViewFeeLineNotice,
+} from './application/use-cases/merchant-fee-lines.use-case';
+import {
   IssueStatement,
   ListStatementLines,
   ListStatements,
@@ -39,6 +43,7 @@ import { BILLING_AUDIT_ACTIONS } from './domain/audit-actions';
 import { BILLING_EVENTS } from './domain/events';
 import { billingProviders } from './infrastructure/billing-providers';
 import { AdminBillingController } from './presentation/admin-billing.controller';
+import { MerchantBillingController } from './presentation/merchant-billing.controller';
 import { deliveryFeeSubscriptions } from './presentation/subscribers/delivery-fee.subscriptions';
 
 /** The ports of {@link BillingDependencies}, in the order the factory receives them. */
@@ -97,7 +102,9 @@ function useCase<U>(
  */
 @Module({
   imports: [DeliveryModule],
-  controllers: [AdminBillingController],
+  controllers: [AdminBillingController, MerchantBillingController],
+  // Notifications reads a recorded line to tell the merchant (package 109).
+  exports: [ViewFeeLineNotice],
   providers: [
     registerPermissions('billing', BILLING_PERMISSIONS),
     registerEvents('billing', BILLING_EVENTS),
@@ -113,6 +120,8 @@ function useCase<U>(
     useCase(ListStatementLines),
     useCase(PrepareStatement),
     useCase(IssueStatement),
+    useCase(ListMerchantFeeLines),
+    useCase(ViewFeeLineNotice),
     registerSubscriptionsFrom(
       'billing',
       [RecordDeliveryFee, RecordCancellationFee, RecordCredit],
