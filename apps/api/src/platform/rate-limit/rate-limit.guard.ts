@@ -72,6 +72,9 @@ export class RateLimitGuard implements CanActivate {
       ]) ?? 'default';
 
     let retryAfterSeconds: number | null;
+    // Only the counters failing lets an emergency through; a request with no Market or no
+    // origin is refused like any other.
+    let countersFailed = false;
     try {
       const market = marketContextOf(request);
       const limits = this.markets.get(market.marketId).requestLimits;
@@ -83,12 +86,14 @@ export class RateLimitGuard implements CanActivate {
             : limits.defaultPerMinute;
       const origin = clientOriginOf(clientAddressFrom(request));
       if (origin === null) throw new Error('no client origin');
+      countersFailed = true;
       const counted = await this.counters.consume(limitClass, this.#originKeys.keyOf(origin));
+      countersFailed = false;
       retryAfterSeconds =
         counted.count > limit ? Math.max(1, Math.ceil(counted.msBeforeNext / 1000)) : null;
     } catch {
       // A courier's emergency fails open (package 91): refusing it is worse than not counting.
-      if (limitClass === 'safety-emergency') {
+      if (countersFailed && limitClass === 'safety-emergency') {
         this.log('rate-limit.unavailable-open', request, limitClass);
         return true;
       }
