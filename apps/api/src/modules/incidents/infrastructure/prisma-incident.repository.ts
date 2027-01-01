@@ -28,12 +28,7 @@ const maybeInstant = (date: Date | null): Temporal.Instant | null =>
 type Row = Prisma.IncidentsIncidentGetPayload<object>;
 
 function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code: unknown }).code === 'P2002'
-  );
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
 }
 
 function incidentOf(row: Row): Incident {
