@@ -7,5 +7,13 @@ export default function JobRoute() {
   const { session } = useSession();
   const { id } = useLocalSearchParams<{ id: string }>();
   if (!session) return <Redirect href="/sign-in" />;
-  return <JobScreen deliveryId={id} onDone={() => router.replace('/home')} />;
+  return (
+    <JobScreen
+      deliveryId={id}
+      onDone={() => router.replace('/home')}
+      onOpenChat={(deliveryId) =>
+        router.push({ pathname: '/chat/[id]', params: { id: deliveryId } })
+      }
+    />
+  );
 }

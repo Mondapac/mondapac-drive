@@ -5,6 +5,7 @@ import { boundaryValue, cornerOf, cornersFrom } from './boundary-editor.tsx';
 import { hoursFrom, hoursValue } from './hours-editor.tsx';
 import { windowsFrom, windowsValue } from './windows-editor.tsx';
 import { cardsOf, fieldOf, SETTING_PAGES } from './pages.ts';
+import { overridesFrom, overridesValue } from './scanning-editor.tsx';
 import { previewQuote } from './quote-preview.ts';
 import { settingsGroups, visibleSettings } from './settings-nav.ts';
 import type { SettingLeaf } from './types.ts';
@@ -192,6 +193,26 @@ describe('pages', () => {
   });
 });
 
+describe('quote terms page (package 109)', () => {
+  it('lays out the validity, then the estimated times, every field named', () => {
+    const cards = cardsOf('quote-terms', [
+      leaf('delivery.quoteTerms.validMinutes', 10),
+      leaf('delivery.quoteTerms.pickupEtaMinutes', 15),
+      leaf('delivery.quoteTerms.averageSpeedKmh', 30),
+      leaf('delivery.quoteTerms.dropoffStopMinutes', 5),
+    ]);
+    expect(cards.map((card) => card.id)).toEqual(['quote-validity', 'quote-eta']);
+    expect(cards.flatMap((card) => card.fields)).toHaveLength(4);
+    for (const card of cards) {
+      expect(t(card.titleKey)).not.toContain('settings.');
+      for (const spec of card.fields) {
+        expect(t(spec.labelKey)).not.toContain('settings.');
+        expect(t(spec.helpKey!)).not.toContain('settings.');
+      }
+    }
+  });
+});
+
 describe('seller SLA page (handoff 101)', () => {
   it('lays out the ready signal, then the scorecard targets, every field named', () => {
     const cards = cardsOf('seller-sla', [
@@ -333,6 +354,44 @@ describe('smart dispatch and pay boost pages', () => {
     expect(boost[0]!.fields[1]!.unit).toBe('money');
   });
 
+  it('lays out cash out now (package 97): switch, fee, limits and hours, every field named', () => {
+    const paths: [string, unknown][] = [
+      ['payouts.instant.state', 'off'],
+      ['payouts.instant.feeFixed', 0],
+      ['payouts.instant.feeBps', 150],
+      ['payouts.instant.feeMinimum', 50],
+      ['payouts.instant.minimum', 1000],
+      ['payouts.instant.maximum', 50000],
+      ['payouts.instant.dailyCap', 100000],
+      ['payouts.instant.perDay', 3],
+      ['payouts.instant.settleMinutes', 60],
+      ['payouts.instant.hours.from', '06:00'],
+      ['payouts.instant.hours.to', '22:00'],
+    ];
+    const cards = cardsOf(
+      'payouts-instant',
+      paths.map(([path, value]) => leaf(path, value)),
+    );
+    expect(cards.map((card) => card.id)).toEqual([
+      'instant-switch',
+      'instant-fee',
+      'instant-limits',
+      'instant-hours',
+    ]);
+    expect(cards.flatMap((card) => card.fields).map((spec) => spec.path)).toHaveLength(
+      paths.length,
+    );
+    for (const card of cards) {
+      expect(t(card.titleKey)).not.toContain('settings.');
+      for (const spec of card.fields) {
+        expect(t(spec.labelKey)).not.toContain('settings.');
+        expect(t(spec.helpKey!)).not.toContain('settings.');
+      }
+    }
+    expect(cards[0]!.fields[0]!.choices).toEqual(['off', 'shadow', 'on']);
+    expect(t('settings.hub.about.payouts-instant')).toContain('second admin');
+  });
+
   it('gives the cold-chain limit its own page: no cards, the cold-chain editor only', () => {
     expect(SETTING_PAGES).toContain('cold-chain-dispatch');
     expect(cardsOf('cold-chain-dispatch', [leaf('dispatch.smart.coldChain', {})])).toEqual([]);
@@ -436,6 +495,48 @@ describe('settings menu', () => {
       expect(t(group.labelKey)).not.toContain('settings.');
       for (const link of group.links) expect(t(link.labelKey)).not.toContain('settings.');
     }
+  });
+});
+
+describe('parcel scanning (package 93)', () => {
+  it('lays out the checks and the labels; the overrides have their own editor', () => {
+    const cards = cardsOf('scanning', [
+      leaf('delivery.scanning.pickup', 'optional'),
+      leaf('delivery.scanning.dropoff', 'required'),
+      leaf('delivery.scanning.allowManualEntry', true),
+      leaf('delivery.scanning.labelFormat', 'code128'),
+      leaf('delivery.scanning.maxParcels', 10),
+      leaf('delivery.scanning.pointRetentionDays', 7),
+      leaf('delivery.scanning.areas', {}),
+      leaf('delivery.scanning.merchants', {}),
+    ]);
+    expect(cards.map((card) => card.id)).toEqual(['scan-checks', 'scan-labels']);
+    expect(cards.flatMap((card) => card.fields).map((spec) => spec.unit)).toEqual([
+      'choice',
+      'choice',
+      'toggle',
+      'days',
+      'choice',
+      'count',
+    ]);
+    for (const card of cards) {
+      expect(t(card.titleKey)).not.toContain('settings.');
+      for (const spec of card.fields) {
+        expect(t(spec.helpKey as string)).not.toContain('settings.');
+        for (const choice of spec.choices ?? []) {
+          const id = spec.labelKey.slice('settings.field.'.length);
+          expect(t(`settings.choice.${id}.${choice}`)).not.toContain('settings.');
+        }
+      }
+    }
+  });
+
+  it('sends only the overrides that say something, keys in one order', () => {
+    const rows = overridesFrom({ b: { dropoff: 'off', pickup: 'required' }, a: {} });
+    expect(JSON.stringify(overridesValue(rows))).toBe(
+      '{"b":{"pickup":"required","dropoff":"off"}}',
+    );
+    expect(overridesFrom(undefined)).toEqual({});
   });
 });
 

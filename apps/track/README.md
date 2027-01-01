@@ -36,3 +36,12 @@ host). See `docs/runbooks/go-live.md`.
 
 A language is one more file shaped like `src/i18n/en.ts`; the layout sets `dir` from the locale
 and the page uses logical properties only, so a right-to-left Market works.
+
+## Chat with the courier (package 90)
+
+`src/chat*`: when the API says the chat is enabled, the page shows it and re-reads it every 10 s
+while visible. The browser calls only `/t/<token>/chat` (GET, POST) and
+`/t/<token>/chat/<messageId>/reports` (POST) on this origin; the server relays them to
+`/communications/links/:token/chat*` with the same headers as the tracking link. Writes must be
+same-origin, bodies are size-limited and rebuilt, and chat has its own 60 requests a minute per
+address.

@@ -135,6 +135,7 @@ interface DeliveryRow {
   readonly marketId: string;
   readonly merchantId: string;
   readonly externalReference: string;
+  readonly displayReference: string | null;
   readonly serviceAreaCode: string;
   readonly status: string;
   readonly mode: string;
@@ -174,6 +175,7 @@ const SELECT_DELIVERY = {
   marketId: true,
   merchantId: true,
   externalReference: true,
+  displayReference: true,
   serviceAreaCode: true,
   status: true,
   mode: true,
@@ -230,6 +232,7 @@ function readDelivery(
     marketId: market.marketId,
     merchantId: row.merchantId,
     externalReference: row.externalReference,
+    ...(row.displayReference === null ? {} : { displayReference: row.displayReference }),
     serviceAreaCode: row.serviceAreaCode,
     pickup: readStop(row.pickup, row.pickupLat, row.pickupLng),
     dropoff: readStop(row.dropoff, row.dropoffLat, row.dropoffLng),
@@ -394,6 +397,7 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
           attempt: delivery.attempt,
           merchantId: delivery.merchantId,
           externalReference: delivery.externalReference,
+          displayReference: delivery.displayReference ?? null,
           serviceAreaCode: delivery.serviceAreaCode,
           status: delivery.status,
           mode: delivery.mode,

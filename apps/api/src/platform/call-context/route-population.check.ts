@@ -3,6 +3,7 @@ import type { OnApplicationBootstrap } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { DiscoveryService, MetadataScanner } from '@nestjs/core';
 import { isMarketContextExempt } from '../market-context/market-context.guard';
+import { API_KEY_GATED_IN_HANDLER, API_SCOPE } from '../api-key-policy/api-scope.guard';
 import { READS_SESSION, ROUTE_POPULATION, routePopulationOf } from './route-population.decorator';
 
 /** Request methods that change nothing (RFC 9110 9.2.1); `ALL` and every other one are unsafe. */
@@ -60,6 +61,20 @@ export function routePopulationProblems(controllers: readonly ControllerClass[])
       problems.push(`${name} uses @ReadsSession without a @RoutePopulation on the class`);
     } else if (!exempt && population === undefined) {
       problems.push(`${name} is market-scoped and has no @RoutePopulation on the class`);
+    }
+    // Package 104 (Hassan L-a): every route a merchant API key reaches passes the key policy.
+    if (
+      population === 'merchant' &&
+      Reflect.getMetadata(API_KEY_GATED_IN_HANDLER, controller) !== true
+    ) {
+      const classReads = Reflect.getMetadata(READS_SESSION, controller) === true;
+      for (const { key, handler } of methods) {
+        if (!Reflect.hasMetadata(PATH_METADATA, handler)) continue;
+        const reads = classReads || Reflect.getOwnMetadata(READS_SESSION, handler) === true;
+        if (reads && Reflect.getMetadata(API_SCOPE, handler) === undefined) {
+          problems.push(`${name}.${key} is a merchant route without @RequiresApiScope`);
+        }
+      }
     }
     if (exempt) {
       for (const { key, handler } of methods) {

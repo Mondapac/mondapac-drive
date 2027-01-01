@@ -1,0 +1,1155 @@
+openapi: 3.1.0
+info:
+  title: Mondapac Drive merchant API
+  version: '1'
+  summary: Quote, book and follow last-mile deliveries; manage webhook endpoints.
+  description: |
+    Public merchant API v1 of Mondapac Drive. Authenticate with `Authorization: Bearer <merchant
+    API key>` (keys start `mk1_`; older `ms1_` keys still work) and send the Market in
+    `x-market-id`. Money is integer minor units as a decimal string plus an ISO 4217 currency.
+    Every refusal is an RFC 9457 problem (`application/problem+json`); see errors.md.
+    Every admitted answer carries `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`.
+    v1 changes only additively; clients ignore unknown fields and values.
+servers:
+  - url: https://api.example.com
+security:
+  - merchantApiKey: []
+tags:
+  - name: Account
+  - name: Quotes
+  - name: Deliveries
+  - name: Sandbox
+  - name: Webhooks
+
+paths:
+  /v1/me:
+    get:
+      tags: [Account]
+      operationId: getMe
+      summary: The key's merchant, mode, scopes and request limit
+      description: Needs no scope.
+      parameters:
+        - $ref: '#/components/parameters/MarketId'
+      responses:
+        '200':
+          description: The key.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiKey' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /v1/quotes:
+    post:
+      tags: [Quotes]
+      operationId: createQuote
+      summary: Price a delivery without booking it
+      description: 'Scope `quotes:write`.'
+      parameters:
+        - $ref: '#/components/parameters/MarketId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuoteRequest' }
+      responses:
+        '200':
+          description: The price.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /v1/deliveries:
+    post:
+      tags: [Deliveries]
+      operationId: createDelivery
+      summary: Book a delivery
+      description: |
+        Scope `deliveries:write`. 201 when booked; 200 when the merchant already booked this
+        `externalReference` (the booking is idempotent on it too). `expectedTotal` refuses a
+        price that changed since the quote with 409 `quote.price-changed`.
+      parameters:
+        - $ref: '#/components/parameters/MarketId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateDeliveryRequest' }
+      responses:
+        '200':
+          description: Already booked under this `externalReference`.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+            Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Delivery' }
+        '201':
+          description: Booked.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+            Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Delivery' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    get:
+      tags: [Deliveries]
+      operationId: listDeliveries
+      summary: A page of the merchant's deliveries, newest first
+      description: 'Scope `deliveries:read`. Default and highest `limit` are Market settings.'
+      parameters:
+        - $ref: '#/components/parameters/MarketId'
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - name: starting_after
+          in: query
+          description: The `nextCursor` of the previous page.
+          schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          description: Comma separated statuses, e.g. `PICKED_UP,AT_DROPOFF`.
+          schema: { type: string, maxLength: 200 }
+        - name: external_reference
+          in: query
+          schema: { type: string, minLength: 1, maxLength: 128 }
+      responses:
+        '200':
+          description: A page.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeliveryList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /v1/deliveries/{id}:
+    get:
+      tags: [Deliveries]
+      operationId: getDelivery
+      summary: One delivery with its history
+      description: 'Scope `deliveries:read`.'
+      parameters:
+        - $ref: '#/components/parameters/MarketId'
+        - $ref: '#/components/parameters/DeliveryId'
+      responses:
+        '200':
+          description: The delivery.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Delivery' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /v1/deliveries/{id}/instructions:
+    patch:
+      tags: [Deliveries]
+      operationId: updateDeliveryInstructions
+      summary: Change the drop-off contact or notes before pickup
+      description: 'Scope `deliveries:write`. The address cannot change: a new address is a new booking.'
+      parameters:
+        - $ref: '#/components/parameters/MarketId'
+        - $ref: '#/components/parameters/DeliveryId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InstructionsRequest' }
+      responses:
+        '200':
+          description: The changed delivery.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+            Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Delivery' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /v1/deliveries/{id}/cancel:
+    post:
+      tags: [Deliveries]
+      operationId: cancelDelivery
+      summary: Cancel a delivery before pickup
+      description: 'Scope `deliveries:write`.'
+      parameters:
+        - $ref: '#/components/parameters/MarketId'
+        - $ref: '#/components/parameters/DeliveryId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CancelRequest' }
+      responses:
+        '200':
+          description: The cancelled delivery.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+            Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Delivery' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /v1/deliveries/{id}/proof:
+    get:
+      tags: [Deliveries]
+      operationId: getProofOfDelivery
+      summary: Proof of delivery
+      description: 'Scope `deliveries:read`. 404 `proof.not-delivered` until the delivery is delivered.'
+      parameters:
+        - $ref: '#/components/parameters/MarketId'
+        - $ref: '#/components/parameters/DeliveryId'
+      responses:
+        '200':
+          description: The proof.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProofOfDelivery' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /v1/deliveries/{id}/tracking-link:
+    post:
+      tags: [Deliveries]
+      operationId: createTrackingLink
+      summary: Issue a recipient tracking link
+      description: "Scope `deliveries:write`. A new link each time, valid for the Market's tracking-link lifetime."
+      parameters:
+        - $ref: '#/components/parameters/MarketId'
+        - $ref: '#/components/parameters/DeliveryId'
+      responses:
+        '201':
+          description: The link.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrackingLink' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /v1/sandbox/deliveries/{id}/advance:
+    post:
+      tags: [Sandbox]
+      operationId: advanceSandboxDelivery
+      summary: Sandbox only, move a delivery one simulated courier step
+      description: |
+        Scope `deliveries:write`. `{ "step": "next" }` (default) or `{ "step": "fail" }` once
+        picked up. Webhooks fire as for a real courier. 403 `api.sandbox-only` in a live Market.
+      parameters:
+        - $ref: '#/components/parameters/MarketId'
+        - $ref: '#/components/parameters/DeliveryId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdvanceRequest' }
+      responses:
+        '200':
+          description: The delivery after the step.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Delivery' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /v1/webhook-events:
+    get:
+      tags: [Webhooks]
+      operationId: listWebhookEventTypes
+      summary: The event types a webhook endpoint may receive
+      description: 'Scope `webhooks:read`.'
+      parameters:
+        - $ref: '#/components/parameters/MarketId'
+      responses:
+        '200':
+          description: The event types.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebhookEventTypeList' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /v1/webhook-endpoints:
+    get:
+      tags: [Webhooks]
+      operationId: listWebhookEndpoints
+      summary: The merchant's webhook endpoints, without secrets
+      description: 'Scope `webhooks:read`.'
+      parameters:
+        - $ref: '#/components/parameters/MarketId'
+      responses:
+        '200':
+          description: The endpoints.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebhookEndpointList' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    post:
+      tags: [Webhooks]
+      operationId: createWebhookEndpoint
+      summary: Add a webhook endpoint; answers its signing secret once
+      description: |
+        Scope `webhooks:write`. Public HTTPS only (port 443 or 8443, checked again at every
+        send). A Market may limit the hosts (422 `webhook.host-not-allowed`). At most 10 active
+        endpoints per merchant.
+      parameters:
+        - $ref: '#/components/parameters/MarketId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WebhookEndpointRequest' }
+      responses:
+        '201':
+          description: The endpoint and its secret.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebhookEndpointWithSecret' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /v1/webhook-endpoints/{id}/event-types:
+    put:
+      tags: [Webhooks]
+      operationId: setWebhookEventTypes
+      summary: Change the events of a webhook endpoint
+      description: 'Scope `webhooks:write`.'
+      parameters:
+        - $ref: '#/components/parameters/MarketId'
+        - $ref: '#/components/parameters/WebhookEndpointId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventTypesRequest' }
+      responses:
+        '200':
+          description: The endpoint.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebhookEndpoint' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /v1/webhook-endpoints/{id}/rotate-secret:
+    post:
+      tags: [Webhooks]
+      operationId: rotateWebhookSecret
+      summary: Rotate the signing secret; answers the new one once
+      description: |
+        Scope `webhooks:write`. Until `previousSecretValidUntil` every call carries two `v1=`
+        signatures, the new secret's first.
+      parameters:
+        - $ref: '#/components/parameters/MarketId'
+        - $ref: '#/components/parameters/WebhookEndpointId'
+      responses:
+        '200':
+          description: The endpoint and its new secret.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebhookEndpointWithSecret' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /v1/webhook-endpoints/{id}/disable:
+    post:
+      tags: [Webhooks]
+      operationId: disableWebhookEndpoint
+      summary: Disable a webhook endpoint
+      description: 'Scope `webhooks:write`.'
+      parameters:
+        - $ref: '#/components/parameters/MarketId'
+        - $ref: '#/components/parameters/WebhookEndpointId'
+      responses:
+        '200':
+          description: The disabled endpoint.
+          headers:
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebhookEndpoint' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+webhooks:
+  deliveryEvent:
+    post:
+      summary: A delivery event sent to a webhook endpoint
+      description: |
+        Event types `delivery.booked`, `delivery.status-changed` and `delivery.cancelled`.
+        Verify `Drive-Signature` (`v1=<hex>`, possibly several, comma separated): lowercase hex
+        HMAC-SHA256 of `<Drive-Timestamp>.<raw body>` under the endpoint's secret, compared in
+        constant time; refuse a timestamp more than 300 s from your clock; deduplicate on
+        `Drive-Event-Id`. At least once, in no guaranteed order. Any non-2xx answer, a timeout
+        (10 s) or a network failure is retried with backoff; `410 Gone` stops at once.
+      security: []
+      parameters:
+        - name: Drive-Timestamp
+          in: header
+          required: true
+          schema: { type: string, pattern: '^[0-9]+$' }
+          description: Unix seconds of this attempt.
+        - name: Drive-Signature
+          in: header
+          required: true
+          schema: { type: string, example: 'v1=5257a869e7ec…' }
+        - name: Drive-Event-Id
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+        - name: Drive-Event-Type
+          in: header
+          required: true
+          schema: { $ref: '#/components/schemas/WebhookEventType' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WebhookEvent' }
+      responses:
+        '2XX':
+          description: Received; any other answer is retried.
+
+components:
+  securitySchemes:
+    merchantApiKey:
+      type: http
+      scheme: bearer
+      description: 'Merchant API key, `mk1_…` (older `ms1_…` keys still work).'
+
+  parameters:
+    MarketId:
+      name: x-market-id
+      in: header
+      required: true
+      description: The Market of the key, e.g. `AU`.
+      schema: { type: string, example: AU }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: |
+        1 to 255 visible ASCII characters, a UUID per operation. A retry with the same key and
+        body answers the first answer again (`Idempotent-Replayed: true`) for the Market's
+        idempotency hours. Another request with the key: 422 `idempotency.key-reused`; while the
+        first runs: 409 `idempotency.in-progress`. 5xx, 409 and 429 answers are not kept.
+      schema: { type: string, minLength: 1, maxLength: 255 }
+    DeliveryId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    WebhookEndpointId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  headers:
+    RateLimitLimit:
+      description: Requests allowed this minute.
+      schema: { type: integer }
+    RateLimitRemaining:
+      description: Requests left this minute.
+      schema: { type: integer }
+    RateLimitReset:
+      description: Seconds until the minute ends.
+      schema: { type: integer }
+    RetryAfter:
+      description: Seconds to wait before retrying.
+      schema: { type: integer }
+    IdempotentReplayed:
+      description: '`true` when the answer is a replay of a stored one.'
+      schema: { type: string, enum: ['true'] }
+
+  responses:
+    BadRequest:
+      description: '`validation.failed`, `idempotency.key-invalid`, `webhook-url.*`.'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthenticated:
+      description: '`access.unauthenticated`: no valid key.'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: '`access.denied`, `api.scope-missing`, `api.sandbox-only`.'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: '`delivery.not-found`, `webhook-subscription.not-found`, `proof.not-delivered`.'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: '`delivery.conflict`, `quote.price-changed`, `idempotency.in-progress`, `webhook-subscription.limit`.'
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unprocessable:
+      description: A broken rule, e.g. `service-area.not-served`, `schedule.too-soon`, `idempotency.key-reused`, `webhook.host-not-allowed`.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    RateLimited:
+      description: '`api.rate-limited`.'
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unavailable:
+      description: '`api.disabled`, `access.unavailable`, `address.geocoding-unavailable`, `tracking.page-unknown`.'
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details.
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri
+          example: https://docs.drive.mondapac.com/api/errors#validation.failed
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string, description: What clients branch on. }
+        detail: { type: string }
+        errors:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [path, code]
+            properties:
+              path: { type: string, example: dropoff.postcode }
+              code: { type: string }
+
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: string
+          pattern: '^-?[0-9]+$'
+          description: Integer minor units as a decimal string.
+          example: '1250'
+        currency: { type: string, description: ISO 4217, example: AUD }
+
+    Point:
+      type: object
+      additionalProperties: false
+      required: [lat, lng]
+      properties:
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+
+    Postcode:
+      type: string
+      pattern: '^[0-9A-Za-z -]{3,10}$'
+
+    Phone:
+      type: string
+      pattern: '^\+?[0-9 ]{6,20}$'
+
+    Parcel:
+      type: object
+      additionalProperties: false
+      required: [weightGrams, volumeLitres, temperature]
+      properties:
+        weightGrams: { type: integer, minimum: 1 }
+        volumeLitres: { type: integer, minimum: 1 }
+        temperature: { $ref: '#/components/schemas/Temperature' }
+
+    Temperature:
+      type: string
+      enum: [ambient, chilled, frozen]
+
+    Vehicle:
+      type: string
+      enum: [bicycle, motorbike, car, van]
+
+    DeliveryMode:
+      type: string
+      enum: [on_demand, scheduled]
+
+    Window:
+      type: object
+      additionalProperties: false
+      required: [start, end]
+      description: Required for `scheduled`, refused for `on_demand`.
+      properties:
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+
+    DeliveryStatus:
+      type: string
+      enum:
+        [
+          SCHEDULED,
+          DISPATCHING,
+          ASSIGNED,
+          AT_PICKUP,
+          PICKED_UP,
+          AT_DROPOFF,
+          DELIVERED,
+          DELIVERY_FAILED,
+          RETURNING,
+          RETURNED,
+          CANCELLED,
+        ]
+
+    DeliveryEventName:
+      type: string
+      enum:
+        [
+          dispatch_opened,
+          courier_assigned,
+          courier_unassigned,
+          arrived_at_pickup,
+          picked_up,
+          arrived_at_dropoff,
+          delivered,
+          delivery_failed,
+          return_started,
+          returned,
+          cancelled,
+          reattempt_started,
+        ]
+
+    ApiScope:
+      type: string
+      enum: [quotes:write, deliveries:read, deliveries:write, webhooks:read, webhooks:write]
+
+    WebhookEventType:
+      type: string
+      enum: [delivery.booked, delivery.status-changed, delivery.cancelled]
+
+    QuoteStop:
+      type: object
+      additionalProperties: false
+      required: [postcode]
+      description: The point, or an address to geocode, or both.
+      properties:
+        postcode: { $ref: '#/components/schemas/Postcode' }
+        point: { $ref: '#/components/schemas/Point' }
+        address: { type: string, minLength: 3, maxLength: 300 }
+      anyOf:
+        - required: [point]
+        - required: [address]
+
+    QuoteRequest:
+      type: object
+      additionalProperties: false
+      required: [pickup, dropoff, parcel, mode]
+      properties:
+        pickup: { $ref: '#/components/schemas/QuoteStop' }
+        dropoff: { $ref: '#/components/schemas/QuoteStop' }
+        parcel: { $ref: '#/components/schemas/Parcel' }
+        mode: { $ref: '#/components/schemas/DeliveryMode' }
+        window: { $ref: '#/components/schemas/Window' }
+        vehicle: { $ref: '#/components/schemas/Vehicle' }
+
+    BookingStop:
+      type: object
+      additionalProperties: false
+      required: [address, postcode, contactName, contactPhone]
+      description: Without a point it is geocoded from the address and postcode.
+      properties:
+        address: { type: string, minLength: 3, maxLength: 300 }
+        postcode: { $ref: '#/components/schemas/Postcode' }
+        point: { $ref: '#/components/schemas/Point' }
+        contactName: { type: string, minLength: 1, maxLength: 120 }
+        contactPhone: { $ref: '#/components/schemas/Phone' }
+        notes: { type: string, maxLength: 500 }
+
+    DropoffStop:
+      type: object
+      additionalProperties: false
+      required: [address, postcode, contactName, contactPhone]
+      description: A booking stop plus the recipient's language.
+      properties:
+        address: { type: string, minLength: 3, maxLength: 300 }
+        postcode: { $ref: '#/components/schemas/Postcode' }
+        point: { $ref: '#/components/schemas/Point' }
+        contactName: { type: string, minLength: 1, maxLength: 120 }
+        contactPhone: { $ref: '#/components/schemas/Phone' }
+        notes: { type: string, maxLength: 500 }
+        language:
+          type: string
+          maxLength: 12
+          description: The recipient's language for SMS, a BCP 47 tag such as `en`, `fa` or `pt-BR`; default the Market's.
+
+    CreateDeliveryRequest:
+      type: object
+      additionalProperties: false
+      required: [externalReference, pickup, dropoff, parcel, mode]
+      properties:
+        externalReference:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: The merchant's own reference, unique per merchant.
+        pickup: { $ref: '#/components/schemas/BookingStop' }
+        dropoff: { $ref: '#/components/schemas/DropoffStop' }
+        parcel: { $ref: '#/components/schemas/Parcel' }
+        mode: { $ref: '#/components/schemas/DeliveryMode' }
+        window: { $ref: '#/components/schemas/Window' }
+        vehicle: { $ref: '#/components/schemas/Vehicle' }
+        expectedTotal:
+          type: string
+          pattern: '^(0|[1-9][0-9]{0,15})$'
+          description: The quoted total in minor units; 409 `quote.price-changed` if the price differs.
+        checkoutFee:
+          oneOf:
+            - { type: string, pattern: '^(0|[1-9][0-9]{0,15})$' }
+            - { type: integer, minimum: 0 }
+          description: What the store charged its customer for delivery, minor units; kept for reconciliation.
+
+    InstructionsRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        contactName: { type: string, minLength: 1, maxLength: 120 }
+        contactPhone: { $ref: '#/components/schemas/Phone' }
+        notes: { type: string, maxLength: 500, description: An empty string removes the notes. }
+
+    CancelRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
+
+    AdvanceRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        step: { type: string, enum: [next, fail], default: next }
+
+    WebhookEndpointRequest:
+      type: object
+      additionalProperties: false
+      required: [url, eventTypes]
+      properties:
+        url: { type: string, format: uri, maxLength: 2048 }
+        eventTypes:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: { $ref: '#/components/schemas/WebhookEventType' }
+
+    EventTypesRequest:
+      type: object
+      additionalProperties: false
+      required: [eventTypes]
+      properties:
+        eventTypes:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: { $ref: '#/components/schemas/WebhookEventType' }
+
+    ApiKey:
+      type: object
+      required: [object, merchantId, keyId, mode, scopes, requestsPerMinute, plugins]
+      properties:
+        object: { const: api_key }
+        merchantId: { type: string, format: uuid }
+        keyId: { type: string, format: uuid }
+        mode:
+          type: string
+          enum: [live, test]
+          description: '`test` in a sandbox Market.'
+        scopes:
+          type: array
+          items: { $ref: '#/components/schemas/ApiScope' }
+        requestsPerMinute: { type: integer }
+        plugins:
+          type: object
+          required: [shopify, woocommerce]
+          properties:
+            shopify: { type: boolean }
+            woocommerce: { type: boolean }
+
+    QuotePrice:
+      type: object
+      required: [vehicle, distanceMetres, distanceEstimated, total, tax, breakdown]
+      properties:
+        vehicle: { $ref: '#/components/schemas/Vehicle' }
+        distanceMetres: { type: integer }
+        distanceEstimated: { type: boolean }
+        total: { $ref: '#/components/schemas/Money' }
+        tax: { $ref: '#/components/schemas/Money' }
+        breakdown:
+          type: object
+          required: [base, distance, coldChain, scheduledDiscount, minimumFare, peak, weather, holiday]
+          properties:
+            base: { $ref: '#/components/schemas/Money' }
+            distance: { $ref: '#/components/schemas/Money' }
+            coldChain: { $ref: '#/components/schemas/Money' }
+            scheduledDiscount: { $ref: '#/components/schemas/Money' }
+            minimumFare: { $ref: '#/components/schemas/Money' }
+            peak: { $ref: '#/components/schemas/Money' }
+            weather: { $ref: '#/components/schemas/Money' }
+            holiday: { $ref: '#/components/schemas/Money' }
+
+    Quote:
+      allOf:
+        - type: object
+          required: [object, serviceArea]
+          properties:
+            object: { const: quote }
+            serviceArea: { type: string, description: The service area's code. }
+        - $ref: '#/components/schemas/QuotePrice'
+
+    DeliveryStop:
+      type: object
+      required: [address, postcode, point, contactName, contactPhone]
+      properties:
+        address: { type: string }
+        postcode: { type: string }
+        point: { $ref: '#/components/schemas/Point' }
+        suburb: { type: string, description: The suburb the geocoder named; absent when the stop came with a point. }
+        contactName: { type: string }
+        contactPhone: { type: string }
+        notes: { type: string }
+
+    ProofSummary:
+      type: object
+      required: [method, deliveredAt, attempt, temperatureCelsius]
+      properties:
+        method: { type: [string, 'null'], enum: [pin, photo, null] }
+        deliveredAt: { type: string, format: date-time }
+        attempt: { type: integer, minimum: 1 }
+        temperatureCelsius: { type: [number, 'null'] }
+
+    Delivery:
+      type: object
+      required:
+        [
+          object,
+          id,
+          number,
+          externalReference,
+          status,
+          mode,
+          window,
+          serviceArea,
+          pickup,
+          dropoff,
+          parcel,
+          quote,
+          attempt,
+          proof,
+          createdAt,
+          history,
+        ]
+      properties:
+        object: { const: delivery }
+        id: { type: string, format: uuid }
+        number: { type: [integer, 'null'], description: Readable number in the Market. }
+        externalReference: { type: string }
+        status: { $ref: '#/components/schemas/DeliveryStatus' }
+        mode: { $ref: '#/components/schemas/DeliveryMode' }
+        window:
+          oneOf:
+            - $ref: '#/components/schemas/Window'
+            - type: 'null'
+        serviceArea: { type: string }
+        pickup: { $ref: '#/components/schemas/DeliveryStop' }
+        dropoff: { $ref: '#/components/schemas/DeliveryStop' }
+        parcel: { $ref: '#/components/schemas/Parcel' }
+        quote: { $ref: '#/components/schemas/QuotePrice' }
+        attempt: { type: integer, minimum: 1, description: The attempt at the door. }
+        proof:
+          oneOf:
+            - $ref: '#/components/schemas/ProofSummary'
+            - type: 'null'
+        createdAt: { type: string, format: date-time }
+        history:
+          type: array
+          items:
+            type: object
+            required: [status, event, at, reason]
+            properties:
+              status: { $ref: '#/components/schemas/DeliveryStatus' }
+              event: { $ref: '#/components/schemas/DeliveryEventName' }
+              at: { type: string, format: date-time }
+              reason: { type: [string, 'null'], description: A reason code. }
+
+    DeliverySummary:
+      type: object
+      required:
+        [
+          object,
+          id,
+          number,
+          externalReference,
+          status,
+          mode,
+          window,
+          vehicle,
+          temperature,
+          pickupPostcode,
+          dropoffPostcode,
+          total,
+          attempt,
+          createdAt,
+          deliveredAt,
+        ]
+      properties:
+        object: { const: delivery }
+        id: { type: string, format: uuid }
+        number: { type: integer }
+        externalReference: { type: string }
+        status: { $ref: '#/components/schemas/DeliveryStatus' }
+        mode: { $ref: '#/components/schemas/DeliveryMode' }
+        window:
+          oneOf:
+            - $ref: '#/components/schemas/Window'
+            - type: 'null'
+        vehicle: { $ref: '#/components/schemas/Vehicle' }
+        temperature: { $ref: '#/components/schemas/Temperature' }
+        pickupPostcode: { type: string }
+        dropoffPostcode: { type: string }
+        total: { $ref: '#/components/schemas/Money' }
+        attempt: { type: integer, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+        deliveredAt: { type: [string, 'null'], format: date-time }
+
+    DeliveryList:
+      type: object
+      required: [object, data, hasMore, nextCursor]
+      properties:
+        object: { const: list }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/DeliverySummary' }
+        hasMore: { type: boolean }
+        nextCursor:
+          type: [string, 'null']
+          description: The `starting_after` of the next page; null on the last.
+
+    ProofOfDelivery:
+      allOf:
+        - type: object
+          required: [object, deliveryId]
+          properties:
+            object: { const: proof_of_delivery }
+            deliveryId: { type: string, format: uuid }
+        - $ref: '#/components/schemas/ProofSummary'
+
+    TrackingLink:
+      type: object
+      required: [object, url, expiresAt]
+      properties:
+        object: { const: tracking_link }
+        url: { type: string, format: uri }
+        expiresAt: { type: string, format: date-time }
+
+    WebhookEndpoint:
+      type: object
+      required: [object, id, url, eventTypes, status, secretVersion, previousSecretValidUntil, createdAt]
+      properties:
+        object: { const: webhook_endpoint }
+        id: { type: string, format: uuid }
+        url: { type: string, format: uri }
+        eventTypes:
+          type: array
+          items: { $ref: '#/components/schemas/WebhookEventType' }
+        status: { type: string, enum: [active, disabled] }
+        secretVersion: { type: integer, minimum: 1 }
+        previousSecretValidUntil:
+          type: [string, 'null']
+          format: date-time
+          description: Until when the previous secret still signs too.
+        createdAt: { type: string, format: date-time }
+
+    WebhookEndpointWithSecret:
+      allOf:
+        - $ref: '#/components/schemas/WebhookEndpoint'
+        - type: object
+          required: [secret]
+          properties:
+            secret: { type: string, description: The signing secret, shown only in this answer. }
+
+    WebhookEndpointList:
+      type: object
+      required: [object, data]
+      properties:
+        object: { const: list }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/WebhookEndpoint' }
+
+    WebhookEventTypeList:
+      type: object
+      required: [object, data]
+      properties:
+        object: { const: list }
+        data:
+          type: array
+          items:
+            type: object
+            required: [type]
+            properties:
+              type: { $ref: '#/components/schemas/WebhookEventType' }
+
+    WebhookEvent:
+      type: object
+      required: [id, type, occurredAt, marketId, data]
+      properties:
+        id: { type: string, format: uuid, description: Equals `Drive-Event-Id`; repeated on retries. }
+        type: { $ref: '#/components/schemas/WebhookEventType' }
+        occurredAt: { type: string, format: date-time }
+        marketId: { type: string, example: AU }
+        data:
+          type: object
+          required: [deliveryId, externalReference, status]
+          properties:
+            deliveryId: { type: string, format: uuid }
+            externalReference: { type: string }
+            status: { $ref: '#/components/schemas/DeliveryStatus' }
+            previousStatus: { $ref: '#/components/schemas/DeliveryStatus' }
+            reason: { type: string, description: A reason code, optional. }

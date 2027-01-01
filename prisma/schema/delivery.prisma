@@ -10,6 +10,9 @@ model DeliveryDelivery {
   tenantId           String                                 @map("tenant_id")
   merchantId         String                                 @map("merchant_id") @db.VarChar(64)
   externalReference  String                                 @map("external_reference") @db.VarChar(128)
+  /// The reference the recipient sees (package 109): 1..32 of A-Z a-z 0-9 - _ # (CHECK); null:
+  /// the recipient sees external_reference.
+  displayReference   String?                                @map("display_reference") @db.VarChar(32)
   serviceAreaCode    String                                 @map("service_area_code") @db.VarChar(64)
   status             String                                 @db.VarChar(24)
   mode               String                                 @db.VarChar(16)
@@ -74,6 +77,8 @@ model DeliveryDelivery {
   events      DeliveryEvent[]
   proofPhotos DeliveryProofPhoto[]
   activity    DeliveryActivity[]
+  parcels     DeliveryParcel[]
+  custody     DeliveryCustodyEvent[]
 
   @@unique([marketId, id])
   @@unique([marketId, merchantId, externalReference])
@@ -230,5 +235,61 @@ model DeliverySellerProfile {
   @@id([marketId, tenantId, sellerKey])
   @@unique([marketId, id])
   @@map("seller_profiles")
+  @@schema("delivery")
+}
+
+/// One parcel of a delivery (package 93): the merchant's barcode, or the code of Drive's own
+/// label. Written once at booking. Append-only.
+model DeliveryParcel {
+  marketId   String   @map("market_id") @db.VarChar(8)
+  tenantId   String   @map("tenant_id")
+  deliveryId String   @map("delivery_id") @db.Uuid
+  /// 1, 2, 3, ... in the order the booking listed them (CHECK 1..50).
+  seq        Int      @db.SmallInt
+  /// Printable ASCII, 1..64 characters (CHECK).
+  code       String   @db.VarChar(64)
+  /// 'merchant' or 'drive' (CHECK).
+  source     String   @db.VarChar(8)
+  createdAt  DateTime @map("created_at") @db.Timestamptz(6)
+
+  delivery DeliveryDelivery @relation(fields: [marketId, deliveryId], references: [marketId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([marketId, deliveryId, seq])
+  @@unique([marketId, deliveryId, code])
+  @@index([marketId, code])
+  @@map("parcels")
+  @@schema("delivery")
+}
+
+/// The chain of custody of a delivery's parcels (package 93): scans, wrong parcels and
+/// dispatcher overrides, who, when and where. Append-only.
+model DeliveryCustodyEvent {
+  id         String   @id @db.Uuid
+  marketId   String   @map("market_id") @db.VarChar(8)
+  tenantId   String   @map("tenant_id")
+  deliveryId String   @map("delivery_id") @db.Uuid
+  attempt    Int
+  /// labelled, scanned, wrong_parcel or override (CHECK).
+  step       String   @db.VarChar(16)
+  /// pickup or dropoff; null for labelled.
+  stage      String?  @db.VarChar(8)
+  code       String?  @db.VarChar(64)
+  parcelSeq  Int?     @map("parcel_seq") @db.SmallInt
+  /// camera or manual (CHECK); null for labelled and override.
+  method     String?  @db.VarChar(8)
+  /// Why a code was typed in, or why a dispatcher overrode; one line.
+  reason     String?  @db.VarChar(200)
+  /// courier, admin, merchant or system (CHECK).
+  actorKind  String   @map("actor_kind") @db.VarChar(8)
+  actorId    String   @map("actor_id") @db.VarChar(64)
+  lat        Float?
+  lng        Float?
+  at         DateTime @db.Timestamptz(6)
+
+  delivery DeliveryDelivery @relation(fields: [marketId, deliveryId], references: [marketId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([marketId, id])
+  @@index([marketId, deliveryId, at])
+  @@map("custody_events")
   @@schema("delivery")
 }

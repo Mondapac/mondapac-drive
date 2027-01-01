@@ -1,4 +1,5 @@
 import type { MarketId } from '@mondapac-drive/shared-kernel';
+import type { ScanningSettings } from './parcel-scanning';
 import type { Temperature } from './parcel';
 import type { VehicleType } from './vehicle';
 
@@ -19,6 +20,18 @@ export interface SellerSlaSettings {
   readonly prepOnTimeTargetPercent: number;
   readonly notReadyMaxPercent: number;
   readonly waitTargetMinutes: number;
+}
+
+/** What a quote tells beside its price (package 109, config `delivery.quoteTerms`). */
+export interface QuoteTerms {
+  /** The quote's `expiresAt` is this many minutes after it. */
+  readonly validMinutes: number;
+  /** An on-demand quote's pickup ETA, minutes. */
+  readonly pickupEtaMinutes: number;
+  /** The speed the drop-off ETA takes over the quoted distance. */
+  readonly averageSpeedKmh: number;
+  /** Minutes at the drop-off added to its ETA. */
+  readonly dropoffStopMinutes: number;
 }
 
 /** One vehicle's prices and limits. Money values are minor units of the Market's currency. */
@@ -140,4 +153,14 @@ export interface MarketDeliverySettings {
     readonly latePickupMinutes: number;
     readonly sla: SellerSlaSettings;
   };
+  /** Parcel scanning and labels (config `delivery.scanning`, package 93); absent is none. */
+  readonly scanning?: ScanningSettings;
+  /** The quote's ETA and validity (package 109, settings section `quote-terms`). */
+  readonly quoteTerms: QuoteTerms;
+  /**
+   * The courier account a sandbox Market's simulator records (config `merchantApi`, package
+   * 104): present only when the Market file allows a sandbox and the setting is on. Absent in a
+   * live Market, where no delivery is ever simulated.
+   */
+  readonly sandboxCourierId?: string;
 }

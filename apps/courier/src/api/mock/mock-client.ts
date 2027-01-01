@@ -1,3 +1,4 @@
+import { createMockChat } from '../../chat/mock-chat';
 import type { Clock } from '../../platform/clock/clock';
 import { checkReading } from '../../domain/cold-chain';
 import { ApiError, type CourierApi, type JobEvent } from '../client';
@@ -27,6 +28,14 @@ import {
   type CourierRoute,
   type OnboardingRules,
 } from '../schemas';
+import { createMockParcels } from '../../scan/mock-parcels';
+import type {
+  CourierStatement,
+  DeliveryPay,
+  InstantOverview,
+  InstantPayout,
+  StatementPeriod,
+} from '../../earnings/schemas';
 import fixture from './mock-market.json';
 import { createMockOpenShifts } from '../../open-shifts/mock';
 import { createMockPlaces } from '../../place-notes/mock';
@@ -119,6 +128,7 @@ export function createMockCourierApi(options: MockOptions) {
   let pending: Offer | null = null;
   let offerCount = 0;
   const jobs = new Map<string, Job>();
+  const parcels = createMockParcels(jobs);
   const pings: LocationPing[] = [];
   const events: { deliveryId: string; event: JobEvent }[] = [];
   const pinAttempts = new Map<string, number>();
@@ -217,6 +227,100 @@ export function createMockCourierApi(options: MockOptions) {
     .filter((entry) => entry.kind !== 'payout')
     .reduce((sum, entry) => sum + BigInt(entry.amount.amount), 0n);
 
+  // Cash out now as the demo shows it: on, with AU's default fee (1.5 %, at least 50).
+  const instants: InstantPayout[] = [];
+  const instantKeys = new Map<string, InstantPayout>();
+  const INSTANT_MINIMUM = 1000n;
+  const INSTANT_MAXIMUM = 50000n;
+  const INSTANT_DAILY_CAP = 100000n;
+  const INSTANT_PER_DAY = 3;
+  const instantFeeOf = (gross: bigint): bigint => {
+    const share = (gross * 150n + 5000n) / 10000n;
+    return share < 50n ? 50n : share;
+  };
+  function instantOverviewNow(): InstantOverview {
+    const owed = ledger.reduce((sum, entry) => sum + BigInt(entry.amount.amount), 0n);
+    const available = owed > 0n ? owed : 0n;
+    const dayStart = clock.now() - 24 * 3_600_000;
+    const today = instants.filter((one) => Date.parse(one.requestedAt) >= dayStart);
+    const used = today.reduce((sum, one) => sum + BigInt(one.gross.amount), 0n);
+    const remainingToday = INSTANT_DAILY_CAP - used;
+    const remainingCount = Math.max(0, INSTANT_PER_DAY - today.length);
+    const cap = [available, INSTANT_MAXIMUM, remainingToday].reduce((a, b) => (b < a ? b : a));
+    const fee = cap > 0n ? instantFeeOf(cap) : 0n;
+    const refusal =
+      remainingCount === 0
+        ? 'daily-count'
+        : cap < INSTANT_MINIMUM
+          ? available < INSTANT_MINIMUM
+            ? 'below-minimum'
+            : 'daily-cap'
+          : undefined;
+    return {
+      quote: {
+        state: 'on',
+        available: money(available),
+        fee: money(fee),
+        net: money(cap > fee ? cap - fee : 0n),
+        minimum: money(INSTANT_MINIMUM),
+        maximum: money(INSTANT_MAXIMUM),
+        remainingToday: money(remainingToday),
+        remainingCount,
+        ...(refusal ? { refusal } : {}),
+      },
+      recent: instants.slice(0, 10),
+    };
+  }
+  function statementOf(period: StatementPeriod): CourierStatement {
+    const now = new Date(clock.now());
+    const day = now.toISOString().slice(0, 10);
+    const sum = (kinds: readonly string[]) =>
+      ledger
+        .filter((entry) => kinds.includes(entry.kind))
+        .reduce((total, entry) => total + BigInt(entry.amount.amount), 0n);
+    const deliveryPay = sum(['earning']);
+    const tips = sum(['tip']);
+    const adjustments = sum(['adjustment']);
+    const reversed = sum(['reversal']);
+    const deliveries = ledger.filter((entry) => entry.kind === 'earning');
+    return {
+      period: { kind: period, firstDay: day, lastDay: day },
+      view: profile?.employmentType === 'employee' ? 'employee' : 'contractor',
+      currency: settings.currency,
+      deliveries: deliveries.length,
+      totals: {
+        deliveryPay: money(deliveryPay),
+        tips: money(tips),
+        adjustments: money(adjustments),
+        reversed: money(reversed),
+        gross: money(deliveryPay + tips + adjustments + reversed),
+        tax: money(0n),
+        fees: money(-sum(['fee'])),
+        paidOut: money(-sum(['payout'])),
+      },
+      deliveryLines:
+        period === 'week'
+          ? deliveries.map((entry) => ({
+              deliveryId: entry.deliveryId ?? entry.id,
+              deliveredAt: entry.occurredAt,
+              total: entry.amount,
+            }))
+          : [],
+      months:
+        period === 'year'
+          ? [
+              {
+                month: day.slice(0, 7),
+                gross: money(deliveryPay + tips + adjustments + reversed),
+                tax: money(0n),
+                deliveries: deliveries.length,
+              },
+            ]
+          : [],
+      truncated: false,
+    };
+  }
+
   function requireSession(): void {
     if (!signedIn) throw new ApiError(401, 'session.missing');
   }
@@ -240,7 +344,21 @@ export function createMockCourierApi(options: MockOptions) {
       dropoff: stopArea(source.dropoff),
       distanceMetres: source.distanceMetres,
       earnings: money(BigInt(source.earnings)),
+      earningsBreakdown: offerBreakdown(BigInt(source.earnings), source.temperature !== 'ambient'),
       temperature: source.temperature as Temperature,
+    };
+  }
+
+  /** The demo's pay parts: 60 % base, the cold-chain part for cold orders, the rest distance. */
+  function offerBreakdown(total: bigint, cold: boolean) {
+    const base = (total * 6n) / 10n;
+    const coldChain = cold ? (total * 15n) / 100n : 0n;
+    return {
+      base: money(base),
+      distance: money(total - base - coldChain),
+      coldChain: money(coldChain),
+      boost: money(0n),
+      tax: money(0n),
     };
   }
 
@@ -254,6 +372,13 @@ export function createMockCourierApi(options: MockOptions) {
     const source = fixture.offers[index % fixture.offers.length];
     return BigInt(source?.earnings ?? '0');
   }
+
+  const chat = createMockChat(clock, (deliveryId) => {
+    requireSession();
+    if (!jobs.has(deliveryId)) {
+      throw new ApiError(404, 'communications.delivery-not-found');
+    }
+  });
 
   const places = createMockPlaces({
     clock,
@@ -279,6 +404,15 @@ export function createMockCourierApi(options: MockOptions) {
   });
 
   const api: CourierApi = {
+    parcels(deliveryId) {
+      requireSession();
+      return new Promise((resolve) => resolve(parcels.parcels(deliveryId)));
+    },
+    scanParcels(deliveryId, input) {
+      requireSession();
+      return new Promise((resolve) => resolve(parcels.scan(deliveryId, input)));
+    },
+    ...chat.api,
     ...places.api,
     ...openShifts.api,
     ...safety.api,
@@ -448,6 +582,11 @@ export function createMockCourierApi(options: MockOptions) {
           pinAttempts.set(deliveryId, used + 1);
           return Promise.reject(new ApiError(422, 'delivery.pin-wrong'));
         }
+      }
+      try {
+        parcels.check(deliveryId, event.type);
+      } catch (error) {
+        return Promise.reject(error instanceof ApiError ? error : new Error(String(error)));
       }
       const updated: Job = { ...job, status: TO[event.type] };
       jobs.set(deliveryId, updated);
@@ -631,6 +770,104 @@ export function createMockCourierApi(options: MockOptions) {
         entries: ledger.slice(0, limit),
       });
     },
+    instantOverview(): Promise<InstantOverview> {
+      requireSession();
+      return Promise.resolve(instantOverviewNow());
+    },
+    requestInstant(amount, key): Promise<{ recorded: boolean; payout: InstantPayout }> {
+      requireSession();
+      if (!/^[A-Za-z0-9._:-]{8,100}$/.test(key) || !/^\d+$/.test(amount.amount)) {
+        return Promise.reject(new ApiError(400, 'validation.failed'));
+      }
+      const earlier = instantKeys.get(key);
+      if (earlier) return Promise.resolve({ recorded: false, payout: earlier });
+      const { quote } = instantOverviewNow();
+      const gross = BigInt(amount.amount);
+      const refusal =
+        quote.refusal ??
+        (gross < BigInt(quote.minimum.amount)
+          ? 'below-minimum'
+          : gross > BigInt(quote.maximum.amount)
+            ? 'above-maximum'
+            : gross > BigInt(quote.available.amount)
+              ? 'over-available'
+              : gross > BigInt(quote.remainingToday.amount)
+                ? 'daily-cap'
+                : undefined);
+      if (refusal) return Promise.reject(new ApiError(422, `payouts.instant-${refusal}`));
+      const fee = instantFeeOf(gross);
+      const at = new Date(clock.now()).toISOString();
+      const payout: InstantPayout = {
+        id: `mock-instant-${instants.length + 1}`,
+        gross: money(gross),
+        fee: money(fee),
+        net: money(gross - fee),
+        status: 'paid',
+        requestedAt: at,
+      };
+      instants.unshift(payout);
+      instantKeys.set(key, payout);
+      ledger.unshift(
+        {
+          id: `mock-entry-${ledger.length + 1}`,
+          kind: 'payout',
+          amount: money(fee - gross),
+          tax: money(0n),
+          occurredAt: at,
+        },
+        {
+          id: `mock-entry-${ledger.length + 2}`,
+          kind: 'fee',
+          amount: money(-fee),
+          tax: money(0n),
+          occurredAt: at,
+        },
+      );
+      return Promise.resolve({ recorded: true, payout });
+    },
+    statement(period): Promise<CourierStatement> {
+      requireSession();
+      return Promise.resolve(statementOf(period));
+    },
+    statementCsv(period): Promise<string> {
+      requireSession();
+      const statement = statementOf(period);
+      const rows = [
+        'line,amount,currency',
+        ...Object.entries(statement.totals).map(
+          ([name, value]) => `${name},${(Number(value.amount) / 100).toFixed(2)},${value.currency}`,
+        ),
+      ];
+      return Promise.resolve(`${rows.join('\r\n')}\r\n`);
+    },
+    deliveryPay(deliveryId): Promise<DeliveryPay> {
+      requireSession();
+      const entry = ledger.find((one) => one.kind === 'earning' && one.deliveryId === deliveryId);
+      if (!entry) return Promise.reject(new ApiError(404, 'payouts.delivery-not-found'));
+      const total = BigInt(entry.amount.amount);
+      const base = (total * 6n) / 10n;
+      const tip = ledger
+        .filter((one) => one.kind === 'tip' && one.deliveryId === deliveryId)
+        .reduce((sum, one) => sum + BigInt(one.amount.amount), 0n);
+      return Promise.resolve({
+        deliveryId,
+        deliveredAt: entry.occurredAt,
+        distanceMetres: 4200,
+        paidWaitingMinutes: 0,
+        parts: {
+          base: money(base),
+          distance: money(total - base),
+          coldChain: money(0n),
+          waiting: money(0n),
+          boost: money(0n),
+        },
+        earning: money(total),
+        tax: money(0n),
+        tip: money(tip),
+        reversed: money(0n),
+        total: money(total + tip),
+      });
+    },
     shiftPlan() {
       requireProfile();
       const employee = profile?.employmentType === 'employee';
@@ -665,6 +902,8 @@ export function createMockCourierApi(options: MockOptions) {
 
   /** What tests read back. */
   const inspect = {
+    ...parcels.inspect,
+    ...chat.inspect,
     pings: (): readonly LocationPing[] => pings,
     places: places.inspect,
     openShifts: openShifts.inspect,

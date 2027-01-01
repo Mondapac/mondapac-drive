@@ -1,0 +1,49 @@
+// The public merchant API v1 (package 104): the profile of a merchant API key (its scopes and
+// its own request limit; identity keeps the key) and the idempotency keys of unsafe requests
+// with their first answer. Every model carries marketId and tenantId, which the platform's
+// market guard pins on every query. Keys (identity sessions) and merchants are referenced by
+// id only.
+
+/// The scopes and request limit of one merchant API key. A key without a row holds every scope
+/// at the Market's default limit.
+model MerchantApiKeyProfile {
+  id                String   @id @db.Uuid
+  marketId          String   @map("market_id") @db.VarChar(8)
+  tenantId          String   @map("tenant_id")
+  /// The identity session id of the key.
+  keyId             String   @map("key_id") @db.Uuid
+  merchantId        String   @map("merchant_id") @db.Uuid
+  /// Known scopes only (CHECK on each element is in the domain; the column is never empty).
+  scopes            String[] @db.VarChar(32)
+  /// Requests a minute; null: the Market's default.
+  requestsPerMinute Int?     @map("requests_per_minute")
+  updatedBy         String   @map("updated_by") @db.VarChar(64)
+  updatedAt         DateTime @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([marketId, keyId])
+  @@index([marketId, merchantId])
+  @@map("key_profiles")
+  @@schema("merchant_api")
+}
+
+/// One Idempotency-Key of a merchant and the first answer to its request. `answer_status` and
+/// `answer_body` are null while the first request runs; a row past `expires_at` is ignored and
+/// replaced.
+model MerchantApiIdempotencyKey {
+  id           String   @id @db.Uuid
+  marketId     String   @map("market_id") @db.VarChar(8)
+  tenantId     String   @map("tenant_id")
+  merchantId   String   @map("merchant_id") @db.Uuid
+  key          String   @db.VarChar(255)
+  /// SHA-256 hex of the method, route and canonical body.
+  fingerprint  String   @db.Char(64)
+  answerStatus Int?     @map("answer_status") @db.SmallInt
+  answerBody   Json?    @map("answer_body")
+  createdAt    DateTime @map("created_at") @db.Timestamptz(6)
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz(6)
+
+  @@unique([marketId, merchantId, key])
+  @@index([marketId, expiresAt])
+  @@map("idempotency_keys")
+  @@schema("merchant_api")
+}

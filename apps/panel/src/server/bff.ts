@@ -161,6 +161,9 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // each audited by the API (delivery.delivery.manage; the credit request
     // delivery.credit.request), the operator's tracking link (tracking.link.issue) and the
     // recipient's tracking SMS sent again (notifications.recipient-sms.resend).
+    // Package 93: a dispatcher lifts a stage's scan guard with a reason (audited;
+    // delivery.delivery.manage).
+    'delivery/admin/deliveries/:id/custody/override',
     'delivery/admin/deliveries/:id/notes',
     'delivery/admin/deliveries/:id/dropoff',
     'delivery/admin/deliveries/:id/fail',
@@ -173,6 +176,11 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // AI gateway lite (handoff 84): "why is this delivery late" on a click
     // (delivery.delivery.view, admins). A labelled suggestion: never stored, changes nothing.
     'delivery/admin/deliveries/:id/ai/delay-explanation',
+    // Calls and chat (handoff 90): write in a delivery's dispatch chat, resolve a reported
+    // message and close a relay request.
+    'communications/admin/deliveries/:id/messages',
+    'communications/admin/reports/:id/resolve',
+    'communications/admin/relays/:id/close',
     // Drive settlement (package 67): issue a statement (billing.statement.issue, protected,
     // audited; the body carries the expected version).
     'billing/admin/statements/:id/issue',
@@ -212,6 +220,9 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'identity/admin/roles/:id',
     'fleet/admin/couriers/:id/tax-registration',
     'fleet/admin/couriers/:id/vehicles/:id/capacity',
+    // Public merchant API (package 104): the scopes and request limit of one API key
+    // (identity.merchant-api-key.issue, protected, audited).
+    'merchant-api/admin/merchants/:id/keys/:id/profile',
   ],
   DELETE: [
     'identity/admin/roles/:id',
@@ -234,6 +245,10 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'dispatch/admin/deliveries/:id/rescue-options',
     // Package 81 (dispatch.route.view): a planned route's line on the planner map (read-only).
     'dispatch/admin/planner/routes/:id/line',
+    // Package 93 (delivery.delivery.view): a delivery's chain of custody, and its parcel
+    // labels as a PDF (same-origin only, below).
+    'delivery/admin/deliveries/:id/custody',
+    'delivery/admin/deliveries/:id/labels.pdf',
   ],
 };
 
@@ -244,6 +259,7 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
 const SAME_ORIGIN_GET: readonly string[] = [
   'fleet/admin/couriers/:id/documents/:id/file',
   'delivery/admin/deliveries/:id/proof-photos/:id',
+  'delivery/admin/deliveries/:id/labels.pdf',
 ];
 
 /**

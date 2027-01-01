@@ -59,6 +59,7 @@ async function apiData(harness: Harness, deliveryId?: string) {
     await harness.api.earnings(),
     await harness.api.currentOffer(),
     deliveryId ? await harness.api.job(deliveryId) : null,
+    deliveryId ? await harness.api.parcels(deliveryId) : null,
   ];
 }
 
