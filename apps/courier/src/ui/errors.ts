@@ -26,6 +26,15 @@ const MESSAGES: Readonly<Record<string, TranslationKey>> = {
   'fleet.courier.not-active': 'errors.notEligible',
   'fleet.courier.suspended': 'errors.notEligible',
   'fleet.courier.offboarded': 'errors.notEligible',
+  'forecasting.courier-not-eligible': 'openShifts.errors.notEligible',
+  'forecasting.open-shift.full': 'openShifts.errors.full',
+  'forecasting.open-shift.closed': 'openShifts.errors.closed',
+  'forecasting.open-shift.cancelled': 'openShifts.errors.gone',
+  'forecasting.open-shift.not-found': 'openShifts.errors.gone',
+  'forecasting.open-shift.taken': 'openShifts.errors.taken',
+  'forecasting.open-shift.day-limit': 'openShifts.errors.dayLimit',
+  'forecasting.open-shift.not-taken': 'openShifts.errors.gone',
+  'forecasting.open-shift.started': 'openShifts.errors.started',
 };
 
 /** The courier-facing message for a failed call; never the raw server text. */

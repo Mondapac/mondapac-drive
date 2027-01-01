@@ -2986,6 +2986,7 @@
         "eta-watch": "Delay alerts and rescue",
         "places": "Places and arrival",
         "forecasting": "Demand forecast",
+        "quote-terms": "Quote ETA and validity",
         "payouts-instant": "Cash out now"
       },
       "about": {
@@ -3012,6 +3013,7 @@
         "eta-watch": "When a delivery counts as at risk or late, who is told, and whether it can move to another courier by itself",
         "places": "Automatic arrival at a stop, courier notes and access codes, learned pins and address warnings (needs a second admin)",
         "forecasting": "Expected deliveries, suggested couriers, open shifts for gig couriers, and holidays and promotions",
+        "quote-terms": "How long a merchant’s quote stays valid and the pickup and drop-off times it shows",
         "payouts-instant": "Couriers move settled earnings to a debit card in minutes, for a fee, with daily limits (needs a second admin)"
       },
       "words": {
@@ -3038,6 +3040,7 @@
         "eta-watch": "eta watch delay late at risk alert rescue reassign automatic shadow sms webhook cold chain",
         "places": "places address geofence arrival radius notes gate door access code retention pin entrance parking warning",
         "forecasting": "forecast demand shifts gaps couriers promotion holiday accuracy mape",
+        "quote-terms": "quote, eta, expiry, valid, merchant, marketplace, arrival",
         "payouts-instant": "instant payout cash out debit card fee daily cap minimum hours stripe earnings"
       }
     },
@@ -3204,6 +3207,8 @@
       "ai-residency": "Where data is processed",
       "seller-ready": "Order ready signal",
       "seller-targets": "Scorecard targets",
+      "quote-validity": "Quote validity",
+      "quote-eta": "Estimated times on a quote",
       "eta-watch": "Watch",
       "eta-watch-who": "Who is told",
       "eta-watch-rescue": "Automatic rescue",
@@ -3318,6 +3323,10 @@
       "seller-prep-target": "Prepared on time, target %",
       "seller-not-ready-max": "Not ready, most %",
       "seller-wait-target": "Average courier wait, target",
+      "quote-valid": "Quote valid for",
+      "quote-pickup-eta": "Pickup ETA",
+      "quote-average-speed": "Average speed",
+      "quote-dropoff-stop": "Time at the drop-off",
       "eta-watch-state": "Delay watch",
       "eta-watch-interval": "Check every",
       "eta-watch-risk-minutes": "At risk within",
@@ -3475,6 +3484,10 @@
       "seller-prep-target": "The share of orders a seller should prepare on time. Below it, the scorecard marks the seller.",
       "seller-not-ready-max": "The largest share of pickups where the order may not be ready. Above it, the scorecard marks the seller.",
       "seller-wait-target": "The longest average wait at a seller’s pickup. Above it, the scorecard marks the seller.",
+      "quote-valid": "A quote tells the merchant to quote again after this many minutes. Drive does not hold prices: a booking with the quoted total is refused if the price has changed.",
+      "quote-pickup-eta": "The minutes to the pickup an on-demand quote shows.",
+      "quote-average-speed": "The speed the drop-off estimate takes over the quoted distance.",
+      "quote-dropoff-stop": "Minutes at the drop-off added to the estimate. The drop-off ETA is the pickup ETA, plus the drive, plus this.",
       "eta-watch-state": "Compares each open delivery's expected arrival with its due time.",
       "eta-watch-interval": "From 30 to 600 seconds.",
       "eta-watch-risk-minutes": "A delivery is at risk when its expected arrival is within this many minutes of the due time. From 0 to 120.",
