@@ -49,8 +49,10 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     tracking: ['USAGE'],
     fleet: ['USAGE'],
     reporting: ['USAGE'],
+    places: ['USAGE'],
     communications: ['USAGE'],
     settings: ['USAGE'],
+    forecasting: ['USAGE'],
   },
   tables: {
     'platform.audit_log': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
@@ -608,6 +610,15 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     'reporting.courier_costs': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     'reporting.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    // Handoff 100: forecasting's demand counts, kept forecasts and open shifts.
+    'forecasting.demand': { table: ['INSERT', 'SELECT'], columnUpdate: ['cancelled'] },
+    'forecasting.snapshots': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'forecasting.open_shifts': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: ['cancelled_at', 'status', 'version'],
+    },
+    'forecasting.open_shift_claims': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    'forecasting.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     // Package 69: a setting change is inserted once; only its decision moves.
     'settings.changes': {
       table: ['INSERT', 'SELECT'],
@@ -619,6 +630,50 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
         'status',
         'version',
       ],
+    },
+    // Package 94: address memory and geofence arrival.
+    'places.places': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: [
+        'access_code_sealed',
+        'anchor_geocoded',
+        'anchor_lat',
+        'anchor_lng',
+        'building',
+        'entrance',
+        'has_data_key',
+        'parking',
+        'pin_lat',
+        'pin_lng',
+        'pin_source',
+        'sample_count',
+        'updated_at',
+        'version',
+      ],
+    },
+    'places.notes': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['hidden_at'],
+    },
+    'places.pin_samples': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: [],
+    },
+    'places.stop_presence': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['courier_account_id', 'last_seen_at', 'since'],
+    },
+    'places.geofence_arrivals': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['applied', 'detected_at', 'manual_at', 'mode', 'undone_at'],
+    },
+    'places.place_revisions': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['access_code_sealed'],
+    },
+    'places.inbox': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: [],
     },
     // Prisma's own bookkeeping, owned by the migration role; nothing for the application.
     'public._prisma_migrations': { table: [], columnUpdate: [] },

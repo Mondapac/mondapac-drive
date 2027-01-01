@@ -20,6 +20,8 @@ export type SettingSection =
   | 'ai'
   | 'eta-watch'
   | 'seller-sla'
+  | 'places'
+  | 'forecasting'
   | 'communications';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';

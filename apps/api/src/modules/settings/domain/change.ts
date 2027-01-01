@@ -27,6 +27,8 @@ export const SETTING_SECTIONS = [
   'ai',
   'eta-watch',
   'seller-sla',
+  'places',
+  'forecasting',
   'communications',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
@@ -58,7 +60,9 @@ export function categoryOf(section: SettingSection): SettingCategory {
     section === 'weather' ||
     section === 'smart-dispatch' ||
     section === 'eta-watch' ||
-    section === 'cold-chain-dispatch'
+    section === 'cold-chain-dispatch' ||
+    // Demand forecast and open shifts (handoff 100): planning, one admin, audited.
+    section === 'forecasting'
   ) {
     return 'dispatch';
   }
@@ -87,7 +91,9 @@ export function needsApproval(section: SettingSection): boolean {
     section === 'surcharges' ||
     section === 'sign-in' ||
     section === 'dispatch-pay-boost' ||
-    section === 'cold-chain-dispatch'
+    section === 'cold-chain-dispatch' ||
+    // Automatic arrival starts the merchant's waiting fee (package 94, owner rule 3).
+    section === 'places'
   );
 }
 

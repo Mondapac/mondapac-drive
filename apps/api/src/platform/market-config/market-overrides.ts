@@ -32,6 +32,8 @@ export const SETTING_SECTIONS = [
   'ai',
   'eta-watch',
   'seller-sla',
+  'places',
+  'forecasting',
   'communications',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
@@ -177,6 +179,20 @@ const PLANNER_INTEGERS = [
   'roadMatrix.cacheSeconds',
   'roadMatrix.maxCallsPerRequest',
   'roadMatrix.concurrency',
+] as const;
+/** The forecast's whole numbers (handoff 100). */
+const FORECASTING_INTEGERS = [
+  'horizonDays',
+  'slotMinutes',
+  'historyWeeks',
+  'minHistoryWeeks',
+  'recencyPercent',
+  'bufferPercent',
+  'minCouriers',
+  'accuracyDays',
+  'openShifts.minMinutes',
+  'openShifts.maxPerCourierPerDay',
+  'openShifts.claimCutoffMinutes',
 ] as const;
 const PLANNER_BOOLEANS = ['lockManualEdits', 'roadLines'] as const;
 const PLANNER_NUMBERS = ['averageSpeedKmh', 'roadFactor'] as const;
@@ -361,6 +377,35 @@ export function leavesOf(
         { path: 'delivery.sellers.sla.readyGating', kind: 'text' },
         integer('delivery.sellers.latePickupMinutes'),
         ...SELLER_SLA_INTEGERS.map((leaf) => integer(`delivery.sellers.sla.${leaf}`)),
+      ];
+    // Address memory and automatic arrival (package 94): one admin, audited.
+    case 'places':
+      return [
+        { path: 'places.autoArrival.mode', kind: 'text' },
+        integer('places.autoArrival.radiusMetres'),
+        integer('places.autoArrival.dwellSeconds'),
+        integer('places.autoArrival.maxAccuracyMetres'),
+        integer('places.autoArrival.undoSeconds'),
+        { path: 'places.notes.enabled', kind: 'boolean' },
+        { path: 'places.notes.accessCodes', kind: 'boolean' },
+        integer('places.notes.retentionDays'),
+        integer('places.notes.maxLength'),
+        integer('places.notes.maxPerCourierPerDay'),
+        integer('places.notes.maxPerPlace'),
+        { path: 'places.learnedPin.enabled', kind: 'boolean' },
+        integer('places.learnedPin.minSamples'),
+        integer('places.learnedPin.maxSamples'),
+        integer('places.learnedPin.maxShiftMetres'),
+        { path: 'places.lowConfidence.warn', kind: 'boolean' },
+        integer('places.lowConfidence.pinGapMetres'),
+      ];
+    // Demand forecast and shift suggestions (handoff 100): the dispatcher's planning numbers.
+    case 'forecasting':
+      return [
+        { path: 'forecasting.state', kind: 'text' },
+        ...FORECASTING_INTEGERS.map((leaf) => integer(`forecasting.${leaf}`)),
+        { path: 'forecasting.deliveriesPerCourierHour', kind: 'number' },
+        { path: 'forecasting.events', kind: 'list' },
       ];
     case 'service-areas':
       return areas.flatMap((area) => [

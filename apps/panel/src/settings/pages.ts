@@ -41,10 +41,12 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'service-level',
   'planner',
   'weather',
+  'forecasting',
   'courier-pay',
   'dispatch-pay-boost',
   'courier-rules',
   'ai',
+  'places',
 ];
 
 export function isSettingPage(value: string): value is SettingSection {
@@ -211,6 +213,41 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('dispatch.etaWatch.autoRescue.maxPerDelivery', 'count', 'eta-watch-max-rescues'),
     field('dispatch.etaWatch.autoRescue.employeesOnly', 'toggle', 'eta-watch-employees'),
     field('dispatch.etaWatch.aiExplanation', 'toggle', 'eta-watch-ai'),
+    // Address memory and geofence arrival (package 94).
+    {
+      ...field('places.autoArrival.mode', 'choice', 'places-arrival-mode'),
+      choices: FEATURE_STATES,
+    },
+    field('places.autoArrival.radiusMetres', 'metres', 'places-arrival-radius'),
+    field('places.autoArrival.dwellSeconds', 'seconds', 'places-arrival-dwell'),
+    field('places.autoArrival.maxAccuracyMetres', 'metres', 'places-arrival-accuracy'),
+    field('places.autoArrival.undoSeconds', 'seconds', 'places-arrival-undo'),
+    field('places.notes.enabled', 'toggle', 'places-notes-enabled'),
+    field('places.notes.accessCodes', 'toggle', 'places-access-codes'),
+    field('places.notes.retentionDays', 'days', 'places-notes-retention'),
+    field('places.notes.maxLength', 'count', 'places-notes-length'),
+    field('places.notes.maxPerCourierPerDay', 'count', 'places-notes-per-courier'),
+    field('places.notes.maxPerPlace', 'count', 'places-notes-per-place'),
+    field('places.learnedPin.enabled', 'toggle', 'places-pin-enabled'),
+    field('places.learnedPin.minSamples', 'count', 'places-pin-min'),
+    field('places.learnedPin.maxSamples', 'count', 'places-pin-max'),
+    field('places.learnedPin.maxShiftMetres', 'metres', 'places-pin-shift'),
+    field('places.lowConfidence.warn', 'toggle', 'places-warn'),
+    field('places.lowConfidence.pinGapMetres', 'metres', 'places-warn-gap'),
+    // Demand forecast and shift suggestions (handoff 100); its events are the events editor's.
+    { ...field('forecasting.state', 'choice', 'forecast-state'), choices: FEATURE_STATES },
+    field('forecasting.horizonDays', 'days', 'forecast-horizon'),
+    field('forecasting.slotMinutes', 'minutes', 'forecast-slot'),
+    field('forecasting.historyWeeks', 'count', 'forecast-history-weeks'),
+    field('forecasting.minHistoryWeeks', 'count', 'forecast-min-history-weeks'),
+    field('forecasting.recencyPercent', 'count', 'forecast-recency'),
+    field('forecasting.deliveriesPerCourierHour', 'factor', 'forecast-per-courier-hour'),
+    field('forecasting.bufferPercent', 'count', 'forecast-buffer'),
+    field('forecasting.minCouriers', 'count', 'forecast-min-couriers'),
+    field('forecasting.accuracyDays', 'days', 'forecast-accuracy-days'),
+    field('forecasting.openShifts.minMinutes', 'minutes', 'open-shift-min'),
+    field('forecasting.openShifts.maxPerCourierPerDay', 'count', 'open-shift-per-day'),
+    field('forecasting.openShifts.claimCutoffMinutes', 'minutes', 'open-shift-cutoff'),
     // Calls and chat (handoff 90); the lists and quick replies are the editor's.
     field('communications.masking.enabled', 'toggle', 'comms-masking'),
     {
@@ -344,6 +381,13 @@ export function cardsOf(
         ...card('ai-stop', named('ai.stopped')),
         ...card('ai-caps', named('ai.caps.marketDayMicroUsd', 'ai.caps.marketMonthMicroUsd')),
       ];
+    case 'places':
+      return [
+        ...card('places-arrival', having('places.autoArrival.')),
+        ...card('places-notes', having('places.notes.')),
+        ...card('places-pin', having('places.learnedPin.')),
+        ...card('places-warn', having('places.lowConfidence.')),
+      ];
     case 'dispatch-rules':
       return [
         ...card('mode', named('dispatch.mode', 'dispatch.preferEmployed')),
@@ -472,6 +516,30 @@ export function cardsOf(
         ...card('eta-watch-rescue', rescue),
       ];
     }
+    case 'forecasting':
+      return [
+        ...card('forecast-state', named('forecasting.state')),
+        ...card(
+          'forecast-model',
+          named(
+            'forecasting.horizonDays',
+            'forecasting.slotMinutes',
+            'forecasting.historyWeeks',
+            'forecasting.minHistoryWeeks',
+            'forecasting.recencyPercent',
+            'forecasting.accuracyDays',
+          ),
+        ),
+        ...card(
+          'forecast-couriers',
+          named(
+            'forecasting.deliveriesPerCourierHour',
+            'forecasting.bufferPercent',
+            'forecasting.minCouriers',
+          ),
+        ),
+        ...card('open-shifts', having('forecasting.openShifts.')),
+      ];
     case 'courier-pay': {
       const vehicles = [...new Set(fields.flatMap((spec) => PAY.exec(spec.path)?.[1] ?? []))];
       return [

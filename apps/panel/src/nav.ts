@@ -97,6 +97,15 @@ export const adminNav: NavConfig = {
       group: 'dispatch',
       anyOf: ['dispatch.route.view'],
     },
+    // Demand forecast and shift suggestions (handoff 100), after the planner.
+    {
+      id: 'forecast',
+      icon: 'bar-chart',
+      labelKey: 'nav.forecast',
+      href: '/forecast',
+      group: 'dispatch',
+      anyOf: ['forecasting.forecast.view'],
+    },
     {
       id: 'live-map',
       icon: 'map-pin',
@@ -201,6 +210,15 @@ export const adminNav: NavConfig = {
       href: '/merchants',
       group: 'integrations',
       anyOf: ['identity.merchant.view'],
+    },
+    // Package 94: what couriers have added to addresses (entrance, parking, pin, notes).
+    {
+      id: 'places',
+      icon: 'map-pin',
+      labelKey: 'nav.places',
+      href: '/places',
+      group: 'deliveries',
+      anyOf: ['places.place.view'],
     },
     {
       id: 'settings',

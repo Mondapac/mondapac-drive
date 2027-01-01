@@ -1,4 +1,6 @@
 import type { z } from 'zod';
+import { createHttpOpenShiftsApi } from '../open-shifts/api';
+import { createHttpPlacesApi } from '../place-notes/api';
 import { chatHttp } from '../chat/chat-api';
 import {
   ApiError,
@@ -289,6 +291,8 @@ export function createHttpCourierApi(options: Options): CourierApi {
       await call('PUT', ROUTES.pushDevice, null, parsed.data);
     },
     removePushDevice: () => call('DELETE', ROUTES.pushDevice, null),
+    ...createHttpPlacesApi(call, segment),
+    ...createHttpOpenShiftsApi(call, segment),
     ...chatHttp(call, segment),
   };
 }

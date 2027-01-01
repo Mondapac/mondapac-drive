@@ -802,3 +802,31 @@ describe.each([AU, ZZ])('the seller SLA section in %s (handoff 101)', (market) =
     );
   });
 });
+
+// Address memory and automatic arrival (package 94), on both Markets.
+describe.each([
+  ['AU', AU],
+  ['ZZ', ZZ],
+])('the places section in %s', (_code, market) => {
+  it('starts in shadow and takes new values', () => {
+    const { registry, overrides } = setup();
+    expect(registry.defaults(market).places.autoArrival.mode).toBe('shadow');
+    overrides.set(market, [
+      entry('places', { 'places.autoArrival.mode': 'on', 'places.notes.maxLength': 100 }),
+    ]);
+    expect(registry.get(market).places.autoArrival.mode).toBe('on');
+    expect(registry.get(market).places.notes.maxLength).toBe(100);
+  });
+
+  it('refuses a value out of range and an unknown mode', () => {
+    const { registry, overrides } = setup();
+    const defaults = registry.defaults(market);
+    for (const values of [
+      { 'places.autoArrival.radiusMetres': 5 },
+      { 'places.autoArrival.mode': 'maybe' },
+      { 'places.learnedPin.minSamples': 40 },
+    ]) {
+      expect(overrides.preview(market, defaults, 'places', values, [])).not.toEqual([]);
+    }
+  });
+});

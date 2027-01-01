@@ -14,7 +14,12 @@ export function createCourierApi(appEnv: AppEnv, session: SessionSource, clock: 
       activeJob: activeJobMemory,
     });
   }
-  return createMockCourierApi({ clock, sampleHistory: appEnv.demo, sampleRoute: appEnv.demo }).api;
+  return createMockCourierApi({
+    clock,
+    sampleHistory: appEnv.demo,
+    sampleRoute: appEnv.demo,
+    samplePlaces: appEnv.demo,
+  }).api;
 }
 
 let shared: CourierApi | null = null;

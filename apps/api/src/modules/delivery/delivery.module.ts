@@ -103,6 +103,11 @@ import {
   DeliveryRecipients,
   DeliveryReferences,
 } from './application/use-cases/system-reads.use-case';
+import { RecordAutoArrival, UndoAutoArrival } from './application/use-cases/auto-arrival.use-case';
+import {
+  DeliveryPlacesView,
+  ViewStopsOfDeliveries,
+} from './application/use-cases/places-view.use-case';
 import { DELIVERY_PERMISSIONS } from './contracts/permissions';
 import { DELIVERY_AUDIT_ACTIONS } from './domain/audit-actions';
 import { DELIVERY_EVENTS } from './domain/events/delivery-events';
@@ -508,6 +513,11 @@ function scorecardUseCase<U>(
     deliveryUseCase(DeliveryBillingView),
     deliveryUseCase(DeliveryReferences),
     deliveryUseCase(DeliveryReportView),
+    // Package 94: places' read, and the automatic arrival and its undo.
+    deliveryUseCase(DeliveryPlacesView),
+    deliveryUseCase(ViewStopsOfDeliveries),
+    deliveryUseCase(RecordAutoArrival),
+    deliveryUseCase(UndoAutoArrival),
     {
       provide: DeliveryContacts,
       inject: [DELIVERY_REPOSITORY, UNIT_OF_WORK],
@@ -547,6 +557,12 @@ function scorecardUseCase<U>(
     DeliveryReferences,
     DeliveryBillingView,
     DeliveryReportView,
+    DeliveryPlacesView,
+    ViewStopsOfDeliveries,
+    RecordAutoArrival,
+    UndoAutoArrival,
+    ViewAssignment,
+    ViewDelivery,
     DeliveryContacts,
   ],
 })

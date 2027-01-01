@@ -9,6 +9,8 @@ import { payoutsSchema } from './payouts-config';
 import { agentsSchema } from './agents-config';
 import { billingSchema } from './billing-config';
 import { aiSchema } from './ai-config';
+import { placesSchema } from './places-config';
+import { FORECASTING_DEFAULTS, forecastingSchema } from './forecasting-config';
 import { communicationsSchema } from './communications-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
@@ -1300,6 +1302,10 @@ const marketSchema = z
      * data; the settings inside default to off and 0.
      */
     ai: aiSchema,
+    /** Address memory and automatic arrival (package 94, places-config.ts). */
+    places: placesSchema,
+    /** Demand forecast and shift suggestions (handoff 100, forecasting-config.ts). Absent: off. */
+    forecasting: forecastingSchema.default(FORECASTING_DEFAULTS),
     events: eventsSchema,
     /** Number masking and chat (communications-config.ts). */
     communications: communicationsSchema,

@@ -229,6 +229,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.dispatch.manage'],
       },
+      // Demand forecast and shift suggestions (handoff 100): one dispatcher, audited.
+      {
+        id: 'forecasting',
+        labelKey: 'settings.hub.link.forecasting',
+        keywordsKey: 'settings.hub.words.forecasting',
+        descriptionKey: 'settings.hub.about.forecasting',
+        href: '/settings/forecasting',
+        view: ['settings.market.view'],
+        manage: ['settings.dispatch.manage'],
+      },
     ],
   },
   // What couriers earn: two admins, like the rate card (owner decision 2026-12-13).
@@ -280,6 +290,23 @@ export const settingsGroups: readonly SettingsGroup[] = [
         keywordsKey: 'settings.hub.words.ai',
         descriptionKey: 'settings.hub.about.ai',
         href: '/settings/ai',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
+    ],
+  },
+  // Address memory and geofence arrival (package 94): one admin, audited.
+  {
+    id: 'places',
+    labelKey: 'settings.hub.group.places',
+    icon: 'map-pin',
+    links: [
+      {
+        id: 'places',
+        labelKey: 'settings.hub.link.places',
+        keywordsKey: 'settings.hub.words.places',
+        descriptionKey: 'settings.hub.about.places',
+        href: '/settings/places',
         view: ['settings.market.view'],
         manage: ['settings.operations.manage'],
       },

@@ -426,6 +426,7 @@ describe('settings menu', () => {
       'service-level',
       'planner',
       'weather',
+      'forecasting',
     ]);
     expect(visibleSettings([])).toEqual([]);
   });

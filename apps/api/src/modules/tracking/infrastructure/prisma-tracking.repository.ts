@@ -159,6 +159,50 @@ export class PrismaTrackingRepository implements TrackingRepository {
     return rows.map(readDelivery);
   }
 
+  async runningDeliveries(market: MarketContext, after: Id<'Delivery'> | undefined, limit: number) {
+    const rows = await this.prisma.tx(market).trackingDelivery.findMany({
+      where: {
+        marketId: market.marketId,
+        tenantId: market.tenantId,
+        status: { in: ['ASSIGNED', 'AT_PICKUP', 'PICKED_UP', 'AT_DROPOFF'] },
+        endedAt: null,
+        courierId: { not: null },
+        ...(after === undefined ? {} : { deliveryId: { gt: after } }),
+      },
+      select: SELECT_DELIVERY,
+      orderBy: { deliveryId: 'asc' },
+      take: limit,
+    });
+    return rows.map(readDelivery);
+  }
+
+  async breadcrumbsBetween(
+    market: MarketContext,
+    deliveryId: Id<'Delivery'>,
+    from: Temporal.Instant,
+    to: Temporal.Instant,
+    limit: number,
+  ) {
+    const rows = await this.prisma.tx(market).trackingBreadcrumb.findMany({
+      where: {
+        marketId: market.marketId,
+        tenantId: market.tenantId,
+        deliveryId,
+        recordedAt: { gte: toDate(from), lte: toDate(to) },
+      },
+      select: { recordedAt: true, courierId: true, lat: true, lng: true, accuracyMetres: true },
+      orderBy: { recordedAt: 'asc' },
+      take: limit,
+    });
+    return rows.map((row): Breadcrumb => ({
+      deliveryId,
+      courierId: row.courierId,
+      point: { lat: row.lat, lng: row.lng },
+      accuracyMetres: row.accuracyMetres,
+      recordedAt: toInstant(row.recordedAt),
+    }));
+  }
+
   async appendBreadcrumbs(market: MarketContext, breadcrumbs: readonly Breadcrumb[]) {
     await this.prisma.tx(market).trackingBreadcrumb.createMany({
       data: breadcrumbs.map((crumb) => ({

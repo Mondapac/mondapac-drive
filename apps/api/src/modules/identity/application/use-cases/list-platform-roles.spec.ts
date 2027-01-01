@@ -105,6 +105,8 @@ const LEAD_KEYS = [
   'fleet.document.review',
   'fleet.shift-plan.manage',
   'fleet.vehicle.manage',
+  'forecasting.forecast.view',
+  'forecasting.open-shift.manage',
   'identity.admin-account.disable',
   'identity.admin-account.invite',
   'identity.admin-account.reset-second-factor',
@@ -115,6 +117,8 @@ const LEAD_KEYS = [
   'identity.platform-role.assign',
   'identity.platform-role.view',
   'notifications.recipient-sms.resend',
+  'places.place.manage',
+  'places.place.view',
   'reporting.report.export',
   'reporting.money.view',
   'reporting.report.view',
@@ -359,11 +363,11 @@ describe.each(TEST_MARKETS)('ListPlatformRoles in market %s (slice 10a)', (code)
       roleId: roleOf('operator'),
       kind: 'default',
       seedCode: 'operator',
-      permissionCount: 28,
+      permissionCount: 31,
       grantable: true,
     });
     expect(byId(items, roleOf('operator')).name).toBeNull();
-    expect(byId(items, roleOf('operator')).permissionKeys).toHaveLength(28);
+    expect(byId(items, roleOf('operator')).permissionKeys).toHaveLength(31);
     expect(byId(items, LEAD_ROLE)).toMatchObject({
       kind: 'custom',
       seedCode: null,

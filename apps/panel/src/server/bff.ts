@@ -81,6 +81,9 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     // AI gateway lite (handoff 84): the report's AI summary on a click (reporting.report.view,
     // admins). A labelled suggestion: never stored, changes nothing.
     'reporting/admin/report/ai-summary',
+    // Demand forecast (handoff 100): open a shift for gig couriers from a gap
+    // (forecasting.open-shift.manage, audited; only while the forecast is on).
+    'forecasting/admin/open-shifts',
   ]),
 };
 
@@ -197,13 +200,23 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'dispatch/admin/planner/routes/:id/delete',
     // Package 81 (dispatch.route.plan, audited): lock a planned route from auto-plan, or unlock.
     'dispatch/admin/planner/routes/:id/lock',
+    // Address memory (package 94, places.place.manage, audited): hide a courier's note.
+    'places/admin/places/:id/notes/:id/hide',
+    // Demand forecast (handoff 100): cancel an open shift before it starts (audited).
+    'forecasting/admin/open-shifts/:id/cancel',
   ],
   PUT: [
     'identity/admin/roles/:id',
     'fleet/admin/couriers/:id/tax-registration',
     'fleet/admin/couriers/:id/vehicles/:id/capacity',
   ],
-  DELETE: ['identity/admin/roles/:id'],
+  DELETE: [
+    'identity/admin/roles/:id',
+    // Address memory (package 94, places.place.manage, audited): remove a place's access code,
+    // or forget its learned pin and samples.
+    'places/admin/places/:id/access-code',
+    'places/admin/places/:id/pin',
+  ],
   GET: [
     // Drive live map: a delivery's breadcrumb trail.
     'tracking/admin/deliveries/:id/trail',

@@ -572,6 +572,39 @@
     "outsideRegion": ["anthropic-api"],
     "routes": {}
   },
+  "places": {
+    "autoArrival": {
+      "mode": "shadow",
+      "radiusMetres": 60,
+      "dwellSeconds": 30,
+      "maxAccuracyMetres": 50,
+      "undoSeconds": 120
+    },
+    "notes": {
+      "enabled": true,
+      "accessCodes": true,
+      "retentionDays": 365,
+      "maxLength": 280,
+      "maxPerCourierPerDay": 3,
+      "maxPerPlace": 50
+    },
+    "learnedPin": { "enabled": true, "minSamples": 3, "maxSamples": 15, "maxShiftMetres": 300 },
+    "lowConfidence": { "warn": true, "pinGapMetres": 150 }
+  },
+  "forecasting": {
+    "state": "shadow",
+    "horizonDays": 7,
+    "slotMinutes": 30,
+    "historyWeeks": 8,
+    "minHistoryWeeks": 3,
+    "recencyPercent": 80,
+    "deliveriesPerCourierHour": 2.5,
+    "bufferPercent": 15,
+    "minCouriers": 1,
+    "events": [],
+    "openShifts": { "minMinutes": 120, "maxPerCourierPerDay": 1, "claimCutoffMinutes": 30 },
+    "accuracyDays": 28
+  },
   "events": {
     "inboxRetentionDays": 30
   },

@@ -27,6 +27,13 @@ import {
   type PeakWindow,
 } from './surcharge-editors.tsx';
 import {
+  FORECAST_EVENTS_PATH,
+  ForecastEventsEditor,
+  forecastEventsFrom,
+  forecastEventsValue,
+  type ForecastEvent,
+} from '../forecast/events-editor.tsx';
+import {
   CourierRulesEditor,
   DOCUMENTS_PATH,
   VEHICLE_TYPES_PATH,
@@ -135,6 +142,7 @@ export function SettingsForm({
   const windowsLeaf = leafOf(WINDOWS_PATH);
   const peakLeaf = leafOf(PEAK_PATH);
   const holidaysLeaf = leafOf(HOLIDAYS_PATH);
+  const eventsLeaf = leafOf(FORECAST_EVENTS_PATH);
   const translationsLeaf = leafOf(TRANSLATIONS_PATH);
   const areaHoursLeaves = page.leaves.filter((leaf) => AREA_HOURS.test(leaf.path));
   const areaHoursOf = (pick: 'value' | 'defaultValue'): AreaHours =>
@@ -196,6 +204,9 @@ export function SettingsForm({
   const [holidays, setHolidays] = useState<readonly HolidayDate[]>(() =>
     holidaysFrom(holidaysLeaf?.value),
   );
+  const [events, setEvents] = useState<readonly ForecastEvent[]>(() =>
+    forecastEventsFrom(eventsLeaf?.value),
+  );
   const [areaHours, setAreaHours] = useState<AreaHours>(() => areaHoursOf('value'));
   const [translations, setTranslations] = useState<readonly TranslationRow[]>(() =>
     translationsFrom(translationsLeaf?.value),
@@ -219,6 +230,7 @@ export function SettingsForm({
   const listsDirty =
     (peakLeaf !== undefined && !same(peak, peakWindowsFrom(peakLeaf.value))) ||
     (holidaysLeaf !== undefined && !same(holidays, holidaysFrom(holidaysLeaf.value))) ||
+    (eventsLeaf !== undefined && !same(events, forecastEventsFrom(eventsLeaf.value))) ||
     (translationsLeaf !== undefined &&
       !same(translations, translationsFrom(translationsLeaf.value))) ||
     areaHoursLeaves.some(
@@ -256,6 +268,7 @@ export function SettingsForm({
     setComms(commsOf('value'));
     setPeak(peakWindowsFrom(peakLeaf?.value));
     setHolidays(holidaysFrom(holidaysLeaf?.value));
+    setEvents(forecastEventsFrom(eventsLeaf?.value));
     setAreaHours(areaHoursOf('value'));
     setTranslations(translationsFrom(translationsLeaf?.value));
     setWrong({});
@@ -281,6 +294,7 @@ export function SettingsForm({
     setComms(commsOf('defaultValue'));
     setPeak(peakWindowsFrom(peakLeaf?.defaultValue));
     setHolidays(holidaysFrom(holidaysLeaf?.defaultValue));
+    setEvents(forecastEventsFrom(eventsLeaf?.defaultValue));
     setAreaHours(areaHoursOf('defaultValue'));
     setTranslations(translationsFrom(translationsLeaf?.defaultValue));
   }
@@ -317,6 +331,11 @@ export function SettingsForm({
       const value = holidaysValue(holidays);
       if (value === undefined) bad[HOLIDAYS_PATH] = t('settings.holidays.error');
       else if (!same(value, holidaysLeaf.defaultValue)) values[HOLIDAYS_PATH] = value;
+    }
+    if (eventsLeaf !== undefined) {
+      const value = forecastEventsValue(events);
+      if (value === undefined) bad[FORECAST_EVENTS_PATH] = t('settings.forecast-events.error');
+      else if (!same(value, eventsLeaf.defaultValue)) values[FORECAST_EVENTS_PATH] = value;
     }
     if (translationsLeaf !== undefined) {
       const value = translationsValue(translations);
@@ -574,6 +593,14 @@ export function SettingsForm({
               onChange={setHolidays}
               disabled={locked}
               error={wrong[HOLIDAYS_PATH]}
+            />
+          )}
+          {eventsLeaf === undefined ? null : (
+            <ForecastEventsEditor
+              value={events}
+              onChange={setEvents}
+              disabled={locked}
+              error={wrong[FORECAST_EVENTS_PATH]}
             />
           )}
           {translationsLeaf === undefined ? null : (

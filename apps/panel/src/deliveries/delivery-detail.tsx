@@ -247,7 +247,10 @@ export async function DeliveryDetail({
                                 ? 'deliveries.detail.proof-pin'
                                 : 'deliveries.detail.proof-photo',
                             ),
-                        entry.reason ?? null,
+                        // Package 94: an arrival the geofence recorded, not the courier.
+                        entry.reason === 'geofence'
+                          ? t('deliveries.detail.reason-geofence')
+                          : (entry.reason ?? null),
                       ]
                         .filter((part) => part !== null)
                         .join(' · ') || '-'}

@@ -350,7 +350,7 @@ module.exports = {
         'platform/ai, not even its types.',
       severity: 'error',
       from: {
-        path: '^src/modules/(?:dispatch|payouts|billing|fleet|tracking|identity|agents|notifications)/|^src/modules/delivery/domain/',
+        path: '^src/modules/(?:dispatch|payouts|billing|fleet|tracking|identity|agents|notifications|places)/|^src/modules/delivery/domain/',
       },
       to: { path: '^src/platform/ai/' },
     },
