@@ -20,6 +20,7 @@ export type SettingSection =
   | 'ai'
   | 'eta-watch'
   | 'seller-sla'
+  | 'scanning'
   | 'places'
   | 'forecasting'
   | 'quote-terms'

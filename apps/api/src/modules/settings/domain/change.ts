@@ -27,6 +27,7 @@ export const SETTING_SECTIONS = [
   'ai',
   'eta-watch',
   'seller-sla',
+  'scanning',
   'places',
   'forecasting',
   'quote-terms',

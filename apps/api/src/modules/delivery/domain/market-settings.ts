@@ -1,4 +1,5 @@
 import type { MarketId } from '@mondapac-drive/shared-kernel';
+import type { ScanningSettings } from './parcel-scanning';
 import type { Temperature } from './parcel';
 import type { VehicleType } from './vehicle';
 
@@ -152,6 +153,8 @@ export interface MarketDeliverySettings {
     readonly latePickupMinutes: number;
     readonly sla: SellerSlaSettings;
   };
+  /** Parcel scanning and labels (config `delivery.scanning`, package 93); absent is none. */
+  readonly scanning?: ScanningSettings;
   /** The quote's ETA and validity (package 109, settings section `quote-terms`). */
   readonly quoteTerms: QuoteTerms;
   /**

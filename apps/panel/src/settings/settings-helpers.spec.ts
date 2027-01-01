@@ -5,6 +5,7 @@ import { boundaryValue, cornerOf, cornersFrom } from './boundary-editor.tsx';
 import { hoursFrom, hoursValue } from './hours-editor.tsx';
 import { windowsFrom, windowsValue } from './windows-editor.tsx';
 import { cardsOf, fieldOf, SETTING_PAGES } from './pages.ts';
+import { overridesFrom, overridesValue } from './scanning-editor.tsx';
 import { previewQuote } from './quote-preview.ts';
 import { settingsGroups, visibleSettings } from './settings-nav.ts';
 import type { SettingLeaf } from './types.ts';
@@ -494,5 +495,47 @@ describe('settings menu', () => {
       expect(t(group.labelKey)).not.toContain('settings.');
       for (const link of group.links) expect(t(link.labelKey)).not.toContain('settings.');
     }
+  });
+});
+
+describe('parcel scanning (package 93)', () => {
+  it('lays out the checks and the labels; the overrides have their own editor', () => {
+    const cards = cardsOf('scanning', [
+      leaf('delivery.scanning.pickup', 'optional'),
+      leaf('delivery.scanning.dropoff', 'required'),
+      leaf('delivery.scanning.allowManualEntry', true),
+      leaf('delivery.scanning.labelFormat', 'code128'),
+      leaf('delivery.scanning.maxParcels', 10),
+      leaf('delivery.scanning.pointRetentionDays', 7),
+      leaf('delivery.scanning.areas', {}),
+      leaf('delivery.scanning.merchants', {}),
+    ]);
+    expect(cards.map((card) => card.id)).toEqual(['scan-checks', 'scan-labels']);
+    expect(cards.flatMap((card) => card.fields).map((spec) => spec.unit)).toEqual([
+      'choice',
+      'choice',
+      'toggle',
+      'days',
+      'choice',
+      'count',
+    ]);
+    for (const card of cards) {
+      expect(t(card.titleKey)).not.toContain('settings.');
+      for (const spec of card.fields) {
+        expect(t(spec.helpKey as string)).not.toContain('settings.');
+        for (const choice of spec.choices ?? []) {
+          const id = spec.labelKey.slice('settings.field.'.length);
+          expect(t(`settings.choice.${id}.${choice}`)).not.toContain('settings.');
+        }
+      }
+    }
+  });
+
+  it('sends only the overrides that say something, keys in one order', () => {
+    const rows = overridesFrom({ b: { dropoff: 'off', pickup: 'required' }, a: {} });
+    expect(JSON.stringify(overridesValue(rows))).toBe(
+      '{"b":{"pickup":"required","dropoff":"off"}}',
+    );
+    expect(overridesFrom(undefined)).toEqual({});
   });
 });
