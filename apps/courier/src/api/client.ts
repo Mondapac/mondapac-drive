@@ -23,6 +23,7 @@ import type {
   PayoutOnboardingLink,
   VehicleInput,
 } from './schemas';
+import type { OpenShiftsApi } from '../open-shifts/api';
 import type { PlacesApi } from '../place-notes/api';
 import type { SafetyApi } from '../safety/api';
 
@@ -58,7 +59,7 @@ export class ApiError extends Error {
  * Everything the app asks of the backend. Two adapters implement it: HTTP for the real API and
  * a mock that runs the app and its tests before the backend routes exist.
  */
-export interface CourierApi extends PlacesApi, SafetyApi {
+export interface CourierApi extends PlacesApi, OpenShiftsApi, SafetyApi {
   signIn(input: SignInInput): Promise<CourierSession>;
   signOut(): Promise<void>;
   settings(): Promise<CourierSettings>;

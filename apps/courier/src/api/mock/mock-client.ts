@@ -28,6 +28,7 @@ import {
   type OnboardingRules,
 } from '../schemas';
 import fixture from './mock-market.json';
+import { createMockOpenShifts } from '../../open-shifts/mock';
 import { createMockPlaces } from '../../place-notes/mock';
 import { createMockSafety } from '../../safety/mock';
 
@@ -261,6 +262,12 @@ export function createMockCourierApi(options: MockOptions) {
     samplePlaces: options.samplePlaces,
   });
 
+  const openShifts = createMockOpenShifts({
+    clock,
+    requireSession,
+    isEmployee: () => profile?.employmentType === 'employee',
+  });
+
   const safety = createMockSafety({
     clock,
     requireSession,
@@ -273,6 +280,7 @@ export function createMockCourierApi(options: MockOptions) {
 
   const api: CourierApi = {
     ...places.api,
+    ...openShifts.api,
     ...safety.api,
     signIn(input) {
       const parsed = signInInput.safeParse(input);
@@ -659,6 +667,7 @@ export function createMockCourierApi(options: MockOptions) {
   const inspect = {
     pings: (): readonly LocationPing[] => pings,
     places: places.inspect,
+    openShifts: openShifts.inspect,
     events: () => events,
     pushDevice: (): PushDevice | null => device,
     /** Dispatch publishes the courier's weeks, as the operator's planner would. */
