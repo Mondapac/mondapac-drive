@@ -5,6 +5,9 @@ import { useTranslations } from 'next-intl';
 import type { Campaign, ListTab } from './model.ts';
 import { BudgetBar, ScheduleText, StatusBadge } from './parts.tsx';
 
+/** Columns a tablet-wide table leaves out (the campaign page shows them); cards keep them. */
+const WIDE_ONLY: ReadonlySet<string> = new Set(['areas', 'couriers']);
+
 const HEADINGS = [
   'name',
   'kind',
@@ -40,7 +43,11 @@ export function CampaignsTable({
         <thead className={CARD_TABLE.head}>
           <tr>
             {HEADINGS.map((id) => (
-              <th key={id} scope="col" className="px-4 py-2 text-start font-medium">
+              <th
+                key={id}
+                scope="col"
+                className={`px-4 py-2 text-start font-medium ${WIDE_ONLY.has(id) ? 'lg:max-xl:hidden' : ''}`}
+              >
                 {t(`column.${id}`)}
               </th>
             ))}
@@ -57,7 +64,10 @@ export function CampaignsTable({
               <td data-label={t('column.kind')} className={CARD_TABLE.labelled}>
                 {t(`kind.${campaign.rule.kind}`)}
               </td>
-              <td data-label={t('column.areas')} className={CARD_TABLE.labelled}>
+              <td
+                data-label={t('column.areas')}
+                className={`${CARD_TABLE.labelled} lg:max-xl:hidden`}
+              >
                 {campaign.areas.length === 0 ? t('all-areas') : campaign.areas.join(', ')}
               </td>
               <td data-label={t('column.schedule')} className={CARD_TABLE.labelled}>
@@ -71,7 +81,7 @@ export function CampaignsTable({
               </td>
               <td
                 data-label={t('column.couriers')}
-                className={`${CARD_TABLE.labelled} tabular-nums`}
+                className={`${CARD_TABLE.labelled} tabular-nums lg:max-xl:hidden`}
               >
                 {campaign.couriers}
               </td>
