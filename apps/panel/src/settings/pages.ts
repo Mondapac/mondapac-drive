@@ -40,6 +40,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'service-level',
   'planner',
   'weather',
+  'forecasting',
   'courier-pay',
   'dispatch-pay-boost',
   'payouts-instant',
@@ -248,6 +249,20 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('places.learnedPin.maxShiftMetres', 'metres', 'places-pin-shift'),
     field('places.lowConfidence.warn', 'toggle', 'places-warn'),
     field('places.lowConfidence.pinGapMetres', 'metres', 'places-warn-gap'),
+    // Demand forecast and shift suggestions (handoff 100); its events are the events editor's.
+    { ...field('forecasting.state', 'choice', 'forecast-state'), choices: FEATURE_STATES },
+    field('forecasting.horizonDays', 'days', 'forecast-horizon'),
+    field('forecasting.slotMinutes', 'minutes', 'forecast-slot'),
+    field('forecasting.historyWeeks', 'count', 'forecast-history-weeks'),
+    field('forecasting.minHistoryWeeks', 'count', 'forecast-min-history-weeks'),
+    field('forecasting.recencyPercent', 'count', 'forecast-recency'),
+    field('forecasting.deliveriesPerCourierHour', 'factor', 'forecast-per-courier-hour'),
+    field('forecasting.bufferPercent', 'count', 'forecast-buffer'),
+    field('forecasting.minCouriers', 'count', 'forecast-min-couriers'),
+    field('forecasting.accuracyDays', 'days', 'forecast-accuracy-days'),
+    field('forecasting.openShifts.minMinutes', 'minutes', 'open-shift-min'),
+    field('forecasting.openShifts.maxPerCourierPerDay', 'count', 'open-shift-per-day'),
+    field('forecasting.openShifts.claimCutoffMinutes', 'minutes', 'open-shift-cutoff'),
   ].map((spec) => [spec.path, spec]),
 );
 
@@ -508,6 +523,30 @@ export function cardsOf(
         ...card('eta-watch-rescue', rescue),
       ];
     }
+    case 'forecasting':
+      return [
+        ...card('forecast-state', named('forecasting.state')),
+        ...card(
+          'forecast-model',
+          named(
+            'forecasting.horizonDays',
+            'forecasting.slotMinutes',
+            'forecasting.historyWeeks',
+            'forecasting.minHistoryWeeks',
+            'forecasting.recencyPercent',
+            'forecasting.accuracyDays',
+          ),
+        ),
+        ...card(
+          'forecast-couriers',
+          named(
+            'forecasting.deliveriesPerCourierHour',
+            'forecasting.bufferPercent',
+            'forecasting.minCouriers',
+          ),
+        ),
+        ...card('open-shifts', having('forecasting.openShifts.')),
+      ];
     case 'courier-pay': {
       const vehicles = [...new Set(fields.flatMap((spec) => PAY.exec(spec.path)?.[1] ?? []))];
       return [

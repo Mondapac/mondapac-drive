@@ -21,6 +21,7 @@ export type SettingSection =
   | 'eta-watch'
   | 'seller-sla'
   | 'places'
+  | 'forecasting'
   | 'payouts-instant';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';

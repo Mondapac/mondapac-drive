@@ -28,6 +28,7 @@ export const SETTING_SECTIONS = [
   'eta-watch',
   'seller-sla',
   'places',
+  'forecasting',
   'payouts-instant',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
@@ -60,7 +61,9 @@ export function categoryOf(section: SettingSection): SettingCategory {
     section === 'weather' ||
     section === 'smart-dispatch' ||
     section === 'eta-watch' ||
-    section === 'cold-chain-dispatch'
+    section === 'cold-chain-dispatch' ||
+    // Demand forecast and open shifts (handoff 100): planning, one admin, audited.
+    section === 'forecasting'
   ) {
     return 'dispatch';
   }
