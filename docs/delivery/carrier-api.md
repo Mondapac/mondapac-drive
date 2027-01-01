@@ -89,8 +89,11 @@ Drive code, so a label printed earlier stays right; print the labels again only 
 parcels or if "parcel i of n" matters. The answer is `{ deliveryId, parcels: [{ seq, code,
 source }], changed }` (`changed: false` when the list is the same; the ready answer adds
 `parcels`). After the pickup, or once the courier has scanned any parcel, a different list is
-refused with 409 `parcel.locked`. When the ready call's `parcels` is refused, the order is not
-marked ready. Price and vehicle never change with the parcel count: they follow the booked
+refused with 409 `parcel.locked` (the database refuses it too). The Market caps how often a
+delivery's list may change (`scanning.maxParcelChanges`, default 10, 0 turns changes off): past
+it, 409 `parcel.too-many-changes`. When the ready call's `parcels` is refused, the order is not
+marked ready; when the parcels are saved but the ready signal fails, call again: the same list
+answers `changed: false`. Price and vehicle never change with the parcel count: they follow the booked
 `parcel` size and weight.
 
 `GET /delivery/deliveries/{id}/labels.pdf` (the merchant's own booking) answers the labels,

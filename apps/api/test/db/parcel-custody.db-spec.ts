@@ -25,6 +25,8 @@ import { ownerTestDatabaseUrl, testDatabaseUrl } from './test-database';
 
 const POSTCODE: Readonly<Record<string, string>> = { AU: '4000', ZZ: '1000' };
 const MAX_PARCELS: Readonly<Record<string, number>> = { AU: 20, ZZ: 10 };
+/** `scanning.maxParcelChanges` of each Market fixture. */
+const CHANGES: Readonly<Record<string, number>> = { AU: 10, ZZ: 3 };
 
 describe('parcel custody (database integration)', () => {
   let app: NestExpressApplication;
@@ -444,6 +446,19 @@ describe('parcel custody (database integration)', () => {
       expect(codeOf(await put(id, merchant.headers, { parcels: tooMany }))).toBe('parcel.too-many');
       expect((await put(id, merchant.headers, { parcels: [] })).status).toBe(400);
       expect((await put(id, otherMerchant.headers, { parcels: [{}] })).status).toBe(404);
+      // The Market caps how often the list changes (AU 10, ZZ 3); the booking's list is the first.
+      for (let change = 2; change <= CHANGES[code]!; change += 1) {
+        const next = await put(id, merchant.headers, {
+          parcels: Array.from({ length: change % 2 === 0 ? 2 : 3 }, () => ({})),
+        });
+        expect(next.status).toBe(200);
+      }
+      const capped = await put(id, merchant.headers, { parcels: [{}, { barcode }, {}, {}] });
+      expect([capped.status, codeOf(capped)]).toEqual([409, 'parcel.too-many-changes']);
+      // The list as it stands is still answered (a retry after a lost answer), without a write.
+      const current = CHANGES[code]! % 2 === 0 ? [{}, {}] : [{}, {}, {}];
+      const retry = await put(id, merchant.headers, { parcels: current });
+      expect([retry.status, (retry.body as { changed: boolean }).changed]).toEqual([200, false]);
 
       expect((await report(id, { type: 'arrived_at_pickup' })).status).toBe(200);
       expect(
@@ -451,9 +466,20 @@ describe('parcel custody (database integration)', () => {
       ).toBe(200);
       const locked = await put(id, merchant.headers, { parcels: [{}] });
       expect([locked.status, codeOf(locked)]).toEqual([409, 'parcel.locked']);
-      // The same list is still answered (a retry after a lost answer), without a write.
-      const same = await put(id, merchant.headers, { parcels: [{}, { barcode }, {}] });
+      const same = await put(id, merchant.headers, { parcels: current });
       expect([same.status, (same.body as { changed: boolean }).changed]).toEqual([200, false]);
+
+      // The database refuses too, whoever asks (Hassan M1): a scanned delivery keeps its parcels.
+      const owner = new Client({ connectionString: ownerTestDatabaseUrl() });
+      await owner.connect();
+      try {
+        await expect(
+          owner.query('DELETE FROM delivery.parcels WHERE delivery_id = $1', [id]),
+        ).rejects.toThrow(/scanned delivery/u);
+      } finally {
+        await owner.end();
+      }
+      expect((await custody(id)).parcels).toHaveLength(current.length);
     });
 
     it('takes the parcels with the ready signal, and marks nothing ready when they are refused', async () => {

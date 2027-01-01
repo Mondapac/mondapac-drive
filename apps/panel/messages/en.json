@@ -3467,7 +3467,8 @@
       "scan-manual": "Couriers may type a code",
       "scan-label-format": "Label format",
       "scan-max-parcels": "Most parcels per delivery",
-      "scan-point-retention": "Keep the courier's position at a scan for"
+      "scan-point-retention": "Keep the courier's position at a scan for",
+      "scan-max-parcel-changes": "Times a merchant may change the parcels after booking"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3651,7 +3652,8 @@
       "scan-manual": "For a code the camera cannot read. The courier gives a reason, which is kept in the custody log.",
       "scan-label-format": "The kind of code on the labels Drive prints.",
       "scan-max-parcels": "Bookings with more parcels are refused. From 1 to 50.",
-      "scan-point-retention": "After this many days the position is cleared from the custody log (privacy). The scan itself is kept. From 1 to 365."
+      "scan-point-retention": "After this many days the position is cleared from the custody log (privacy). The scan itself is kept. From 1 to 365.",
+      "scan-max-parcel-changes": "A merchant may set a booked delivery's parcels again (once packed) until the courier scans one. This caps how often. 0 turns changes off. From 0 to 50."
     },
     "day": {
       "mon": "Monday",

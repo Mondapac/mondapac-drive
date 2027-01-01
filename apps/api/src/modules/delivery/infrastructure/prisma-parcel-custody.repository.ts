@@ -51,6 +51,24 @@ export class PrismaParcelCustodyRepository implements ParcelCustodyRepository {
     await this.insertLabels(market, deliveryId, labels, entries);
   }
 
+  async labelledLists(
+    market: MarketContext,
+    deliveryId: Id<'Delivery'>,
+    upTo: number,
+  ): Promise<number> {
+    // Every list has exactly one parcel 1: its `labelled` entry counts the list.
+    return this.prisma.tx(market).deliveryCustodyEvent.count({
+      where: {
+        marketId: market.marketId,
+        tenantId: market.tenantId,
+        deliveryId,
+        step: 'labelled',
+        parcelSeq: 1,
+      },
+      take: upTo,
+    });
+  }
+
   async hasScans(market: MarketContext, deliveryId: Id<'Delivery'>): Promise<boolean> {
     const row = await this.prisma.tx(market).deliveryCustodyEvent.findFirst({
       where: {

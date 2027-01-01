@@ -382,6 +382,11 @@ export interface ParcelCustodyRepository {
     labels: readonly ParcelLabel[],
     entries: readonly CustodyEntry[],
   ): Promise<void>;
+  /**
+   * How many parcel lists the delivery has had (booking and each later change: its `labelled`
+   * entries of parcel 1), counted up to `upTo`.
+   */
+  labelledLists(market: MarketContext, deliveryId: Id<'Delivery'>, upTo: number): Promise<number>;
   /** Whether any scan, wrong parcel or override is logged for the delivery, in any attempt. */
   hasScans(market: MarketContext, deliveryId: Id<'Delivery'>): Promise<boolean>;
   /** The delivery's parcels in booking order; empty for a delivery booked before package 93. */

@@ -650,6 +650,8 @@ const scanningSchema = z.strictObject({
   maxParcels: z.number().int().min(1).max(50),
   /** Days the courier's position at a scan is kept (Privacy Act); then cleared. */
   pointRetentionDays: z.number().int().min(1).max(365).default(30),
+  /** How often a merchant may set a delivery's parcels again after booking (Hassan M2). */
+  maxParcelChanges: z.number().int().min(0).max(50).default(10),
   areas: z
     .record(z.string().regex(/^[a-z0-9-]{1,40}$/u, 'must be an area code'), scanOverride)
     .refine((areas) => Object.keys(areas).length <= 100, { message: 'at most 100 areas' })
@@ -669,6 +671,7 @@ const NO_SCANNING: z.infer<typeof scanningSchema> = {
   labelFormat: 'qr',
   maxParcels: 20,
   pointRetentionDays: 30,
+  maxParcelChanges: 10,
   areas: {},
   merchants: {},
 };

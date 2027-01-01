@@ -386,6 +386,7 @@ export function leavesOf(
         { path: 'delivery.scanning.labelFormat', kind: 'text' },
         integer('delivery.scanning.maxParcels'),
         integer('delivery.scanning.pointRetentionDays'),
+        integer('delivery.scanning.maxParcelChanges'),
         { path: 'delivery.scanning.areas', kind: 'json' },
         { path: 'delivery.scanning.merchants', kind: 'json' },
       ];

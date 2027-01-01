@@ -24,6 +24,8 @@ export interface ScanningSettings {
   readonly maxParcels: number;
   /** Days the courier's position at a scan is kept in the custody log; then cleared. */
   readonly pointRetentionDays: number;
+  /** How often a merchant may set a delivery's parcels again after booking. */
+  readonly maxParcelChanges: number;
   readonly areas: Readonly<Record<string, ScanOverride>>;
   readonly merchants: Readonly<Record<string, ScanOverride>>;
 }
@@ -36,6 +38,7 @@ export const NO_SCANNING: ScanningSettings = Object.freeze({
   labelFormat: 'qr',
   maxParcels: 20,
   pointRetentionDays: 30,
+  maxParcelChanges: 10,
   areas: {},
   merchants: {},
 });

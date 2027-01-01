@@ -43,6 +43,7 @@ const STATUS: Readonly<Record<string, number>> = {
   'delivery.not-found': 404,
   'parcel.override-not-needed': 409,
   'parcel.locked': 409,
+  'parcel.too-many-changes': 409,
   'parcel.too-many-scans': 429,
 };
 

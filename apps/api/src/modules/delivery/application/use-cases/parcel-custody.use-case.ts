@@ -625,6 +625,11 @@ export interface ParcelsSet {
   readonly changed: boolean;
 }
 
+const TOO_MANY_CHANGES: DeliveryFailure = Object.freeze({
+  code: 'parcel.too-many-changes',
+  message: "This delivery's parcels have been changed as often as the Market allows",
+});
+
 const PARCELS_LOCKED: DeliveryFailure = Object.freeze({
   code: 'parcel.locked',
   message: 'The parcels can no longer change: the courier has scanned them or picked them up',
@@ -643,7 +648,8 @@ function sameLabels(a: readonly ParcelLabel[], b: readonly ParcelLabel[]): boole
  * the list replaces the booked one. Parcel i keeps its Drive code, so a label already printed
  * for it stays right; only added parcels need a new label. Refused with 409 `parcel.locked`
  * after the pickup, or once the courier has scanned any parcel of the delivery (the custody
- * log then speaks of the old list). Price and vehicle do not change: the booked size and weight
+ * log then speaks of the old list), and with 409 `parcel.too-many-changes` after the Market's
+ * `scanning.maxParcelChanges`. Price and vehicle do not change: the booked size and weight
  * stay the booking's. The new list is logged as `labelled` entries by the merchant. Another
  * merchant's delivery answers 404. Rule `permissions [delivery.booking.create]`, as booking.
  */
@@ -673,7 +679,8 @@ export class SetParcels extends UseCase<SetParcelsInput, ParcelsSet, DeliveryFai
         if (delivery === undefined || delivery.merchantId !== merchantId) {
           return err(notFound(input.deliveryId));
         }
-        const { maxParcels } = this.deps.markets.get(market.marketId).scanning ?? NO_SCANNING;
+        const { maxParcels, maxParcelChanges } =
+          this.deps.markets.get(market.marketId).scanning ?? NO_SCANNING;
         const labels = labelsFor(delivery.id, input.parcels, maxParcels);
         const stored = await this.deps.custody.labelsOf(market, delivery.id);
         if (sameLabels(stored, labels)) {
@@ -685,6 +692,13 @@ export class SetParcels extends UseCase<SetParcelsInput, ParcelsSet, DeliveryFai
         ) {
           return err(PARCELS_LOCKED);
         }
+        // The booking's list is the first; each change adds one (Hassan M2: bounded log).
+        const lists = await this.deps.custody.labelledLists(
+          market,
+          delivery.id,
+          maxParcelChanges + 1,
+        );
+        if (lists > maxParcelChanges) return err(TOO_MANY_CHANGES);
         const at = this.deps.clock.now();
         const labelled: CustodyEntry[] = labels.map((label) => ({
           id: this.deps.ids.next<'CustodyEvent'>(),

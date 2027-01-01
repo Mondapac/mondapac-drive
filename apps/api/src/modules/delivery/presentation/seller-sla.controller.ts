@@ -44,6 +44,7 @@ const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'delivery.conflict': 409,
   'ready.too-late': 409,
   'parcel.locked': 409,
+  'parcel.too-many-changes': 409,
   'scorecard.week-ahead': 422,
   'validation.failed': 400,
   ...ACCESS_DENIED_STATUS,

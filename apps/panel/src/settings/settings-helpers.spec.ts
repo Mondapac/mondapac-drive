@@ -507,6 +507,7 @@ describe('parcel scanning (package 93)', () => {
       leaf('delivery.scanning.labelFormat', 'code128'),
       leaf('delivery.scanning.maxParcels', 10),
       leaf('delivery.scanning.pointRetentionDays', 7),
+      leaf('delivery.scanning.maxParcelChanges', 3),
       leaf('delivery.scanning.areas', {}),
       leaf('delivery.scanning.merchants', {}),
     ]);
@@ -517,6 +518,7 @@ describe('parcel scanning (package 93)', () => {
       'toggle',
       'days',
       'choice',
+      'count',
       'count',
     ]);
     for (const card of cards) {
