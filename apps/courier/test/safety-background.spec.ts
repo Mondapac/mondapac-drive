@@ -152,7 +152,7 @@ describe('the safety heartbeat from the background location task', () => {
       clearSession: () => Promise.resolve(),
       safety: {
         activeDelivery: () => activeDelivery,
-        now: clock.now,
+        now: () => clock.now(),
         syncReminders: (answer) => {
           synced.push(answer);
           return Promise.resolve();

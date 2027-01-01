@@ -22,8 +22,8 @@ TaskManager.defineTask<unknown>(LOCATION_TASK, (body: TaskBody) =>
     stopUpdates: stopTracking,
     clearSession,
     safety: {
-      activeDelivery: activeJobMemory.current,
-      now: systemClock.now,
+      activeDelivery: () => activeJobMemory.current(),
+      now: () => systemClock.now(),
       syncReminders: syncSafetyReminders,
     },
   }),
