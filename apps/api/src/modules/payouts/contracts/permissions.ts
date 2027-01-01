@@ -19,6 +19,13 @@ export const ACCOUNT_ONBOARD = definePermission('payouts', {
   protected: false,
 });
 
+/** Cash out one's own settled earnings to a debit card now, for a fee (handoff 97). */
+export const INSTANT_REQUEST = definePermission('payouts', {
+  key: 'payouts.instant.request',
+  scope: 'courier',
+  protected: false,
+});
+
 /** See couriers' balances and the payout lines of every run (held, unresolved, failed, ...). */
 export const LEDGER_VIEW = definePermission('payouts', {
   key: 'payouts.ledger.view',
@@ -44,6 +51,7 @@ export const LINE_SETTLE = definePermission('payouts', {
 export const PAYOUTS_PERMISSIONS = declarePermissions('payouts', [
   EARNINGS_VIEW,
   ACCOUNT_ONBOARD,
+  INSTANT_REQUEST,
   LEDGER_VIEW,
   ADJUSTMENT_RECORD,
   LINE_SETTLE,

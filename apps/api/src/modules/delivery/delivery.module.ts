@@ -63,6 +63,7 @@ import {
   type RecipientPins,
 } from './application/ports';
 import { UploadProofPhoto } from './application/use-cases/upload-proof-photo.use-case';
+import { DeliveryContacts } from './contracts/delivery-contacts.contract';
 import {
   CancelDelivery,
   DispatchDelivery,
@@ -95,6 +96,11 @@ import {
 } from './application/use-cases/dispatch-link.use-case';
 import { CancelBooking, ViewBooking } from './application/use-cases/merchant-deliveries.use-case';
 import { QuoteDelivery } from './application/use-cases/quote-delivery.use-case';
+import {
+  ListBookings,
+  SimulateCourierStep,
+  UpdateBookingInstructions,
+} from './application/use-cases/merchant-api.use-case';
 import {
   DeliveryBillingView,
   DeliveryDispatchView,
@@ -317,9 +323,9 @@ function scorecardUseCase<U>(
     pricingProvider,
     {
       provide: QuoteDelivery,
-      inject: [USE_CASE_GATE, DeliveryPricing],
-      useFactory: (gate: UseCaseGate, pricing: DeliveryPricing) =>
-        new QuoteDelivery(gate, { pricing }),
+      inject: [USE_CASE_GATE, DeliveryPricing, CLOCK],
+      useFactory: (gate: UseCaseGate, pricing: DeliveryPricing, clock: Clock) =>
+        new QuoteDelivery(gate, { pricing, clock }),
     },
     {
       provide: BookDelivery,
@@ -346,6 +352,10 @@ function scorecardUseCase<U>(
     },
     deliveryUseCase(ViewBooking),
     deliveryUseCase(CancelBooking),
+    // The public merchant API v1 (package 104).
+    deliveryUseCase(ListBookings),
+    deliveryUseCase(UpdateBookingInstructions),
+    deliveryUseCase(SimulateCourierStep),
     deliveryUseCase(ViewAssignment),
     {
       provide: ReportAssignmentEvent,
@@ -530,6 +540,12 @@ function scorecardUseCase<U>(
     deliveryUseCase(RecordAutoArrival),
     deliveryUseCase(UndoAutoArrival),
     {
+      provide: DeliveryContacts,
+      inject: [DELIVERY_REPOSITORY, UNIT_OF_WORK],
+      useFactory: (deliveries: DeliveryRepository, unitOfWork: UnitOfWork) =>
+        new DeliveryContacts({ deliveries, unitOfWork }),
+    },
+    {
       provide: DeliveryRecipients,
       inject: [...DELIVERY_DEPENDENCIES, RECIPIENT_PINS],
       useFactory: (
@@ -569,6 +585,15 @@ function scorecardUseCase<U>(
     ViewAssignment,
     ViewDelivery,
     DeliveryFeedbackFacts,
+    DeliveryContacts,
+    // The merchant's use cases, for the public merchant API v1 (package 104).
+    QuoteDelivery,
+    BookDelivery,
+    ViewBooking,
+    CancelBooking,
+    ListBookings,
+    UpdateBookingInstructions,
+    SimulateCourierStep,
   ],
 })
 export class DeliveryModule {}

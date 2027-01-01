@@ -59,3 +59,27 @@ export const linesQuery = z.strictObject({
 });
 
 export { DEFAULT_LINE_PAGE_SIZE };
+
+/**
+ * The merchant's fee-line listing (package 109): one delivery (`deliveryId` or
+ * `externalReference`), lines recorded from an instant (`recordedFrom`, ISO 8601 with offset),
+ * the page after `after` (the previous page's `next`), `limit` 1..200 (default 100).
+ */
+export const merchantFeeLinesQuery = z.strictObject({
+  deliveryId: z
+    .uuid()
+    .transform((value) => value.toLowerCase())
+    .optional(),
+  externalReference: z.string().min(1).max(128).optional(),
+  recordedFrom: z.iso
+    .datetime({ offset: true })
+    .transform((value) => Temporal.Instant.from(value))
+    .optional(),
+  after: z
+    .uuid()
+    .transform((value) => value.toLowerCase())
+    .optional(),
+  limit: queryNumber(200).optional(),
+});
+
+export const DEFAULT_MERCHANT_LINE_PAGE = 100;

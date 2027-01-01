@@ -171,6 +171,11 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // AI gateway lite (handoff 84): "why is this delivery late" on a click
     // (delivery.delivery.view, admins). A labelled suggestion: never stored, changes nothing.
     'delivery/admin/deliveries/:id/ai/delay-explanation',
+    // Calls and chat (handoff 90): write in a delivery's dispatch chat, resolve a reported
+    // message and close a relay request.
+    'communications/admin/deliveries/:id/messages',
+    'communications/admin/reports/:id/resolve',
+    'communications/admin/relays/:id/close',
     // Drive settlement (package 67): issue a statement (billing.statement.issue, protected,
     // audited; the body carries the expected version).
     'billing/admin/statements/:id/issue',
@@ -209,6 +214,9 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'identity/admin/roles/:id',
     'fleet/admin/couriers/:id/tax-registration',
     'fleet/admin/couriers/:id/vehicles/:id/capacity',
+    // Public merchant API (package 104): the scopes and request limit of one API key
+    // (identity.merchant-api-key.issue, protected, audited).
+    'merchant-api/admin/merchants/:id/keys/:id/profile',
   ],
   DELETE: [
     'identity/admin/roles/:id',

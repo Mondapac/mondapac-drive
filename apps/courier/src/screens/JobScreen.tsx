@@ -12,6 +12,7 @@ import type {
 import { checkReading, needsColdChain } from '../domain/cold-chain';
 import { canDeclineDirect, canReportFailure, currentStop, nextStep } from '../domain/job-flow';
 import { directionsUrlFor, webDirectionsUrl } from '../domain/navigation';
+import { ContactActions } from '../chat/ContactActions';
 import { ColdStrip } from '../components/ColdStrip';
 import { JobFeedback } from '../feedback/JobFeedback';
 import { PlaceNotes } from '../place-notes/PlaceNotes';
@@ -46,9 +47,10 @@ import { makeStyles, radius, space, text } from '../ui/theme';
 interface Props {
   readonly deliveryId: string;
   readonly onDone: () => void;
+  readonly onOpenChat?: (deliveryId: string) => void;
 }
 
-export function JobScreen({ deliveryId, onDone }: Props) {
+export function JobScreen({ deliveryId, onDone, onOpenChat }: Props) {
   const { api } = useServices();
   const settings = useSettings();
   const job = useQuery({
@@ -71,17 +73,19 @@ export function JobScreen({ deliveryId, onDone }: Props) {
       </Screen>
     );
   }
-  return <JobSteps job={job.data} settings={settings} onDone={onDone} />;
+  return <JobSteps job={job.data} settings={settings} onDone={onDone} onOpenChat={onOpenChat} />;
 }
 
 function JobSteps({
   job,
   settings,
   onDone,
+  onOpenChat,
 }: {
   readonly job: Job;
   readonly settings: CourierSettings;
   readonly onDone: () => void;
+  readonly onOpenChat: Props['onOpenChat'];
 }) {
   const { api } = useServices();
   const { outbox, entries, refusals } = useOutbox();
@@ -416,6 +420,13 @@ function JobSteps({
       {stop && stopKind && <StopCard stop={stop} kind={stopKind} />}
       {feedback}
       {stopKind && <PlaceNotes key={stopKind} deliveryId={job.id} stop={stopKind} />}
+      {stop && (
+        <ContactActions
+          deliveryId={job.id}
+          recipientName={stopKind === 'dropoff' ? stop.contactName : null}
+          onOpenChat={onOpenChat}
+        />
+      )}
       {waitingNotice}
       {error && <Notice tone="danger" text={errorMessage(error)} />}
 
@@ -492,13 +503,6 @@ function StopCard({ stop, kind }: { readonly stop: Stop; readonly kind: 'pickup'
           tone="primary"
           testID="job-navigate"
           onPress={navigate}
-        />
-        <IconButton
-          icon="phone"
-          label={t('job.callContact', { name: stop.contactName })}
-          caption={t('job.call')}
-          testID="job-call"
-          onPress={() => void Linking.openURL(`tel:${stop.contactPhone}`)}
         />
       </View>
     </Card>

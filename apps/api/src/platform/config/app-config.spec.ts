@@ -9,6 +9,15 @@ function loadAppConfig(env: Record<string, string | undefined>) {
 }
 
 describe('loadAppConfig', () => {
+  it('takes the webhook base URL as an origin only', () => {
+    const load = (url: string) =>
+      loadAppConfig({ HOSTED_MARKETS: 'AU', COMMUNICATIONS_WEBHOOK_BASE_URL: url })
+        .communicationsWebhookBaseUrl;
+    expect(load('https://api.drive.example')).toBe('https://api.drive.example');
+    expect(load('https://api.drive.example/')).toBe('https://api.drive.example/');
+    expect(() => load('https://api.drive.example/api')).toThrow('origin only');
+  });
+
   it('applies defaults and parses the hosted markets list', () => {
     const config = loadAppConfig({ HOSTED_MARKETS: 'AU, ZZ' });
 
@@ -31,6 +40,7 @@ describe('loadAppConfig', () => {
       edgeTrust: null,
       redisUrl: null,
       paymentProvider: null,
+      communicationsWebhookBaseUrl: null,
       metrics: null,
       aiModels: {
         killSwitch: false,

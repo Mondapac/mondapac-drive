@@ -74,6 +74,12 @@ export interface DeliveryState {
   readonly merchantId: string;
   /** The merchant's own reference, such as a marketplace sub-order id. Unique per merchant. */
   readonly externalReference: string;
+  /**
+   * The short order reference the recipient sees (SMS, tracking page), when the merchant gave
+   * one apart from `externalReference` (package 109): 1 to 32 of `A-Z a-z 0-9 - _ #`. Absent,
+   * the recipient sees `externalReference`. Webhooks and idempotency keep `externalReference`.
+   */
+  readonly displayReference?: string;
   readonly serviceAreaCode: string;
   readonly pickup: Stop;
   readonly dropoff: Stop;

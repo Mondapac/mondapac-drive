@@ -140,6 +140,58 @@
     }
   },
   {
+    "action": "communications.message.sent",
+    "targetType": "communications.delivery",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "messageId": "id"
+    }
+  },
+  {
+    "action": "communications.relay.closed",
+    "targetType": "communications.relay",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "deliveryId": "id"
+    }
+  },
+  {
+    "action": "communications.report.resolved",
+    "targetType": "communications.report",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "deliveryId": "id"
+    }
+  },
+  {
+    "action": "communications.reports.viewed",
+    "targetType": "communications.report-list",
+    "targetId": "enumOf(open|resolved)",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "count": "integer",
+      "reportIds": "listOf(id, max 100)"
+    }
+  },
+  {
+    "action": "communications.transcript.viewed",
+    "targetType": "communications.delivery",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "calls": "integer",
+      "messages": "integer"
+    }
+  },
+  {
     "action": "delivery.credit.requested",
     "targetType": "delivery.delivery",
     "targetId": "id",
@@ -952,6 +1004,18 @@
     }
   },
   {
+    "action": "merchant-api.key-profile.set",
+    "targetType": "merchant-api.key",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "merchantId": "id",
+      "requestsPerMinute": "integer",
+      "scopes": "listOf(enumOf(quotes-write|deliveries-read|deliveries-write|webhooks-read|webhooks-write), max 5)"
+    }
+  },
+  {
     "action": "notifications.recipient-sms.resent",
     "targetType": "notifications.sms",
     "targetId": "id",
@@ -983,7 +1047,7 @@
     "actors": ["authenticated"],
     "before": null,
     "after": {
-      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled|delivery.delayed|delivery.recipient-request), max 5)",
+      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled|delivery.delayed|delivery.recipient-request|delivery.fee-line-recorded), max 6)",
       "secretVersion": "integer"
     }
   },
@@ -1003,10 +1067,10 @@
     "targetId": "id",
     "actors": ["authenticated"],
     "before": {
-      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled|delivery.delayed|delivery.recipient-request), max 5)"
+      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled|delivery.delayed|delivery.recipient-request|delivery.fee-line-recorded), max 6)"
     },
     "after": {
-      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled|delivery.delayed|delivery.recipient-request), max 5)"
+      "eventTypes": "listOf(enumOf(delivery.booked|delivery.status-changed|delivery.cancelled|delivery.delayed|delivery.recipient-request|delivery.fee-line-recorded), max 6)"
     }
   },
   {
@@ -1033,6 +1097,18 @@
       "entryId": "id",
       "reason": "enumOf(bonus|correction|damage-claim|other)",
       "tax": "money"
+    }
+  },
+  {
+    "action": "payouts.instant.requested",
+    "targetType": "payouts.courier",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "fee": "money",
+      "gross": "money",
+      "instantPayoutId": "id"
     }
   },
   {
@@ -1116,7 +1192,7 @@
     "after": {
       "effectiveFrom": "instant",
       "proposedBy": "id",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|forecasting|tracking-page)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|forecasting|tracking-page|quote-terms|payouts-instant|communications|merchant-api)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valuesDigest": "listOf(integer, max 8)"
     }
@@ -1130,7 +1206,7 @@
     "after": {
       "effectiveFrom": "instant",
       "resetToDefaults": "boolean",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|forecasting|tracking-page)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|forecasting|tracking-page|quote-terms|payouts-instant|communications|merchant-api)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valueCount": "integer",
       "valuesDigest": "listOf(integer, max 8)"

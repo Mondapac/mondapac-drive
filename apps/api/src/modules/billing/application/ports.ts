@@ -65,8 +65,46 @@ export interface FeeLineRepository {
   ): Promise<{ readonly lines: FeeLine[]; readonly total: number }>;
   /** Sets the statement on the open lines the selector names; answers how many it took. */
   assign(market: MarketContext, selector: LineSelector, statementId: string): Promise<number>;
+  /** One line by id (package 109). */
+  findById(market: MarketContext, id: string): Promise<FeeLine | undefined>;
+  /**
+   * What a delivery's lines sum to so far, every kind (credits negative), in its currency; only
+   * the merchant's lines when `merchantId` is given; only the lines recorded up to and including
+   * `upTo` when given (a webhook's total as of its line, package 109).
+   */
+  deliveryTotal(
+    market: MarketContext,
+    deliveryId: string,
+    merchantId?: string,
+    upTo?: Pick<FeeLine, 'id' | 'createdAt'>,
+  ): Promise<DeliveryFeeTotal | undefined>;
+  /**
+   * A merchant's lines in the order they were recorded (created, then id), after the `after`
+   * line when given, at most `limit` (package 109).
+   */
+  merchantLines(market: MarketContext, query: MerchantLineQuery): Promise<FeeLine[]>;
 }
 export const FEE_LINE_REPOSITORY = Symbol('FeeLineRepository');
+
+/** What one delivery has been charged so far: the sum of its lines and the tax inside. */
+export interface DeliveryFeeTotal {
+  readonly amount: bigint;
+  readonly tax: bigint;
+  readonly currency: string;
+  readonly lines: number;
+}
+
+/** The merchant's fee-line listing (package 109). */
+export interface MerchantLineQuery {
+  readonly merchantId: string;
+  readonly deliveryId?: string;
+  readonly externalReference?: string;
+  /** Only lines recorded at or after this instant. */
+  readonly recordedFrom?: Temporal.Instant;
+  /** The last line of the previous page: lines recorded after it. */
+  readonly after?: string;
+  readonly limit: number;
+}
 
 export interface StatementFilter {
   readonly merchantId?: string;

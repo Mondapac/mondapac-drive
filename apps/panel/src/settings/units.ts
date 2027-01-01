@@ -18,6 +18,8 @@ export type Unit =
   | 'text'
   | 'toggle'
   | 'choice'
+  /** A list of host names, one per line. */
+  | 'hosts'
   /** US micro-dollars (the AI caps), shown as dollars. */
   | 'usd';
 
@@ -58,6 +60,7 @@ function placesOf(unit: Unit, currency: string): number {
 
 /** The text a field shows for an API value. */
 export function displayOf(unit: Unit, value: unknown, currency: string): string | boolean {
+  if (unit === 'hosts') return Array.isArray(value) ? value.join('\n') : '';
   if (unit === 'toggle') return value === true;
   if (unit === 'text' || unit === 'choice') return typeof value === 'string' ? value : '';
   if (typeof value !== 'number') return '';
@@ -67,10 +70,27 @@ export function displayOf(unit: Unit, value: unknown, currency: string): string 
   return scaledText(value, placesOf(unit, currency));
 }
 
+const HOST = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/u;
+
+/** Host names split on lines, commas or spaces, lower case, each once; null when one is not. */
+function hostsOf(text: string): readonly string[] | null {
+  const hosts = [
+    ...new Set(
+      text
+        .toLowerCase()
+        .split(/[\s,]+/u)
+        .filter((host) => host !== ''),
+    ),
+  ];
+  const fine = hosts.length <= 50 && hosts.every((host) => host.length <= 253 && HOST.test(host));
+  return fine ? hosts : null;
+}
+
 /** The API value of a field's text, or null when the text is not a value of the unit. */
 export function valueOf(unit: Unit, shown: string | boolean, currency: string): unknown {
   if (unit === 'toggle') return shown === true;
   if (typeof shown !== 'string') return null;
+  if (unit === 'hosts') return hostsOf(shown);
   if (unit === 'text' || unit === 'choice') return shown;
   if (unit === 'percent' || unit === 'kmh' || unit === 'factor') {
     const parsed = scaledValue(shown, 2);

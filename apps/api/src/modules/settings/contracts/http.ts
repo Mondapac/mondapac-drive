@@ -23,7 +23,11 @@ export type SettingSection =
   | 'seller-sla'
   | 'places'
   | 'forecasting'
-  | 'tracking-page';
+  | 'tracking-page'
+  | 'quote-terms'
+  | 'payouts-instant'
+  | 'communications'
+  | 'merchant-api';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
 

@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import { createHttpOpenShiftsApi } from '../open-shifts/api';
 import { createHttpPlacesApi } from '../place-notes/api';
 import { createHttpFeedbackApi } from '../feedback/api';
+import { chatHttp } from '../chat/chat-api';
 import {
   ApiError,
   type ActiveJobMemory,
@@ -37,6 +38,12 @@ import {
   onboardingRules,
   payoutOnboardingLink,
 } from './schemas';
+import {
+  courierStatement,
+  deliveryPay,
+  instantOverview,
+  requestedInstant,
+} from '../earnings/schemas';
 
 /** Statuses after which the courier has nothing left to do on a delivery. */
 const FINISHED: ReadonlySet<Job['status']> = new Set([
@@ -79,6 +86,10 @@ export const ROUTES = {
   payoutOnboarding: '/payouts/courier/me/onboarding-link',
   referral: '/agents/courier/referral',
   balance: (limit: number) => `/payouts/courier/me/balance?limit=${Math.trunc(limit)}`,
+  instant: '/payouts/courier/me/instant',
+  statement: (period: 'week' | 'year', format: 'json' | 'csv') =>
+    `/payouts/courier/me/statements?period=${period === 'year' ? 'year' : 'week'}&format=${format === 'csv' ? 'csv' : 'json'}`,
+  deliveryPay: (id: string) => `/payouts/courier/me/deliveries/${segment(id)}/pay`,
   pushDevice: '/notifications/courier/me/push-device',
 } as const;
 
@@ -142,10 +153,13 @@ export function createHttpCourierApi(options: Options): CourierApi {
     route: string | (() => string),
     schema: z.ZodType<T> | null,
     body?: unknown,
-    { authenticated = true }: { authenticated?: boolean } = {},
+    {
+      authenticated = true,
+      text: asText = false,
+    }: { authenticated?: boolean; text?: boolean } = {},
   ): Promise<T> {
     const path = typeof route === 'string' ? route : route();
-    const headers: Record<string, string> = { accept: 'application/json' };
+    const headers: Record<string, string> = { accept: asText ? 'text/csv' : 'application/json' };
     if (authenticated) {
       const session = options.session.current();
       if (!session) throw new ApiError(401, 'session.missing');
@@ -184,6 +198,7 @@ export function createHttpCourierApi(options: Options): CourierApi {
       const parsed = apiError.safeParse(json);
       throw new ApiError(response.status, parsed.success ? parsed.data.code : 'http.error');
     }
+    if (asText) return text as T;
     if (!schema) return undefined as T;
     const parsed = schema.safeParse(json);
     if (!parsed.success) throw new ApiError(response.status, 'response.invalid');
@@ -282,6 +297,15 @@ export function createHttpCourierApi(options: Options): CourierApi {
     referral: () => call('GET', ROUTES.referral, courierReferral),
     linkReferral: (code) => call('POST', ROUTES.referral, courierReferral, { code }),
     balance: (limit) => call('GET', () => ROUTES.balance(limit), earningsBalance),
+    instantOverview: () => call('GET', ROUTES.instant, instantOverview),
+    requestInstant: (amount, key) =>
+      call('POST', ROUTES.instant, requestedInstant, { amount, key }),
+    statement: (period) => call('GET', () => ROUTES.statement(period, 'json'), courierStatement),
+    statementCsv: (period) =>
+      call<string>('GET', () => ROUTES.statement(period, 'csv'), null, undefined, {
+        text: true,
+      }),
+    deliveryPay: (deliveryId) => call('GET', () => ROUTES.deliveryPay(deliveryId), deliveryPay),
     shiftPlan: () => call('GET', ROUTES.shiftPlan, courierShiftPlan),
     messages: () => call('GET', ROUTES.messages, courierMessages),
     route: async () => (await call('GET', ROUTES.route, courierRoute)).route,
@@ -294,6 +318,7 @@ export function createHttpCourierApi(options: Options): CourierApi {
     ...createHttpPlacesApi(call, segment),
     ...createHttpOpenShiftsApi(call, segment),
     ...createHttpFeedbackApi(call, segment),
+    ...chatHttp(call, segment),
   };
 }
 

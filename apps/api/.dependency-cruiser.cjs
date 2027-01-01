@@ -39,6 +39,10 @@ const COURIER_POSITIONS_CONTRACT_FILE =
 // UseCaseGate, for the recipient's tracking page feedback only (handoff 95). Not in index.ts.
 const DELIVERY_FEEDBACK_FACTS_CONTRACT_FILE =
   '^src/modules/delivery/contracts/delivery-feedback-facts\\.contract\\.ts$';
+// delivery's DeliveryContacts: the recipient's number without the UseCaseGate, for masked calls
+// and chat only (handoff 90). It is not exported by delivery's index.ts.
+const DELIVERY_CONTACTS_CONTRACT_FILE =
+  '^src/modules/delivery/contracts/delivery-contacts\\.contract\\.ts$';
 
 const MARKET_EXEMPTION_FILE = '^src/platform/market-context/no-market-context\\.decorator\\.ts$';
 const MARKET_EXEMPTION_IMPORTERS = [
@@ -376,6 +380,7 @@ module.exports = {
           INVENTORY_ORDERING_PORT_FILE,
           COURIER_POSITIONS_CONTRACT_FILE,
           DELIVERY_FEEDBACK_FACTS_CONTRACT_FILE,
+          DELIVERY_CONTACTS_CONTRACT_FILE,
         ],
       },
     },
@@ -423,6 +428,18 @@ module.exports = {
         pathNot: ['^src/modules/delivery/', '^src/modules/feedback/infrastructure/'],
       },
       to: { path: DELIVERY_FEEDBACK_FACTS_CONTRACT_FILE },
+    },
+    {
+      name: 'delivery-contacts-are-for-communications',
+      comment:
+        "Only communications' infrastructure imports delivery's DeliveryContacts " +
+        "(contracts/delivery-contacts.contract.ts): it reads a recipient's number without the " +
+        'UseCaseGate (handoff 90). Not an index.ts, so no re-export carries it further.',
+      severity: 'error',
+      from: {
+        pathNot: ['^src/modules/delivery/', '^src/modules/communications/infrastructure/'],
+      },
+      to: { path: DELIVERY_CONTACTS_CONTRACT_FILE },
     },
     {
       name: 'approved-seller-zones-contract-is-for-certification',

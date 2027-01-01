@@ -131,6 +131,32 @@ export const en = {
     } as Readonly<Record<string, string>>,
     errorOther: 'Something went wrong. Please try again.',
   },
+  /** The chat with the courier (package 90). */
+  chat: {
+    title: 'Chat with your courier',
+    log: 'Messages',
+    empty: 'No messages yet. Write here if your courier needs help finding you.',
+    you: 'You',
+    author: {
+      courier: 'Courier',
+      recipient: 'Recipient',
+      dispatcher: 'Support',
+      system: 'Automatic message',
+    },
+    quickReplies: 'Quick replies',
+    input: 'Message to your courier',
+    send: 'Send',
+    closed: 'This chat is closed.',
+    wait: 'Too many messages. Wait {seconds} seconds, then try again.',
+    failed: 'Your message was not sent. Try again.',
+    report: 'Report',
+    reportMessage: 'Report the message sent at {time}',
+    reason: 'Why are you reporting this message?',
+    sendReport: 'Send report',
+    cancel: 'Cancel',
+    reported: 'Reported',
+    reportFailed: 'The report was not sent. Try again.',
+  },
 } as const;
 
 /** The shape every language file has: the same keys, any text. */

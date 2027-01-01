@@ -107,6 +107,26 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.operations.manage'],
       },
+      // What a quote tells the merchant beside its price (package 109): one admin, audited.
+      {
+        id: 'quote-terms',
+        labelKey: 'settings.hub.link.quote-terms',
+        keywordsKey: 'settings.hub.words.quote-terms',
+        descriptionKey: 'settings.hub.about.quote-terms',
+        href: '/settings/quote-terms',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
+      // Package 90: masked calls, delivery chat, quick replies and transcript retention.
+      {
+        id: 'communications',
+        labelKey: 'settings.hub.link.communications',
+        keywordsKey: 'settings.hub.words.communications',
+        descriptionKey: 'settings.hub.about.communications',
+        href: '/settings/communications',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
     ],
   },
   // Package 69: the Market's settings, as versioned changes over the Market file.
@@ -256,6 +276,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.pricing.propose'],
       },
+      // Cash out now (handoff 97): money, so two admins.
+      {
+        id: 'payouts-instant',
+        labelKey: 'settings.hub.link.payouts-instant',
+        keywordsKey: 'settings.hub.words.payouts-instant',
+        descriptionKey: 'settings.hub.about.payouts-instant',
+        href: '/settings/payouts-instant',
+        view: ['settings.market.view'],
+        manage: ['settings.pricing.propose'],
+      },
       // Vehicle types and required documents: two admins (a change can relax vetting).
       {
         id: 'courier-rules',
@@ -314,6 +344,23 @@ export const settingsGroups: readonly SettingsGroup[] = [
         keywordsKey: 'settings.hub.words.tracking-page',
         descriptionKey: 'settings.hub.about.tracking-page',
         href: '/settings/tracking-page',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
+    ],
+  },
+  // The public merchant API v1 and the store plugins (package 104).
+  {
+    id: 'integrations',
+    labelKey: 'settings.hub.group.integrations',
+    icon: 'link',
+    links: [
+      {
+        id: 'merchant-api',
+        labelKey: 'settings.hub.link.merchant-api',
+        keywordsKey: 'settings.hub.words.merchant-api',
+        descriptionKey: 'settings.hub.about.merchant-api',
+        href: '/settings/merchant-api',
         view: ['settings.market.view'],
         manage: ['settings.operations.manage'],
       },

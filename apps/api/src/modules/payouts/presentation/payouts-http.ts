@@ -1,6 +1,7 @@
 import { HttpException } from '@nestjs/common';
 import type { Money, Result } from '@mondapac-drive/shared-kernel';
 import { ZodError } from 'zod';
+import type { InstantPayout } from '../domain/instant-payout';
 import type { LedgerEntry } from '../domain/ledger';
 import type { PayoutLine } from '../domain/payout-run';
 
@@ -15,6 +16,20 @@ const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'payouts.settle-too-early': 409,
   'payouts.not-a-contractor': 409,
   'payouts.provider-unavailable': 503,
+  'payouts.delivery-not-found': 404,
+  'payouts.invalid-key': 400,
+  'payouts.instant-busy': 409,
+  'payouts.instant-off': 409,
+  'payouts.instant-shadow': 409,
+  'payouts.instant-closed-hours': 409,
+  'payouts.instant-not-eligible': 409,
+  'payouts.instant-run-in-progress': 409,
+  'payouts.instant-below-minimum': 422,
+  'payouts.instant-above-maximum': 422,
+  'payouts.instant-over-available': 422,
+  'payouts.instant-daily-cap': 422,
+  'payouts.instant-daily-count': 409,
+  'payouts.instant-fee-too-high': 422,
   'payouts.provider-refused': 502,
   'access.unauthenticated': 401,
   'access.denied': 403,
@@ -84,4 +99,15 @@ export const lineBody = (line: PayoutLine) => ({
   reversedAmount: moneyBody(line.reversedAmount),
   createdAt: line.createdAt.toString(),
   updatedAt: line.updatedAt.toString(),
+});
+
+/** A cash-out for its courier: never the account paid (`destination`) nor the provider's ids. */
+export const instantBody = (payout: InstantPayout) => ({
+  id: payout.id,
+  gross: moneyBody(payout.gross),
+  fee: moneyBody(payout.fee),
+  net: moneyBody(payout.net),
+  status: payout.status,
+  requestedAt: payout.requestedAt.toString(),
+  updatedAt: payout.updatedAt.toString(),
 });

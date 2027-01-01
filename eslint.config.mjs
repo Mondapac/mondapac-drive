@@ -343,6 +343,8 @@ export default tseslint.config(
       '**/coverage/**',
       '**/node_modules/**',
       '**/generated/**',
+      // The store plugins (package 104): self-contained, built and tested on their own.
+      'integrations/**',
       // Files the Expo CLI generates in the courier app.
       '**/.expo/**',
       // MapLibre's worker, copied unchanged by apps/panel/scripts/copy-maplibre-worker.mjs.

@@ -85,7 +85,9 @@
     "reports": "Reports",
     "places": "Places",
     "forecast": "Demand forecast",
-    "feedback": "Feedback"
+    "feedback": "Feedback",
+    "communications": "Calls and chat",
+    "api-clients": "API clients"
   },
   "home": {
     "title": "Dashboard",
@@ -1873,7 +1875,13 @@
         "dispatch": "Dispatch settings",
         "operations": "Operations settings"
       },
-      "feedback": "Ratings and feedback"
+      "feedback": "Ratings and feedback",
+      "communications": {
+        "transcript": "Chat transcripts and calls",
+        "chat": "Dispatch chat",
+        "report": "Reported messages",
+        "relay": "Relay requests"
+      }
     },
     "delivery": {
       "delivery": {
@@ -2143,6 +2151,28 @@
         },
         "manage": {
           "label": "Close reviews, problem reports and requests"
+        }
+      }
+    },
+    "communications": {
+      "transcript": {
+        "view": {
+          "label": "Read a delivery's chat and call log"
+        }
+      },
+      "chat": {
+        "dispatch": {
+          "label": "Write to couriers in the dispatch chat"
+        }
+      },
+      "report": {
+        "manage": {
+          "label": "See and resolve reported messages"
+        }
+      },
+      "relay": {
+        "manage": {
+          "label": "See and close relay requests"
         }
       }
     }
@@ -2974,7 +3004,8 @@
         "couriers": "Couriers",
         "ai": "AI assistant",
         "places": "Places",
-        "tracking-page": "Tracking page"
+        "tracking-page": "Tracking page",
+        "integrations": "Integrations"
       },
       "link": {
         "admins": "Admins",
@@ -3000,7 +3031,11 @@
         "eta-watch": "Delay alerts and rescue",
         "places": "Places and arrival",
         "forecasting": "Demand forecast",
-        "tracking-page": "Tracking page and ratings"
+        "tracking-page": "Tracking page and ratings",
+        "quote-terms": "Quote ETA and validity",
+        "payouts-instant": "Cash out now",
+        "communications": "Calls and chat",
+        "merchant-api": "Merchant API"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -3026,7 +3061,11 @@
         "eta-watch": "When a delivery counts as at risk or late, who is told, and whether it can move to another courier by itself",
         "places": "Automatic arrival at a stop, courier notes and access codes, learned pins and address warnings (needs a second admin)",
         "forecasting": "Expected deliveries, suggested couriers, open shifts for gig couriers, and holidays and promotions",
-        "tracking-page": "What recipients can do on the tracking page, ratings both ways, tips, languages and how long feedback is kept (needs a second admin)"
+        "tracking-page": "What recipients can do on the tracking page, ratings both ways, tips, languages and how long feedback is kept (needs a second admin)",
+        "quote-terms": "How long a merchant’s quote stays valid and the pickup and drop-off times it shows",
+        "payouts-instant": "Couriers move settled earnings to a debit card in minutes, for a fee, with daily limits (needs a second admin)",
+        "communications": "Masked calling, delivery chat, quick replies and how long transcripts are kept",
+        "merchant-api": "The public API for other store systems: access, limits, sandbox and plugins"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -3052,7 +3091,11 @@
         "eta-watch": "eta watch delay late at risk alert rescue reassign automatic shadow sms webhook cold chain",
         "places": "places address geofence arrival radius notes gate door access code retention pin entrance parking warning",
         "forecasting": "forecast demand shifts gaps couriers promotion holiday accuracy mape",
-        "tracking-page": "tracking page recipient instructions safe place reschedule redelivery proof photo problem rating stars tags tip languages retention feedback"
+        "tracking-page": "tracking page recipient instructions safe place reschedule redelivery proof photo problem rating stars tags tip languages retention feedback",
+        "quote-terms": "quote, eta, expiry, valid, merchant, marketplace, arrival",
+        "payouts-instant": "instant payout cash out debit card fee daily cap minimum hours stripe earnings",
+        "communications": "phone, masking, messages, chat, quick replies, sms, blocked words, retention",
+        "merchant-api": "api, developer, shopify, woocommerce, webhook, sandbox, rate limit, integration"
       }
     },
     "optional": "optional",
@@ -3155,7 +3198,8 @@
       "choice": "choice",
       "metres": "m",
       "usd": "US$",
-      "hours": "hours"
+      "hours": "hours",
+      "hosts": "host names"
     },
     "unit-error": {
       "money": "Enter an amount, like 12.50.",
@@ -3173,7 +3217,8 @@
       "choice": "Choose one.",
       "metres": "Enter a whole number of metres, like 500.",
       "usd": "Enter an amount in US dollars, like 2.50.",
-      "hours": "Enter a whole number of hours."
+      "hours": "Enter a whole number of hours.",
+      "hosts": "Enter host names like shop.example.com, one per line, at most 50."
     },
     "card": {
       "vehicle": "Vehicle: {vehicle}",
@@ -3220,6 +3265,8 @@
       "ai-residency": "Where data is processed",
       "seller-ready": "Order ready signal",
       "seller-targets": "Scorecard targets",
+      "quote-validity": "Quote validity",
+      "quote-eta": "Estimated times on a quote",
       "eta-watch": "Watch",
       "eta-watch-who": "Who is told",
       "eta-watch-rescue": "Automatic rescue",
@@ -3237,7 +3284,19 @@
       "track-ratings": "Ratings",
       "track-problems": "Problem reports",
       "track-tips": "Tips",
-      "track-retention": "How long things are kept"
+      "track-retention": "How long things are kept",
+      "instant-switch": "Cash out now",
+      "instant-fee": "Fee to the courier",
+      "instant-limits": "Limits",
+      "instant-hours": "Hours",
+      "comms-masking": "Masked calling",
+      "comms-chat": "Delivery chat",
+      "comms-retention": "Keeping transcripts",
+      "api-access": "Access",
+      "api-limits": "Limits",
+      "api-sandbox": "Sandbox",
+      "api-plugins": "Store plugins",
+      "api-hosts": "Webhook hosts"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3337,6 +3396,10 @@
       "seller-prep-target": "Prepared on time, target %",
       "seller-not-ready-max": "Not ready, most %",
       "seller-wait-target": "Average courier wait, target",
+      "quote-valid": "Quote valid for",
+      "quote-pickup-eta": "Pickup ETA",
+      "quote-average-speed": "Average speed",
+      "quote-dropoff-stop": "Time at the drop-off",
       "eta-watch-state": "Delay watch",
       "eta-watch-interval": "Check every",
       "eta-watch-risk-minutes": "At risk within",
@@ -3409,7 +3472,42 @@
       "track-tip-window": "Time to tip",
       "track-keep-instructions": "Keep instructions and safe place",
       "track-keep-feedback": "Keep ratings, reports and requests",
-      "track-keep-photo": "Show the proof photo for"
+      "track-keep-photo": "Show the proof photo for",
+      "instant-state": "Cash out now",
+      "instant-fee-fixed": "Fixed fee",
+      "instant-fee-share": "Fee share",
+      "instant-fee-minimum": "Lowest fee",
+      "instant-minimum": "Smallest cash-out",
+      "instant-maximum": "Largest cash-out",
+      "instant-daily-cap": "Daily cap",
+      "instant-per-day": "Cash-outs a day",
+      "instant-settle": "Settling time",
+      "instant-hours-from": "Open from",
+      "instant-hours-to": "Open until",
+      "comms-masking": "Mask phone numbers on calls",
+      "comms-provider": "Call provider",
+      "comms-session": "Keep calls and chat open after the delivery ends",
+      "comms-code": "How long a call code works",
+      "comms-sms-relay": "Send courier messages to the recipient by SMS",
+      "comms-callback": "When a recipient calls the Drive number",
+      "comms-recipient-chat": "Chat between courier and recipient",
+      "comms-dispatcher-chat": "Chat between courier and dispatch",
+      "comms-max-length": "Longest message, in characters",
+      "comms-rate": "Messages one person may send in 10 minutes",
+      "comms-redact": "Hide contact details in messages",
+      "comms-retention": "Keep transcripts and call logs for",
+      "comms-wrong-codes": "Wrong call codes allowed per Drive number each minute",
+      "api-enabled": "Public API",
+      "api-open-sign-up": "Open sign-up",
+      "api-default-limit": "Default requests per minute",
+      "api-max-limit": "Highest requests per minute",
+      "api-idempotency-hours": "Hours an idempotency key is kept",
+      "api-default-page": "Default page size",
+      "api-max-page": "Largest page size",
+      "api-sandbox": "Sandbox",
+      "api-shopify": "Shopify plugin",
+      "api-woocommerce": "WooCommerce plugin",
+      "api-webhook-hosts": "Allowed webhook hosts"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3508,6 +3606,10 @@
       "seller-prep-target": "The share of orders a seller should prepare on time. Below it, the scorecard marks the seller.",
       "seller-not-ready-max": "The largest share of pickups where the order may not be ready. Above it, the scorecard marks the seller.",
       "seller-wait-target": "The longest average wait at a seller’s pickup. Above it, the scorecard marks the seller.",
+      "quote-valid": "A quote tells the merchant to quote again after this many minutes. Drive does not hold prices: a booking with the quoted total is refused if the price has changed.",
+      "quote-pickup-eta": "The minutes to the pickup an on-demand quote shows.",
+      "quote-average-speed": "The speed the drop-off estimate takes over the quoted distance.",
+      "quote-dropoff-stop": "Minutes at the drop-off added to the estimate. The drop-off ETA is the pickup ETA, plus the drive, plus this.",
       "eta-watch-state": "Compares each open delivery's expected arrival with its due time.",
       "eta-watch-interval": "From 30 to 600 seconds.",
       "eta-watch-risk-minutes": "A delivery is at risk when its expected arrival is within this many minutes of the due time. From 0 to 120.",
@@ -3574,7 +3676,35 @@
       "track-tips-enabled": "Paid to the courier in full. Needs the payment gateway of package 105.",
       "track-tip-window": "Hours after delivery.",
       "track-keep-instructions": "Days after the last change.",
-      "track-keep-photo": "Days after delivery."
+      "track-keep-photo": "Days after delivery.",
+      "instant-state": "Off: couriers wait for the scheduled payout. Shadow: the app shows what a cash-out would pay, but none is made. On: a contractor with a payout account can cash out settled earnings to a debit card. The scheduled payout always pays the rest.",
+      "instant-fee-fixed": "Charged on every cash-out, on top of the share.",
+      "instant-fee-share": "Share of the amount cashed out, added to the fixed fee.",
+      "instant-fee-minimum": "A cash-out never costs less than this.",
+      "instant-minimum": "The smallest amount a courier can cash out, fee included.",
+      "instant-maximum": "The most one cash-out can take, fee included. Not above the daily cap.",
+      "instant-daily-cap": "The most one courier can cash out in a local day, fees included.",
+      "instant-per-day": "How many times one courier can cash out in a local day.",
+      "instant-settle": "Earnings younger than this wait, so a delivery reversed soon after is not paid out already.",
+      "instant-hours-from": "Local time, HH:MM. A cash-out can be asked from this time.",
+      "instant-hours-to": "Local time, HH:MM. Before the opening time means the hours run past midnight; the same time means all day.",
+      "comms-masking": "Courier and recipient see only a Drive number.",
+      "comms-provider": "With no provider, a dispatcher passes calls on.",
+      "comms-sms-relay": "Sent from the Drive number.",
+      "comms-recipient-chat": "The recipient uses the tracking page.",
+      "comms-redact": "Phone numbers and email addresses are removed.",
+      "comms-wrong-codes": "After this many, the line hangs up.",
+      "api-enabled": "Off: every API call from a client is refused.",
+      "api-open-sign-up": "Outside stores may sign themselves up.",
+      "api-default-limit": "For keys without their own limit.",
+      "api-max-limit": "No key may be given more than this.",
+      "api-idempotency-hours": "A repeated request with the same key gets the same answer in this time.",
+      "api-default-page": "Rows of a list when the request names none.",
+      "api-max-page": "The most rows one request may ask for.",
+      "api-sandbox": "Test keys and a simulated courier. Works only where the Market file allows a sandbox.",
+      "api-shopify": "Offered in the panel and the docs.",
+      "api-woocommerce": "Offered in the panel and the docs.",
+      "api-webhook-hosts": "One host per line; its sub-domains are included. Empty: any public host."
     },
     "day": {
       "mon": "Monday",
@@ -3700,6 +3830,19 @@
         "off": "Off",
         "shadow": "Shadow (panel only)",
         "on": "On"
+      },
+      "instant-state": {
+        "off": "Off",
+        "shadow": "Shadow (show only)",
+        "on": "On"
+      },
+      "comms-provider": {
+        "twilio": "Twilio",
+        "none": "No provider"
+      },
+      "comms-callback": {
+        "dispatcher": "Put them through to dispatch",
+        "message": "Play a message"
       }
     },
     "windows": {
@@ -4044,6 +4187,46 @@
           "ur": "Urdu",
           "tr": "Turkish"
         }
+      }
+    },
+    "comms": {
+      "label": {
+        "pool-numbers": "Drive pool numbers",
+        "blocked-words": "Blocked words",
+        "quick-replies": "Quick replies",
+        "dialable-prefixes": "Allowed number prefixes"
+      },
+      "pool": {
+        "label": "Numbers, one per line",
+        "help": "Drive's own numbers in international form, starting with +. Never a courier's or recipient's number."
+      },
+      "blocked": {
+        "label": "Words, one per line",
+        "help": "These words are replaced with stars in chat messages."
+      },
+      "quick": {
+        "help": "Ready-made messages couriers and recipients can send with one tap, in each language.",
+        "courier": "For couriers",
+        "recipient": "For recipients",
+        "none": "No quick replies yet.",
+        "language": "Language tag",
+        "language-help": "For example en or fa.",
+        "replies": "Replies in {language}",
+        "replies-help": "One reply per line, shown in this order.",
+        "add": "Add a language",
+        "add-name": "Add a language: {audience}",
+        "remove": "Remove language",
+        "remove-name": "Remove language {language}: {audience}"
+      },
+      "error": {
+        "pool-numbers": "Each number needs + and the country code, and may appear once.",
+        "blocked-words": "Check the blocked words.",
+        "quick-replies": "Each language needs a valid tag used once, and at least one reply.",
+        "dialable-prefixes": "Each prefix is + followed by digits, and may appear once."
+      },
+      "prefixes": {
+        "label": "Prefixes, one per line",
+        "help": "A recipient's number must start with one of these before Drive calls or texts it. Each starts with + and the country code."
       }
     }
   },
@@ -5948,6 +6131,240 @@
         "failed": "{amount}, failed",
         "expired": "{amount}, expired"
       }
+    }
+  },
+  "communications": {
+    "title": "Calls and chat",
+    "intro": "Messages people reported, and calls a dispatcher has to pass on.",
+    "no-access": {
+      "title": "You don't have access to calls and chat",
+      "body": "Your role doesn't include it."
+    },
+    "tabs": {
+      "label": "Calls and chat lists",
+      "reports": "Reported messages",
+      "relays": "Relay requests"
+    },
+    "show": {
+      "label": "Which items to show",
+      "open": "Open",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "more": "Next page",
+    "delivery": "Delivery",
+    "delivery-link": "Delivery {id}",
+    "actions": "Actions",
+    "cancel": "Cancel",
+    "note": "Note (optional)",
+    "note-line": "Note: {note}",
+    "filtered": "Filtered",
+    "channel": {
+      "recipient": "Recipient chat",
+      "dispatch": "Dispatch chat"
+    },
+    "author": {
+      "courier": "Courier",
+      "recipient": "Recipient",
+      "dispatcher": "Dispatcher",
+      "system": "System"
+    },
+    "via": {
+      "app": "Courier app",
+      "web": "Tracking page",
+      "sms": "SMS",
+      "panel": "Panel"
+    },
+    "card": {
+      "title": "Conversation",
+      "unavailable": "The conversation could not be loaded. Reload the page to try again.",
+      "messages": "Messages",
+      "no-messages": "No messages on this delivery.",
+      "pool-number": "Drive number for this delivery:",
+      "no-pool-number": "No Drive number is set for this delivery.",
+      "session-open": "Calls through it are open.",
+      "session-closed": "Calls through it are closed."
+    },
+    "compose": {
+      "label": "Write to the courier",
+      "send": "Send to courier",
+      "required": "Write a message first."
+    },
+    "calls": {
+      "title": "Calls",
+      "empty": "No calls on this delivery.",
+      "direction": "Call",
+      "status": "Status",
+      "time": "Time",
+      "duration": "Duration",
+      "length": "{minutes} min {seconds} s",
+      "to": {
+        "courier-to-recipient": "Courier to recipient",
+        "recipient-callback": "Recipient calling back"
+      },
+      "state": {
+        "requested": "Code issued",
+        "connected": "Connected",
+        "completed": "Completed",
+        "missed": "Missed",
+        "failed": "Failed",
+        "forwarded": "Sent to dispatch",
+        "expired": "Code not used"
+      }
+    },
+    "reports": {
+      "message": "Message",
+      "why": "Reason",
+      "when": "Reported",
+      "outcome": "Resolved",
+      "written-by": "Written by: {author}",
+      "by": "Reported by: {who}",
+      "empty": {
+        "open": {
+          "title": "No reported messages",
+          "body": "A message reported by a courier or recipient shows here."
+        },
+        "resolved": {
+          "title": "Nothing resolved yet",
+          "body": "Reports you resolve show here."
+        }
+      }
+    },
+    "relays": {
+      "title": "Relay requests",
+      "all": "Open relay requests",
+      "why": "Reason",
+      "asked": "Asked",
+      "outcome": "Closed",
+      "status": {
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "reason": {
+        "provider-unavailable": "The call provider was not available",
+        "masking-off": "Masked calling is off",
+        "callback-forwarded": "The recipient called back"
+      },
+      "empty": {
+        "open": {
+          "title": "No calls waiting",
+          "body": "When a courier cannot reach a recipient through the Drive number, the request shows here."
+        },
+        "closed": {
+          "title": "Nothing closed yet",
+          "body": "Requests you close show here."
+        }
+      }
+    },
+    "resolve": {
+      "button": "Resolve",
+      "name": "Resolve report {id}",
+      "title": "Resolve this report",
+      "intro": "Mark the report as dealt with. The message stays in the transcript.",
+      "done": "Report resolved."
+    },
+    "close": {
+      "button": "Close",
+      "name": "Close relay request {id}",
+      "title": "Close this relay request",
+      "intro": "Close it once you have contacted the recipient.",
+      "done": "Relay request closed."
+    },
+    "error": {
+      "communications": {
+        "chat-closed": "Chat is closed for this delivery, or dispatch chat is turned off.",
+        "delivery-not-found": "This delivery was not found."
+      },
+      "validation": {
+        "failed": "Check the text: it may be too long."
+      }
+    }
+  },
+  "api-clients": {
+    "title": "API clients",
+    "intro": "The merchants that use the API: their keys, access and webhooks.",
+    "table-caption": "API clients of the Market",
+    "unknown": "Unknown",
+    "separator": ", ",
+    "label": {
+      "client": "Client",
+      "status": "Status",
+      "keys": "Active keys",
+      "endpoints": "Webhook endpoints",
+      "added": "Added",
+      "access": "Access"
+    },
+    "search": {
+      "label": "Search by name",
+      "submit": "Search"
+    },
+    "sort": {
+      "label": "Sort by",
+      "name": "Name",
+      "keys": "Most keys",
+      "endpoints": "Most webhook endpoints",
+      "recent": "Newest first"
+    },
+    "empty": {
+      "title": "No API clients yet",
+      "body": "Add a merchant under Merchants, then issue it an API key.",
+      "search-title": "No client matches",
+      "search-body": "Try a shorter part of the name."
+    },
+    "no-access": {
+      "title": "You don't have access to API clients",
+      "body": "Your role doesn't include it."
+    },
+    "off": {
+      "title": "The public API is switched off",
+      "body": "Every call from a client is refused until it is switched on.",
+      "action": "Open Settings > Merchant API"
+    },
+    "tabs": {
+      "label": "Client sections",
+      "keys": "Keys",
+      "webhooks": "Webhook endpoints",
+      "status": "Status",
+      "integration": "Integration"
+    },
+    "scope": {
+      "quotes-write": "Request quotes",
+      "deliveries-read": "Read deliveries",
+      "deliveries-write": "Book and change deliveries",
+      "webhooks-read": "Read webhooks",
+      "webhooks-write": "Manage webhooks"
+    },
+    "access": {
+      "button": "Edit access",
+      "button-name": "Edit access of {label}",
+      "title": "Access of the key “{label}”",
+      "save": "Save access",
+      "done": "Access of the key “{label}” was saved.",
+      "scopes": "What this key may do",
+      "scopes-error": "Choose at least one.",
+      "limit": "Requests per minute",
+      "limit-help": "Leave empty to use the Market default.",
+      "limit-error": "Enter a whole number of at least 1, or leave it empty.",
+      "limit-error-max": "Enter a whole number from 1 to {max}, or leave it empty.",
+      "all-scopes": "All scopes",
+      "default-limit": "default limit",
+      "per-minute": "{count} requests a minute",
+      "unavailable": "Not available",
+      "load-error": "The access of these keys could not be read, so it cannot be changed now. Reload the page."
+    },
+    "status": {
+      "title": "Client status",
+      "active": "Suspending stops the client at once: every API key is revoked. Deliveries already booked stay as they are.",
+      "suspended": "This client is suspended. Reinstating it does not restore the old keys: issue new ones.",
+      "view-only": "Your role cannot change the status."
+    },
+    "integration": {
+      "title": "Integration",
+      "base-url": "API base path",
+      "docs": "Documentation",
+      "on": "Enabled",
+      "off": "Disabled",
+      "unknown": "Unknown"
     }
   }
 }

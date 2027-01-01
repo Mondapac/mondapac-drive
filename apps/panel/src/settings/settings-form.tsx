@@ -66,6 +66,14 @@ import {
 } from './sms-translations.ts';
 import { AiEditor, type AiRouteOption } from './ai-editor.tsx';
 import { AI_PATHS, aiFrom, aiValue, type AiState } from './ai-state.ts';
+import { CommunicationsEditor } from '../communications/settings-editor.tsx';
+import {
+  COMMS_IDS,
+  COMMS_PATHS,
+  commsFrom,
+  commsValue,
+  type CommsState,
+} from '../communications/settings-state.ts';
 import { cardsOf, type FieldSpec } from './pages.ts';
 import { TrackingEditor } from '../feedback/settings-editor.tsx';
 import {
@@ -168,6 +176,9 @@ export function SettingsForm({
   const aiOf = (pick: 'value' | 'defaultValue'): AiState => aiFrom((path) => leafOf(path)?.[pick]);
   const smartOf = (pick: 'value' | 'defaultValue'): SmartState =>
     smartFrom((path) => leafOf(path)?.[pick]);
+  const commsLeaves = page.leaves.filter((leaf) => leaf.path in COMMS_IDS);
+  const commsOf = (pick: 'value' | 'defaultValue'): CommsState =>
+    commsFrom((path) => leafOf(path)?.[pick]);
   const areaCodes = page.context.areas.map((area) => area.code);
   const trackLeaves = trackingLeaves(page.leaves);
   const trackOf = (pick: 'value' | 'defaultValue'): TrackingState =>
@@ -215,6 +226,7 @@ export function SettingsForm({
   const [smart, setSmart] = useState<SmartState>(() => smartOf('value'));
   const [ai, setAi] = useState<AiState>(() => aiOf('value'));
   const [track, setTrack] = useState<TrackingState>(() => trackOf('value'));
+  const [comms, setComms] = useState<CommsState>(() => commsOf('value'));
   const [when, setWhen] = useState<When>('now');
   const [picked, setPicked] = useState(tomorrowLocal);
   const [note, setNote] = useState('');
@@ -251,7 +263,9 @@ export function SettingsForm({
         trackingValue(trackOf('value'), leaf.path, currency),
       ),
   );
+  const commsDirty = !same(comms, commsOf('value'));
   const dirty =
+    commsDirty ||
     trackDirty ||
     smartDirty ||
     aiDirty ||
@@ -272,6 +286,7 @@ export function SettingsForm({
     setSmart(smartOf('value'));
     setAi(aiOf('value'));
     setTrack(trackOf('value'));
+    setComms(commsOf('value'));
     setPeak(peakWindowsFrom(peakLeaf?.value));
     setHolidays(holidaysFrom(holidaysLeaf?.value));
     setEvents(forecastEventsFrom(eventsLeaf?.value));
@@ -298,6 +313,7 @@ export function SettingsForm({
     setSmart(smartOf('defaultValue'));
     setAi(aiOf('defaultValue'));
     setTrack(trackOf('defaultValue'));
+    setComms(commsOf('defaultValue'));
     setPeak(peakWindowsFrom(peakLeaf?.defaultValue));
     setHolidays(holidaysFrom(holidaysLeaf?.defaultValue));
     setEvents(forecastEventsFrom(eventsLeaf?.defaultValue));
@@ -376,6 +392,11 @@ export function SettingsForm({
     for (const leaf of smartLeaves) {
       const value = smartValue(smart, leaf.path);
       if (value === undefined) bad[leaf.path] = t(`settings.smart.error.${SMART_IDS[leaf.path]}`);
+      else if (!sameValue(value, leaf.defaultValue)) values[leaf.path] = value;
+    }
+    for (const leaf of commsLeaves) {
+      const value = commsValue(comms, leaf.path);
+      if (value === undefined) bad[leaf.path] = t(`settings.comms.error.${COMMS_IDS[leaf.path]}`);
       else if (!sameValue(value, leaf.defaultValue)) values[leaf.path] = value;
     }
     for (const leaf of aiLeaves) {
@@ -487,7 +508,7 @@ export function SettingsForm({
         />
       );
     }
-    if (spec.unit === 'text') {
+    if (spec.unit === 'text' || spec.unit === 'hosts') {
       const id = `${formId}-${spec.path}`;
       return (
         <div key={spec.path} className="flex flex-col gap-1.5">
@@ -497,7 +518,8 @@ export function SettingsForm({
           <textarea
             id={id}
             rows={3}
-            maxLength={400}
+            maxLength={spec.unit === 'hosts' ? 13_000 : 400}
+            dir={spec.unit === 'hosts' ? 'ltr' : undefined}
             value={String(shown[spec.path] ?? '')}
             disabled={locked}
             aria-describedby={`${id}-help`}
@@ -507,6 +529,11 @@ export function SettingsForm({
           <p id={`${id}-help`} className="text-sm text-fg-muted">
             {help}
           </p>
+          {wrong[spec.path] === undefined ? null : (
+            <p role="alert" className="text-sm text-critical-fg">
+              {wrong[spec.path]}
+            </p>
+          )}
         </div>
       );
     }
@@ -684,6 +711,19 @@ export function SettingsForm({
               disabled={locked}
               errors={wrong}
               currency={currency}
+            />
+          )}
+          {commsLeaves.length === 0 ? null : (
+            <CommunicationsEditor
+              value={comms}
+              onChange={setComms}
+              disabled={locked}
+              errors={{
+                poolNumbers: wrong[COMMS_PATHS.poolNumbers],
+                dialablePrefixes: wrong[COMMS_PATHS.dialablePrefixes],
+                blockedWords: wrong[COMMS_PATHS.blockedWords],
+                quickReplies: wrong[COMMS_PATHS.quickReplies],
+              }}
             />
           )}
           {aiLeaves.length === 0 ? null : (

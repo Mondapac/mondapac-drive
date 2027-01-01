@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { format, type Messages } from './i18n/messages.ts';
 import { etaWindow, isFinal, isStale, readView, timeline, type TrackingView } from './model.ts';
 import { CourierMap } from './courier-map.tsx';
+import { ChatPanel } from './chat.tsx';
 
 export interface TrackingPageProps {
   readonly token: string;
@@ -181,6 +182,10 @@ export function TrackingPage({
         <p className="rounded-lg bg-info-bg p-4 text-sm text-info-fg">
           {format(t.pinHint, { digits: view.pinDigits })}
         </p>
+      ) : null}
+
+      {!gone ? (
+        <ChatPanel token={token} messages={t} locale={locale} timeZone={timeZone} ended={final} />
       ) : null}
 
       {steps !== undefined ? (
