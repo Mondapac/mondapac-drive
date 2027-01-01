@@ -816,6 +816,26 @@ const deliverySchema = z.strictObject({
   surcharges: surchargesSchema.default(() => structuredClone(NO_SURCHARGES)),
   /** Parcel barcode scanning and labels (package 93); absent is no scanning. */
   scanning: scanningSchema.default(() => structuredClone(NO_SCANNING)),
+  /**
+   * What a quote tells the merchant beside its price (package 109, settings section
+   * `quote-terms`): `expiresAt` is `validMinutes` after the quote (quote again after it; Drive
+   * holds no price, `expectedTotal` guards the booking); an on-demand quote's pickup ETA is
+   * `pickupEtaMinutes`, its drop-off ETA that plus the quoted distance at `averageSpeedKmh` plus
+   * `dropoffStopMinutes`. A scheduled quote has no ETA: its window is the promise.
+   */
+  quoteTerms: z
+    .strictObject({
+      validMinutes: z.number().int().min(1).max(1440),
+      pickupEtaMinutes: z.number().int().min(1).max(240),
+      averageSpeedKmh: z.number().int().min(5).max(120),
+      dropoffStopMinutes: z.number().int().min(0).max(60),
+    })
+    .default({
+      validMinutes: 10,
+      pickupEtaMinutes: 15,
+      averageSpeedKmh: 30,
+      dropoffStopMinutes: 5,
+    }),
 });
 
 /**

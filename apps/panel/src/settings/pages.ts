@@ -31,6 +31,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'recipient-texts',
   'seller-sla',
   'scanning',
+  'quote-terms',
   'rate-card',
   'surcharges',
   'dispatch-rules',
@@ -199,6 +200,11 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('delivery.sellers.sla.prepOnTimeTargetPercent', 'count', 'seller-prep-target'),
     field('delivery.sellers.sla.notReadyMaxPercent', 'count', 'seller-not-ready-max'),
     field('delivery.sellers.sla.waitTargetMinutes', 'minutes', 'seller-wait-target'),
+    // What a quote tells the merchant beside its price (package 109).
+    field('delivery.quoteTerms.validMinutes', 'minutes', 'quote-valid'),
+    field('delivery.quoteTerms.pickupEtaMinutes', 'minutes', 'quote-pickup-eta'),
+    field('delivery.quoteTerms.averageSpeedKmh', 'kmh', 'quote-average-speed'),
+    field('delivery.quoteTerms.dropoffStopMinutes', 'minutes', 'quote-dropoff-stop'),
     // Delay alerts and rescue (package 96).
     { ...field('dispatch.etaWatch.state', 'choice', 'eta-watch-state'), choices: ['off', 'on'] },
     field('dispatch.etaWatch.intervalSeconds', 'seconds', 'eta-watch-interval'),
@@ -452,6 +458,18 @@ export function cardsOf(
             'delivery.sellers.sla.prepOnTimeTargetPercent',
             'delivery.sellers.sla.notReadyMaxPercent',
             'delivery.sellers.sla.waitTargetMinutes',
+          ),
+        ),
+      ];
+    case 'quote-terms':
+      return [
+        ...card('quote-validity', named('delivery.quoteTerms.validMinutes')),
+        ...card(
+          'quote-eta',
+          named(
+            'delivery.quoteTerms.pickupEtaMinutes',
+            'delivery.quoteTerms.averageSpeedKmh',
+            'delivery.quoteTerms.dropoffStopMinutes',
           ),
         ),
       ];

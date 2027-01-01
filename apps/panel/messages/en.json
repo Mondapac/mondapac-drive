@@ -2755,7 +2755,9 @@
       "deliveries": {
         "title": "Deliveries",
         "about": "Every delivery the marketplace booked in this Market. Open one to dispatch a courier, see its history or cancel it before pickup.",
-        "good": ["Dates and times are in your time zone ({zone}). Change it in My profile."],
+        "good": [
+          "Dates and times are in your time zone ({zone}). Change it in My profile."
+        ],
         "related": [
           {
             "label": "Live map",
@@ -2766,7 +2768,9 @@
       "live-map": {
         "title": "Live map",
         "about": "Couriers with a fresh position and the deliveries that need attention, on the map.",
-        "good": ["A courier shows while their app sends positions."],
+        "good": [
+          "A courier shows while their app sends positions."
+        ],
         "related": [
           {
             "label": "All deliveries",
@@ -2777,7 +2781,9 @@
       "couriers": {
         "title": "Roster",
         "about": "Courier accounts: invite a courier, and turn an account off or on.",
-        "good": ["Dates and times are in your time zone ({zone}). Change it in My profile."],
+        "good": [
+          "Dates and times are in your time zone ({zone}). Change it in My profile."
+        ],
         "related": [
           {
             "label": "Fleet",
@@ -2788,7 +2794,9 @@
       "fleet": {
         "title": "Fleet",
         "about": "Applicants to approve, courier documents to review and the vehicles couriers drive.",
-        "good": ["Documents expiring in the next 30 days show under Expiring."],
+        "good": [
+          "Documents expiring in the next 30 days show under Expiring."
+        ],
         "related": [
           {
             "label": "Roster",
@@ -2799,7 +2807,9 @@
       "payouts": {
         "title": "Courier payouts",
         "about": "Payout lines that are held or need a decision, and each courier's balance.",
-        "good": ["Dates and times are in your time zone ({zone}). Change it in My profile."],
+        "good": [
+          "Dates and times are in your time zone ({zone}). Change it in My profile."
+        ],
         "related": []
       },
       "webhooks": {
@@ -2811,7 +2821,9 @@
       "merchants": {
         "title": "Marketplace account",
         "about": "The marketplace's account with Drive: its API keys and webhook address.",
-        "good": ["Drive serves only the Mondapac marketplace for now."],
+        "good": [
+          "Drive serves only the Mondapac marketplace for now."
+        ],
         "related": []
       },
       "agents": {
@@ -2828,7 +2840,9 @@
       "settings": {
         "title": "Settings",
         "about": "Everything set once and changed rarely, grouped by topic. Use the search in the menu to find a page.",
-        "good": ["Pages you can only view are marked View only."],
+        "good": [
+          "Pages you can only view are marked View only."
+        ],
         "related": []
       },
       "team": {
@@ -2986,7 +3000,8 @@
         "eta-watch": "Delay alerts and rescue",
         "places": "Places and arrival",
         "scanning": "Parcel scanning",
-        "forecasting": "Demand forecast"
+        "forecasting": "Demand forecast",
+        "quote-terms": "Quote ETA and validity"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -3012,7 +3027,8 @@
         "eta-watch": "When a delivery counts as at risk or late, who is told, and whether it can move to another courier by itself",
         "places": "Automatic arrival at a stop, courier notes and access codes, learned pins and address warnings (needs a second admin)",
         "scanning": "When couriers scan parcels, typed codes, labels and per-area or per-merchant rules",
-        "forecasting": "Expected deliveries, suggested couriers, open shifts for gig couriers, and holidays and promotions"
+        "forecasting": "Expected deliveries, suggested couriers, open shifts for gig couriers, and holidays and promotions",
+        "quote-terms": "How long a merchant’s quote stays valid and the pickup and drop-off times it shows"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -3038,7 +3054,8 @@
         "eta-watch": "eta watch delay late at risk alert rescue reassign automatic shadow sms webhook cold chain",
         "places": "places address geofence arrival radius notes gate door access code retention pin entrance parking warning",
         "scanning": "barcode, qr, label, parcel, custody, scan",
-        "forecasting": "forecast demand shifts gaps couriers promotion holiday accuracy mape"
+        "forecasting": "forecast demand shifts gaps couriers promotion holiday accuracy mape",
+        "quote-terms": "quote, eta, expiry, valid, merchant, marketplace, arrival"
       }
     },
     "optional": "optional",
@@ -3216,7 +3233,9 @@
       "forecast-state": "Demand forecast",
       "forecast-model": "How the forecast learns",
       "forecast-couriers": "Couriers it suggests",
-      "open-shifts": "Open shifts for gig couriers"
+      "open-shifts": "Open shifts for gig couriers",
+      "quote-validity": "Quote validity",
+      "quote-eta": "Estimated times on a quote"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3369,7 +3388,11 @@
       "forecast-accuracy-days": "Days the accuracy covers",
       "open-shift-min": "Shortest open shift",
       "open-shift-per-day": "Open shifts one courier may take a day",
-      "open-shift-cutoff": "Taking closes before the start"
+      "open-shift-cutoff": "Taking closes before the start",
+      "quote-valid": "Quote valid for",
+      "quote-pickup-eta": "Pickup ETA",
+      "quote-average-speed": "Average speed",
+      "quote-dropoff-stop": "Time at the drop-off"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3521,7 +3544,11 @@
       "forecast-accuracy-days": "7 to 90 days back, to yesterday.",
       "open-shift-min": "A short gap is stretched to this length so the shift is worth taking (60 to 720 minutes).",
       "open-shift-per-day": "How many open shifts one gig courier may take on one day.",
-      "open-shift-cutoff": "Couriers can take an open shift until this many minutes before it starts. They can let one go until it starts."
+      "open-shift-cutoff": "Couriers can take an open shift until this many minutes before it starts. They can let one go until it starts.",
+      "quote-valid": "A quote tells the merchant to quote again after this many minutes. Drive does not hold prices: a booking with the quoted total is refused if the price has changed.",
+      "quote-pickup-eta": "The minutes to the pickup an on-demand quote shows.",
+      "quote-average-speed": "The speed the drop-off estimate takes over the quoted distance.",
+      "quote-dropoff-stop": "Minutes at the drop-off added to the estimate. The drop-off ETA is the pickup ETA, plus the drive, plus this."
     },
     "day": {
       "mon": "Monday",

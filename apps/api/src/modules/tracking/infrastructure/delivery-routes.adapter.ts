@@ -33,7 +33,7 @@ export class DeliveryDispatchRoutes implements DeliveryRoutes {
     const found = await this.view.forDispatch(context, deliveryId);
     if (found === undefined) return undefined;
     const reference = shownReference(
-      (await this.references.referenceFor(context, deliveryId))?.externalReference,
+      (await this.references.referenceFor(context, deliveryId))?.shownReference,
     );
     return {
       pickup: found.pickup.point,

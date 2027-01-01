@@ -22,6 +22,18 @@ export interface SellerSlaSettings {
   readonly waitTargetMinutes: number;
 }
 
+/** What a quote tells beside its price (package 109, config `delivery.quoteTerms`). */
+export interface QuoteTerms {
+  /** The quote's `expiresAt` is this many minutes after it. */
+  readonly validMinutes: number;
+  /** An on-demand quote's pickup ETA, minutes. */
+  readonly pickupEtaMinutes: number;
+  /** The speed the drop-off ETA takes over the quoted distance. */
+  readonly averageSpeedKmh: number;
+  /** Minutes at the drop-off added to its ETA. */
+  readonly dropoffStopMinutes: number;
+}
+
 /** One vehicle's prices and limits. Money values are minor units of the Market's currency. */
 export interface VehicleRate {
   readonly baseFee: number;
@@ -143,4 +155,6 @@ export interface MarketDeliverySettings {
   };
   /** Parcel scanning and labels (config `delivery.scanning`, package 93); absent is none. */
   readonly scanning?: ScanningSettings;
+  /** The quote's ETA and validity (package 109, settings section `quote-terms`). */
+  readonly quoteTerms: QuoteTerms;
 }

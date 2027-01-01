@@ -11,6 +11,7 @@ panel page each under `/settings/<section>`:
 | operating-hours, service-areas | operations (`settings.operations.manage`, protected) | no |
 | recipient-texts | operations | yes |
 | seller-sla (package 101) | operations | no |
+| quote-terms (package 109) | operations | no |
 
 - Every change is a row of `settings.changes`: values (leaf path to value, or null for back to
   the defaults), `effectiveFrom` (now, or up to 366 days ahead, entered in the Market zone), who
@@ -45,3 +46,10 @@ lead, default and longest prep minutes, the courier wait tolerance
 scorecard targets. While gating is on, dispatch opens an on-demand job `offerLeadMinutes` before
 the order's expected ready time (`delivery.order-ready.v1` opens it at once); a dispatcher may
 assign it by hand at any moment. Panel: `/settings/seller-sla`, scorecard at `/seller-scorecard`.
+
+## Quote terms (package 109)
+
+Section `quote-terms`, one admin with `settings.operations.manage`, audited (no price changes):
+`delivery.quoteTerms.validMinutes` (the quote's `expiresAt`), `pickupEtaMinutes`,
+`averageSpeedKmh` and `dropoffStopMinutes` (the on-demand quote's ETAs). Panel:
+`/settings/quote-terms`.

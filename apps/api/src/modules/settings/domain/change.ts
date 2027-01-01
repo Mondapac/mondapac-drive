@@ -30,6 +30,7 @@ export const SETTING_SECTIONS = [
   'scanning',
   'places',
   'forecasting',
+  'quote-terms',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
