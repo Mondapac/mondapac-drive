@@ -1,8 +1,25 @@
--- Package 90 after merging packages 96 and 101: their section checks were written without
--- 'communications' and run after 20270101090100, so the section is added back here. A later
--- migration that rewrites changes_section_check must keep every section listed below.
+-- Safety: a blocked statement fails instead of queueing.
 SET lock_timeout = '5s';
 
-ALTER TABLE "settings"."changes"
-  DROP CONSTRAINT "changes_section_check",
-  ADD CONSTRAINT "changes_section_check" CHECK ("section" IN ('rate-card', 'dispatch-rules', 'service-level', 'scheduling', 'operating-hours', 'recipient-texts', 'service-areas', 'planner', 'courier-pay', 'courier-rules', 'surcharges', 'weather', 'sign-in', 'smart-dispatch', 'dispatch-pay-boost', 'cold-chain-dispatch', 'ai', 'eta-watch', 'seller-sla', 'communications'));
+-- Package 90's section `communications` again: packages 96 and 101 rewrote the whole list without it. A delta on the constraint as it stands, so a
+-- section added by a parallel package is never dropped.
+DO $section$
+DECLARE
+  sections text[];
+BEGIN
+  SELECT array_agg(found.value[1] ORDER BY found.position) INTO sections
+    FROM regexp_matches(
+      (SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c
+        WHERE c.conrelid = '"settings"."changes"'::regclass AND c.conname = 'changes_section_check'),
+      '''([a-z0-9-]+)''', 'g') WITH ORDINALITY AS found(value, position);
+  IF sections IS NULL THEN
+    RAISE EXCEPTION 'changes_section_check was not found';
+  END IF;
+  sections := array_remove(sections, 'communications') || 'communications'::text;
+  EXECUTE format(
+    'ALTER TABLE "settings"."changes" DROP CONSTRAINT "changes_section_check", '
+      'ADD CONSTRAINT "changes_section_check" CHECK ("section" IN (%s))',
+    (SELECT string_agg(quote_literal(item.value), ', ' ORDER BY item.position)
+       FROM unnest(sections) WITH ORDINALITY AS item(value, position)));
+END
+$section$;
