@@ -2755,9 +2755,7 @@
       "deliveries": {
         "title": "Deliveries",
         "about": "Every delivery the marketplace booked in this Market. Open one to dispatch a courier, see its history or cancel it before pickup.",
-        "good": [
-          "Dates and times are in your time zone ({zone}). Change it in My profile."
-        ],
+        "good": ["Dates and times are in your time zone ({zone}). Change it in My profile."],
         "related": [
           {
             "label": "Live map",
@@ -2768,9 +2766,7 @@
       "live-map": {
         "title": "Live map",
         "about": "Couriers with a fresh position and the deliveries that need attention, on the map.",
-        "good": [
-          "A courier shows while their app sends positions."
-        ],
+        "good": ["A courier shows while their app sends positions."],
         "related": [
           {
             "label": "All deliveries",
@@ -2781,9 +2777,7 @@
       "couriers": {
         "title": "Roster",
         "about": "Courier accounts: invite a courier, and turn an account off or on.",
-        "good": [
-          "Dates and times are in your time zone ({zone}). Change it in My profile."
-        ],
+        "good": ["Dates and times are in your time zone ({zone}). Change it in My profile."],
         "related": [
           {
             "label": "Fleet",
@@ -2794,9 +2788,7 @@
       "fleet": {
         "title": "Fleet",
         "about": "Applicants to approve, courier documents to review and the vehicles couriers drive.",
-        "good": [
-          "Documents expiring in the next 30 days show under Expiring."
-        ],
+        "good": ["Documents expiring in the next 30 days show under Expiring."],
         "related": [
           {
             "label": "Roster",
@@ -2807,9 +2799,7 @@
       "payouts": {
         "title": "Courier payouts",
         "about": "Payout lines that are held or need a decision, and each courier's balance.",
-        "good": [
-          "Dates and times are in your time zone ({zone}). Change it in My profile."
-        ],
+        "good": ["Dates and times are in your time zone ({zone}). Change it in My profile."],
         "related": []
       },
       "webhooks": {
@@ -2821,9 +2811,7 @@
       "merchants": {
         "title": "Marketplace account",
         "about": "The marketplace's account with Drive: its API keys and webhook address.",
-        "good": [
-          "Drive serves only the Mondapac marketplace for now."
-        ],
+        "good": ["Drive serves only the Mondapac marketplace for now."],
         "related": []
       },
       "agents": {
@@ -2840,9 +2828,7 @@
       "settings": {
         "title": "Settings",
         "about": "Everything set once and changed rarely, grouped by topic. Use the search in the menu to find a page.",
-        "good": [
-          "Pages you can only view are marked View only."
-        ],
+        "good": ["Pages you can only view are marked View only."],
         "related": []
       },
       "team": {

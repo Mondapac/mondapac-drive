@@ -513,7 +513,8 @@ export class OverrideScanGuard extends UseCase<OverrideInput, CustodyView, Deliv
 export interface LabelSheet {
   readonly format: LabelFormat;
   readonly deliveryNumber?: number;
-  readonly externalReference: string;
+  /** The booking's `displayReference`, else its `externalReference` (as the recipient sees it). */
+  readonly reference: string;
   readonly dropoffArea: string;
   readonly parcels: readonly ParcelLabel[];
 }
@@ -526,7 +527,7 @@ async function labelSheet(
   return {
     format: (deps.markets.get(delivery.marketId).scanning ?? NO_SCANNING).labelFormat,
     ...(delivery.number === undefined ? {} : { deliveryNumber: delivery.number }),
-    externalReference: delivery.externalReference,
+    reference: delivery.displayReference ?? delivery.externalReference,
     dropoffArea: [delivery.dropoff.suburb, delivery.dropoff.postcode].filter(Boolean).join(' '),
     parcels: await labelsOfDelivery(deps.custody, market, delivery.id),
   };

@@ -82,7 +82,8 @@ as `MDB2C3D4E5F601`. Without `parcels` the delivery has one Drive-labelled parce
 answers 422 `parcel.too-many`, a code twice `parcel.duplicate-code`.
 
 `GET /delivery/deliveries/{id}/labels.pdf` (the merchant's own booking) answers the labels,
-one A6 page per parcel: delivery number, reference, drop-off suburb and postcode, "parcel i of
+one A6 page per parcel: delivery number, reference (`displayReference` when the booking gives
+one, else `externalReference`), drop-off suburb and postcode, "parcel i of
 n" and the code as a QR symbol or a Code 128 barcode (the Market's `scanning.labelFormat`).
 No name, phone or street is printed.
 

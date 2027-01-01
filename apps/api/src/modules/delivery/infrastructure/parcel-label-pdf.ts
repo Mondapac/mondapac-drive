@@ -185,7 +185,7 @@ function pageContent(sheet: LabelSheet, index: number): string {
     ops.push(textLine(MARGIN, y, 18, `Delivery #${sheet.deliveryNumber}`));
     y -= 20;
   }
-  ops.push(textLine(MARGIN, y, 10, `Ref ${sheet.externalReference}`));
+  ops.push(textLine(MARGIN, y, 10, `Ref ${sheet.reference}`));
   y -= 14;
   if (sheet.dropoffArea !== '') {
     ops.push(textLine(MARGIN, y, 12, `To ${sheet.dropoffArea}`));
