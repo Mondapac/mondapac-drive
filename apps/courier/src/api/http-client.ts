@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import { createHttpOpenShiftsApi } from '../open-shifts/api';
 import { createHttpPlacesApi } from '../place-notes/api';
+import { createHttpFeedbackApi } from '../feedback/api';
 import {
   ApiError,
   type ActiveJobMemory,
@@ -292,6 +293,7 @@ export function createHttpCourierApi(options: Options): CourierApi {
     removePushDevice: () => call('DELETE', ROUTES.pushDevice, null),
     ...createHttpPlacesApi(call, segment),
     ...createHttpOpenShiftsApi(call, segment),
+    ...createHttpFeedbackApi(call, segment),
   };
 }
 

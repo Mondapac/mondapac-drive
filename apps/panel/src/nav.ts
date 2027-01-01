@@ -211,6 +211,15 @@ export const adminNav: NavConfig = {
       group: 'deliveries',
       anyOf: ['places.place.view'],
     },
+    // Package 95: ratings, problem reports, requests and tips from the tracking page and app.
+    {
+      id: 'feedback',
+      icon: 'inbox',
+      labelKey: 'nav.feedback',
+      href: '/feedback',
+      group: 'deliveries',
+      anyOf: ['feedback.feedback.view'],
+    },
     {
       id: 'settings',
       icon: 'sliders',

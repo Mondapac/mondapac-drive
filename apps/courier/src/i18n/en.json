@@ -573,5 +573,39 @@
       "dayLimit": "You have reached the number of open shifts you can take that day.",
       "started": "This shift has started, so it can no longer be given back."
     }
+  },
+  "feedback": {
+    "loading": "Loading the recipient's instructions…",
+    "unavailable": "Instructions and ratings could not be loaded. You can carry on with the job.",
+    "retry": "Load instructions again",
+    "recipient": {
+      "title": "Recipient's instructions",
+      "leaveAtDoor": "Leave at the door",
+      "handToMe": "Hand it to the recipient",
+      "safePlace": "Safe place",
+      "instructions": "Instructions"
+    },
+    "rating": {
+      "ask": {
+        "pickup": "How was the pickup?",
+        "dropoff": "How was the drop-off?"
+      },
+      "given": {
+        "pickup": "Your pickup rating",
+        "dropoff": "Your drop-off rating"
+      },
+      "stars": "{{score}} of 5 stars",
+      "tags": "What stood out? (optional)",
+      "comment": "Comment (optional)",
+      "send": "Send rating"
+    },
+    "errors": {
+      "alreadyRated": "This stop is already rated.",
+      "tooEarly": "This stop cannot be rated yet. Try again in a moment.",
+      "tooLate": "The time to rate this has passed.",
+      "off": "Ratings are switched off.",
+      "textTooLong": "The comment is too long.",
+      "tagUnknown": "The choices have changed. Check them and send again."
+    }
   }
 }

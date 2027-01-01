@@ -46,6 +46,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'courier-rules',
   'ai',
   'places',
+  'tracking-page',
 ];
 
 export function isSettingPage(value: string): value is SettingSection {
@@ -247,6 +248,32 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('forecasting.openShifts.minMinutes', 'minutes', 'open-shift-min'),
     field('forecasting.openShifts.maxPerCourierPerDay', 'count', 'open-shift-per-day'),
     field('forecasting.openShifts.claimCutoffMinutes', 'minutes', 'open-shift-cutoff'),
+    // The tracking page (package 95); its lists and hours are the tracking editor's.
+    field('trackingPage.actions.instructions', 'toggle', 'track-instructions'),
+    field('trackingPage.actions.dropPreference', 'toggle', 'track-drop-preference'),
+    field('trackingPage.actions.reschedule', 'toggle', 'track-reschedule'),
+    field('trackingPage.actions.redelivery', 'toggle', 'track-redelivery'),
+    field('trackingPage.actions.proofPhoto', 'toggle', 'track-proof-photo'),
+    field('trackingPage.actions.reportProblem', 'toggle', 'track-report-problem'),
+    field('trackingPage.preferences.maxLength', 'count', 'track-text-length'),
+    field('trackingPage.preferences.maxChanges', 'count', 'track-changes'),
+    field('trackingPage.reschedule.minLeadMinutes', 'minutes', 'track-lead'),
+    field('trackingPage.reschedule.maxDaysAhead', 'days', 'track-days-ahead'),
+    field('trackingPage.reschedule.windowMinutes', 'minutes', 'track-window'),
+    field('trackingPage.reschedule.maxRequests', 'count', 'track-requests'),
+    field('trackingPage.ratings.recipientEnabled', 'toggle', 'track-rate-recipient'),
+    field('trackingPage.ratings.courierEnabled', 'toggle', 'track-rate-courier'),
+    field('trackingPage.ratings.windowDays', 'days', 'track-rate-days'),
+    field('trackingPage.ratings.reviewAtOrBelow', 'count', 'track-review-at'),
+    field('trackingPage.ratings.commentMaxLength', 'count', 'track-rate-comment'),
+    field('trackingPage.problems.maxPerDelivery', 'count', 'track-problems-max'),
+    field('trackingPage.problems.commentMaxLength', 'count', 'track-problem-comment'),
+    field('trackingPage.tips.enabled', 'toggle', 'track-tips-enabled'),
+    field('trackingPage.tips.maxMinor', 'money', 'track-tip-max'),
+    field('trackingPage.tips.windowHours', 'hours', 'track-tip-window'),
+    field('trackingPage.retention.instructionsDays', 'days', 'track-keep-instructions'),
+    field('trackingPage.retention.feedbackDays', 'days', 'track-keep-feedback'),
+    field('trackingPage.retention.proofPhotoDays', 'days', 'track-keep-photo'),
   ].map((spec) => [spec.path, spec]),
 );
 
@@ -359,6 +386,16 @@ export function cardsOf(
         ...card('places-notes', having('places.notes.')),
         ...card('places-pin', having('places.learnedPin.')),
         ...card('places-warn', having('places.lowConfidence.')),
+      ];
+    case 'tracking-page':
+      return [
+        ...card('track-actions', having('trackingPage.actions.')),
+        ...card('track-preferences', having('trackingPage.preferences.')),
+        ...card('track-reschedule', having('trackingPage.reschedule.')),
+        ...card('track-ratings', having('trackingPage.ratings.')),
+        ...card('track-problems', having('trackingPage.problems.')),
+        ...card('track-tips', having('trackingPage.tips.')),
+        ...card('track-retention', having('trackingPage.retention.')),
       ];
     case 'dispatch-rules':
       return [

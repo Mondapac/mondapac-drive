@@ -17,7 +17,10 @@ export interface DeliveryFeedbackFact {
   readonly status: DeliveryStatus;
   readonly merchantId: string;
   /** The courier who carries it now (or finished it); null while nobody does. */
+  /** The courier now, or the last one once the delivery ended (ratings and tips). */
   readonly courierId: string | null;
+  /** The courier assigned now; null after an unassignment. */
+  readonly currentCourierId: string | null;
   /** The pickup contact as booked: the seller the scorecard keys. */
   readonly sellerName: string;
   readonly pickedUpAt: Temporal.Instant | null;
@@ -84,6 +87,7 @@ export class DeliveryFeedbackFacts {
       status: delivery.status,
       merchantId: delivery.merchantId,
       courierId: delivery.courierId ?? lastCourierOf(delivery),
+      currentCourierId: delivery.courierId ?? null,
       sellerName: delivery.pickup.contactName,
       pickedUpAt: lastAt(delivery, 'picked_up'),
       deliveredAt: delivery.status === 'DELIVERED' ? lastAt(delivery, 'delivered') : null,

@@ -42,6 +42,10 @@ async function ownDelivery(
   // Another courier's delivery answers as a missing one: no id oracle.
   if (facts === undefined) return err(DELIVERY_NOT_FOUND);
   if (facts.courierId !== courier) return err(NOT_YOUR_DELIVERY);
+  // While it runs, only the courier assigned now: one taken off the job sees nothing (Hassan M1).
+  if (phaseOf(facts.status) === 'running' && facts.currentCourierId !== courier) {
+    return err(NOT_YOUR_DELIVERY);
+  }
   return ok(facts);
 }
 

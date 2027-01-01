@@ -302,6 +302,23 @@ export const settingsGroups: readonly SettingsGroup[] = [
       },
     ],
   },
+  // The recipient's tracking page and ratings (package 95): needs a second admin.
+  {
+    id: 'tracking-page',
+    labelKey: 'settings.hub.group.tracking-page',
+    icon: 'users',
+    links: [
+      {
+        id: 'tracking-page',
+        labelKey: 'settings.hub.link.tracking-page',
+        keywordsKey: 'settings.hub.words.tracking-page',
+        descriptionKey: 'settings.hub.about.tracking-page',
+        href: '/settings/tracking-page',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
+    ],
+  },
 ];
 
 /** Every key that opens a settings page: the sidebar's Settings item shows with any one. */

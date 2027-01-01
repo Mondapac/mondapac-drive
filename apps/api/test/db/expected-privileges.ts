@@ -652,7 +652,14 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     // Package 95: recipient choices, ratings both ways, problems, new-window requests, tips.
     'feedback.preferences': {
       table: ['DELETE', 'INSERT', 'SELECT'],
-      columnUpdate: ['changes', 'drop_preference', 'instructions', 'safe_place', 'updated_at', 'version'],
+      columnUpdate: [
+        'changes',
+        'drop_preference',
+        'instructions',
+        'safe_place',
+        'updated_at',
+        'version',
+      ],
     },
     'feedback.ratings': {
       table: ['DELETE', 'INSERT', 'SELECT'],

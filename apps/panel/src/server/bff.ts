@@ -199,6 +199,11 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'places/admin/places/:id/notes/:id/hide',
     // Demand forecast (handoff 100): cancel an open shift before it starts (audited).
     'forecasting/admin/open-shifts/:id/cancel',
+    // Feedback (package 95, feedback.feedback.manage, audited): close the review of a low
+    // rating or a problem report, and record what became of a window request.
+    'feedback/admin/ratings/:id/close-review',
+    'feedback/admin/problems/:id/close',
+    'feedback/admin/requests/:id/close',
   ],
   PUT: [
     'identity/admin/roles/:id',

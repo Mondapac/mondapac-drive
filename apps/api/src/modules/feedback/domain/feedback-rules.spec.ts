@@ -41,6 +41,7 @@ const facts = (over: Partial<DeliveryFacts> = {}): DeliveryFacts => ({
   status: 'DELIVERED',
   merchantId: 'm1',
   courierId: 'c1',
+  currentCourierId: 'c1',
   sellerName: ' Halal Butcher ',
   pickedUpAt: NOW.subtract({ hours: 2 }),
   deliveredAt: NOW.subtract({ hours: 1 }),

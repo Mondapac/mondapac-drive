@@ -56,6 +56,90 @@ export const en = {
   errorBody: 'Please try again in a minute.',
   tryAgain: 'Try again',
   privacy: 'This page shows no personal details and uses no cookies.',
+  // Package 95: what the recipient can do on the page.
+  feedback: {
+    language: 'Language',
+    languageName: {
+      en: 'English',
+      fa: 'فارسی',
+      ar: 'العربية',
+      ur: 'اردو',
+      tr: 'Türkçe',
+    } as Readonly<Record<string, string>>,
+    wishesTitle: 'Delivery instructions',
+    dropTitle: 'How should we hand it over?',
+    drop: { leave_at_door: 'Leave at the door', hand_to_me: 'Hand it to me' },
+    safePlace: 'Safe place (optional)',
+    instructions: 'Instructions for the courier (optional)',
+    charactersLeft: '{count} characters left',
+    changesLeft: 'You can change this {count} more times.',
+    save: 'Save',
+    saved: 'Saved. The courier will see it.',
+    requestTitleReschedule: 'Choose another time',
+    requestTitleRedelivery: 'Ask for another delivery',
+    requestPick: 'Pick a time window',
+    requestWindow: '{day}, {from} – {to}',
+    requestSend: 'Send request',
+    requestSent: 'Request sent for {window}. The store will confirm.',
+    requestStatus: { sent: 'Waiting for the store', done: 'Confirmed', declined: 'Not possible' },
+    photoTitle: 'Proof of delivery',
+    photoAlt: 'Photo the courier took at delivery',
+    rateTitle: 'How was your delivery?',
+    rateStars: '{count} of 5 stars',
+    rateTags: 'What stood out? (optional)',
+    comment: 'Comment (optional)',
+    rateSend: 'Send rating',
+    rated: 'Thank you for your rating.',
+    tags: {
+      'on-time': 'On time',
+      friendly: 'Friendly',
+      careful: 'Handled with care',
+      late: 'Late',
+      damaged: 'Damaged',
+      'wrong-place': 'Left in the wrong place',
+      'cold-chain': 'Not cold enough',
+    } as Readonly<Record<string, string>>,
+    problemTitle: 'Report a problem',
+    problemType: 'What went wrong?',
+    problemTypes: {
+      'not-received': 'I did not receive it',
+      damaged: 'It arrived damaged',
+      'wrong-item': 'Wrong item',
+      'missing-item': 'Something is missing',
+      late: 'It was very late',
+      'courier-conduct': "The courier's conduct",
+      other: 'Something else',
+    } as Readonly<Record<string, string>>,
+    problemSend: 'Send report',
+    problemSent: 'Thank you. Our team will look into it.',
+    tipTitle: 'Tip your courier',
+    tipNote: 'All of the tip goes to the courier.',
+    tipOther: 'Other amount',
+    tipSend: 'Tip {amount}',
+    tipGiven: 'You tipped {amount}. Thank you!',
+    errors: {
+      'feedback.too-late': 'It is too late for this now.',
+      'feedback.too-early': 'This is possible once your order is delivered.',
+      'feedback.already-rated': 'You have already rated this delivery.',
+      'feedback.too-many-changes': 'This cannot be changed any more.',
+      'feedback.too-many-requests': 'No more requests can be made for this delivery.',
+      'feedback.too-many-problems': 'No more reports can be made for this delivery.',
+      'feedback.window-invalid': 'That time is no longer available. Pick another.',
+      'feedback.text-too-long': 'The text is too long.',
+      'feedback.tip-unavailable': 'Tips are not available right now.',
+      'feedback.action-off': 'This is not available.',
+    } as Readonly<Record<string, string>>,
+    errorOther: 'Something went wrong. Please try again.',
+  },
 } as const;
 
-export type Messages = typeof en;
+/** The shape every language file has: the same keys, any text. */
+type Texts<T> = T extends string
+  ? string
+  : T extends Readonly<Record<string, string>>
+    ? string extends keyof T
+      ? Readonly<Record<string, string>>
+      : { readonly [K in keyof T]: Texts<T[K]> }
+    : { readonly [K in keyof T]: Texts<T[K]> };
+
+export type Messages = Texts<typeof en>;

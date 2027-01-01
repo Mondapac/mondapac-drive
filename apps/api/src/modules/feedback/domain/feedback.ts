@@ -28,6 +28,8 @@ export interface DeliveryFacts {
   readonly status: string;
   readonly merchantId: string;
   readonly courierId: string | null;
+  /** The courier assigned now; null after an unassignment (Hassan M1, 95). */
+  readonly currentCourierId: string | null;
   readonly sellerName: string;
   readonly pickedUpAt: Temporal.Instant | null;
   readonly deliveredAt: Temporal.Instant | null;

@@ -173,11 +173,7 @@ describe('feedback (database integration)', () => {
       });
       expect(saved.status).toBe(200);
       expect(saved.body).toMatchObject({ instructions: 'Ring twice', safePlace: 'Porch' });
-      const wishes = await call(
-        'get',
-        `/feedback/courier/deliveries/${id}`,
-        courier.headers,
-      );
+      const wishes = await call('get', `/feedback/courier/deliveries/${id}`, courier.headers);
       expect(wishes.body).toMatchObject({
         recipient: { dropPreference: 'leave_at_door', instructions: 'Ring twice' },
         pickup: null,
@@ -185,9 +181,9 @@ describe('feedback (database integration)', () => {
       expect((await call('get', `/feedback/courier/deliveries/${id}`, other.headers)).status).toBe(
         404,
       );
-      expect(
-        (await call('put', page(token, '/preferences')).send({ unknown: 1 })).status,
-      ).toBe(400);
+      expect((await call('put', page(token, '/preferences')).send({ unknown: 1 })).status).toBe(
+        400,
+      );
 
       // Too early to rate; the courier rates the pickup once picked up.
       expect((await call('post', page(token, '/rating')).send({ score: 5 })).body).toMatchObject({
@@ -214,7 +210,10 @@ describe('feedback (database integration)', () => {
       ).toMatchObject({ code: 'feedback.too-late' });
 
       const after = await call('get', page(token));
-      expect(after.body).toMatchObject({ phase: 'delivered', actions: { rate: true, proofPhoto: true } });
+      expect(after.body).toMatchObject({
+        phase: 'delivered',
+        actions: { rate: true, proofPhoto: true },
+      });
       const photo = await call('get', page(token, '/proof-photo'));
       expect(photo.status).toBe(200);
       expect(photo.headers['content-type']).toBe('image/jpeg');
@@ -259,6 +258,24 @@ describe('feedback (database integration)', () => {
       // Nothing here restricts the courier: no fleet or dispatch row changed.
       const courierView = await call('get', `/feedback/courier/deliveries/${id}`, courier.headers);
       expect(courierView.body).toMatchObject({ recipient: null });
+    });
+
+    it('shows a courier taken off the job nothing of the recipient (Hassan M1)', async () => {
+      const { id, token } = await booked();
+      await call('put', page(token, '/preferences'))
+        .send({ safePlace: 'Key under the mat' })
+        .expect(200);
+      const route = `/feedback/courier/deliveries/${id}`;
+      expect((await call('get', route, courier.headers)).status).toBe(200);
+      const unassigned = await call(
+        'post',
+        `/delivery/admin/deliveries/${id}/dispatch`,
+        admin.headers,
+      ).send({ type: 'courier_unassigned' });
+      expect(unassigned.status).toBe(200);
+      const after = await call('get', route, courier.headers);
+      expect(after.status).toBe(404);
+      expect(JSON.stringify(after.body)).not.toContain('mat');
     });
 
     it('answers one 404 for an unknown, malformed or other-Market link', async () => {
