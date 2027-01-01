@@ -57,3 +57,4 @@ export { RecordAutoArrival, UndoAutoArrival } from '../application/use-cases/aut
 export { ViewAssignment } from '../application/use-cases/courier-deliveries.use-case';
 export { ViewDelivery } from '../application/use-cases/admin-deliveries.use-case';
 export type { DeliveryState } from '../domain/delivery';
+export { DeliveryTimelineForAi } from '../application/use-cases/delivery-timeline-for-ai.use-case';

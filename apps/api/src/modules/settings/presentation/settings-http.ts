@@ -70,20 +70,28 @@ export function pathId(value: string): Id<'SettingChange'> {
 
 const note = z.string().max(400).nullable().optional();
 
+/** The assistant section holds the help articles (package 103), so it may be larger. */
+const maxValuesBytes = (section: string): number => (section === 'assistant' ? 60_000 : 16_000);
+
 /** At most 64 leaves, each a scalar or (operating hours) one object of bounded size. */
-export const proposeBody = z.strictObject({
-  section: z.string().max(32),
-  values: z
-    .record(z.string().max(120), z.unknown())
-    .nullable()
-    .refine((values) => values === null || Object.keys(values).length <= 64, 'too many values')
-    .refine(
-      (values) => values === null || JSON.stringify(values).length <= 16_000,
-      'values are too large',
-    ),
-  effectiveFrom: z.string().max(40).nullable().optional(),
-  note,
-});
+export const proposeBody = z
+  .strictObject({
+    section: z.string().max(32),
+    values: z
+      .record(z.string().max(120), z.unknown())
+      .nullable()
+      .refine((values) => values === null || Object.keys(values).length <= 64, 'too many values'),
+    effectiveFrom: z.string().max(40).nullable().optional(),
+    note,
+  })
+  .refine(
+    ({ section, values }) =>
+      values === null ||
+      (section === 'assistant'
+        ? Buffer.byteLength(JSON.stringify(values))
+        : JSON.stringify(values).length) <= maxValuesBytes(section),
+    { path: ['values'], message: 'values are too large' },
+  );
 
 export const decideBody = z.strictObject({ note });
 

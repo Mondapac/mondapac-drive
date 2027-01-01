@@ -283,6 +283,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.operations.manage'],
       },
+      // Courier help articles and the support copilot (package 103): one admin, audited.
+      {
+        id: 'assistant',
+        labelKey: 'settings.hub.link.assistant',
+        keywordsKey: 'settings.hub.words.assistant',
+        descriptionKey: 'settings.hub.about.assistant',
+        href: '/settings/assistant',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
     ],
   },
   // Address memory and geofence arrival (package 94): one admin, audited.

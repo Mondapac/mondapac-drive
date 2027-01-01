@@ -13,13 +13,14 @@
 		-Server
 	}
 	# Tracking tokens travel in URL paths: the access log keeps the path with the token cut out
-	# along with anything after it (package 59, S59-01).
+	# along with anything after it (package 59, S59-01). No query string is logged on any host
+	# (package 103): it may hold what a person typed.
 	log {
 		output stdout
 		format filter {
 			wrap json
 			fields {
-				request>uri regexp "(?i)^([^?]*?/(?:tracking/links|t))/[^/?]+.*$" "${1}/:token"
+				request>uri regexp "(?i)^(?:([^?]*?/(?:tracking/links|t)/)[^/?]+.*|([^?]*)(?:\?.*)?)$" "${1}${2}"
 				request>headers>Referer delete
 			}
 		}

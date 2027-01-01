@@ -51,6 +51,8 @@ const MODEL_ENTRY_ALLOW_LIST = [
   '^src/modules/reporting/infrastructure/reporting-ai\\.ts$',
   '^src/modules/delivery/infrastructure/delivery-ai\\.ts$',
   '^src/modules/settings/infrastructure/settings-ai\\.ts$',
+  // Package 103: the support copilot's two capabilities.
+  '^src/modules/assistant/infrastructure/assistant-ai\\.ts$',
 ];
 
 /** @type {import('dependency-cruiser').IConfiguration} */

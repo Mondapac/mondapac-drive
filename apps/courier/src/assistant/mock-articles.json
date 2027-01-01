@@ -1,0 +1,50 @@
+[
+  {
+    "id": "payout-day",
+    "locale": "en",
+    "topic": "pay",
+    "title": "When do I get paid?",
+    "body": "Payouts go to your bank account every week. You can see your balance and each payment under Earnings.",
+    "keywords": ["pay", "payout", "paid", "money", "bank"]
+  },
+  {
+    "id": "waiting-time",
+    "locale": "en",
+    "topic": "pay",
+    "title": "Waiting at a pickup",
+    "body": "Record that you arrived when you reach the pickup. Paid waiting time is counted from then, after the free minutes.",
+    "keywords": ["waiting", "wait", "late order"]
+  },
+  {
+    "id": "decline-offer",
+    "locale": "en",
+    "topic": "offers",
+    "title": "Declining an offer",
+    "body": "You can decline an offer. If you do not answer before the timer ends, it goes to another courier.",
+    "keywords": ["offer", "decline", "reject", "timer"]
+  },
+  {
+    "id": "nobody-home",
+    "locale": "en",
+    "topic": "deliveries",
+    "title": "Nobody answers at the drop-off",
+    "body": "Call the customer from the job screen. If there is still no answer, choose Cannot deliver and pick the reason.\n\nCall support if you are unsure what to do with the parcel: {{supportPhone}}.",
+    "keywords": ["customer", "not home", "no answer", "door"]
+  },
+  {
+    "id": "cold-bag",
+    "locale": "en",
+    "topic": "cold-chain",
+    "title": "Chilled and frozen parcels",
+    "body": "Keep chilled and frozen parcels in your insulated bag until you hand them over. Enter the temperature when the app asks.",
+    "keywords": ["temperature", "chilled", "frozen", "bag", "cold"]
+  },
+  {
+    "id": "delivery-pin",
+    "locale": "en",
+    "topic": "proof",
+    "title": "The delivery PIN does not work",
+    "body": "Ask the customer to read the PIN from their order again. After too many wrong tries, take a photo as proof instead.",
+    "keywords": ["pin", "code", "photo", "proof"]
+  }
+]

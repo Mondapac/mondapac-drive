@@ -2985,7 +2985,8 @@
         "seller-sla": "Seller SLA",
         "eta-watch": "Delay alerts and rescue",
         "places": "Places and arrival",
-        "forecasting": "Demand forecast"
+        "forecasting": "Demand forecast",
+        "assistant": "Assistant"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -3010,7 +3011,8 @@
         "seller-sla": "Seller prep targets, courier wait tolerance and holding offers until an order is ready",
         "eta-watch": "When a delivery counts as at risk or late, who is told, and whether it can move to another courier by itself",
         "places": "Automatic arrival at a stop, courier notes and access codes, learned pins and address warnings (needs a second admin)",
-        "forecasting": "Expected deliveries, suggested couriers, open shifts for gig couriers, and holidays and promotions"
+        "forecasting": "Expected deliveries, suggested couriers, open shifts for gig couriers, and holidays and promotions",
+        "assistant": "Help articles for couriers and the limits of the support copilot. Switch the copilot on in Settings > AI."
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -3035,7 +3037,8 @@
         "seller-sla": "seller, sla, scorecard, ready, prep, wait, not ready, gating",
         "eta-watch": "eta watch delay late at risk alert rescue reassign automatic shadow sms webhook cold chain",
         "places": "places address geofence arrival radius notes gate door access code retention pin entrance parking warning",
-        "forecasting": "forecast demand shifts gaps couriers promotion holiday accuracy mape"
+        "forecasting": "forecast demand shifts gaps couriers promotion holiday accuracy mape",
+        "assistant": "help, articles, knowledge base, FAQ, copilot, reply, summary"
       }
     },
     "optional": "optional",
@@ -3211,7 +3214,9 @@
       "forecast-state": "Demand forecast",
       "forecast-model": "How the forecast learns",
       "forecast-couriers": "Couriers it suggests",
-      "open-shifts": "Open shifts for gig couriers"
+      "open-shifts": "Open shifts for gig couriers",
+      "assistant-help": "Courier help",
+      "assistant-copilot": "Support copilot"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3358,7 +3363,12 @@
       "forecast-accuracy-days": "Days the accuracy covers",
       "open-shift-min": "Shortest open shift",
       "open-shift-per-day": "Open shifts one courier may take a day",
-      "open-shift-cutoff": "Taking closes before the start"
+      "open-shift-cutoff": "Taking closes before the start",
+      "assistant-help-enabled": "Help for couriers in the app",
+      "assistant-max-results": "Answers shown per question",
+      "assistant-max-question": "Longest question",
+      "assistant-summary-max": "Longest delivery summary",
+      "assistant-reply-max": "Longest reply draft"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3504,7 +3514,12 @@
       "forecast-accuracy-days": "7 to 90 days back, to yesterday.",
       "open-shift-min": "A short gap is stretched to this length so the shift is worth taking (60 to 720 minutes).",
       "open-shift-per-day": "How many open shifts one gig courier may take on one day.",
-      "open-shift-cutoff": "Couriers can take an open shift until this many minutes before it starts. They can let one go until it starts."
+      "open-shift-cutoff": "Couriers can take an open shift until this many minutes before it starts. They can let one go until it starts.",
+      "assistant-help-enabled": "Couriers search your articles. No AI is used, and their questions are not stored.",
+      "assistant-max-results": "From 1 to 10.",
+      "assistant-max-question": "Characters, from 20 to 500.",
+      "assistant-summary-max": "Characters, from 200 to 2000.",
+      "assistant-reply-max": "Characters, from 200 to 2000."
     },
     "day": {
       "mon": "Monday",
@@ -3823,12 +3838,24 @@
     },
     "ai": {
       "capability": {
-        "reporting.ops-summary": "Report summary",
-        "delivery.delay-explanation": "Why is this delivery late"
+        "reporting": { "ops-summary": "Report summary" },
+        "delivery": { "delay-explanation": "Why is this delivery late" },
+        "assistant": {
+          "delivery-summary": "Delivery summary for support",
+          "reply-draft": "Reply draft for support"
+        }
       },
       "about": {
-        "reporting.ops-summary": "A short summary of the report period. Sends report counts, rates and reason codes only: no money, seller, courier or recipient.",
-        "delivery.delay-explanation": "Explains which step of one delivery took longest. Sends statuses, minutes, suburbs and reason codes only: no name, phone, address or note."
+        "reporting": {
+          "ops-summary": "A short summary of the report period. Sends report counts, rates and reason codes only: no money, seller, courier or recipient."
+        },
+        "delivery": {
+          "delay-explanation": "Explains which step of one delivery took longest. Sends statuses, minutes, suburbs and reason codes only: no name, phone, address or note."
+        },
+        "assistant": {
+          "delivery-summary": "Summarises one delivery for an admin. Sends statuses, minutes, suburbs and reason codes only: no name, phone, address or note.",
+          "reply-draft": "Drafts a reply to the merchant or recipient for an admin to copy and send. Sends statuses, minutes, suburbs and reason codes only: no name, phone, address or note."
+        }
       },
       "capabilities-help": "Each suggestion is off until you switch it on and give it a day cap. Admins only, on a click; the answer is labelled and never changes a record.",
       "day-cap": "Spend cap per day (US$)",
@@ -5594,6 +5621,118 @@
           "cancelled": "That shift was cancelled.",
           "closed": "That shift is closed."
         }
+      }
+    }
+  },
+  "assistant": {
+    "languages": {
+      "title": "Reply draft languages",
+      "label": "Language codes",
+      "help": "Separate with commas, like en, fa, zh. At least one, at most {max}.",
+      "error": "Enter 1 to 10 different language codes, like en, fa or zh-CN."
+    },
+    "articles": {
+      "title": "Help articles",
+      "help": "What couriers find when they search Help. A courier sees published articles in the app language, or in the Market language when there are none.",
+      "none": "No articles yet. Add one so couriers have something to find.",
+      "add": "Add article",
+      "count": "{count} of {max}",
+      "size": "{used} of {max} KB used by all articles together",
+      "untitled": "Untitled article",
+      "new-language": "Language not set",
+      "published": "Published",
+      "published-name": "Published: {title}",
+      "edit": "Edit",
+      "edit-name": "Edit {title}",
+      "close": "Close",
+      "close-name": "Close {title}",
+      "remove": "Remove article",
+      "translate": "Add in another language",
+      "needs-fixing": "Needs fixing",
+      "error": "Some articles need fixing before you can save.",
+      "unknown-placeholders": "Couriers will see these as typed, because they are not placeholders: {names}",
+      "field": {
+        "locale": "Language code",
+        "locale-help": "Like en, fa or zh-CN.",
+        "topic": "Topic",
+        "title": "Title",
+        "id": "Article ID",
+        "id-help": "Lower-case words joined by hyphens. Translations of one article share it.",
+        "body": "Text",
+        "body-help": "Plain text. {count} of {max} characters.",
+        "keywords": "Keywords",
+        "keywords-help": "Words a courier might type, separated by commas. At most {max}, each up to {length} characters."
+      },
+      "topic": {
+        "pay": "Pay",
+        "offers": "Offers",
+        "deliveries": "Deliveries",
+        "cold-chain": "Cold chain",
+        "proof": "Proof of delivery",
+        "safety": "Safety",
+        "account": "Account",
+        "app": "The app"
+      },
+      "problem": {
+        "required": "Fill this in.",
+        "id": "Use lower-case letters, digits and single hyphens.",
+        "duplicate": "Another article in this language has this ID.",
+        "locale": "Use a code like en, fa or zh-CN.",
+        "topic": "Choose a topic.",
+        "title": "Keep the title to 120 characters.",
+        "body": "Keep the text to 4000 characters.",
+        "html": "Use plain text, without HTML tags.",
+        "contact": "Links and phone numbers are not allowed; use '{{'supportPhone'}}'.",
+        "keywords": "At most 20 keywords of 40 characters each."
+      },
+      "placeholders": {
+        "title": "Placeholders you can use",
+        "help": "Type a placeholder in a title or text and couriers see the current setting in its place.",
+        "payoutCadence": "How often payouts run",
+        "payoutWeekday": "Payout weekday, as a number from 1 to 7",
+        "payoutTime": "Time payouts run",
+        "minimumPayout": "Smallest payout, with the currency",
+        "waitingFreeMinutes": "Waiting minutes that are not paid",
+        "waitingPerMinute": "Pay for each further waiting minute",
+        "waitingMaxPaidMinutes": "Most waiting minutes paid",
+        "offerTimeoutSeconds": "Seconds to answer an offer",
+        "maxPinAttempts": "Delivery PIN attempts allowed",
+        "chilledMaxCelsius": "Warmest temperature for chilled, in Celsius",
+        "frozenMaxCelsius": "Warmest temperature for frozen, in Celsius",
+        "supportPhone": "Support phone number for couriers"
+      }
+    },
+    "preview": {
+      "title": "Try it",
+      "help": "Searches the saved articles as a courier would. Save your changes first.",
+      "off": "Courier help is off now, so couriers do not see it.",
+      "language": "Language",
+      "question": "Question (leave empty to list all)",
+      "button": "Show answers",
+      "results": "Articles a courier would see, best match first",
+      "empty": "Nothing matches. Add keywords couriers would type.",
+      "too-long": "The question is longer than couriers may type.",
+      "failed": "The preview cannot be read now. Try again."
+    },
+    "copilot": {
+      "title": "Support copilot",
+      "help": "AI suggestions from this delivery timeline. Nothing is sent or saved: check the text, copy it and send it yourself.",
+      "summarise": "Summarise this delivery",
+      "draft": "Draft a reply",
+      "audience": "Reply to",
+      "to": {
+        "merchant": "Merchant",
+        "recipient": "Recipient"
+      },
+      "language": "Language",
+      "copy": "Copy",
+      "copied": "Copied.",
+      "copy-failed": "Could not copy. Select the text and copy it.",
+      "error": {
+        "not-available": "AI suggestions are not available now. Everything else works as before.",
+        "failed": "The AI could not answer now. Try again later.",
+        "invalid": "That audience or language is not accepted. Reload the page and try again.",
+        "not-found": "This delivery was not found."
       }
     }
   }

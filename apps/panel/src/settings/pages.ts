@@ -45,6 +45,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'dispatch-pay-boost',
   'courier-rules',
   'ai',
+  'assistant',
   'places',
 ];
 
@@ -247,6 +248,13 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('forecasting.openShifts.minMinutes', 'minutes', 'open-shift-min'),
     field('forecasting.openShifts.maxPerCourierPerDay', 'count', 'open-shift-per-day'),
     field('forecasting.openShifts.claimCutoffMinutes', 'minutes', 'open-shift-cutoff'),
+    // Courier help assistant and support copilot (package 103); languages and articles have
+    // their own editors.
+    field('assistant.courierHelp.enabled', 'toggle', 'assistant-help-enabled'),
+    field('assistant.courierHelp.maxResults', 'count', 'assistant-max-results'),
+    field('assistant.courierHelp.maxQuestionLength', 'count', 'assistant-max-question'),
+    field('assistant.copilot.summaryMaxChars', 'count', 'assistant-summary-max'),
+    field('assistant.copilot.replyMaxChars', 'count', 'assistant-reply-max'),
   ].map((spec) => [spec.path, spec]),
 );
 
@@ -359,6 +367,11 @@ export function cardsOf(
         ...card('places-notes', having('places.notes.')),
         ...card('places-pin', having('places.learnedPin.')),
         ...card('places-warn', having('places.lowConfidence.')),
+      ];
+    case 'assistant':
+      return [
+        ...card('assistant-help', having('assistant.courierHelp.')),
+        ...card('assistant-copilot', having('assistant.copilot.')),
       ];
     case 'dispatch-rules':
       return [

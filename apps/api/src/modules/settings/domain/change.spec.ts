@@ -88,6 +88,8 @@ describe('setting changes (package 69)', () => {
     // Automatic arrival starts the waiting fee.
     expect(needsApproval('places')).toBe(true);
     expect(categoryOf('places')).toBe('operations');
+    expect(categoryOf('assistant')).toBe('operations');
+    expect(needsApproval('assistant')).toBe(false);
     const pending = change('cold-chain-dispatch');
     expect(pending).toMatchObject({ status: 'pending', decidedBy: null });
     expect(codeOf(() => approve(pending, ALICE, NOW, null))).toBe('settings.same-admin');

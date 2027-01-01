@@ -1,6 +1,7 @@
 // Bounded-context modules of the core (marketplace ADR-0008 decision 3), each imported through
 // its public entry point only.
 import { AgentsModule } from './agents';
+import { AssistantModule } from './assistant';
 import { BillingModule } from './billing';
 import { DeliveryModule } from './delivery';
 import { DispatchModule } from './dispatch';
@@ -28,4 +29,5 @@ export const CORE_MODULES = [
   SettingsModule,
   PlacesModule,
   ForecastingModule,
+  AssistantModule,
 ];

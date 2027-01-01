@@ -587,6 +587,56 @@
     "openShifts": { "minMinutes": 120, "maxPerCourierPerDay": 1, "claimCutoffMinutes": 30 },
     "accuracyDays": 28
   },
+  "assistant": {
+    "courierHelp": {
+      "enabled": false,
+      "maxResults": 3,
+      "maxQuestionLength": 200
+    },
+    "copilot": {
+      "replyLanguages": ["en"],
+      "summaryMaxChars": 800,
+      "replyMaxChars": 800
+    },
+    "articles": [
+      {
+        "id": "when-am-i-paid",
+        "locale": "en",
+        "topic": "pay",
+        "title": "When do I get paid?",
+        "body": "Payouts run {{payoutCadence}} at {{payoutTime}}. The smallest payout is {{minimumPayout}}.",
+        "keywords": ["pay", "paid", "payout", "money"],
+        "published": true
+      },
+      {
+        "id": "waiting-time-pay",
+        "locale": "en",
+        "topic": "pay",
+        "title": "Pay for waiting",
+        "body": "After {{waitingFreeMinutes}} free minutes you earn {{waitingPerMinute}} a minute, up to {{waitingMaxPaidMinutes}} minutes.",
+        "keywords": ["waiting", "wait", "minutes"],
+        "published": true
+      },
+      {
+        "id": "offers",
+        "locale": "en",
+        "topic": "offers",
+        "title": "Accepting an offer",
+        "body": "You have {{offerTimeoutSeconds}} seconds to accept an offer. Questions: {{supportPhone}}.",
+        "keywords": ["offer", "accept", "job"],
+        "published": true
+      },
+      {
+        "id": "pin-proof",
+        "locale": "en",
+        "topic": "proof",
+        "title": "PIN attempts",
+        "body": "After {{maxPinAttempts}} wrong PINs, take a photo.",
+        "keywords": ["pin", "proof", "photo"],
+        "published": true
+      }
+    ]
+  },
   "events": {
     "inboxRetentionDays": 14
   }

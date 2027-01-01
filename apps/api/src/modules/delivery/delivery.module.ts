@@ -40,6 +40,7 @@ import {
   ExplainDelay,
 } from './application/use-cases/delay-explanation.use-case';
 import { deliveryAiProviders } from './infrastructure/delivery-ai';
+import { DeliveryTimelineForAi } from './application/use-cases/delivery-timeline-for-ai.use-case';
 import {
   COURIER_ACCOUNTS,
   DELAY_EXPLAINER,
@@ -411,6 +412,8 @@ function scorecardUseCase<U>(
       ) => new ViewDeliveryOverview(gate, { overview, markets, unitOfWork, clock }),
     },
     deliveryUseCase(ViewDelivery),
+    // Package 103: the allow-listed timeline the assistant module's copilot reads.
+    deliveryUseCase(DeliveryTimelineForAi),
     // Handoff 84: "why is this delivery late" (off until an admin turns it on).
     ...deliveryAiProviders,
     {
@@ -556,6 +559,7 @@ function scorecardUseCase<U>(
     UndoAutoArrival,
     ViewAssignment,
     ViewDelivery,
+    DeliveryTimelineForAi,
   ],
 })
 export class DeliveryModule {}

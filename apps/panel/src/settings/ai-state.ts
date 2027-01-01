@@ -6,7 +6,12 @@ import { displayOf, valueOf } from './units.ts';
 // values back. The emergency stop and the Market's caps are plain fields (pages.ts).
 
 /** The capabilities Drive registers; a switch the API lists for another id is kept as it is. */
-export const AI_CAPABILITIES = ['reporting.ops-summary', 'delivery.delay-explanation'] as const;
+export const AI_CAPABILITIES = [
+  'reporting.ops-summary',
+  'delivery.delay-explanation',
+  'assistant.delivery-summary',
+  'assistant.reply-draft',
+] as const;
 
 /** The route kinds of the approved catalogue, in the order the panel lists them. */
 export const AI_ROUTE_KINDS = [
