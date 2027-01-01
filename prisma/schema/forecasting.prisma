@@ -1,0 +1,99 @@
+// Forecasting (handoff 100): the demand forecast and its shift suggestions. A read model of
+// bookings by area and local quarter hour (fed by subscribers to delivery's events; no recipient
+// data), the day-ahead forecasts kept for accuracy, and the open shifts gig couriers take.
+
+/// One booking as the forecast counts it: area, mode and when the work is due (handoff 100).
+model ForecastingDemand {
+  marketId        String   @map("market_id") @db.VarChar(8)
+  tenantId        String   @map("tenant_id")
+  deliveryId      String   @map("delivery_id") @db.Uuid
+  serviceAreaCode String   @map("service_area_code") @db.VarChar(64)
+  mode            String   @db.VarChar(12)
+  /// The booking (on demand) or the window's start (scheduled).
+  demandAt        DateTime @map("demand_at") @db.Timestamptz(6)
+  /// The Market's local day and quarter hour (0..95) of `demand_at` when recorded.
+  localDate       DateTime @map("local_date") @db.Date
+  quarter         Int      @db.SmallInt
+  cancelled       Boolean
+  recordedAt      DateTime @map("recorded_at") @db.Timestamptz(6)
+
+  @@id([marketId, deliveryId])
+  @@index([marketId, localDate])
+  @@map("demand")
+  @@schema("forecasting")
+}
+
+/// A slot's forecast as made the day before (day ahead), kept once for accuracy (MAPE).
+model ForecastingSnapshot {
+  marketId        String   @map("market_id") @db.VarChar(8)
+  tenantId        String   @map("tenant_id")
+  serviceAreaCode String   @map("service_area_code") @db.VarChar(64)
+  localDate       DateTime @map("local_date") @db.Date
+  startQuarter    Int      @map("start_quarter") @db.SmallInt
+  quarters        Int      @db.SmallInt
+  /// Expected bookings in tenths (one decimal).
+  expectedTenths  Int      @map("expected_tenths")
+  method          String   @db.VarChar(10)
+  madeAt          DateTime @map("made_at") @db.Timestamptz(6)
+
+  @@id([marketId, serviceAreaCode, localDate, startQuarter, quarters])
+  @@index([marketId, localDate])
+  @@map("snapshots")
+  @@schema("forecasting")
+}
+
+/// A shift offered to gig couriers for a gap of the forecast (handoff 100). Never edited:
+/// cancelled, or taken and let go by couriers.
+model ForecastingOpenShift {
+  id              String    @id @db.Uuid
+  marketId        String    @map("market_id") @db.VarChar(8)
+  tenantId        String    @map("tenant_id")
+  serviceAreaCode String    @map("service_area_code") @db.VarChar(64)
+  localDate       DateTime  @map("local_date") @db.Date
+  startMinute     Int       @map("start_minute") @db.SmallInt
+  minutes         Int       @db.SmallInt
+  wanted          Int       @db.SmallInt
+  status          String    @db.VarChar(10)
+  /// The admin account that opened it.
+  createdBy       String    @map("created_by") @db.VarChar(64)
+  createdAt       DateTime  @map("created_at") @db.Timestamptz(6)
+  cancelledAt     DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  version         Int
+
+  @@index([marketId, localDate])
+  @@map("open_shifts")
+  @@schema("forecasting")
+}
+
+/// A courier who took an open shift and has not let it go (deleted when let go).
+model ForecastingOpenShiftClaim {
+  marketId         String   @map("market_id") @db.VarChar(8)
+  tenantId         String   @map("tenant_id")
+  openShiftId      String   @map("open_shift_id") @db.Uuid
+  /// The courier's identity account id.
+  courierAccountId String   @map("courier_account_id") @db.VarChar(64)
+  /// The shift's local day, for the courier's open shifts a day.
+  localDate        DateTime @map("local_date") @db.Date
+  claimedAt        DateTime @map("claimed_at") @db.Timestamptz(6)
+
+  @@id([marketId, openShiftId, courierAccountId])
+  @@index([marketId, courierAccountId, localDate])
+  @@map("open_shift_claims")
+  @@schema("forecasting")
+}
+
+/// The events a forecasting subscriber has handled (platform persistence design 6.4): `runOnce`
+/// inserts (event_id, handler) in the handler's own unit and skips the work when the row exists.
+/// Written only by platform/persistence/outbox/.
+model ForecastingInbox {
+  eventId     String   @map("event_id") @db.Uuid
+  /// The subscriber's name, "forecasting.<handler>".
+  handler     String
+  marketId    String   @map("market_id") @db.VarChar(8)
+  tenantId    String   @map("tenant_id")
+  processedAt DateTime @map("processed_at") @db.Timestamptz(6)
+
+  @@id([eventId, handler])
+  @@map("inbox")
+  @@schema("forecasting")
+}

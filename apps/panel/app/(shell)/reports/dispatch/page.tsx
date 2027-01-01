@@ -1,3 +1,4 @@
+import { ForecastAccuracyCard } from '../../../../src/forecast/accuracy-card.tsx';
 import { DispatchCards } from '../../../../src/reports/cards.tsx';
 import {
   renderReportPage,
@@ -15,6 +16,12 @@ export default function ReportsDispatchPage({
   return renderReportPage({
     pageId: 'dispatch',
     searchParams,
-    children: (cards) => <DispatchCards {...cards} />,
+    // Handoff 100: the demand forecast's accuracy beside the dispatch figures.
+    children: (cards) => (
+      <>
+        <DispatchCards {...cards} />
+        <ForecastAccuracyCard keys={new Set(cards.session.permissionKeys)} />
+      </>
+    ),
   });
 }

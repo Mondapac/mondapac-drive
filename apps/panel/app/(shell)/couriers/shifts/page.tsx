@@ -7,6 +7,7 @@ import { COURIER_KEYS, type ShiftPlanWeek } from '../../../../src/couriers/types
 import { namesFor } from '../../../../src/deliveries/names.ts';
 import { NoAccess } from '../../../../src/ops/no-access.tsx';
 import { NoticeProvider } from '../../../../src/ops/notice.tsx';
+import { ForecastGapStrip } from '../../../../src/forecast/gap-strip.tsx';
 import { AdminShell } from '../../../../src/server/admin-shell.tsx';
 import { serverGet } from '../../../../src/server/server-fetch.ts';
 import { requireSession } from '../../../../src/server/session.ts';
@@ -140,6 +141,7 @@ export default async function ShiftPlansPage({
             </Button>
           </form>
         </div>
+        <ForecastGapStrip keys={keys} area={area} />
         <ShiftGrid
           plan={plan}
           names={Object.fromEntries(names.couriers)}

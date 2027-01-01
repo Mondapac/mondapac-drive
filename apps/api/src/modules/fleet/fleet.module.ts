@@ -69,6 +69,7 @@ import {
 } from './application/use-cases/courier-profile.use-case';
 import { FleetDirectory } from './application/use-cases/find-eligible-couriers.use-case';
 import { CourierRankingFacts } from './application/use-cases/courier-ranking-facts.use-case';
+import { ShiftCoverage } from './application/use-cases/shift-coverage.use-case';
 import { FollowDelivery } from './application/use-cases/follow-delivery.use-case';
 import {
   ApproveCourier,
@@ -261,6 +262,8 @@ function activityUseCase<U>(
     ),
     FleetDirectory,
     CourierRankingFacts,
+    // Handoff 100: planned shifts and open-shift eligibility for forecasting.
+    ShiftCoverage,
     ...fleetProviders,
     {
       provide: FollowDelivery,
@@ -307,6 +310,6 @@ function activityUseCase<U>(
       ],
     ),
   ],
-  exports: [FleetDirectory, CourierRankingFacts],
+  exports: [FleetDirectory, CourierRankingFacts, ShiftCoverage],
 })
 export class FleetModule {}

@@ -592,6 +592,20 @@
     "learnedPin": { "enabled": true, "minSamples": 3, "maxSamples": 15, "maxShiftMetres": 300 },
     "lowConfidence": { "warn": true, "pinGapMetres": 150 }
   },
+  "forecasting": {
+    "state": "on",
+    "horizonDays": 7,
+    "slotMinutes": 30,
+    "historyWeeks": 8,
+    "minHistoryWeeks": 3,
+    "recencyPercent": 80,
+    "deliveriesPerCourierHour": 2.5,
+    "bufferPercent": 15,
+    "minCouriers": 1,
+    "events": [{ "date": "2027-01-26", "label": "Test promotion", "percent": 150 }],
+    "openShifts": { "minMinutes": 120, "maxPerCourierPerDay": 1, "claimCutoffMinutes": 30 },
+    "accuracyDays": 28
+  },
   "events": {
     "inboxRetentionDays": 14
   }

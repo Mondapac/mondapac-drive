@@ -28,7 +28,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'operator',
-    seedVersion: 13,
+    seedVersion: 14,
     nameKey: 'identity.role.operator',
     permissionKeys: [
       'identity.admin-account.view',
@@ -68,6 +68,8 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       // Package 94: address memory and geofence figures; hide notes, remove codes and pins.
       'places.place.view',
       'places.place.manage',
+      // Handoff 100: the demand forecast, gaps, open shifts and the forecast's accuracy.
+      'forecasting.forecast.view',
     ],
   },
   {
@@ -77,7 +79,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'dispatcher',
-    seedVersion: 11,
+    seedVersion: 12,
     nameKey: 'identity.role.dispatcher',
     permissionKeys: [
       'identity.courier-account.view',
@@ -114,6 +116,9 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       'dispatch.route.plan',
       // Package 94: read address memory (a delivery's stops, low-confidence addresses).
       'places.place.view',
+      // Handoff 100: the demand forecast, and open shifts for gig couriers from its gaps.
+      'forecasting.forecast.view',
+      'forecasting.open-shift.manage',
     ],
   },
 ];
