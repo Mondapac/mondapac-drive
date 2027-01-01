@@ -120,6 +120,12 @@ export class RecordDeliveryChange extends UseCase<
               lateMinutes: input.delay.lateMinutes,
             },
           }),
+      // Package 109: a change to DELIVERED carries how it was proved.
+      ...(input.type === 'delivery.status-changed' &&
+      input.status === 'DELIVERED' &&
+      contact.proof != null
+        ? { proof: contact.proof }
+        : {}),
     };
     const body = JSON.stringify(webhookBody(market.marketId, change));
     // A delay tells only whom the Market's delay watch names (dispatch decided it).
@@ -151,7 +157,10 @@ export class RecordDeliveryChange extends UseCase<
           deliveryId: change.deliveryId,
           kind,
           eventId: change.eventId,
-          reference: change.externalReference.slice(0, MAX_STORED_REFERENCE),
+          reference: (contact.shownReference ?? change.externalReference).slice(
+            0,
+            MAX_STORED_REFERENCE,
+          ),
           newEtaAt: change.delay?.predictedAt ?? null,
           providerMessageId: null,
           createdAt: now,

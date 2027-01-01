@@ -50,6 +50,7 @@ function contentLengthOf(headers: SerializedRequest['headers']): number | undefi
 const CREDENTIAL_SEGMENTS: readonly [RegExp, string][] = [
   // Express matches routes case-insensitively, so the redaction does too.
   [/^\/tracking\/links\/[^/]+/i, '/tracking/links/:token'],
+  [/^\/communications\/links\/[^/]+/i, '/communications/links/:token'],
 ];
 
 function redactPath(path: string): string {

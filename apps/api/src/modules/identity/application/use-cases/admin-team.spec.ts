@@ -83,6 +83,10 @@ const UNKNOWN = accountId(99);
 
 /** A platform custom role with protected keys, as a future role editor could store (5.6). */
 const LEAD_KEYS = [
+  'communications.chat.dispatch',
+  'communications.relay.manage',
+  'communications.report.manage',
+  'communications.transcript.view',
   'delivery.delivery.cancel',
   'delivery.delivery.dispatch',
   'delivery.delivery.manage',
@@ -100,6 +104,8 @@ const LEAD_KEYS = [
   'fleet.document.review',
   'fleet.shift-plan.manage',
   'fleet.vehicle.manage',
+  'forecasting.forecast.view',
+  'forecasting.open-shift.manage',
   'identity.admin-account.disable',
   'identity.admin-account.invite',
   'identity.admin-account.reset-second-factor',
@@ -117,6 +123,9 @@ const LEAD_KEYS = [
   'reporting.report.export',
   'reporting.money.view',
   'reporting.report.view',
+  'safety.alert.respond',
+  'safety.alert.view',
+  'safety.zone.manage',
   'settings.dispatch.manage',
   'settings.market.view',
   'tracking.link.issue',

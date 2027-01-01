@@ -4,9 +4,17 @@ import { PayoutsDomainError } from './errors';
 
 /**
  * The kinds of ledger entry. Earnings, tips and adjustments credit (an adjustment may also
- * debit); a payout debits what a run pays; a reversal undoes all or part of an earlier entry.
+ * debit); a payout debits what a run or a cash-out pays; a fee debits what a cash-out costs
+ * (handoff 97); a reversal undoes all or part of an earlier entry.
  */
-export const LEDGER_ENTRY_KINDS = ['earning', 'tip', 'adjustment', 'reversal', 'payout'] as const;
+export const LEDGER_ENTRY_KINDS = [
+  'earning',
+  'tip',
+  'adjustment',
+  'reversal',
+  'payout',
+  'fee',
+] as const;
 export type LedgerEntryKind = (typeof LEDGER_ENTRY_KINDS)[number];
 
 /** Why an operator adjusted a balance: a code, never free text. */
@@ -21,6 +29,10 @@ export const REVERSAL_REASONS = [
   'correction',
   /** The line was held before its transfer: the account could no longer be paid out (L5). */
   'payout-held',
+  /** A cash-out's transfer was refused: its debits are given back (handoff 97). */
+  'instant-failed',
+  /** A cash-out's fee is given back: it failed, or went by the normal schedule (handoff 97). */
+  'instant-fee-refund',
 ] as const;
 export type ReversalReason = (typeof REVERSAL_REASONS)[number];
 
@@ -126,6 +138,53 @@ export function payoutEntry(
     tax: subtractMoney(zero, paid.tax),
     reference: `payout:${base.payoutLineId}`,
   });
+}
+
+/**
+ * The debits of one cash-out (handoff 97): what reaches the card (`instant:<id>`, a payout) and
+ * its fee (`fee:<id>`, before tax, no tax), both linked to the cash-out by `payoutLineId`.
+ */
+export function instantDebitEntries(base: {
+  readonly ids: readonly [Id<'LedgerEntry'>, Id<'LedgerEntry'>];
+  readonly courierId: string;
+  readonly instantPayoutId: string;
+  readonly net: { readonly amount: Money; readonly tax: Money };
+  readonly fee: Money;
+  readonly occurredAt: Temporal.Instant;
+  readonly recordedAt: Temporal.Instant;
+}): readonly LedgerEntry[] {
+  const total = addMoney(base.net.amount, base.net.tax);
+  requirePositive(total, 'ledger.invalid-amount', 'A cash-out');
+  const zero = money(0n, total.currency);
+  const common = {
+    courierId: base.courierId,
+    payoutLineId: base.instantPayoutId,
+    occurredAt: base.occurredAt,
+    recordedAt: base.recordedAt,
+  };
+  const entries: LedgerEntry[] = [
+    checked({
+      ...common,
+      id: base.ids[0],
+      kind: 'payout',
+      amount: subtractMoney(zero, base.net.amount),
+      tax: subtractMoney(zero, base.net.tax),
+      reference: `instant:${base.instantPayoutId}`,
+    }),
+  ];
+  if (base.fee.amount > 0n) {
+    entries.push(
+      checked({
+        ...common,
+        id: base.ids[1],
+        kind: 'fee',
+        amount: subtractMoney(zero, base.fee),
+        tax: zero,
+        reference: `fee:${base.instantPayoutId}`,
+      }),
+    );
+  }
+  return entries;
 }
 
 /**

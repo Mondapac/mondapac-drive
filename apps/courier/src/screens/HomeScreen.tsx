@@ -14,6 +14,7 @@ import { OfflineBanner } from '../ui/OfflineBanner';
 import { formatMoney, formatTime, formatTimeRange } from '../domain/format';
 import { nextVisit, visitName } from '../components/VisitLabel';
 import { Card } from '../ui/Card';
+import { HomeSafetyBar } from '../safety/HomeSafetyBar';
 import { dateIn, formatShiftRange, shiftOn } from '../domain/shift-plan';
 import { useMessages } from '../messages/use-messages';
 import type { MapStop } from '../map/LiveMap';
@@ -59,6 +60,8 @@ interface Props {
   readonly onOpenEarnings: () => void;
   /** The shifts screen, offered to employed couriers only. */
   readonly onOpenShifts?: () => void;
+  /** Open shifts to take (package 100), offered to gig couriers. */
+  readonly onOpenOpenShifts?: () => void;
   readonly onOpenMessages?: () => void;
   /** The released multi-drop route's screen. */
   readonly onOpenRoute?: () => void;
@@ -76,6 +79,7 @@ export function HomeScreen({
   onOpenJob,
   onOpenEarnings,
   onOpenShifts,
+  onOpenOpenShifts,
   onOpenMessages,
   onOpenRoute,
   onNeedLocation,
@@ -286,6 +290,15 @@ export function HomeScreen({
             onPress={() => onOpenShifts?.()}
           />
         )}
+        {profile.data?.employmentType === 'contractor' && onOpenOpenShifts && (
+          <IconButton
+            icon="calendar-plus"
+            label={t('openShifts.title')}
+            floating
+            testID="home-open-shifts"
+            onPress={onOpenOpenShifts}
+          />
+        )}
       </View>
       {today && settings ? (
         <EarningsPill
@@ -320,6 +333,7 @@ export function HomeScreen({
       floating={shiftButton}
       overlay={offerCard ? <OfferTakeover>{offerCard}</OfferTakeover> : undefined}
     >
+      <HomeSafetyBar />
       <View style={styles.statusRow} testID="home-shift-state-row">
         <View style={[styles.light, shiftState === 'offline' ? styles.lightOff : styles.lightOn]} />
         <Text

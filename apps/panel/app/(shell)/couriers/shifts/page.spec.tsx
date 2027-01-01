@@ -38,6 +38,7 @@ vi.mock('../../../../src/server/admin-shell.tsx', () => ({
 vi.mock('../../../../src/ops/no-access.tsx', () => ({
   NoAccess: ({ scope }: { readonly scope: string }) => <h1>no access: {scope}</h1>,
 }));
+vi.mock('../../../../src/forecast/gap-strip.tsx', () => ({ ForecastGapStrip: () => null }));
 vi.mock('../../../../src/couriers/shifts/shift-grid.tsx', () => ({
   ShiftGrid: (props: {
     readonly plan: ShiftPlanWeek;

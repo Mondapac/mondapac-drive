@@ -9,12 +9,15 @@ import { ID_GENERATOR } from '../../platform/ids/ids.module';
 import { PersistenceModule } from '../../platform/persistence/persistence.module';
 import { registerJobsFrom } from '../../platform/scheduler/job-registry';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../platform/unit-of-work/unit-of-work';
+import { BillingModule } from '../billing';
 import { DeliveryModule } from '../delivery';
 import { IdentityModule } from '../identity';
 import { TrackingModule } from '../tracking';
 import {
   ARRIVING_DELIVERIES,
   DELIVERY_CONTACTS,
+  FEE_LINE_NOTICES,
+  type FeeLineNotices,
   NOTIFICATION_SETTINGS,
   COURIER_SESSIONS,
   OUTBOUND_REPOSITORY,
@@ -45,6 +48,7 @@ import {
   ListWebhookSubscriptions,
   RotateWebhookSecret,
 } from './application/use-cases/change-webhook-subscription.use-case';
+import { ReadNightDropText, SafetyModule } from '../safety';
 import { DispatchSms } from './application/use-cases/dispatch-sms.use-case';
 import { DispatchWebhooks } from './application/use-cases/dispatch-webhooks.use-case';
 import {
@@ -54,6 +58,8 @@ import {
 } from './application/use-cases/push-devices.use-case';
 import { QueueArrivingSms } from './application/use-cases/queue-arriving-sms.use-case';
 import { RecordDeliveryChange } from './application/use-cases/record-delivery-change.use-case';
+import { RecordFeeLineNotice } from './application/use-cases/record-fee-line.use-case';
+import { feeLineSubscriptions } from './presentation/subscribers/fee-line.subscriptions';
 import {
   ListDeadWebhookCalls,
   ResendWebhookCall,
@@ -128,7 +134,7 @@ function subscriptionChange<U>(
  * operator re-sends a dead-lettered call. Webhook changes are audited.
  */
 @Module({
-  imports: [DeliveryModule, TrackingModule, IdentityModule],
+  imports: [DeliveryModule, TrackingModule, IdentityModule, BillingModule, SafetyModule],
   controllers: [
     MerchantWebhookController,
     AdminWebhookCallController,
@@ -204,6 +210,28 @@ function subscriptionChange<U>(
         }),
     },
     {
+      provide: RecordFeeLineNotice,
+      inject: [
+        USE_CASE_GATE,
+        FEE_LINE_NOTICES,
+        WEBHOOK_SUBSCRIPTIONS,
+        OUTBOUND_REPOSITORY,
+        UNIT_OF_WORK,
+        ID_GENERATOR,
+        CLOCK,
+      ],
+      useFactory: (
+        gate: UseCaseGate,
+        notices: FeeLineNotices,
+        subscriptions: WebhookSubscriptionRepository,
+        outbound: OutboundRepository,
+        unitOfWork: UnitOfWork,
+        ids: IdGenerator,
+        clock: Clock,
+      ) =>
+        new RecordFeeLineNotice(gate, { notices, subscriptions, outbound, unitOfWork, ids, clock }),
+    },
+    {
       provide: DispatchWebhooks,
       inject: [
         USE_CASE_GATE,
@@ -246,6 +274,7 @@ function subscriptionChange<U>(
         NOTIFICATION_SETTINGS,
         UNIT_OF_WORK,
         CLOCK,
+        ReadNightDropText,
       ],
       useFactory: (
         gate: UseCaseGate,
@@ -256,6 +285,7 @@ function subscriptionChange<U>(
         settings: NotificationSettingsProvider,
         unitOfWork: UnitOfWork,
         clock: Clock,
+        night: ReadNightDropText,
       ) =>
         new DispatchSms(gate, {
           outbound,
@@ -265,6 +295,11 @@ function subscriptionChange<U>(
           settings,
           unitOfWork,
           clock,
+          // Package 91: the outside-light reminder of night drop-offs.
+          nightDropText: async (context, at) => {
+            const result = await night.execute(context, { at });
+            return result.ok ? result.value : null;
+          },
         }),
     },
     {
@@ -402,18 +437,26 @@ function subscriptionChange<U>(
     },
     registerSubscriptionsFrom(
       'notifications',
-      [RecordDeliveryChange, SendOfferPush, ForgetPushDevices, SendMessagePush],
+      [
+        RecordDeliveryChange,
+        SendOfferPush,
+        ForgetPushDevices,
+        SendMessagePush,
+        RecordFeeLineNotice,
+      ],
       (
         record: RecordDeliveryChange,
         push: SendOfferPush,
         forget: ForgetPushDevices,
         message: SendMessagePush,
+        feeLine: RecordFeeLineNotice,
       ) => [
         ...deliveryChangeSubscriptions(record),
         // Handoff 92: incidents of the merchant's deliveries as `delivery.incident.*` webhooks.
         ...incidentChangeSubscriptions(record),
         ...pushSubscriptions(push, forget),
         ...messagePushSubscriptions(message),
+        ...feeLineSubscriptions(feeLine),
       ],
     ),
     registerJobsFrom(
@@ -425,6 +468,14 @@ function subscriptionChange<U>(
         arrivingSweepJob(arriving),
       ],
     ),
+  ],
+  // The merchant's webhook use cases, for the public merchant API v1 (package 104).
+  exports: [
+    SubscribeToWebhooks,
+    ListWebhookSubscriptions,
+    ChangeWebhookEventTypes,
+    RotateWebhookSecret,
+    DisableWebhookSubscription,
   ],
 })
 export class NotificationsModule {}

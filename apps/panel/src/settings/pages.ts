@@ -31,6 +31,10 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'recipient-texts',
   'incidents',
   'seller-sla',
+  'scanning',
+  'quote-terms',
+  'communications',
+  'safety',
   'rate-card',
   'surcharges',
   'dispatch-rules',
@@ -41,11 +45,14 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'service-level',
   'planner',
   'weather',
+  'forecasting',
   'courier-pay',
   'dispatch-pay-boost',
+  'payouts-instant',
   'courier-rules',
   'ai',
   'places',
+  'merchant-api',
 ];
 
 export function isSettingPage(value: string): value is SettingSection {
@@ -165,7 +172,38 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('payouts.earnings.waiting.freeMinutes', 'minutes', 'waiting-free'),
     field('payouts.earnings.waiting.perMinute', 'money', 'waiting-per-minute'),
     field('payouts.earnings.waiting.maxPaidMinutes', 'minutes', 'waiting-max'),
+    // Cash out now (handoff 97): money, so a second admin approves every change.
+    {
+      ...field('payouts.instant.state', 'choice', 'instant-state'),
+      choices: FEATURE_STATES,
+    },
+    field('payouts.instant.feeFixed', 'money', 'instant-fee-fixed'),
+    field('payouts.instant.feeBps', 'bps', 'instant-fee-share'),
+    field('payouts.instant.feeMinimum', 'money', 'instant-fee-minimum'),
+    field('payouts.instant.minimum', 'money', 'instant-minimum'),
+    field('payouts.instant.maximum', 'money', 'instant-maximum'),
+    field('payouts.instant.dailyCap', 'money', 'instant-daily-cap'),
+    field('payouts.instant.perDay', 'count', 'instant-per-day'),
+    field('payouts.instant.settleMinutes', 'minutes', 'instant-settle'),
+    field('payouts.instant.hours.from', 'text', 'instant-hours-from'),
+    field('payouts.instant.hours.to', 'text', 'instant-hours-to'),
     // AI gateway lite (handoff 84): the emergency stop and the Market's caps in US dollars.
+    // Package 93: parcel scanning; the area and merchant overrides have their own editor.
+    {
+      ...field('delivery.scanning.pickup', 'choice', 'scan-pickup'),
+      choices: ['off', 'optional', 'required'],
+    },
+    {
+      ...field('delivery.scanning.dropoff', 'choice', 'scan-dropoff'),
+      choices: ['off', 'optional', 'required'],
+    },
+    field('delivery.scanning.allowManualEntry', 'toggle', 'scan-manual'),
+    {
+      ...field('delivery.scanning.labelFormat', 'choice', 'scan-label-format'),
+      choices: ['qr', 'code128'],
+    },
+    field('delivery.scanning.maxParcels', 'count', 'scan-max-parcels'),
+    field('delivery.scanning.pointRetentionDays', 'days', 'scan-point-retention'),
     field('ai.stopped', 'toggle', 'ai-stopped'),
     field('ai.caps.marketDayMicroUsd', 'usd', 'ai-market-day'),
     field('ai.caps.marketMonthMicroUsd', 'usd', 'ai-market-month'),
@@ -189,6 +227,23 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('delivery.sellers.sla.prepOnTimeTargetPercent', 'count', 'seller-prep-target'),
     field('delivery.sellers.sla.notReadyMaxPercent', 'count', 'seller-not-ready-max'),
     field('delivery.sellers.sla.waitTargetMinutes', 'minutes', 'seller-wait-target'),
+    // What a quote tells the merchant beside its price (package 109).
+    field('delivery.quoteTerms.validMinutes', 'minutes', 'quote-valid'),
+    field('delivery.quoteTerms.pickupEtaMinutes', 'minutes', 'quote-pickup-eta'),
+    field('delivery.quoteTerms.averageSpeedKmh', 'kmh', 'quote-average-speed'),
+    field('delivery.quoteTerms.dropoffStopMinutes', 'minutes', 'quote-dropoff-stop'),
+    // Public merchant API v1 and store plugins (package 104).
+    field('merchantApi.enabled', 'toggle', 'api-enabled'),
+    field('merchantApi.openSignUp', 'toggle', 'api-open-sign-up'),
+    field('merchantApi.defaultRequestsPerMinute', 'count', 'api-default-limit'),
+    field('merchantApi.maxRequestsPerMinute', 'count', 'api-max-limit'),
+    field('merchantApi.idempotencyHours', 'count', 'api-idempotency-hours'),
+    field('merchantApi.defaultPageSize', 'count', 'api-default-page'),
+    field('merchantApi.maxPageSize', 'count', 'api-max-page'),
+    field('merchantApi.sandbox.enabled', 'toggle', 'api-sandbox'),
+    field('merchantApi.plugins.shopify', 'toggle', 'api-shopify'),
+    field('merchantApi.plugins.woocommerce', 'toggle', 'api-woocommerce'),
+    field('merchantApi.webhookHosts', 'hosts', 'api-webhook-hosts'),
     // Delay alerts and rescue (package 96).
     { ...field('dispatch.etaWatch.state', 'choice', 'eta-watch-state'), choices: ['off', 'on'] },
     field('dispatch.etaWatch.intervalSeconds', 'seconds', 'eta-watch-interval'),
@@ -240,6 +295,76 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('places.learnedPin.maxShiftMetres', 'metres', 'places-pin-shift'),
     field('places.lowConfidence.warn', 'toggle', 'places-warn'),
     field('places.lowConfidence.pinGapMetres', 'metres', 'places-warn-gap'),
+    // Demand forecast and shift suggestions (handoff 100); its events are the events editor's.
+    { ...field('forecasting.state', 'choice', 'forecast-state'), choices: FEATURE_STATES },
+    field('forecasting.horizonDays', 'days', 'forecast-horizon'),
+    field('forecasting.slotMinutes', 'minutes', 'forecast-slot'),
+    field('forecasting.historyWeeks', 'count', 'forecast-history-weeks'),
+    field('forecasting.minHistoryWeeks', 'count', 'forecast-min-history-weeks'),
+    field('forecasting.recencyPercent', 'count', 'forecast-recency'),
+    field('forecasting.deliveriesPerCourierHour', 'factor', 'forecast-per-courier-hour'),
+    field('forecasting.bufferPercent', 'count', 'forecast-buffer'),
+    field('forecasting.minCouriers', 'count', 'forecast-min-couriers'),
+    field('forecasting.accuracyDays', 'days', 'forecast-accuracy-days'),
+    field('forecasting.openShifts.minMinutes', 'minutes', 'open-shift-min'),
+    field('forecasting.openShifts.maxPerCourierPerDay', 'count', 'open-shift-per-day'),
+    field('forecasting.openShifts.claimCutoffMinutes', 'minutes', 'open-shift-cutoff'),
+    // Calls and chat (handoff 90); the lists and quick replies are the editor's.
+    field('communications.masking.enabled', 'toggle', 'comms-masking'),
+    {
+      ...field('communications.masking.provider', 'choice', 'comms-provider'),
+      choices: ['twilio', 'none'],
+    },
+    field('communications.masking.sessionMinutesAfterEnd', 'minutes', 'comms-session'),
+    field('communications.masking.callCodeSeconds', 'seconds', 'comms-code'),
+    field('communications.masking.smsRelay', 'toggle', 'comms-sms-relay'),
+    field('communications.masking.wrongCodesPerMinute', 'count', 'comms-wrong-codes'),
+    {
+      ...field('communications.masking.recipientCallback', 'choice', 'comms-callback'),
+      choices: ['dispatcher', 'message'],
+    },
+    field('communications.chat.recipientEnabled', 'toggle', 'comms-recipient-chat'),
+    field('communications.chat.dispatcherEnabled', 'toggle', 'comms-dispatcher-chat'),
+    field('communications.chat.maxLength', 'count', 'comms-max-length'),
+    field('communications.chat.messagesPer10Minutes', 'count', 'comms-rate'),
+    field('communications.chat.redactContactDetails', 'toggle', 'comms-redact'),
+    field('communications.transcriptRetentionDays', 'days', 'comms-retention'),
+    // Courier safety (package 91).
+    field('safety.emergency.enabled', 'toggle', 'safety-emergency-enabled'),
+    field('safety.emergency.heartbeatSeconds', 'seconds', 'safety-heartbeat'),
+    field('safety.emergency.onCallEmails', 'emails', 'safety-on-call'),
+    {
+      ...field('safety.checkIn.state', 'choice', 'safety-check-in-state'),
+      choices: FEATURE_STATES,
+    },
+    field('safety.checkIn.nightStart', 'time', 'safety-night-start'),
+    field('safety.checkIn.nightEnd', 'time', 'safety-night-end'),
+    field('safety.checkIn.intervalMinutes', 'minutes', 'safety-check-in-interval'),
+    field('safety.checkIn.graceMinutes', 'minutes', 'safety-check-in-grace'),
+    field('safety.checkIn.flaggedPlaces', 'toggle', 'safety-check-in-flagged'),
+    field('safety.reports.enabled', 'toggle', 'safety-reports-enabled'),
+    field('safety.reports.avoidDays', 'days', 'safety-avoid-days'),
+    field('safety.reports.avoidRadiusMetres', 'metres', 'safety-avoid-radius'),
+    {
+      ...field('safety.reports.avoidMode', 'choice', 'safety-avoid-mode'),
+      choices: ['last', 'exclude'],
+    },
+    field('safety.reports.flagDays', 'days', 'safety-flag-days'),
+    field('safety.reports.flagRadiusMetres', 'metres', 'safety-flag-radius'),
+    field('safety.zones.enabled', 'toggle', 'safety-zones-enabled'),
+    field('safety.zones.maxHours', 'hours', 'safety-zones-max-hours'),
+    field('safety.zones.noticeRadiusMetres', 'metres', 'safety-zones-notice-radius'),
+    {
+      ...field('safety.longStop.state', 'choice', 'safety-long-stop-state'),
+      choices: FEATURE_STATES,
+    },
+    field('safety.longStop.stillMinutes', 'minutes', 'safety-still-minutes'),
+    field('safety.longStop.stillRadiusMetres', 'metres', 'safety-still-radius'),
+    field('safety.longStop.stopRadiusMetres', 'metres', 'safety-stop-radius'),
+    field('safety.longStop.answerMinutes', 'minutes', 'safety-answer-minutes'),
+    field('safety.nightDrop.enabled', 'toggle', 'safety-night-drop-enabled'),
+    field('safety.nightDrop.text', 'text', 'safety-night-drop-text'),
+    field('safety.positionRetentionHours', 'hours', 'safety-retention'),
   ].map((spec) => [spec.path, spec]),
 );
 
@@ -349,6 +474,13 @@ export function cardsOf(
       ];
     case 'weather':
       return card('weather-switch', fields);
+    // Pool numbers, blocked words and quick replies are the editor's (settings-form).
+    case 'communications':
+      return [
+        ...card('comms-masking', having('communications.masking.')),
+        ...card('comms-chat', having('communications.chat.')),
+        ...card('comms-retention', named('communications.transcriptRetentionDays')),
+      ];
     case 'sign-in':
       return card('sessions', fields);
     // The capabilities, their caps and the models are the AI editor's (settings-form).
@@ -394,6 +526,25 @@ export function cardsOf(
       ];
     case 'dispatch-pay-boost':
       return card('boost', fields);
+    case 'payouts-instant':
+      return [
+        ...card('instant-switch', named('payouts.instant.state')),
+        ...card(
+          'instant-fee',
+          named('payouts.instant.feeFixed', 'payouts.instant.feeBps', 'payouts.instant.feeMinimum'),
+        ),
+        ...card(
+          'instant-limits',
+          named(
+            'payouts.instant.minimum',
+            'payouts.instant.maximum',
+            'payouts.instant.dailyCap',
+            'payouts.instant.perDay',
+            'payouts.instant.settleMinutes',
+          ),
+        ),
+        ...card('instant-hours', having('payouts.instant.hours.')),
+      ];
     // One structured leaf, shown by the cold-chain editor (settings-form).
     case 'cold-chain-dispatch':
       return [];
@@ -419,6 +570,17 @@ export function cardsOf(
             'notifications.sms.templates.arriving',
           ].flatMap((path) => named(path)),
         ),
+        ...card('sms-night-drop', named('safety.nightDrop.text')),
+      ];
+    case 'safety':
+      return [
+        ...card('safety-emergency', having('safety.emergency.')),
+        ...card('safety-check-in', having('safety.checkIn.')),
+        ...card('safety-reports', having('safety.reports.')),
+        ...card('safety-zones', having('safety.zones.')),
+        ...card('safety-long-stop', having('safety.longStop.')),
+        ...card('safety-night-drop', named('safety.nightDrop.enabled')),
+        ...card('safety-data', named('safety.positionRetentionHours')),
       ];
     case 'seller-sla':
       return [
@@ -439,6 +601,18 @@ export function cardsOf(
             'delivery.sellers.sla.prepOnTimeTargetPercent',
             'delivery.sellers.sla.notReadyMaxPercent',
             'delivery.sellers.sla.waitTargetMinutes',
+          ),
+        ),
+      ];
+    case 'quote-terms':
+      return [
+        ...card('quote-validity', named('delivery.quoteTerms.validMinutes')),
+        ...card(
+          'quote-eta',
+          named(
+            'delivery.quoteTerms.pickupEtaMinutes',
+            'delivery.quoteTerms.averageSpeedKmh',
+            'delivery.quoteTerms.dropoffStopMinutes',
           ),
         ),
       ];
@@ -495,6 +669,23 @@ export function cardsOf(
           ),
         ),
       ];
+    case 'merchant-api':
+      return [
+        ...card('api-access', named('merchantApi.enabled', 'merchantApi.openSignUp')),
+        ...card(
+          'api-limits',
+          named(
+            'merchantApi.defaultRequestsPerMinute',
+            'merchantApi.maxRequestsPerMinute',
+            'merchantApi.idempotencyHours',
+            'merchantApi.defaultPageSize',
+            'merchantApi.maxPageSize',
+          ),
+        ),
+        ...card('api-sandbox', named('merchantApi.sandbox.enabled')),
+        ...card('api-plugins', having('merchantApi.plugins.')),
+        ...card('api-hosts', named('merchantApi.webhookHosts')),
+      ];
     case 'eta-watch': {
       const who = having('dispatch.etaWatch.notify.');
       const rescue = having('dispatch.etaWatch.autoRescue.');
@@ -507,6 +698,46 @@ export function cardsOf(
         ...card('eta-watch-rescue', rescue),
       ];
     }
+    case 'scanning':
+      return [
+        ...card(
+          'scan-checks',
+          named(
+            'delivery.scanning.pickup',
+            'delivery.scanning.dropoff',
+            'delivery.scanning.allowManualEntry',
+            'delivery.scanning.pointRetentionDays',
+          ),
+        ),
+        ...card(
+          'scan-labels',
+          named('delivery.scanning.labelFormat', 'delivery.scanning.maxParcels'),
+        ),
+      ];
+    case 'forecasting':
+      return [
+        ...card('forecast-state', named('forecasting.state')),
+        ...card(
+          'forecast-model',
+          named(
+            'forecasting.horizonDays',
+            'forecasting.slotMinutes',
+            'forecasting.historyWeeks',
+            'forecasting.minHistoryWeeks',
+            'forecasting.recencyPercent',
+            'forecasting.accuracyDays',
+          ),
+        ),
+        ...card(
+          'forecast-couriers',
+          named(
+            'forecasting.deliveriesPerCourierHour',
+            'forecasting.bufferPercent',
+            'forecasting.minCouriers',
+          ),
+        ),
+        ...card('open-shifts', having('forecasting.openShifts.')),
+      ];
     case 'courier-pay': {
       const vehicles = [...new Set(fields.flatMap((spec) => PAY.exec(spec.path)?.[1] ?? []))];
       return [

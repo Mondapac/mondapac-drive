@@ -15,6 +15,10 @@ export const WEBHOOK_EVENT_TYPES = [
   // The delay watch (handoff 96): the delivery is predicted late, with the new time. Only
   // subscriptions that name it get it.
   'delivery.delayed',
+  // Package 109: a fee line Drive recorded for the delivery (delivery fee, waiting fee,
+  // cancellation fee, credit), with the delivery's total after it. Drive computes every cost;
+  // the merchant learns each one here. Only subscriptions that name it get it.
+  'delivery.fee-line-recorded',
 ] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
 
@@ -63,6 +67,8 @@ export interface DeliveryChange {
   };
   /** For `delivery.incident.*`: the incident's id, type code and outcome code (handoff 92). */
   readonly incident?: IncidentFacts;
+  /** A change to `DELIVERED` (package 109): how it was proved, as the wire names it. */
+  readonly proof?: DeliveredProof;
 }
 
 /** What a `delivery.incident.*` webhook says of the incident: ids and codes, never its text. */
@@ -70,6 +76,14 @@ export interface IncidentFacts {
   readonly id: string;
   readonly type: string;
   readonly resolution?: string;
+}
+
+/** The proof on a `DELIVERED` body (package 109): never the PIN, photo or its reference. */
+export interface DeliveredProof {
+  readonly method: 'pin' | 'photo' | null;
+  readonly deliveredAt: string;
+  readonly attempt: number;
+  readonly temperatureCelsius: number | null;
 }
 
 /** The recipient SMS a change sends, if any: booked, picked up, delivered or failed. */
@@ -106,6 +120,8 @@ export interface WebhookBody {
     readonly dueAt?: string;
     readonly estimatedArrivalAt?: string;
     readonly lateMinutes?: number;
+    /** A change to `DELIVERED` (package 109): how it was proved. */
+    readonly proof?: DeliveredProof;
   };
 }
 
@@ -129,6 +145,68 @@ export function webhookBody(marketId: MarketId, change: DeliveryChange): Webhook
             estimatedArrivalAt: change.delay.predictedAt.toString(),
             lateMinutes: change.delay.lateMinutes,
           }),
+      ...(change.proof === undefined ? {} : { proof: change.proof }),
+    },
+  };
+}
+
+/** A fee line as the `delivery.fee-line-recorded` body names it (billing's merchant shape). */
+export interface FeeLineFacts {
+  readonly id: string;
+  readonly kind: string;
+  readonly amount: string;
+  readonly tax: string;
+  readonly currency: string;
+  readonly occurredAt: string;
+  readonly recordedAt: string;
+  readonly capped: boolean;
+}
+
+/** The delivery's charges after the line: every line summed (credits negative). */
+export interface DeliveryTotalFacts {
+  readonly amount: string;
+  readonly tax: string;
+  readonly currency: string;
+  readonly lines: number;
+}
+
+/** One fee line recorded for a delivery (package 109), as notifications queues it. */
+export interface FeeLineChange {
+  /** Billing's outbox event id: the idempotency key of the calls. */
+  readonly eventId: string;
+  readonly occurredAt: Temporal.Instant;
+  readonly deliveryId: string;
+  readonly merchantId: string;
+  readonly externalReference: string;
+  readonly feeLine: FeeLineFacts;
+  readonly deliveryTotal: DeliveryTotalFacts;
+}
+
+/** The JSON of `delivery.fee-line-recorded`: the same envelope as the other delivery types. */
+export interface FeeLineWebhookBody {
+  readonly id: string;
+  readonly type: 'delivery.fee-line-recorded';
+  readonly occurredAt: string;
+  readonly marketId: MarketId;
+  readonly data: {
+    readonly deliveryId: string;
+    readonly externalReference: string;
+    readonly feeLine: FeeLineFacts;
+    readonly deliveryTotal: DeliveryTotalFacts;
+  };
+}
+
+export function feeLineWebhookBody(marketId: MarketId, change: FeeLineChange): FeeLineWebhookBody {
+  return {
+    id: change.eventId,
+    type: 'delivery.fee-line-recorded',
+    occurredAt: change.occurredAt.toString(),
+    marketId,
+    data: {
+      deliveryId: change.deliveryId,
+      externalReference: change.externalReference,
+      feeLine: change.feeLine,
+      deliveryTotal: change.deliveryTotal,
     },
   };
 }

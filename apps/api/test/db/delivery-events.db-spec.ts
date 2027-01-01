@@ -482,6 +482,9 @@ describe('delivery events (database integration)', () => {
       await expect(references.referenceFor(system, id as Id<'Delivery'>)).resolves.toEqual({
         merchantId,
         externalReference: expect.stringMatching(/^order-/) as unknown,
+        // No displayReference at booking: the recipient sees the external reference.
+        shownReference: expect.stringMatching(/^order-/) as unknown,
+        proof: null,
       });
       await expect(
         references.referenceFor(system, randomUUID() as Id<'Delivery'>),

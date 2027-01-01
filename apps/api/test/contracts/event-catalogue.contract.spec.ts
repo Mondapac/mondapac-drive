@@ -78,7 +78,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
     expect(worker.get(SubscriptionRegistry).names()).toEqual(api.get(SubscriptionRegistry).names());
   });
 
-  it("registers identity's mail and the delivery subscriptions of agents, billing, dispatch, fleet, notifications, places, reporting and tracking and seals the registry (P 6.4)", () => {
+  it("registers identity's mail and the delivery subscriptions of agents, billing, dispatch, fleet, forecasting, notifications, places, reporting and tracking and seals the registry (P 6.4)", () => {
     const subscriptions = graphs.get('worker')!.get(SubscriptionRegistry);
 
     expect(subscriptions.names()).toEqual([
@@ -87,6 +87,8 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'billing.credit',
       'billing.delivery-fee',
       'billing.incident-credit',
+      'communications.delivery-cancelled',
+      'communications.delivery-status-changed',
       'delivery.assignment-declined',
       'delivery.courier-assigned',
       'delivery.courier-assigned-v1',
@@ -106,6 +108,8 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'fleet.track-offer-expired',
       'fleet.track-offer-sent',
       'fleet.track-offer-withdrawn',
+      'forecasting.record-booking',
+      'forecasting.record-cancellation',
       'identity.invitation-mail',
       'identity.link-mail',
       'identity.other-sessions-signed-out-mail',
@@ -116,6 +120,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'notifications.delivery-delayed',
       'notifications.delivery-status-changed',
       'notifications.disabled-account-sessions',
+      'notifications.fee-line-recorded',
       'notifications.incident-closed',
       'notifications.incident-opened',
       'notifications.incident-resolved',
@@ -143,6 +148,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
     expect(subscriptions.subscribersOf('delivery.booked.v1')).toEqual([
       'dispatch.open-job',
       'fleet.track-delivery-booked',
+      'forecasting.record-booking',
       'notifications.delivery-booked',
       'reporting.record-delivery-booked',
       'tracking.delivery-booked',
@@ -150,6 +156,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
     expect(subscriptions.subscribersOf('delivery.status-changed.v1')).toEqual([
       'agents.driver-delivery',
       'billing.delivery-fee',
+      'communications.delivery-status-changed',
       'dispatch.follow-delivery-status',
       'dispatch.follow-route-status',
       'fleet.follow-delivery-status',
@@ -164,12 +171,18 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
     ]);
     expect(subscriptions.subscribersOf('delivery.cancelled.v1')).toEqual([
       'billing.cancellation-fee',
+      'communications.delivery-cancelled',
       'dispatch.cancel-job',
       'dispatch.follow-route-cancel',
       'fleet.follow-delivery-cancelled',
+      'forecasting.record-cancellation',
       'notifications.delivery-cancelled',
       'reporting.record-delivery-cancelled',
       'tracking.delivery-cancelled',
+    ]);
+    // Package 109: every recorded fee line is told to the merchant.
+    expect(subscriptions.subscribersOf('billing.fee-line-recorded.v1')).toEqual([
+      'notifications.fee-line-recorded',
     ]);
     expect(subscriptions.subscribersOf('identity.invitation-issued.v1')).toEqual([
       'identity.invitation-mail',

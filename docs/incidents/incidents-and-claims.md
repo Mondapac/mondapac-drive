@@ -10,7 +10,9 @@ Module `apps/api/src/modules/incidents` (schema `incidents`), panel `/incidents`
   (`/incidents/courier/incidents`, scope `incidents.courier-report.create`) and merchants
   (`/incidents/merchant/incidents`, `incidents.merchant-report.create`). Couriers and merchants
   send an `idempotencyKey`; a retry answers the same incident (200). They read only what they
-  reported. The tracking page source is reserved for package 95 (off by default).
+  reported. A merchant API key needs scope `deliveries:write` to report and `deliveries:read`
+  to read (package 104 key profiles). The tracking page source is reserved for package 95 (off
+  by default).
 - **Lifecycle**: open → investigating (someone takes it) → resolved (credit or no credit) →
   closed. A resolved incident without credit may be reopened; a credited one may not. Every step
   names the version read (409 on conflict) and writes the timeline (`incidents.activity`).

@@ -124,6 +124,41 @@ model PayoutsAccount {
   @@schema("payouts")
 }
 
+/// A courier's cash-out (handoff 97): debited at once, transferred to the connected account,
+/// then paid out to the card. Only its transfer and payout state change afterwards.
+model PayoutsInstantPayout {
+  id               String   @id @db.Uuid
+  marketId         String   @map("market_id") @db.VarChar(8)
+  tenantId         String   @map("tenant_id")
+  courierId        String   @map("courier_id") @db.VarChar(64)
+  /// The courier app's idempotency key.
+  key              String   @db.VarChar(100)
+  /// 1, 2, 3, ... per courier: two cash-outs asked at once cannot both be stored.
+  sequence         Int
+  grossAmount      BigInt   @map("gross_amount")
+  feeAmount        BigInt   @map("fee_amount")
+  netAmount        BigInt   @map("net_amount")
+  netTaxAmount     BigInt   @map("net_tax_amount")
+  currency         String   @db.VarChar(3)
+  /// The provider's connected account id, never card details.
+  destination      String   @db.VarChar(64)
+  status           String   @db.VarChar(16)
+  transferId       String?  @map("transfer_id") @db.VarChar(64)
+  providerPayoutId String?  @map("provider_payout_id") @db.VarChar(64)
+  attempts         Int
+  lastErrorCode    String?  @map("last_error_code") @db.VarChar(64)
+  requestedAt      DateTime @map("requested_at") @db.Timestamptz(6)
+  updatedAt        DateTime @map("updated_at") @db.Timestamptz(6)
+  version          Int
+
+  @@unique([marketId, courierId, key])
+  @@unique([marketId, courierId, sequence])
+  @@index([marketId, courierId, requestedAt])
+  @@index([marketId, status, requestedAt])
+  @@map("instant_payouts")
+  @@schema("payouts")
+}
+
 /// The payment-provider webhook events already handled, so a redelivery does nothing.
 model PayoutsProviderEvent {
   marketId   String   @map("market_id") @db.VarChar(8)

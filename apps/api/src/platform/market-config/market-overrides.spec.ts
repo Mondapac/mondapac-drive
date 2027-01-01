@@ -519,6 +519,7 @@ describe.each([
       { path: 'notifications.sms.arriving.enabled', kind: 'boolean' },
       { path: 'notifications.sms.arriving.radiusMetres', kind: 'integer' },
       { path: 'notifications.sms.translations', kind: 'json' },
+      { path: 'safety.nightDrop.text', kind: 'text' },
     ]);
   });
 

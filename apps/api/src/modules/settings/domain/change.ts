@@ -28,7 +28,14 @@ export const SETTING_SECTIONS = [
   'incidents',
   'eta-watch',
   'seller-sla',
+  'scanning',
   'places',
+  'forecasting',
+  'quote-terms',
+  'payouts-instant',
+  'communications',
+  'merchant-api',
+  'safety',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -44,7 +51,8 @@ export function categoryOf(section: SettingSection): SettingCategory {
     section === 'rate-card' ||
     section === 'courier-pay' ||
     section === 'surcharges' ||
-    section === 'dispatch-pay-boost'
+    section === 'dispatch-pay-boost' ||
+    section === 'payouts-instant'
   ) {
     return 'pricing';
   }
@@ -59,7 +67,9 @@ export function categoryOf(section: SettingSection): SettingCategory {
     section === 'weather' ||
     section === 'smart-dispatch' ||
     section === 'eta-watch' ||
-    section === 'cold-chain-dispatch'
+    section === 'cold-chain-dispatch' ||
+    // Demand forecast and open shifts (handoff 100): planning, one admin, audited.
+    section === 'forecasting'
   ) {
     return 'dispatch';
   }
@@ -92,7 +102,8 @@ export function needsApproval(section: SettingSection): boolean {
     // Incidents (handoff 92): the credit limits and approval threshold move money.
     section === 'incidents' ||
     // Automatic arrival starts the merchant's waiting fee (package 94, owner rule 3).
-    section === 'places'
+    section === 'places' ||
+    section === 'payouts-instant'
   );
 }
 

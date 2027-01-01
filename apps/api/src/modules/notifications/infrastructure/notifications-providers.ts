@@ -10,6 +10,7 @@ import {
   ARRIVING_DELIVERIES,
   COURIER_SESSIONS,
   DELIVERY_CONTACTS,
+  FEE_LINE_NOTICES,
   NOTIFICATION_SETTINGS,
   OUTBOUND_REPOSITORY,
   PUSH_DEVICES,
@@ -20,6 +21,8 @@ import {
   WEBHOOK_SUBSCRIPTIONS,
   WEBHOOK_TRANSPORT,
 } from '../application/ports';
+import { ViewFeeLineNotice } from '../../billing';
+import { BillingFeeLineNotices } from './billing-fee-lines.adapter';
 import { ConfigNotificationSettingsProvider } from './config-notification-settings.provider';
 import { HmacWebhookSigner } from './hmac-webhook-signer';
 import { HttpsWebhookTransport } from './https-webhook-transport';
@@ -103,6 +106,11 @@ export const notificationsProviders: Provider[] = [
     inject: [DeliveryRecipients, DeliveryReferences],
     useFactory: (recipients: DeliveryRecipients, references: DeliveryReferences) =>
       new DeliveryRecipientContacts(recipients, references),
+  },
+  {
+    provide: FEE_LINE_NOTICES,
+    inject: [ViewFeeLineNotice],
+    useFactory: (view: ViewFeeLineNotice) => new BillingFeeLineNotices(view),
   },
   {
     provide: TRACKING_LINKS,

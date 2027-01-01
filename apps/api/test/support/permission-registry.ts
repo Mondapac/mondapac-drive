@@ -5,7 +5,9 @@ import {
 } from '../../src/modules/identity/application/access/effective-keys';
 import { AGENTS_PERMISSIONS } from '../../src/modules/agents/contracts/permissions';
 import { BILLING_PERMISSIONS } from '../../src/modules/billing/contracts/permissions';
+import { SAFETY_PERMISSIONS } from '../../src/modules/safety/contracts/permissions';
 import { SETTINGS_PERMISSIONS } from '../../src/modules/settings/contracts/permissions';
+import { COMMUNICATIONS_PERMISSIONS } from '../../src/modules/communications/contracts/permissions';
 import { DELIVERY_PERMISSIONS } from '../../src/modules/delivery/contracts/permissions';
 import { DISPATCH_PERMISSIONS } from '../../src/modules/dispatch/contracts/permissions';
 import { FLEET_PERMISSIONS } from '../../src/modules/fleet/contracts/permissions';
@@ -15,6 +17,7 @@ import { NOTIFICATIONS_PERMISSIONS } from '../../src/modules/notifications/contr
 import { PAYOUTS_PERMISSIONS } from '../../src/modules/payouts/contracts/permissions';
 import { PLACES_PERMISSIONS } from '../../src/modules/places/contracts/permissions';
 import { REPORTING_PERMISSIONS } from '../../src/modules/reporting/contracts/permissions';
+import { FORECASTING_PERMISSIONS } from '../../src/modules/forecasting/contracts/permissions';
 import { TRACKING_PERMISSIONS } from '../../src/modules/tracking/contracts/permissions';
 import { PermissionRegistry } from '../../src/platform/authz/permission-registry';
 
@@ -35,10 +38,13 @@ export function realPermissionRegistry(): PermissionRegistry {
   registry.register('payouts', PAYOUTS_PERMISSIONS);
   registry.register('agents', AGENTS_PERMISSIONS);
   registry.register('billing', BILLING_PERMISSIONS);
+  registry.register('safety', SAFETY_PERMISSIONS);
   registry.register('reporting', REPORTING_PERMISSIONS);
   registry.register('places', PLACES_PERMISSIONS);
+  registry.register('forecasting', FORECASTING_PERMISSIONS);
   registry.register('settings', SETTINGS_PERMISSIONS);
   registry.register('incidents', INCIDENTS_PERMISSIONS);
+  registry.register('communications', COMMUNICATIONS_PERMISSIONS);
   registry.seal();
   return registry;
 }

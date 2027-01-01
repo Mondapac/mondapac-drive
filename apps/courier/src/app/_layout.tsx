@@ -11,6 +11,7 @@ import { purgeProofPhotoCache } from '../pod/photo';
 import { MessagePushRouter } from '../push/MessagePushRouter';
 import { AppProviders, createQueryClient, useSession } from '../providers';
 import { PrefsProvider } from '../prefs/PrefsProvider';
+import { SafetyHost } from '../safety/SafetyHost';
 import { useTheme } from '../ui/theme';
 
 // A right-to-left language mirrors the layout. React Native applies a change on the next start,
@@ -49,6 +50,7 @@ function Themed() {
     <>
       <StatusBar style={palette.scheme === 'dark' ? 'light' : 'dark'} />
       <MessagePushHost />
+      <SafetyHost />
       <Stack
         screenOptions={{
           headerShown: false,

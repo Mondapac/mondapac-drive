@@ -92,6 +92,14 @@ const dropoffStop = stop.extend({ language: language.optional() });
 /** A booking: the merchant is the API key's, never a field. */
 export const createDeliveryBody = z.strictObject({
   externalReference: plainText(z.string().min(1).max(128)),
+  /**
+   * The reference the recipient sees in SMS and on the tracking page (package 109), such as a
+   * short order number; absent, `externalReference` is shown. No personal data.
+   */
+  displayReference: z
+    .string()
+    .regex(/^[A-Za-z0-9\-_#]{1,32}$/)
+    .optional(),
   pickup: stop,
   dropoff: dropoffStop,
   /** Minor units as decimal text, as every amount in this API (JSON has no 64-bit integer). */
@@ -117,6 +125,15 @@ export const createDeliveryBody = z.strictObject({
    * after booking. At most the Market's `seller-sla` longest (checked by the use case).
    */
   prepMinutes: z.number().int().min(0).max(240).optional(),
+  /**
+   * The parcels (package 93), each with the merchant's barcode or none: one without gets a Drive
+   * code and label. Absent: one Drive-labelled parcel.
+   */
+  parcels: z
+    .array(z.strictObject({ barcode: z.string().min(1).max(64).optional() }))
+    .min(1)
+    .max(50)
+    .optional(),
   ...shared,
 });
 
@@ -253,3 +270,27 @@ export const creditBody = z.strictObject({
 
 /** An empty JSON body (a step that takes nothing). */
 export const emptyBody = z.strictObject({});
+
+/** Parcel scans of the courier at a stage (package 93). */
+export const scansBody = z.strictObject({
+  stage: z.enum(['pickup', 'dropoff']),
+  scans: z
+    .array(
+      z.strictObject({
+        code: z.string().min(1).max(64),
+        method: z.enum(['camera', 'manual']),
+        reason: z.string().max(200).optional(),
+      }),
+    )
+    .min(1)
+    .max(50),
+  point: z
+    .strictObject({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) })
+    .optional(),
+});
+
+/** A dispatcher's override of a blocked scan guard (package 93). */
+export const custodyOverrideBody = z.strictObject({
+  stage: z.enum(['pickup', 'dropoff']),
+  reason: z.string().min(1).max(200),
+});

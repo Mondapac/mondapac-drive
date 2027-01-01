@@ -207,6 +207,11 @@ describe('dispatch API (database integration)', () => {
 
       const mine = await get(code, '/dispatch/courier/offers/current', courier.headers);
       expect(mine.status).toBe(200);
+      // The same pay part by part (package 97); the parts and tax add up to it.
+      const parts = (
+        mine.body as { offer: { earningsBreakdown: Record<string, { amount: string }> } }
+      ).offer.earningsBreakdown;
+      expect(Object.keys(parts).sort()).toEqual(['base', 'boost', 'coldChain', 'distance', 'tax']);
       expect(mine.body).toEqual({
         offer: {
           id: offerOf(job, courier),
@@ -217,8 +222,14 @@ describe('dispatch API (database integration)', () => {
           distanceMetres: 4200,
           temperature: 'chilled',
           earnings: earningsOf(),
+          earningsBreakdown: parts,
         },
       });
+      expect(
+        Object.values(parts)
+          .reduce((sum, part) => sum + BigInt(part.amount), 0n)
+          .toString(),
+      ).toBe(earningsOf().amount);
       expect(Number(earningsOf().amount)).toBeGreaterThan(0);
       // A courier without a payee profile sees the offer without its pay.
       const theirs = await get(code, '/dispatch/courier/offers/current', otherCourier.headers);

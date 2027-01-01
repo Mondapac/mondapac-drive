@@ -11,9 +11,53 @@ merchant API key (`Authorization: Bearer mk1_...`) and the Market header (`x-mar
 | `POST /delivery/deliveries/:id/cancel` | Cancel; 409 when no longer cancellable. |
 | `POST /delivery/deliveries/:id/ready` | The seller has the order ready (package 101, below). |
 | `GET /delivery/seller-scorecards` | The weekly seller scorecard, JSON or CSV (package 101, below). |
+| `GET /billing/fee-lines` | Every cost Drive recorded for the merchant's deliveries (package 109, below). |
+| `POST /delivery/deliveries/:id/tracking-link` | A recipient tracking link `{url, expiresAt}` for one of the merchant's deliveries (package 109, below). |
 
 `externalReference` is shown to the recipient on the public tracking page (`apps/track`) until
-the link expires: send an order number, never a name, phone or address.
+the link expires, unless the booking gives a `displayReference` (package 109, below): send an
+order number, never a name, phone or address.
+
+## Marketplace integration fields (package 109)
+
+All additive: a client that ignores them keeps working.
+
+- **Quote** (`POST /delivery/quotes`) also answers `expiresAt` (ISO 8601: quote again after it;
+  Drive holds no price, send `expectedTotal` at booking to be refused on a change rather than
+  charged a new price), and `pickupEtaMinutes` / `dropoffEtaMinutes` (minutes from now for an
+  on-demand quote; `null` for a scheduled one, whose window is the promise). Settings section
+  `quote-terms`: `validMinutes` (AU 10), `pickupEtaMinutes` (AU 15), `averageSpeedKmh` (AU 30),
+  `dropoffStopMinutes` (AU 5); drop-off ETA = pickup ETA + quoted distance at the speed + stop.
+- **Tracking link** (`POST /delivery/deliveries/:id/tracking-link`, no body, key scope
+  `deliveries:write`): `201 {url, expiresAt}`, a new link each call, valid for the Market's
+  tracking-link lifetime (AU 24 h). `404 delivery.not-found` for an unknown or another merchant's
+  delivery, `404 tracking.delivery-not-found` for a just-booked one tracking has not learnt of
+  yet (retry after a second),
+  `409 tracking.ended` once the delivery has ended, `503 tracking.page-unknown` when the Market
+  has no tracking page. The same use case as the public API's `/v1/deliveries/:id/tracking-link`.
+  The booking answer carries no link.
+- **Display reference**: booking field `displayReference`, optional, 1 to 32 of
+  `A-Z a-z 0-9 - _ #` (`400` otherwise). The recipient's SMS and tracking page show it instead of
+  `externalReference`; webhooks, idempotency and the merchant's reads keep `externalReference`.
+  The booking answer and `GET /delivery/deliveries/:id` echo it (`null` when none).
+- **Proof**: `GET /delivery/deliveries/:id` answers `proof`, `null` until delivered, then
+  `{ method: "pin" | "photo" | null, deliveredAt, attempt, temperatureCelsius | null }`. The
+  same object is in the `DELIVERED` `delivery.status-changed` webhook (`data.proof`). Never the
+  PIN, a photo or its reference.
+- **Fee lines**: Drive computes every delivery cost; the marketplace computes none. Each line
+  Drive records (`delivery-fee` on delivered or returned, `waiting-fee` beside it,
+  `cancellation-fee` on a cancellation after assignment, `credit` negative) is told by the
+  `delivery.fee-line-recorded` webhook (docs/notifications/webhooks.md) with the delivery's total
+  so far, and can be read with `GET /billing/fee-lines`:
+  - query: `deliveryId` or `externalReference` (one delivery: the answer adds `deliveryTotal`),
+    `recordedFrom` (ISO 8601 with offset), `after` (the previous page's `next`), `limit` 1..200
+    (default 100);
+  - answer `{ lines: [{ id, kind, deliveryId, externalReference, amount, tax, currency,
+    occurredAt, recordedAt, capped }], next, deliveryTotal? }`; amounts are minor units as text,
+    signed, `tax` inside `amount`; `deliveryTotal` is `{ amount, tax, currency, lines }` or `null`;
+  - lines come in the order Drive recorded them; to catch up after downtime, read from the last
+    `recordedAt` you hold minus a few minutes and skip ids you already have.
+  Another merchant's delivery answers no line and a `null` total.
 
 ## Recipient language (optional, package 81)
 
@@ -37,6 +81,27 @@ A booking may name the recipient's language for the SMS in `dropoff.language`:
   language. `fa-IR` uses the Market's `fa` texts when it has no `fa-IR` ones.
 - It applies to every SMS of the delivery (booked, on the way, arriving, delivered, failed) and
   is kept when an operator books the delivery again. It is never in an event or a webhook.
+
+## Parcels and labels (optional, package 93)
+
+A booking may list its parcels: `parcels: [{ "barcode": "9300000000017" }, {}]` (1 to the
+Market's `scanning.maxParcels`, at most 50). A parcel with a `barcode` keeps it (printable
+ASCII, no spaces, 1-64 characters, unique in the booking); one without gets a Drive code such
+as `MDB2C3D4E5F601`. Without `parcels` the delivery has one Drive-labelled parcel. Too many
+answers 422 `parcel.too-many`, a code twice `parcel.duplicate-code`.
+
+`GET /delivery/deliveries/{id}/labels.pdf` (the merchant's own booking) answers the labels,
+one A6 page per parcel: delivery number, reference (`displayReference` when the booking gives
+one, else `externalReference`), drop-off suburb and postcode, "parcel i of
+n" and the code as a QR symbol or a Code 128 barcode (the Market's `scanning.labelFormat`).
+No name, phone or street is printed.
+
+Couriers scan the parcels at pickup and at the drop-off where the Market, area or merchant asks
+for it (`scanning.pickup` / `scanning.dropoff`: `off`, `optional`, `required`). Every scan,
+wrong parcel and dispatcher override is kept in the delivery's chain of custody (panel, delivery
+page). A wrong parcel, or a missing scan where required, holds pickup or delivery until the
+courier scans the right parcels or a dispatcher overrides with a reason (audited). The courier's
+position at a scan is cleared after `scanning.pointRetentionDays`.
 
 ## Prep time, order ready and the seller scorecard (package 101)
 

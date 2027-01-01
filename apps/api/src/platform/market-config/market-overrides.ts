@@ -34,7 +34,14 @@ export const SETTING_SECTIONS = [
   'incidents',
   'eta-watch',
   'seller-sla',
+  'scanning',
   'places',
+  'forecasting',
+  'quote-terms',
+  'payouts-instant',
+  'communications',
+  'merchant-api',
+  'safety',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -47,6 +54,7 @@ export const PRICE_SECTIONS: ReadonlySet<SettingSection> = new Set([
   'courier-pay',
   'surcharges',
   'dispatch-pay-boost',
+  'payouts-instant',
 ]);
 
 /**
@@ -180,6 +188,20 @@ const PLANNER_INTEGERS = [
   'roadMatrix.maxCallsPerRequest',
   'roadMatrix.concurrency',
 ] as const;
+/** The forecast's whole numbers (handoff 100). */
+const FORECASTING_INTEGERS = [
+  'horizonDays',
+  'slotMinutes',
+  'historyWeeks',
+  'minHistoryWeeks',
+  'recencyPercent',
+  'bufferPercent',
+  'minCouriers',
+  'accuracyDays',
+  'openShifts.minMinutes',
+  'openShifts.maxPerCourierPerDay',
+  'openShifts.claimCutoffMinutes',
+] as const;
 const PLANNER_BOOLEANS = ['lockManualEdits', 'roadLines'] as const;
 const PLANNER_NUMBERS = ['averageSpeedKmh', 'roadFactor'] as const;
 
@@ -192,6 +214,18 @@ const SELLER_SLA_INTEGERS = [
   'prepOnTimeTargetPercent',
   'notReadyMaxPercent',
   'waitTargetMinutes',
+] as const;
+
+/** Cash out now (handoff 97): the fee, the limits and the settling time. */
+const INSTANT_INTEGERS = [
+  'feeFixed',
+  'feeBps',
+  'feeMinimum',
+  'minimum',
+  'maximum',
+  'dailyCap',
+  'perDay',
+  'settleMinutes',
 ] as const;
 
 const SMS_KINDS = ['booked', 'on_the_way', 'arriving', 'delivered', 'failed', 'delayed'] as const;
@@ -342,10 +376,24 @@ export function leavesOf(
         { path: 'notifications.sms.arriving.enabled', kind: 'boolean' },
         integer('notifications.sms.arriving.radiusMetres'),
         { path: 'notifications.sms.translations', kind: 'json' },
+        // Package 91: the outside-light reminder of night drops, a text to recipients.
+        { path: 'safety.nightDrop.text', kind: 'text' },
       ];
     // The Market's AI settings (handoff 84): one senior admin, audited. The Market's own regions
     // (`ai.routing`) are file only; which route kinds may process outside them, and each
     // capability's routes in order, are settings (package 85, ADR-0003).
+    // Parcel scanning and labels (package 93): one operations admin, audited.
+    case 'scanning':
+      return [
+        { path: 'delivery.scanning.pickup', kind: 'text' },
+        { path: 'delivery.scanning.dropoff', kind: 'text' },
+        { path: 'delivery.scanning.allowManualEntry', kind: 'boolean' },
+        { path: 'delivery.scanning.labelFormat', kind: 'text' },
+        integer('delivery.scanning.maxParcels'),
+        integer('delivery.scanning.pointRetentionDays'),
+        { path: 'delivery.scanning.areas', kind: 'json' },
+        { path: 'delivery.scanning.merchants', kind: 'json' },
+      ];
     case 'ai':
       return [
         { path: 'ai.stopped', kind: 'boolean' },
@@ -401,11 +449,100 @@ export function leavesOf(
         { path: 'places.lowConfidence.warn', kind: 'boolean' },
         integer('places.lowConfidence.pinGapMetres'),
       ];
+    // Demand forecast and shift suggestions (handoff 100): the dispatcher's planning numbers.
+    case 'forecasting':
+      return [
+        { path: 'forecasting.state', kind: 'text' },
+        ...FORECASTING_INTEGERS.map((leaf) => integer(`forecasting.${leaf}`)),
+        { path: 'forecasting.deliveriesPerCourierHour', kind: 'number' },
+        { path: 'forecasting.events', kind: 'list' },
+      ];
+    // The quote's ETA and validity (package 109): one admin (operations), audited; no price.
+    case 'quote-terms':
+      return [
+        integer('delivery.quoteTerms.validMinutes'),
+        integer('delivery.quoteTerms.pickupEtaMinutes'),
+        integer('delivery.quoteTerms.averageSpeedKmh'),
+        integer('delivery.quoteTerms.dropoffStopMinutes'),
+      ];
+    // Cash out now (handoff 97): money, so a second admin approves.
+    case 'payouts-instant':
+      return [
+        { path: 'payouts.instant.state', kind: 'text' },
+        ...INSTANT_INTEGERS.map((leaf) => integer(`payouts.instant.${leaf}`)),
+        { path: 'payouts.instant.hours.from', kind: 'text' },
+        { path: 'payouts.instant.hours.to', kind: 'text' },
+      ];
+    // The public merchant API v1 (package 104): one admin, audited. Whether the Market may be a
+    // sandbox, and its sandbox courier, are file only.
+    case 'merchant-api':
+      return [
+        { path: 'merchantApi.enabled', kind: 'boolean' },
+        { path: 'merchantApi.openSignUp', kind: 'boolean' },
+        integer('merchantApi.defaultRequestsPerMinute'),
+        integer('merchantApi.maxRequestsPerMinute'),
+        integer('merchantApi.idempotencyHours'),
+        integer('merchantApi.defaultPageSize'),
+        integer('merchantApi.maxPageSize'),
+        { path: 'merchantApi.sandbox.enabled', kind: 'boolean' },
+        { path: 'merchantApi.plugins.shopify', kind: 'boolean' },
+        { path: 'merchantApi.plugins.woocommerce', kind: 'boolean' },
+        { path: 'merchantApi.webhookHosts', kind: 'list' },
+      ];
+    // Courier safety (package 91): one admin, audited (operations); nothing here moves money.
+    case 'safety':
+      return [
+        { path: 'safety.emergency.enabled', kind: 'boolean' },
+        integer('safety.emergency.heartbeatSeconds'),
+        { path: 'safety.emergency.onCallEmails', kind: 'list' },
+        { path: 'safety.checkIn.state', kind: 'text' },
+        { path: 'safety.checkIn.nightStart', kind: 'text' },
+        { path: 'safety.checkIn.nightEnd', kind: 'text' },
+        integer('safety.checkIn.intervalMinutes'),
+        integer('safety.checkIn.graceMinutes'),
+        { path: 'safety.checkIn.flaggedPlaces', kind: 'boolean' },
+        { path: 'safety.reports.enabled', kind: 'boolean' },
+        integer('safety.reports.avoidDays'),
+        integer('safety.reports.avoidRadiusMetres'),
+        { path: 'safety.reports.avoidMode', kind: 'text' },
+        integer('safety.reports.flagDays'),
+        integer('safety.reports.flagRadiusMetres'),
+        { path: 'safety.zones.enabled', kind: 'boolean' },
+        integer('safety.zones.maxHours'),
+        integer('safety.zones.noticeRadiusMetres'),
+        { path: 'safety.longStop.state', kind: 'text' },
+        integer('safety.longStop.stillMinutes'),
+        integer('safety.longStop.stillRadiusMetres'),
+        integer('safety.longStop.stopRadiusMetres'),
+        integer('safety.longStop.answerMinutes'),
+        { path: 'safety.nightDrop.enabled', kind: 'boolean' },
+        integer('safety.positionRetentionHours'),
+      ];
     case 'service-areas':
       return areas.flatMap((area) => [
         { path: `areas.${area.code}.deliveryEnabled`, kind: 'boolean' as const },
         { path: `areas.${area.code}.boundary`, kind: 'polygon' as const },
       ]);
+    case 'communications':
+      return [
+        { path: 'communications.masking.enabled', kind: 'boolean' },
+        { path: 'communications.masking.provider', kind: 'text' },
+        { path: 'communications.masking.poolNumbers', kind: 'list' },
+        integer('communications.masking.sessionMinutesAfterEnd'),
+        integer('communications.masking.callCodeSeconds'),
+        { path: 'communications.masking.dialablePrefixes', kind: 'list' },
+        integer('communications.masking.wrongCodesPerMinute'),
+        { path: 'communications.masking.smsRelay', kind: 'boolean' },
+        { path: 'communications.masking.recipientCallback', kind: 'text' },
+        { path: 'communications.chat.recipientEnabled', kind: 'boolean' },
+        { path: 'communications.chat.dispatcherEnabled', kind: 'boolean' },
+        integer('communications.chat.maxLength'),
+        integer('communications.chat.messagesPer10Minutes'),
+        { path: 'communications.chat.redactContactDetails', kind: 'boolean' },
+        { path: 'communications.chat.blockedWords', kind: 'list' },
+        { path: 'communications.chat.quickReplies', kind: 'json' },
+        integer('communications.transcriptRetentionDays'),
+      ];
   }
 }
 

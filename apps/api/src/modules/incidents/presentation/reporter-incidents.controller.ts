@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { CallContext, Id } from '@mondapac-drive/shared-kernel';
 import type { Response } from 'express';
+import { RequiresApiScope } from '../../../platform/api-key-policy';
 import { Call } from '../../../platform/call-context/call-context.decorator';
 import {
   ReadsSession,
@@ -95,6 +96,7 @@ export class MerchantIncidentsController {
   ) {}
 
   @Post()
+  @RequiresApiScope('deliveries:write')
   @ReadsSession()
   @ApiOperation({ summary: 'Report an incident (201, or 200 for a retry of the same key)' })
   async report(
@@ -109,6 +111,7 @@ export class MerchantIncidentsController {
   }
 
   @Get()
+  @RequiresApiScope('deliveries:read')
   @ReadsSession()
   @ApiOperation({ summary: 'The incidents the merchant reported, newest first' })
   async list(@Call() context: CallContext, @Query() query: unknown) {
@@ -123,6 +126,7 @@ export class MerchantIncidentsController {
   }
 
   @Get(':id')
+  @RequiresApiScope('deliveries:read')
   @ReadsSession()
   @ApiOperation({ summary: 'One incident the merchant reported' })
   async get(@Call() context: CallContext, @Param('id') id: string) {

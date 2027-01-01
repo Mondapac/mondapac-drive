@@ -94,3 +94,62 @@ export function creditLine(
     capped: credited < requested,
   };
 }
+
+/**
+ * A fee line as the merchant reads it (GET /billing/fee-lines and the
+ * `delivery.fee-line-recorded` webhook, package 109): amounts as minor-unit decimal text (JSON
+ * has no 64-bit integer), signed (a credit is negative), `tax` inside `amount`. No seller name,
+ * number or statement: the merchant's own side only.
+ */
+export interface MerchantFeeLineBody {
+  readonly id: string;
+  readonly kind: FeeKind;
+  readonly deliveryId: string;
+  readonly externalReference: string;
+  readonly amount: string;
+  readonly tax: string;
+  readonly currency: string;
+  /** When the fact that made the line happened (delivered, cancelled, credit asked). */
+  readonly occurredAt: string;
+  /** When Drive recorded the line: the order of the listing. */
+  readonly recordedAt: string;
+  /** A credit cut down to what the delivery's charges still allowed. */
+  readonly capped: boolean;
+}
+
+export function merchantFeeLineBody(line: FeeLine): MerchantFeeLineBody {
+  return {
+    id: line.id,
+    kind: line.kind,
+    deliveryId: line.deliveryId,
+    externalReference: line.externalReference,
+    amount: line.amount.toString(),
+    tax: line.tax.toString(),
+    currency: line.currency,
+    occurredAt: line.occurredAt.toString(),
+    recordedAt: line.createdAt.toString(),
+    capped: line.capped,
+  };
+}
+
+/** A delivery's charges so far as the merchant reads them: every line summed. */
+export interface DeliveryTotalBody {
+  readonly amount: string;
+  readonly tax: string;
+  readonly currency: string;
+  readonly lines: number;
+}
+
+export function deliveryTotalBody(total: {
+  readonly amount: bigint;
+  readonly tax: bigint;
+  readonly currency: string;
+  readonly lines: number;
+}): DeliveryTotalBody {
+  return {
+    amount: total.amount.toString(),
+    tax: total.tax.toString(),
+    currency: total.currency,
+    lines: total.lines,
+  };
+}

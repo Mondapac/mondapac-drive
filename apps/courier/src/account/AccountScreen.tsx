@@ -24,13 +24,15 @@ import { summariseDocuments } from './documents';
 interface Props {
   /** The shifts screen, offered to employed couriers only. */
   readonly onOpenShifts?: () => void;
+  /** Open shifts to take (package 100), offered to gig couriers. */
+  readonly onOpenOpenShifts?: () => void;
 }
 
 /**
  * The account tab (Uber's and Dasher's account menu): who the courier is, their vehicles and
  * documents, the app preferences kept on this phone, help, and sign-out.
  */
-export function AccountScreen({ onOpenShifts }: Props) {
+export function AccountScreen({ onOpenShifts, onOpenOpenShifts }: Props) {
   const styles = useStyles();
   const palette = useTheme();
   const { api, clock } = useServices();
@@ -91,6 +93,15 @@ export function AccountScreen({ onOpenShifts }: Props) {
               title={t('account.shifts')}
               testID="account-shifts"
               onPress={() => onOpenShifts?.()}
+            />
+          )}
+          {data?.employmentType === 'contractor' && (
+            <ListRow
+              icon="calendar-plus"
+              title={t('account.openShifts')}
+              detail={t('account.openShiftsDetail')}
+              testID="account-open-shifts"
+              onPress={() => onOpenOpenShifts?.()}
             />
           )}
           <ListRow

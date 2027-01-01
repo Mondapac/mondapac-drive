@@ -21,7 +21,14 @@ export type SettingSection =
   | 'incidents'
   | 'eta-watch'
   | 'seller-sla'
-  | 'places';
+  | 'scanning'
+  | 'places'
+  | 'forecasting'
+  | 'quote-terms'
+  | 'payouts-instant'
+  | 'communications'
+  | 'merchant-api'
+  | 'safety';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
