@@ -579,7 +579,8 @@
     "manualOff": "Entering codes by hand is switched off. Call dispatch.",
     "reasonRequired": "Say why the code can't be scanned.",
     "wrongStage": "Scanning is closed at this step.",
-    "tooMany": "Too many scans at this stop. Call dispatch.",
+    "tooMany": "Too many scans at this stop. Call dispatch."
+  },
   "openShifts": {
     "title": "Open shifts",
     "intro": "Extra shifts dispatch needs covered. Take one to plan your day; you can give it back before it starts with no penalty.",
