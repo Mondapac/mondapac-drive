@@ -13,6 +13,7 @@ import { NoAccess } from '../../../src/ops/no-access.tsx';
 import { NoticeProvider } from '../../../src/ops/notice.tsx';
 import { PERMISSION } from '../../../src/ops/types.ts';
 import { AdminShell } from '../../../src/server/admin-shell.tsx';
+import { BoardAddressChecks } from '../../../src/places/board-checks.tsx';
 import { panelHostFor } from '../../../src/server/bff.ts';
 import { panelConfig } from '../../../src/server/config.ts';
 import { mapConfig } from '../../../src/server/map-config.ts';
@@ -77,39 +78,41 @@ export default async function DispatchBoardPage() {
         </>
       ) : (
         <NoticeProvider>
-          <DispatchBoard
-            rows={read.rows}
-            settings={read.settings}
-            truncated={read.truncated}
-            pauses={read.pauses}
-            areas={
-              areaPage?.kind === 'ok' ? areaPage.body.context.areas.map((area) => area.code) : []
-            }
-            readAt={new Date().toISOString()}
-            map={
-              keys.has(PERMISSION.mapView) && center !== undefined
-                ? { baseMap: baseMapFor(map, host?.marketId), center, zoom: map.zoom }
-                : null
-            }
-            courierNames={Object.fromEntries(names.couriers)}
-            merchantNames={Object.fromEntries(names.merchants)}
-            activeCouriers={names.activeCouriers}
-            can={{
-              assign: keys.has(DISPATCH_PERMISSION.jobAssign),
-              cancel: keys.has(PERMISSION.deliveryCancel),
-            }}
-            fleetIds={fleetIds}
-            csrfToken={session.csrfToken}
-            delays={
-              <DelayStrip
-                {...delays}
-                courierNames={Object.fromEntries(names.couriers)}
-                canAssign={keys.has(DISPATCH_PERMISSION.jobAssign)}
-                canOpenSettings={keys.has('settings.market.view')}
-                csrfToken={session.csrfToken}
-              />
-            }
-          />
+          <BoardAddressChecks rows={read.rows} keys={keys}>
+            <DispatchBoard
+              rows={read.rows}
+              settings={read.settings}
+              truncated={read.truncated}
+              pauses={read.pauses}
+              areas={
+                areaPage?.kind === 'ok' ? areaPage.body.context.areas.map((area) => area.code) : []
+              }
+              readAt={new Date().toISOString()}
+              map={
+                keys.has(PERMISSION.mapView) && center !== undefined
+                  ? { baseMap: baseMapFor(map, host?.marketId), center, zoom: map.zoom }
+                  : null
+              }
+              courierNames={Object.fromEntries(names.couriers)}
+              merchantNames={Object.fromEntries(names.merchants)}
+              activeCouriers={names.activeCouriers}
+              can={{
+                assign: keys.has(DISPATCH_PERMISSION.jobAssign),
+                cancel: keys.has(PERMISSION.deliveryCancel),
+              }}
+              fleetIds={fleetIds}
+              csrfToken={session.csrfToken}
+              delays={
+                <DelayStrip
+                  {...delays}
+                  courierNames={Object.fromEntries(names.couriers)}
+                  canAssign={keys.has(DISPATCH_PERMISSION.jobAssign)}
+                  canOpenSettings={keys.has('settings.market.view')}
+                  csrfToken={session.csrfToken}
+                />
+              }
+            />
+          </BoardAddressChecks>
         </NoticeProvider>
       )}
     </AdminShell>

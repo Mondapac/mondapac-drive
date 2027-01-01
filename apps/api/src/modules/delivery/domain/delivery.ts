@@ -14,6 +14,11 @@ export interface Stop {
   readonly point: GeoPoint;
   /** The suburb the geocoder named for the address; absent when the stop came with a point. */
   readonly suburb?: string;
+  /**
+   * How exactly the geocoder placed the stop (`postcode`: the centre of its postcode only);
+   * absent when the stop came with a point.
+   */
+  readonly geocodePrecision?: 'address' | 'postcode';
   readonly contactName: string;
   readonly contactPhone: string;
   readonly notes?: string;
@@ -200,21 +205,56 @@ export function applyDeliveryEvent(
       }
       attempt += 1;
       break;
+    case 'arrival_undone':
+      assertAutomaticArrival(delivery, event.courierId);
+      break;
     default:
       break;
   }
+  const to =
+    event.type === 'arrival_undone' && delivery.status === 'AT_DROPOFF'
+      ? 'PICKED_UP'
+      : transition.to;
 
   const clearsException = event.type === 'courier_assigned' || event.type === 'cancelled';
   const { exception, ...rest } = delivery;
   return {
     ...rest,
     ...(exception === undefined || clearsException ? {} : { exception }),
-    status: transition.to,
+    status: to,
     courierId,
     attempt,
-    history: [...delivery.history, { ...event, status: transition.to, at }],
+    history: [...delivery.history, { ...event, status: to, at }],
     version: delivery.version + 1,
   };
+}
+
+/** The history reason that marks an arrival recorded by the geofence, not by the courier. */
+export const GEOFENCE_REASON = 'geofence';
+
+/** Whether a history entry is an arrival the geofence recorded. */
+export function isAutomaticArrival(entry: Pick<DeliveryHistoryEntry, 'type' | 'reason'>): boolean {
+  return (
+    (entry.type === 'arrived_at_pickup' || entry.type === 'arrived_at_dropoff') &&
+    entry.reason === GEOFENCE_REASON
+  );
+}
+
+/** Only the last step, only an automatic arrival, only the courier it was recorded for. */
+function assertAutomaticArrival(delivery: DeliveryState, courierId: string | undefined): void {
+  const last = delivery.history.at(-1);
+  if (
+    last === undefined ||
+    !isAutomaticArrival(last) ||
+    courierId === undefined ||
+    courierId !== delivery.courierId ||
+    last.courierId !== courierId
+  ) {
+    throw new DeliveryDomainError(
+      'delivery.invalid-transition',
+      'There is no automatic arrival to undo',
+    );
+  }
 }
 
 /** The most attempts at the door one delivery takes (the column's CHECK allows 20). */

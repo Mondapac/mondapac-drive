@@ -26,14 +26,19 @@ export function waitingSecondsOf(
 ): WaitingSeconds {
   const totals = { pickup: 0, dropoff: 0 };
   let open: { stop: keyof WaitingSeconds; since: Temporal.Instant } | undefined;
-  const close = (at: Temporal.Instant) => {
+  const close = (at: Temporal.Instant, undone = false) => {
     if (open === undefined) return;
+    // A stay the courier took back (an undone automatic arrival) never happened.
+    if (undone) {
+      open = undefined;
+      return;
+    }
     const ms = at.epochMilliseconds - open.since.epochMilliseconds;
     totals[open.stop] += Math.max(0, ms);
     open = undefined;
   };
   for (const entry of history) {
-    close(entry.at);
+    close(entry.at, entry.type === 'arrival_undone');
     if (entry.type === 'courier_assigned') {
       totals.pickup = 0;
       totals.dropoff = 0;

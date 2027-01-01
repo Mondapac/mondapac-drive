@@ -77,8 +77,8 @@ export class RoutingGeocoder implements Geocoder {
       const found = await this.routing.geocode(market, { address, postcode });
       if (found === undefined) return 'not-found';
       return found.locality === undefined
-        ? { point: found.point }
-        : { point: found.point, suburb: found.locality };
+        ? { point: found.point, precision: found.precision }
+        : { point: found.point, precision: found.precision, suburb: found.locality };
     } catch (error) {
       if (error instanceof GeocodingUnavailableError) return 'unavailable';
       if (error instanceof InvalidAddressQueryError) return 'not-found';

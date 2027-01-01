@@ -81,7 +81,9 @@
       "areas": "report, zones, suburbs, regions",
       "sellers": "report, merchants, busiest sellers",
       "money": "report, fees, courier pay, revenue, cost"
-    }
+    },
+    "reports": "Reports",
+    "places": "Places"
   },
   "home": {
     "title": "Dashboard",
@@ -946,7 +948,8 @@
       "delivery_failed": "Delivery failed",
       "return_started": "Return started",
       "returned": "Returned",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "arrival_undone": "Automatic arrival undone"
     },
     "empty": {
       "title": "No deliveries here",
@@ -996,7 +999,8 @@
       "lede": "Seller order {reference} · booked {booked}",
       "phone": "Phone",
       "call": "Call {name} on {phone}",
-      "map-straight": "Straight line (road routing unavailable)."
+      "map-straight": "Straight line (road routing unavailable).",
+      "reason-geofence": "Detected automatically"
     },
     "dispatch": {
       "title": "Dispatch",
@@ -2932,7 +2936,8 @@
         "pricing": "Pricing",
         "dispatch": "Dispatch",
         "couriers": "Couriers",
-        "ai": "AI assistant"
+        "ai": "AI assistant",
+        "places": "Places"
       },
       "link": {
         "admins": "Admins",
@@ -2955,8 +2960,9 @@
         "cold-chain-dispatch": "Cold chain dispatch",
         "ai": "AI suggestions",
         "seller-sla": "Seller SLA",
-        "quote-terms": "Quote ETA and validity",
-        "eta-watch": "Delay alerts and rescue"
+        "eta-watch": "Delay alerts and rescue",
+        "places": "Places and arrival",
+        "quote-terms": "Quote ETA and validity"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -2979,8 +2985,9 @@
         "cold-chain-dispatch": "The longest a chilled or frozen delivery may take from courier to door, and whether cold jobs go first (needs a second admin)",
         "ai": "Optional AI suggestions for admins: off by default, with spend caps and an emergency stop",
         "seller-sla": "Seller prep targets, courier wait tolerance and holding offers until an order is ready",
-        "quote-terms": "How long a merchant’s quote stays valid and the pickup and drop-off times it shows",
-        "eta-watch": "When a delivery counts as at risk or late, who is told, and whether it can move to another courier by itself"
+        "eta-watch": "When a delivery counts as at risk or late, who is told, and whether it can move to another courier by itself",
+        "places": "Automatic arrival at a stop, courier notes and access codes, learned pins and address warnings (needs a second admin)",
+        "quote-terms": "How long a merchant’s quote stays valid and the pickup and drop-off times it shows"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -3003,8 +3010,9 @@
         "cold-chain-dispatch": "cold chain chilled frozen food safety minutes limit priority dispatch",
         "ai": "ai, model, claude, summary, explanation, budget, cap, stop",
         "seller-sla": "seller, sla, scorecard, ready, prep, wait, not ready, gating",
-        "quote-terms": "quote, eta, expiry, valid, merchant, marketplace, arrival",
-        "eta-watch": "eta watch delay late at risk alert rescue reassign automatic shadow sms webhook cold chain"
+        "eta-watch": "eta watch delay late at risk alert rescue reassign automatic shadow sms webhook cold chain",
+        "places": "places address geofence arrival radius notes gate door access code retention pin entrance parking warning",
+        "quote-terms": "quote, eta, expiry, valid, merchant, marketplace, arrival"
       }
     },
     "optional": "optional",
@@ -3174,7 +3182,11 @@
       "quote-eta": "Estimated times on a quote",
       "eta-watch": "Watch",
       "eta-watch-who": "Who is told",
-      "eta-watch-rescue": "Automatic rescue"
+      "eta-watch-rescue": "Automatic rescue",
+      "places-arrival": "Automatic arrival",
+      "places-notes": "Courier notes and access codes",
+      "places-pin": "Learned pin",
+      "places-warn": "Address warning"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3295,7 +3307,24 @@
       "eta-watch-min-gain": "Move only when it saves at least",
       "eta-watch-max-rescues": "Automatic moves per delivery",
       "sms-delayed": "Running late",
-      "eta-watch-employees": "Automatic moves to employees only"
+      "eta-watch-employees": "Automatic moves to employees only",
+      "places-arrival-mode": "Automatic arrival",
+      "places-arrival-radius": "Arrival distance from the stop",
+      "places-arrival-dwell": "Time inside that distance",
+      "places-arrival-accuracy": "Worst location accuracy accepted",
+      "places-arrival-undo": "Time to undo an automatic arrival",
+      "places-notes-enabled": "Courier notes",
+      "places-access-codes": "Gate and door codes",
+      "places-notes-retention": "Keep notes for",
+      "places-notes-length": "Longest note (characters)",
+      "places-pin-enabled": "Learn the pin from couriers",
+      "places-pin-min": "Handovers before a pin is used",
+      "places-pin-max": "Positions kept per address",
+      "places-pin-shift": "Furthest a handover may be from the address",
+      "places-warn": "Warn about uncertain addresses",
+      "places-warn-gap": "Pin distance that raises a warning",
+      "places-notes-per-courier": "Notes per courier per address in a day",
+      "places-notes-per-place": "Most notes kept on one address"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3415,7 +3444,24 @@
       "eta-watch-min-gain": "From 1 to 120 minutes.",
       "eta-watch-max-rescues": "From 1 to 3.",
       "sms-delayed": "Sent by the delay watch when a delivery is running late. It may use '{reference}', '{trackingUrl}' and '{newTime}' (the new expected local time).",
-      "eta-watch-employees": "Move automatically only to employees on shift, because a contractor never got an offer. A dispatcher can still move a delivery to anyone."
+      "eta-watch-employees": "Move automatically only to employees on shift, because a contractor never got an offer. A dispatcher can still move a delivery to anyone.",
+      "places-arrival-mode": "Off: couriers tap Arrived themselves. Shadow: arrivals are detected and recorded for comparison only. On: the delivery is marked arrived automatically; the courier can still tap or undo.",
+      "places-arrival-radius": "From 10 to 500 metres, around the learned pin when there is one.",
+      "places-arrival-dwell": "The courier stays this long before it counts as arrived, from 0 to 600 seconds.",
+      "places-arrival-accuracy": "A position less accurate than this is ignored, from 5 to 200 metres.",
+      "places-arrival-undo": "From 0 to 900 seconds.",
+      "places-notes-enabled": "Couriers on a job can add the entrance, parking and a note to an address.",
+      "places-access-codes": "Couriers can save a code. It is stored encrypted and never shown in this panel. The courier at that stop can reveal it, and each reveal is recorded.",
+      "places-notes-retention": "Older notes are deleted each day. From 1 to 1825 days.",
+      "places-notes-length": "From 20 to 1000.",
+      "places-pin-enabled": "Uses where couriers handed over or collected, and their corrections.",
+      "places-pin-min": "From 1 to 50. One courier's correction may not move the pin by itself: it needs this many positions or a second courier's correction.",
+      "places-pin-max": "The newest ones, from 3 to 100.",
+      "places-pin-shift": "Handovers further from the booked point are ignored and corrections that far are refused. From 10 to 5000 metres.",
+      "places-warn": "Marks a stop located only by postcode, or whose pin is far from the booked point.",
+      "places-warn-gap": "From 10 to 5000 metres.",
+      "places-notes-per-courier": "From 1 to 20, counted over 24 hours.",
+      "places-notes-per-place": "From 1 to 500."
     },
     "day": {
       "mon": "Monday",
@@ -3528,6 +3574,11 @@
         "osrm": "Road routing (OSRM)"
       },
       "eta-watch-auto": {
+        "off": "Off",
+        "shadow": "Shadow (record only)",
+        "on": "On"
+      },
+      "places-arrival-mode": {
         "off": "Off",
         "shadow": "Shadow (record only)",
         "on": "On"
@@ -4717,7 +4768,8 @@
       "money": {
         "intro": "Delivery fees and courier pay of the period, per delivery and in total."
       }
-    }
+    },
+    "intro": "How the Market's deliveries went, against the period before. Built from delivery, dispatch and payout events; nothing names a recipient."
   },
   "sellers": {
     "title": "Sellers",
@@ -4819,11 +4871,11 @@
       "see": "See scorecard",
       "export": "Download CSV",
       "period": {
+        "30": "Last 30 days",
+        "90": "Last 90 days",
         "label": "Period",
         "week": "This week",
         "last-week": "Last week",
-        "30": "Last 30 days",
-        "90": "Last 90 days",
         "range": "From {first} to {last}."
       },
       "targets": "Targets: prepared on time at least {prep}%, not ready at most {notReady}%, average wait at most {wait} min. A wait over {tolerance} min for an order not marked ready counts as not ready.",
@@ -5244,6 +5296,140 @@
     "error": {
       "not-available": "AI suggestions are not available now. Everything else works as before.",
       "failed": "The AI could not answer now. Try again later."
+    }
+  },
+  "places": {
+    "title": "Places",
+    "detail-title": "Place",
+    "intro": "What couriers have learned about addresses: how to get in, where to park and where the door really is.",
+    "back": "Back to places",
+    "keep": "Keep it",
+    "not-recorded": "Not recorded",
+    "no-access": {
+      "title": "Places",
+      "body": "Your role does not include places. Ask an admin to change your role."
+    },
+    "search": {
+      "label": "Search by address or postcode",
+      "submit": "Search"
+    },
+    "pages": {
+      "label": "Pages of places",
+      "first": "First page",
+      "next": "Next page"
+    },
+    "empty": {
+      "title": "No places yet",
+      "body": "An address appears here once a courier adds something to it or a delivery there teaches its pin.",
+      "search-title": "No place matches",
+      "search-body": "Try part of the street name or the postcode."
+    },
+    "table-caption": "Remembered addresses",
+    "label": {
+      "address": "Address",
+      "building": "Building",
+      "entrance": "Entrance",
+      "parking": "Parking",
+      "pin": "Pin",
+      "notes": "Notes",
+      "access-code": "Access code",
+      "updated": "Updated"
+    },
+    "access": {
+      "title": "Getting in"
+    },
+    "code": {
+      "saved": "Saved",
+      "none": "None",
+      "hidden": "The code itself is never shown in this panel.",
+      "remove": "Remove access code",
+      "confirm-title": "Remove this access code?",
+      "confirm-body": "Couriers will no longer see a code for this address until one is added again.",
+      "removed": "Access code removed."
+    },
+    "notes": {
+      "title": "Courier notes ({count})",
+      "empty": "No notes for this address.",
+      "hidden": "Hidden",
+      "hide": "Hide note",
+      "hide-name": "Hide note from {when}",
+      "confirm-title": "Hide this note?",
+      "confirm-body": "Couriers will no longer see it.",
+      "done": "Note hidden.",
+      "by": "{name}, {when}"
+    },
+    "pin": {
+      "title": "Pin",
+      "none": "Booked point",
+      "booked-point": "No learned pin yet. Couriers are sent to the booked point.",
+      "samples": "{count, plural, =0 {No positions} one {# position} other {# positions}}",
+      "source": {
+        "learned": "Learned from handovers",
+        "corrected": "Corrected by a courier"
+      },
+      "forget": "Forget pin",
+      "confirm-title": "Forget this pin?",
+      "confirm-body": "The pin and the positions it was learned from are deleted. Couriers are sent to the booked point until a new pin is learned.",
+      "forgotten": "Pin forgotten.",
+      "corrections": "Courier corrections"
+    },
+    "check": {
+      "title": "Address check",
+      "badge": "Check address",
+      "low": "Check address",
+      "fine": "No warning",
+      "unavailable": "The address check cannot be read now.",
+      "stop": {
+        "pickup": "Pickup",
+        "dropoff": "Drop-off"
+      },
+      "reason": {
+        "postcode-only": "Located only by postcode, so the pin is the centre of the area.",
+        "pin-gap": "The pin learned from couriers is far from the booked point."
+      },
+      "gap": "Gap: {metres} m.",
+      "no-arrivals": "No automatic arrival recorded.",
+      "arrivals": {
+        "pickup": "Arrivals detected at pickup",
+        "dropoff": "Arrivals detected at drop-off"
+      },
+      "detected": {
+        "shadow": "Detected {when} (shadow, not applied)",
+        "on": "Arrived automatically {when}"
+      },
+      "tapped": "Courier tapped Arrived {when}",
+      "no-tap": "No courier tap recorded",
+      "undone": "Undone {when}",
+      "open": {
+        "pickup": "Open pickup place",
+        "dropoff": "Open drop-off place"
+      }
+    },
+    "summary": {
+      "title": "Automatic arrival, last {days} days",
+      "unavailable": "The arrival figures cannot be read now.",
+      "nothing": "Nothing detected yet.",
+      "advice": "Check the gap and the undone count before switching to On.",
+      "seconds": "{seconds} s",
+      "no-figure": "No data",
+      "mode": {
+        "off": "Off",
+        "shadow": "Shadow",
+        "on": "On"
+      },
+      "figure": {
+        "detected": "Arrivals detected",
+        "with-manual": "Also tapped by the courier",
+        "median": "Typical gap to the tap (median)",
+        "p90": "Gap, 9 in 10 within",
+        "applied": "Applied automatically",
+        "undone": "Undone by the courier"
+      }
+    },
+    "error": {
+      "places": {
+        "not-found": "This address or note is no longer there. Reload the page."
+      }
     }
   }
 }

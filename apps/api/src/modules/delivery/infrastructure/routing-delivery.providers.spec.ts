@@ -105,7 +105,10 @@ describe.each(TEST_MARKETS)('delivery routing adapters (%s)', (code) => {
           geocode: () => Promise.resolve({ point: B, postcode: '1000', precision: 'postcode' }),
         }),
       );
-      await expect(found.locate(market, '1 Road', '1000')).resolves.toEqual({ point: B });
+      await expect(found.locate(market, '1 Road', '1000')).resolves.toEqual({
+        point: B,
+        precision: 'postcode',
+      });
       const suburb = new RoutingGeocoder(
         routing({
           geocode: () =>
@@ -117,7 +120,10 @@ describe.each(TEST_MARKETS)('delivery routing adapters (%s)', (code) => {
             }),
         }),
       );
-      await expect(suburb.locate(market, '1 Road', '1000')).resolves.toEqual(AT_B);
+      await expect(suburb.locate(market, '1 Road', '1000')).resolves.toEqual({
+        ...AT_B,
+        precision: 'address',
+      });
       const none = new RoutingGeocoder(routing({ geocode: () => Promise.resolve(undefined) }));
       await expect(none.locate(market, '1 Road', '1000')).resolves.toBe('not-found');
       const down = new RoutingGeocoder(

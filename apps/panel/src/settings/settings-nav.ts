@@ -285,6 +285,23 @@ export const settingsGroups: readonly SettingsGroup[] = [
       },
     ],
   },
+  // Address memory and geofence arrival (package 94): one admin, audited.
+  {
+    id: 'places',
+    labelKey: 'settings.hub.group.places',
+    icon: 'map-pin',
+    links: [
+      {
+        id: 'places',
+        labelKey: 'settings.hub.link.places',
+        keywordsKey: 'settings.hub.words.places',
+        descriptionKey: 'settings.hub.about.places',
+        href: '/settings/places',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
+    ],
+  },
 ];
 
 /** Every key that opens a settings page: the sidebar's Settings item shows with any one. */
