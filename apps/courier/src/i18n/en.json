@@ -482,7 +482,9 @@
     "privacy": "Privacy policy",
     "version": "App version {{version}}",
     "signOut": "Sign out",
-    "pick": "Choose {{title}}"
+    "pick": "Choose {{title}}",
+    "openShifts": "Open shifts",
+    "openShiftsDetail": "Take extra shifts when it's busy"
   },
   "places": {
     "title": {
@@ -543,5 +545,33 @@
       "textInvalid": "That text could not be saved. Remove unusual characters and try again."
     },
     "noCode": "There is no code to show."
+  },
+  "openShifts": {
+    "title": "Open shifts",
+    "intro": "Extra shifts dispatch needs covered. Take one to plan your day; you can give it back before it starts with no penalty.",
+    "time": "{{start}} – {{end}}",
+    "timeNextDay": "{{start}} – {{end}} (next day)",
+    "hours": "{{hours}} h",
+    "area": "Area {{area}}",
+    "left": "{{count}} of {{wanted}} places left",
+    "full": "Full",
+    "mine": "Your shift",
+    "take": "Take this shift",
+    "giveBack": "Give it back",
+    "none": "No open shifts right now. New ones appear here when dispatch expects busy times.",
+    "notOffered": "Open shifts are not offered in your area yet.",
+    "employee": "Open shifts are for gig couriers. Your shifts are under My shifts.",
+    "taken": "Shift taken. See you then!",
+    "released": "Shift given back.",
+    "refresh": "Refresh",
+    "errors": {
+      "notEligible": "Only active gig couriers can take open shifts.",
+      "full": "This shift filled up just now.",
+      "closed": "This shift has closed for new couriers.",
+      "gone": "This shift is no longer open.",
+      "taken": "You already have this shift.",
+      "dayLimit": "You have reached the number of open shifts you can take that day.",
+      "started": "This shift has started, so it can no longer be given back."
+    }
   }
 }

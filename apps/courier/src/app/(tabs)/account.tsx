@@ -6,5 +6,10 @@ export default function AccountRoute() {
   const router = useRouter();
   const { ready, session } = useSession();
   if (ready && !session) return <Redirect href="/sign-in" />;
-  return <AccountScreen onOpenShifts={() => router.push('/shifts')} />;
+  return (
+    <AccountScreen
+      onOpenShifts={() => router.push('/shifts')}
+      onOpenOpenShifts={() => router.push('/open-shifts')}
+    />
+  );
 }
