@@ -12,6 +12,7 @@ merchant API key (`Authorization: Bearer mk1_...`) and the Market header (`x-mar
 | `POST /delivery/deliveries/:id/ready` | The seller has the order ready (package 101, below). |
 | `GET /delivery/seller-scorecards` | The weekly seller scorecard, JSON or CSV (package 101, below). |
 | `GET /billing/fee-lines` | Every cost Drive recorded for the merchant's deliveries (package 109, below). |
+| `POST /delivery/deliveries/:id/tracking-link` | A recipient tracking link `{url, expiresAt}` for one of the merchant's deliveries (package 109, below). |
 
 `externalReference` is shown to the recipient on the public tracking page (`apps/track`) until
 the link expires, unless the booking gives a `displayReference` (package 109, below): send an
@@ -27,6 +28,14 @@ All additive: a client that ignores them keeps working.
   on-demand quote; `null` for a scheduled one, whose window is the promise). Settings section
   `quote-terms`: `validMinutes` (AU 10), `pickupEtaMinutes` (AU 15), `averageSpeedKmh` (AU 30),
   `dropoffStopMinutes` (AU 5); drop-off ETA = pickup ETA + quoted distance at the speed + stop.
+- **Tracking link** (`POST /delivery/deliveries/:id/tracking-link`, no body, key scope
+  `deliveries:write`): `201 {url, expiresAt}`, a new link each call, valid for the Market's
+  tracking-link lifetime (AU 24 h). `404 delivery.not-found` for an unknown or another merchant's
+  delivery, `404 tracking.delivery-not-found` for a just-booked one tracking has not learnt of
+  yet (retry after a second),
+  `409 tracking.ended` once the delivery has ended, `503 tracking.page-unknown` when the Market
+  has no tracking page. The same use case as the public API's `/v1/deliveries/:id/tracking-link`.
+  The booking answer carries no link.
 - **Display reference**: booking field `displayReference`, optional, 1 to 32 of
   `A-Z a-z 0-9 - _ #` (`400` otherwise). The recipient's SMS and tracking page show it instead of
   `externalReference`; webhooks, idempotency and the merchant's reads keep `externalReference`.
