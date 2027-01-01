@@ -4,6 +4,7 @@ import type { OutboxWriter } from '../../../platform/events/outbox-writer';
 import type { UnitOfWork } from '../../../platform/unit-of-work/unit-of-work';
 import type {
   DeliveryFactsReader,
+  InstantPayoutRepository,
   LedgerRepository,
   PayeeDirectory,
   PayoutAccountRepository,
@@ -21,6 +22,7 @@ export interface PayoutsDependencies {
   readonly ledger: LedgerRepository;
   readonly runs: PayoutRunRepository;
   readonly accounts: PayoutAccountRepository;
+  readonly instants: InstantPayoutRepository;
   readonly payees: PayeeDirectory;
   readonly deliveries: DeliveryFactsReader;
   readonly gateway: PayoutGateway;

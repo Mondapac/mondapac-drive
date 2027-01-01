@@ -45,6 +45,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'forecasting',
   'courier-pay',
   'dispatch-pay-boost',
+  'payouts-instant',
   'courier-rules',
   'ai',
   'places',
@@ -168,6 +169,21 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('payouts.earnings.waiting.freeMinutes', 'minutes', 'waiting-free'),
     field('payouts.earnings.waiting.perMinute', 'money', 'waiting-per-minute'),
     field('payouts.earnings.waiting.maxPaidMinutes', 'minutes', 'waiting-max'),
+    // Cash out now (handoff 97): money, so a second admin approves every change.
+    {
+      ...field('payouts.instant.state', 'choice', 'instant-state'),
+      choices: FEATURE_STATES,
+    },
+    field('payouts.instant.feeFixed', 'money', 'instant-fee-fixed'),
+    field('payouts.instant.feeBps', 'bps', 'instant-fee-share'),
+    field('payouts.instant.feeMinimum', 'money', 'instant-fee-minimum'),
+    field('payouts.instant.minimum', 'money', 'instant-minimum'),
+    field('payouts.instant.maximum', 'money', 'instant-maximum'),
+    field('payouts.instant.dailyCap', 'money', 'instant-daily-cap'),
+    field('payouts.instant.perDay', 'count', 'instant-per-day'),
+    field('payouts.instant.settleMinutes', 'minutes', 'instant-settle'),
+    field('payouts.instant.hours.from', 'text', 'instant-hours-from'),
+    field('payouts.instant.hours.to', 'text', 'instant-hours-to'),
     // AI gateway lite (handoff 84): the emergency stop and the Market's caps in US dollars.
     // Package 93: parcel scanning; the area and merchant overrides have their own editor.
     {
@@ -446,6 +462,25 @@ export function cardsOf(
       ];
     case 'dispatch-pay-boost':
       return card('boost', fields);
+    case 'payouts-instant':
+      return [
+        ...card('instant-switch', named('payouts.instant.state')),
+        ...card(
+          'instant-fee',
+          named('payouts.instant.feeFixed', 'payouts.instant.feeBps', 'payouts.instant.feeMinimum'),
+        ),
+        ...card(
+          'instant-limits',
+          named(
+            'payouts.instant.minimum',
+            'payouts.instant.maximum',
+            'payouts.instant.dailyCap',
+            'payouts.instant.perDay',
+            'payouts.instant.settleMinutes',
+          ),
+        ),
+        ...card('instant-hours', having('payouts.instant.hours.')),
+      ];
     // One structured leaf, shown by the cold-chain editor (settings-form).
     case 'cold-chain-dispatch':
       return [];

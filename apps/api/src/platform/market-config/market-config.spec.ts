@@ -159,6 +159,19 @@ const PAYOUTS = {
   schedule: { cadence: 'weekly', weekday: 1, time: '03:00' },
   minimumPayout: 1000,
   tax: { rateBps: 1500, onTips: false, businessIdRequired: false },
+  instant: {
+    state: 'off',
+    feeFixed: 0,
+    feeBps: 150,
+    feeMinimum: 50,
+    minimum: 1000,
+    maximum: 50000,
+    dailyCap: 100000,
+    perDay: 3,
+    settleMinutes: 60,
+    hours: { from: '06:00', to: '22:00' },
+  },
+  statements: { taxYearStartMonth: 7 },
   provider: {
     accountCountry: 'NZ',
     onboardingReturnUrl: 'https://drive.example.test/return',
@@ -284,6 +297,7 @@ describe('loadMarketConfigs', () => {
         pickupEtaMinutes: 15,
         averageSpeedKmh: 30,
         dropoffStopMinutes: 5,
+      },
       // No returns, consolidation or ID checks (package 102).
       returns: { enabled: false, types: {}, scheduledOnly: true, maxDaysAfterDelivery: 30 },
       consolidation: { mode: 'off', maxPickups: 4, maxDropoffGapMetres: 150 },

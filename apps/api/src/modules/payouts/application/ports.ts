@@ -9,6 +9,7 @@ import type {
 } from '@mondapac-drive/shared-kernel';
 import type { CompletedDelivery, EarningBreakdown, PayBoost } from '../domain/earnings';
 import type { Balance, LedgerEntry } from '../domain/ledger';
+import type { InstantPayout, InstantUsage } from '../domain/instant-payout';
 import type { Engagement, Payee } from '../domain/payee';
 import type {
   CourierBalance,
@@ -85,6 +86,41 @@ export interface LedgerRepository {
     since: Temporal.Instant,
     currency: string,
   ): Promise<Money>;
+  /**
+   * One courier's settled balance (handoff 97): every debit, and the credits that occurred
+   * before `settledBefore`; a credit younger than that is not settled yet.
+   */
+  settledBalanceOf(
+    market: MarketContext,
+    courierId: string,
+    settledBefore: Temporal.Instant,
+    currency: string,
+  ): Promise<Balance>;
+  /**
+   * One courier's entries that occurred in `[from, to)`, oldest first, at most `limit` (a
+   * statement). Answers one more than `limit` when there are more, so the caller can tell.
+   */
+  entriesBetween(
+    market: MarketContext,
+    courierId: string,
+    from: Temporal.Instant,
+    to: Temporal.Instant,
+    limit: number,
+  ): Promise<LedgerEntry[]>;
+  /** One courier's delivery records delivered in `[from, to)`, oldest first, at most `limit`. */
+  deliveriesBetween(
+    market: MarketContext,
+    courierId: string,
+    from: Temporal.Instant,
+    to: Temporal.Instant,
+    limit: number,
+  ): Promise<StatementDelivery[]>;
+  /** One delivery's record, when it is this courier's. */
+  deliveryOf(
+    market: MarketContext,
+    courierId: string,
+    deliveryId: string,
+  ): Promise<StatementDelivery | undefined>;
   /** How many deliveries one courier delivered at or after `since`. */
   deliveriesSince(
     market: MarketContext,
@@ -93,6 +129,55 @@ export interface LedgerRepository {
   ): Promise<number>;
 }
 export const LEDGER_REPOSITORY = Symbol('LedgerRepository');
+
+/** A delivery as a statement or the per-delivery breakdown shows it. */
+export interface StatementDelivery {
+  readonly deliveryId: string;
+  readonly engagement: Engagement;
+  readonly vehicle: VehicleType;
+  readonly distanceMetres: number;
+  readonly paidWaitingMinutes: number;
+  readonly earning: Omit<EarningBreakdown, 'paidWaitingMinutes'>;
+  readonly deliveredAt: Temporal.Instant;
+}
+
+/** The couriers' cash-outs (handoff 97). Every method runs inside the caller's unit of work. */
+export interface InstantPayoutRepository {
+  /**
+   * Inserts a new cash-out; false, and nothing written, when its id, its key or its sequence is
+   * already taken (two cash-outs asked at once: the second is refused, never both debited).
+   */
+  insert(market: MarketContext, payout: InstantPayout): Promise<boolean>;
+  find(market: MarketContext, id: Id<'InstantPayout'>): Promise<InstantPayout | undefined>;
+  findByKey(
+    market: MarketContext,
+    courierId: string,
+    key: string,
+  ): Promise<InstantPayout | undefined>;
+  /** The highest sequence of the courier's cash-outs, 0 for none. */
+  lastSequence(market: MarketContext, courierId: string): Promise<number>;
+  /** The courier's cash-outs asked at or after `since`, and their gross (today's usage). */
+  usageSince(
+    market: MarketContext,
+    courierId: string,
+    since: Temporal.Instant,
+    currency: string,
+  ): Promise<InstantUsage>;
+  /** The courier's latest cash-outs, newest first. */
+  recent(market: MarketContext, courierId: string, limit: number): Promise<InstantPayout[]>;
+  /**
+   * Up to `limit` cash-outs still to send (`requested`, `transferred`) that last changed before
+   * `updatedBefore` (the request sends its own first), oldest first.
+   */
+  unsent(
+    market: MarketContext,
+    updatedBefore: Temporal.Instant,
+    limit: number,
+  ): Promise<InstantPayout[]>;
+  /** Saves version n + 1 over n; throws `StaleAggregateError` when the stored version moved. */
+  update(market: MarketContext, payout: InstantPayout): Promise<void>;
+}
+export const INSTANT_PAYOUT_REPOSITORY = Symbol('InstantPayoutRepository');
 
 /** Payout runs and their lines. */
 export interface PayoutRunRepository {
@@ -215,6 +300,17 @@ export interface PayoutGateway {
     readonly metadata: Readonly<Record<string, string>>;
   }): Promise<Result<{ readonly transferId: string }, GatewayRefusal>>;
   /**
+   * Pays `amount` out of the connected account `account` to its debit card at once (Stripe: a
+   * payout with `method=instant`, made on the connected account). Refused when the account has
+   * no card that takes instant payouts.
+   */
+  createInstantPayout(request: {
+    readonly account: string;
+    readonly amount: Money;
+    readonly idempotencyKey: string;
+    readonly metadata: Readonly<Record<string, string>>;
+  }): Promise<Result<{ readonly payoutId: string }, GatewayRefusal>>;
+  /**
    * Every transfer the provider holds in one transfer group (a payout run's id), for settling
    * an unresolved line. A refusal, or more transfers than one lookup reads, is an `err`.
    */
@@ -253,6 +349,18 @@ export type ProviderEvent =
       /** The transfer's `metadata.marketId` and `metadata.payoutLineId`, when Drive sent it. */
       readonly marketId?: string;
       readonly payoutLineId?: string;
+      /** A cash-out's transfer (handoff 97) carries `metadata.instantPayoutId` instead. */
+      readonly instantPayoutId?: string;
+    }
+  | {
+      /** An instant payout to a card failed after it was accepted (handoff 97). */
+      readonly kind: 'instant-payout-failed';
+      readonly id: string;
+      readonly type: string;
+      readonly payoutId: string;
+      /** The payout's `metadata.marketId` and `metadata.instantPayoutId`, when Drive sent it. */
+      readonly marketId?: string;
+      readonly instantPayoutId?: string;
     }
   | { readonly kind: 'ignored'; readonly id: string; readonly type: string };
 

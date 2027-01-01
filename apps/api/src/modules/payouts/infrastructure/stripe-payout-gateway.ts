@@ -179,6 +179,42 @@ export class StripePayoutGateway implements PayoutGateway {
   }
 
   /**
+   * An instant payout on the connected account (`Stripe-Account`), to its default debit card
+   * (`method=instant`). Stripe refuses it when the account has no card that takes one.
+   */
+  async createInstantPayout(request: {
+    readonly account: string;
+    readonly amount: { readonly amount: bigint; readonly currency: string };
+    readonly idempotencyKey: string;
+    readonly metadata: Readonly<Record<string, string>>;
+  }): Promise<Result<{ readonly payoutId: string }, GatewayRefusal>> {
+    if (
+      UNSUPPORTED_CURRENCIES.has(request.amount.currency) ||
+      request.amount.amount <= 0n ||
+      !ID.test(request.account)
+    ) {
+      return err({ code: 'stripe.unsupported-amount', transient: false });
+    }
+    const answer = await this.send(
+      'POST',
+      '/payouts',
+      form({
+        amount: request.amount.amount.toString(),
+        currency: request.amount.currency.toLowerCase(),
+        method: 'instant',
+        metadata: request.metadata,
+      }),
+      request.idempotencyKey,
+      request.account,
+    );
+    if (!answer.ok) return answer;
+    const id = answer.value.id;
+    return typeof id === 'string' && ID.test(id)
+      ? ok({ payoutId: id })
+      : err({ code: 'stripe.malformed-answer', transient: true });
+  }
+
+  /**
    * Every transfer of one transfer group, page by page (newest first, as Stripe lists them). A
    * transfer whose answer is malformed fails the lookup: settling must see every transfer.
    */
@@ -223,6 +259,8 @@ export class StripePayoutGateway implements PayoutGateway {
     path: string,
     body?: string,
     idempotencyKey?: string,
+    /** A connected account to act on (`Stripe-Account`), never the platform's. */
+    account?: string,
   ): Promise<Result<Record<string, unknown>, GatewayRefusal>> {
     let response: HttpResponse;
     try {
@@ -233,6 +271,7 @@ export class StripePayoutGateway implements PayoutGateway {
           authorization: `Bearer ${this.secretKey.reveal()}`,
           ...(body === undefined ? {} : { 'content-type': 'application/x-www-form-urlencoded' }),
           ...(idempotencyKey === undefined ? {} : { 'idempotency-key': idempotencyKey }),
+          ...(account === undefined ? {} : { 'stripe-account': account }),
         },
         ...(body === undefined ? {} : { body }),
       });
@@ -299,6 +338,10 @@ export class DisabledPayoutGateway implements PayoutGateway {
   }
 
   transfersOfGroup() {
+    return this.refuse();
+  }
+
+  createInstantPayout() {
     return this.refuse();
   }
 }

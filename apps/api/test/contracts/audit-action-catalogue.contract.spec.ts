@@ -158,6 +158,9 @@ const MONEY_FIELD_ALLOW_LIST: readonly string[] = [
   // A statement's total: the sum of an agent's own commission lines (handoff 56).
   'agents.statement.created.after.total',
   'agents.statement.settled.after.total',
+  // A courier's own cash-out of their own balance: its gross and fee (package 97).
+  'payouts.instant.requested.after.gross',
+  'payouts.instant.requested.after.fee',
 ];
 
 /** Every field of every action, as `<action>.<side>.<field>` with its kind. */

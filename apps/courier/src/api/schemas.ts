@@ -119,6 +119,11 @@ export const offer = z.object({
    * or a vehicle the Market has no rate for: the card then shows no pay line.
    */
   earnings: money.nullable(),
+  /** The same pay part by part (handoff 97); absent from an older API. */
+  earningsBreakdown: z
+    .object({ base: money, distance: money, coldChain: money, boost: money, tax: money })
+    .nullable()
+    .optional(),
   temperature: z.enum(TEMPERATURES),
 });
 export type Offer = z.infer<typeof offer>;
@@ -368,7 +373,14 @@ export interface VehicleInput {
 }
 
 /** The kinds of a payouts ledger entry (modules/payouts domain/ledger.ts). */
-export const LEDGER_ENTRY_KINDS = ['earning', 'tip', 'adjustment', 'reversal', 'payout'] as const;
+export const LEDGER_ENTRY_KINDS = [
+  'earning',
+  'tip',
+  'adjustment',
+  'reversal',
+  'payout',
+  'fee',
+] as const;
 export type LedgerEntryKind = (typeof LEDGER_ENTRY_KINDS)[number];
 
 /** One line of the courier's ledger; a kind the app does not know yet still parses. */

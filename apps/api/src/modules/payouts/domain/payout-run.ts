@@ -105,8 +105,8 @@ export interface PayoutRunInput {
   readonly newLineId: () => Id<'PayoutLine'>;
 }
 
-/** Why a balance is not paid, or `undefined` when it can be paid now. */
-function holdReasonOf(
+/** Why a balance is not paid, or `undefined` when it can be paid now (cash-outs too). */
+export function holdReasonOf(
   settings: MarketPayoutSettings,
   payee: Payee | undefined,
   account: PayoutAccount | undefined,

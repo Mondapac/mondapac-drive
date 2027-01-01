@@ -24,6 +24,7 @@ export type SettingSection =
   | 'places'
   | 'forecasting'
   | 'quote-terms'
+  | 'payouts-instant'
   | 'returns-verification';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';
