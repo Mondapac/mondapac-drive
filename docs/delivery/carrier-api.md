@@ -81,6 +81,37 @@ position at a scan is cleared after `scanning.pointRetentionDays`.
 - Marketplace follow-up: send `prepMinutes` at booking, call `/ready` when the seller marks the
   order packed, pull the scorecard weekly.
 
+## Returns, multi-seller orders and restricted items (optional, package 102)
+
+A booking may carry three more fields (see also `docs/delivery/returns-verification.md`):
+
+```json
+"return": { "type": "customer-return", "rmaReference": "RMA-1001", "originalDeliveryId": "0190..." },
+"orderReference": "ORD-5521",
+"itemCategories": ["tobacco"]
+```
+
+- `return`: the delivery is a reverse pickup, from the customer (`pickup`) back to the seller or
+  a hub (`dropoff`). `type` is one of the Market's return types (`delivery.returns.types`, AU
+  `customer-return` and `exchange`); its fee is added to the quote as `breakdown.returnFee`, with
+  the Market's tax rule. `rmaReference` is the merchant's return id (max 128). `originalDeliveryId`,
+  when Drive delivered the original, must be the merchant's own delivered delivery, at most
+  `maxDaysAfterDelivery` days ago. Where `scheduledOnly` is on (AU), a return needs a window.
+  Refusals: `return.off`, `return.type-unknown`, `return.window-required`,
+  `return.original-not-found`, `return.original-not-delivered`, `return.too-late`.
+  Labels and QR codes come from the normal parcel labels (package 93).
+- `orderReference`: the same value on several bookings of one merchant makes them one
+  multi-seller order going to one customer. All parts must drop off within
+  `consolidation.maxDropoffGapMetres` of each other, at most `consolidation.maxPickups` parts
+  (`consolidation.too-many-pickups`, `consolidation.dropoff-mismatch`). While the Market's
+  `consolidation.mode` is `on`, dispatch gives the remaining parts to the courier who took the
+  first; `shadow` only counts.
+- `itemCategories`: codes of the Market's restricted categories (`verification.categories`, AU
+  `tobacco` 18+, `knives` 18+, `prescription-medicine` ID only). The courier then checks the
+  recipient's ID (and age) at the door before the hand-over; a refusal fails the delivery with
+  reason `id-check-refused: <reason>` and, by default, starts the return to the pickup. An
+  unknown code answers `verification.category-unknown`.
+
 ## Response time
 
 The marketplace gives one attempt 2.5 s and makes at most two. Drive budgets **2 s at p95** for
