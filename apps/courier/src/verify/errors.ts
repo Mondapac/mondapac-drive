@@ -17,6 +17,8 @@ const REFUSALS: Readonly<Record<string, TranslationKey>> = {
   'verification.image-unknown': 'verify.errors.imageOff',
   'verification.wrong-stage': 'verify.errors.wrongStage',
   'verification.not-needed': 'verify.errors.notNeeded',
+  'verification.too-many-checks': 'verify.errors.tooMany',
+  'id-image.limit-reached': 'verify.errors.photoLimit',
 };
 
 export function verifyError(error: unknown): string {

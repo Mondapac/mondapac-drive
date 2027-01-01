@@ -746,7 +746,7 @@ const NO_VERIFICATION: z.infer<typeof verificationSchema> = {
   mode: 'off',
   categories: {},
   methods: ['id-photo', 'id-scan', 'visual'],
-  keepLast4AndExpiry: true,
+  keepLast4AndExpiry: false,
   storeIdImages: false,
   imageRetentionDays: 30,
   refusalReturns: true,

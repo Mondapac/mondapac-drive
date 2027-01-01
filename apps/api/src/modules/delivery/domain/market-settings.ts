@@ -1,7 +1,7 @@
 import type { MarketId } from '@mondapac-drive/shared-kernel';
 import type { ConsolidationSettings } from './consolidation';
 import type { ScanningSettings } from './parcel-scanning';
-import type { ReturnsSettings } from './returns';
+import type { ReturnsSettings } from './returns-settings';
 import type { VerificationSettings } from './verification';
 import type { Temperature } from './parcel';
 import type { VehicleType } from './vehicle';

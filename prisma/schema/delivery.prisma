@@ -341,6 +341,7 @@ model DeliveryIdImage {
   courierId  String    @map("courier_id") @db.VarChar(64)
   mediaType  String    @map("media_type") @db.VarChar(16)
   sizeBytes  Int       @map("size_bytes")
+  slot       Int       @db.SmallInt
   createdAt  DateTime  @map("created_at") @db.Timestamptz(6)
   purgeAfter DateTime  @map("purge_after") @db.Timestamptz(6)
   purgedAt   DateTime? @map("purged_at") @db.Timestamptz(6)
@@ -349,7 +350,7 @@ model DeliveryIdImage {
   checks   DeliveryIdCheck[]
 
   @@unique([marketId, id])
-  @@index([marketId, deliveryId])
+  @@unique([marketId, deliveryId, slot])
   @@map("id_images")
   @@schema("delivery")
 }

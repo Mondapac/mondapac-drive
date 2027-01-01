@@ -452,6 +452,8 @@ export interface IdImageRecord {
   readonly courierId: string;
   readonly mediaType: 'image/jpeg' | 'image/png';
   readonly sizeBytes: number;
+  /** 1 to 3 (the most photos of a delivery), unique per delivery. */
+  readonly slot: number;
   readonly createdAt: Temporal.Instant;
   readonly purgeAfter: Temporal.Instant;
   readonly purgedAt?: Temporal.Instant;
@@ -477,7 +479,14 @@ export interface DeliveryTermsRepository {
   returnsOf(market: MarketContext, deliveryId: Id<'Delivery'>): Promise<Id<'Delivery'>[]>;
   insertCheck(market: MarketContext, check: IdCheckRecord): Promise<void>;
   /** The delivery's checks, oldest first; at most 50. */
-  checksOf(market: MarketContext, deliveryId: Id<'Delivery'>): Promise<IdCheckRecord[]>;
+  /** Oldest first; with `attempt`, that attempt's only. */
+  checksOf(
+    market: MarketContext,
+    deliveryId: Id<'Delivery'>,
+    attempt?: number,
+  ): Promise<IdCheckRecord[]>;
+  /** Clears the ID's last four and expiry of the checks made before `before`; answers how many. */
+  clearDocumentDetails(market: MarketContext, before: Temporal.Instant): Promise<number>;
   insertImage(market: MarketContext, image: IdImageRecord): Promise<void>;
   /** How many ID photos the delivery has (purged ones too). */
   countImages(market: MarketContext, deliveryId: Id<'Delivery'>): Promise<number>;
@@ -489,5 +498,13 @@ export interface DeliveryTermsRepository {
   /** Up to `limit` photos not purged whose retention ended before `now`. */
   imagesDue(market: MarketContext, now: Temporal.Instant, limit: number): Promise<IdImageRecord[]>;
   markPurged(market: MarketContext, imageId: Id<'IdImage'>, at: Temporal.Instant): Promise<void>;
+}
+
+/** Another upload took the photo's slot at the same moment (Hassan L2). */
+export class IdImageSlotTaken extends Error {
+  constructor() {
+    super('The ID photo slot was taken');
+    this.name = 'IdImageSlotTaken';
+  }
 }
 export const DELIVERY_TERMS = Symbol('DeliveryTermsRepository');

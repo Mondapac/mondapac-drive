@@ -3413,7 +3413,7 @@
       "verification-mode": "ID check at drop-off",
       "verification-keep-last4": "Keep the document's last 4 characters and expiry",
       "verification-store-images": "Keep a photo of the ID",
-      "verification-image-retention": "Delete ID photos after",
+      "verification-image-retention": "Delete ID photos and ID details after",
       "verification-refusal-returns": "Return the items after a failed check"
     },
     "help": {
@@ -3589,9 +3589,9 @@
       "consolidation-max-pickups": "Bookings that would make an order bigger are refused. From 2 to 10.",
       "consolidation-gap": "All parts of one order must go to the same door, within this distance. From 10 to 2,000 metres.",
       "verification-mode": "On holds the hand-over of items in an ID or age category until the courier records a passed check.",
-      "verification-keep-last4": "Off keeps only the result. The birth date is never kept.",
+      "verification-keep-last4": "Off by default: only the result is kept. On keeps the last 4 characters and the expiry until the days below. The birth date is never kept.",
       "verification-store-images": "Off by default. When on, a photo is kept only for the days below, and every view is audited.",
-      "verification-image-retention": "Photos are deleted hourly once this many days have passed. From 1 to 90.",
+      "verification-image-retention": "Photos, and the ID's last 4 characters and expiry, are deleted hourly once this many days have passed. From 1 to 90.",
       "verification-refusal-returns": "A refused hand-over starts the return to the pickup, like a failed delivery."
     },
     "day": {

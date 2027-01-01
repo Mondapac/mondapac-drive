@@ -17,7 +17,9 @@ import {
   stops,
   ZZ,
 } from '../../../../../test/support/dispatch-markets';
+import { InMemoryCouriers } from '../../../../../test/support/dispatch-couriers';
 import { expectSystemOnly, openGate } from '../../../../../test/support/system-only-denial';
+import type { AvailableCourier } from '../../domain/matching';
 import { openDispatchJob, type DispatchJob } from '../../domain/dispatch-job';
 import {
   KeepOrderTogether,
@@ -39,7 +41,29 @@ describe.each([[AU], [ZZ]])('keep a multi-seller order with one courier in %s', 
   const market = testMarketContext(marketId, 'mondapac');
   const system: CallContext = testCallContext(market, 'system');
 
-  function setUp(mode: OrderGroupFacts['mode'], parts = 3) {
+  /** Courier 1 on shift in a cold-chain car that carries three parts, and more. */
+  const car = (overrides: Partial<AvailableCourier['vehicle']> = {}): AvailableCourier => ({
+    courierId: courierId(1),
+    vehicle: {
+      type: 'car',
+      maxWeightGrams: 50_000,
+      maxVolumeLitres: 200,
+      temperatures: ['ambient', 'chilled', 'frozen'],
+      ...overrides,
+    },
+    serviceAreaCodes: ['area-1'],
+    idleSince: now,
+    employed: false,
+    busy: true,
+  });
+
+  function setUp(
+    mode: OrderGroupFacts['mode'],
+    parts = 3,
+    vehicle: Partial<AvailableCourier['vehicle']> | null = {},
+  ) {
+    const couriers = new InMemoryCouriers();
+    if (vehicle !== null) couriers.put(market, car(vehicle), 100);
     const jobs = new InMemoryDispatchJobs();
     const outbox = new RecordingOutbox();
     const unitOfWork = new FakeUnitOfWork(outbox);
@@ -71,6 +95,7 @@ describe.each([[AU], [ZZ]])('keep a multi-seller order with one courier in %s', 
     const keep = new KeepOrderTogether(openGate(), {
       jobs,
       groups,
+      couriers,
       outbox,
       unitOfWork,
       clock: new FixedClock(now),
@@ -86,7 +111,11 @@ describe.each([[AU], [ZZ]])('keep a multi-seller order with one courier in %s', 
     for (const n of [2, 3]) {
       const job = await jobOf(n);
       expect(job.status).toBe('ASSIGNED');
-      expect(job.assignment).toMatchObject({ courierId: courierId(1), vehicle: 'car' });
+      expect(job.assignment).toMatchObject({
+        courierId: courierId(1),
+        vehicle: 'car',
+        method: 'direct',
+      });
     }
     expect(outbox.events.length).toBeGreaterThanOrEqual(2);
   });
@@ -118,6 +147,29 @@ describe.each([[AU], [ZZ]])('keep a multi-seller order with one courier in %s', 
     ).toEqual({ ok: true, value: 1 });
     expect((await jobOf(2)).status).toBe('OFFERING');
     expect((await jobOf(3)).status).toBe('ASSIGNED');
+  });
+
+  it('gives nothing a vehicle cannot keep cold, or to a courier fleet no longer finds', async () => {
+    const ambientOnly = setUp('on', 3, { temperatures: ['ambient'] });
+    expect(
+      await ambientOnly.keep.execute(system, { deliveryId: delivery(1), courierId: courierId(1) }),
+    ).toEqual({ ok: true, value: 0 });
+    expect((await ambientOnly.jobOf(2)).status).toBe('OFFERING');
+
+    const offShift = setUp('on', 3, null);
+    expect(
+      await offShift.keep.execute(system, { deliveryId: delivery(1), courierId: courierId(1) }),
+    ).toEqual({ ok: true, value: 0 });
+  });
+
+  it('stops when the parts together outweigh the vehicle', async () => {
+    // Each part weighs 5 kg: 12 kg takes the lead part and one more, not the third.
+    const { keep, jobOf } = setUp('on', 3, { maxWeightGrams: 12_000 });
+    expect(
+      await keep.execute(system, { deliveryId: delivery(1), courierId: courierId(1) }),
+    ).toEqual({ ok: true, value: 1 });
+    expect((await jobOf(2)).status).toBe('ASSIGNED');
+    expect((await jobOf(3)).status).toBe('OFFERING');
   });
 
   it('is for the system actor only', async () => {

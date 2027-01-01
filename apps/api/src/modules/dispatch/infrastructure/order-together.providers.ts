@@ -6,7 +6,12 @@ import { registerSubscriptionsFrom } from '../../../platform/events/event-subscr
 import { OUTBOX_WRITER, type OutboxWriter } from '../../../platform/events/outbox-writer';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../../platform/unit-of-work/unit-of-work';
 import { DeliveryOrderGroupView } from '../../delivery';
-import { DISPATCH_JOB_REPOSITORY, type DispatchJobRepository } from '../application/ports';
+import {
+  COURIER_AVAILABILITY,
+  DISPATCH_JOB_REPOSITORY,
+  type CourierAvailability,
+  type DispatchJobRepository,
+} from '../application/ports';
 import {
   KeepOrderTogether,
   ORDER_GROUPS,
@@ -28,6 +33,7 @@ export const orderTogetherProviders: Provider[] = [
       USE_CASE_GATE,
       DISPATCH_JOB_REPOSITORY,
       ORDER_GROUPS,
+      COURIER_AVAILABILITY,
       OUTBOX_WRITER,
       UNIT_OF_WORK,
       CLOCK,
@@ -36,10 +42,11 @@ export const orderTogetherProviders: Provider[] = [
       gate: UseCaseGate,
       jobs: DispatchJobRepository,
       groups: OrderGroups,
+      couriers: CourierAvailability,
       outbox: OutboxWriter,
       unitOfWork: UnitOfWork,
       clock: Clock,
-    ) => new KeepOrderTogether(gate, { jobs, groups, outbox, unitOfWork, clock }),
+    ) => new KeepOrderTogether(gate, { jobs, groups, couriers, outbox, unitOfWork, clock }),
   },
   registerSubscriptionsFrom('dispatch', [KeepOrderTogether], orderTogetherSubscriptions),
 ];

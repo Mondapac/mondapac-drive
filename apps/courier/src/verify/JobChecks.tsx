@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { PhotoFile } from '../api/client';
 import { CameraCapture } from '../components/CameraCapture';
@@ -101,7 +101,21 @@ function IdCheckForm({
   const [expiry, setExpiry] = useState('');
   const [last4, setLast4] = useState('');
   const [reason, setReason] = useState<RefusalReason | null>(null);
-  const [photo, setPhoto] = useState<PhotoFile | null>(null);
+  const [photo, setPhotoState] = useState<PhotoFile | null>(null);
+  // An ID photo never outlives its use: a retake, a refusal or leaving the screen deletes it.
+  const held = useRef<PhotoFile | null>(null);
+  const setPhoto = (next: PhotoFile | null) => {
+    if (held.current && held.current.uri !== next?.uri) discardPhoto(held.current.uri);
+    held.current = next;
+    setPhotoState(next);
+  };
+  useEffect(
+    () => () => {
+      if (held.current) discardPhoto(held.current.uri);
+      held.current = null;
+    },
+    [],
+  );
 
   const record = useMutation({
     mutationFn: async (input: IdCheckInput) => {
@@ -111,9 +125,11 @@ function IdCheckForm({
           imageId = (await api.uploadIdPhoto(deliveryId, photo)).imageId;
         } finally {
           // An ID photo stays on the phone no longer than the upload takes.
-          discardPhoto(photo.uri);
           setPhoto(null);
         }
+      } else if (photo) {
+        // A refusal keeps no photo.
+        setPhoto(null);
       }
       return api.recordIdCheck(deliveryId, { ...input, ...(imageId ? { imageId } : {}) });
     },

@@ -725,7 +725,9 @@
       "methodOff": "That way of checking is switched off here. Choose another.",
       "imageOff": "The ID photo could not be used. Check again without it.",
       "wrongStage": "Check the ID at the drop-off, before the hand-over.",
-      "notNeeded": "This delivery needs no ID check."
+      "notNeeded": "This delivery needs no ID check.",
+      "tooMany": "Too many checks on this delivery. Call dispatch.",
+      "photoLimit": "No more ID photos can be added. Check again without one."
     }
   }
 }

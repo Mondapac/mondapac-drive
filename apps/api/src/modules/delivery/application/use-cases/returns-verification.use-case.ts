@@ -60,6 +60,7 @@ import type {
   IdImageRecord,
   MarketSettingsProvider,
 } from '../ports';
+import { IdImageSlotTaken } from '../ports';
 import { sniffPhotoType } from './upload-proof-photo.use-case';
 import type { DeliveryRef } from './merchant-deliveries.use-case';
 
@@ -144,8 +145,17 @@ function localDate(settings: MarketDeliverySettings, at: Temporal.Instant) {
 }
 
 /** Whether the current attempt has a passed check. */
-function passedThisAttempt(checks: readonly IdCheckRecord[], attempt: number): boolean {
-  return checks.some((check) => check.attempt === attempt && check.outcome === 'passed');
+function passedThisAttempt(
+  checks: readonly IdCheckRecord[],
+  delivery: Pick<DeliveryState, 'attempt' | 'courierId'>,
+): boolean {
+  // The courier who hands over is the one who checked (Hassan L4).
+  return checks.some(
+    (check) =>
+      check.attempt === delivery.attempt &&
+      check.courierId === delivery.courierId &&
+      check.outcome === 'passed',
+  );
 }
 
 /**
@@ -161,8 +171,8 @@ export async function verificationRefusal(
   if (type !== 'delivered' || terms === undefined) return undefined;
   const found = await terms.find(market, delivery.id);
   if (found?.verification === undefined) return undefined;
-  const checks = await terms.checksOf(market, delivery.id);
-  return verificationMissing(found.verification, passedThisAttempt(checks, delivery.attempt));
+  const checks = await terms.checksOf(market, delivery.id, delivery.attempt);
+  return verificationMissing(found.verification, passedThisAttempt(checks, delivery));
 }
 
 /** What the courier's job shows about returns, the order and the ID check. */
@@ -199,7 +209,9 @@ async function assignmentChecks(
           delivery.id,
         );
   let checks: IdCheckRecord[] = [];
-  if (found.verification !== undefined) checks = await deps.terms.checksOf(market, delivery.id);
+  if (found.verification !== undefined) {
+    checks = await deps.terms.checksOf(market, delivery.id, delivery.attempt);
+  }
   const last = checks.filter((check) => check.attempt === delivery.attempt).at(-1);
   return {
     kind: found.kind,
@@ -275,6 +287,9 @@ export interface RecordedIdCheck {
   readonly status: DeliveryStatus;
 }
 
+/** The most checks one attempt records: enough to correct a typo, not a flood (Hassan L3). */
+export const MAX_ID_CHECKS_PER_ATTEMPT = 5;
+
 /** Where the courier checks the ID: at the drop-off. */
 const CHECK_STATUSES: readonly DeliveryStatus[] = ['AT_DROPOFF'];
 
@@ -331,6 +346,13 @@ export class RecordIdCheck extends UseCase<RecordIdCheckInput, RecordedIdCheck, 
             message: 'This delivery needs no ID check',
           });
         }
+        const earlier = await this.deps.terms.checksOf(market, delivery.id, delivery.attempt);
+        if (earlier.length >= MAX_ID_CHECKS_PER_ATTEMPT) {
+          return err({
+            code: 'verification.too-many-checks',
+            message: `An attempt records at most ${MAX_ID_CHECKS_PER_ATTEMPT} ID checks: call dispatch`,
+          });
+        }
         const now = this.deps.clock.now();
         const result = checkVerification(
           verification,
@@ -382,6 +404,11 @@ export class RecordIdCheck extends UseCase<RecordIdCheckInput, RecordedIdCheck, 
 export const MAX_ID_IMAGE_BYTES = 5 * 1024 * 1024;
 /** The most ID photos one delivery takes. */
 export const MAX_ID_IMAGES_PER_DELIVERY = 3;
+
+const IMAGE_LIMIT = {
+  code: 'id-image.limit-reached',
+  message: `A delivery takes at most ${MAX_ID_IMAGES_PER_DELIVERY} ID photos, one at a time`,
+} as const;
 
 export interface UploadIdImageInput extends DeliveryRef {
   readonly bytes: Buffer;
@@ -453,7 +480,7 @@ export class UploadIdImage extends UseCase<
     if (!checked.ok || !checked.value) return err(notFound(input.deliveryId));
 
     const now = this.deps.clock.now();
-    const image: IdImageRecord = {
+    const image: Omit<IdImageRecord, 'slot'> = {
       id: this.deps.ids.next<'IdImage'>(),
       deliveryId: input.deliveryId,
       courierId,
@@ -473,20 +500,15 @@ export class UploadIdImage extends UseCase<
     try {
       saved = await this.deps.unitOfWork.run(market, async () => {
         if (!(await allowed())) return err(notFound(input.deliveryId));
-        if (
-          (await this.deps.terms.countImages(market, input.deliveryId)) >=
-          MAX_ID_IMAGES_PER_DELIVERY
-        ) {
-          return err({
-            code: 'id-image.limit-reached',
-            message: `A delivery takes at most ${MAX_ID_IMAGES_PER_DELIVERY} ID photos`,
-          });
-        }
-        await this.deps.terms.insertImage(market, image);
+        const taken = await this.deps.terms.countImages(market, input.deliveryId);
+        if (taken >= MAX_ID_IMAGES_PER_DELIVERY) return err(IMAGE_LIMIT);
+        // The slot is unique per delivery: of two uploads at once, one is refused (Hassan L2).
+        await this.deps.terms.insertImage(market, { ...image, slot: taken + 1 });
         return ok({ imageId: image.id });
       });
     } catch (error) {
       await this.deps.files.delete(key);
+      if (error instanceof IdImageSlotTaken) return err(IMAGE_LIMIT);
       throw error;
     }
     if (!saved.ok) {
@@ -649,8 +671,9 @@ const IMAGE_PURGE_BATCH = 100;
 const MAX_IMAGE_PURGE_BATCHES = 20;
 
 /**
- * Retention of ID photos (Privacy Act): the photos whose `purgeAfter` has passed are deleted from
- * storage and marked purged. Rule `system` (the hourly job, per Market). Answers how many.
+ * Retention of ID photos and details (Privacy Act): the photos whose `purgeAfter` has passed are
+ * deleted from storage and marked purged, and the ID's last four and expiry of checks older than
+ * `imageRetentionDays` are cleared. Rule `system` (the hourly job, per Market). Answers how many.
  */
 export class PurgeIdImages extends UseCase<Record<string, never>, number, DeliveryFailure> {
   static override readonly access: AccessDeclaration = {
@@ -688,7 +711,13 @@ export class PurgeIdImages extends UseCase<Record<string, never>, number, Delive
       }
       if (due.value.length < IMAGE_PURGE_BATCH) break;
     }
-    return ok(total);
+    // The ID's last four and expiry go after the same days as the photos (Hassan M2, APP 11.2).
+    const { verification } = checkSettingsOf(this.deps.markets.get(market.marketId));
+    const before = now.subtract({ hours: verification.imageRetentionDays * 24 });
+    const cleared = await this.deps.unitOfWork.run(market, async () =>
+      ok(await this.deps.terms.clearDocumentDetails(market, before)),
+    );
+    return ok(total + (cleared.ok ? cleared.value : 0));
   }
 }
 

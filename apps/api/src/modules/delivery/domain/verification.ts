@@ -48,7 +48,7 @@ export const NO_VERIFICATION: VerificationSettings = Object.freeze({
   mode: 'off',
   categories: {},
   methods: [...VERIFICATION_METHODS],
-  keepLast4AndExpiry: true,
+  keepLast4AndExpiry: false,
   storeIdImages: false,
   imageRetentionDays: 30,
   refusalReturns: true,

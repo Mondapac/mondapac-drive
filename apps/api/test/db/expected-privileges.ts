@@ -129,7 +129,10 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     // Returns, orders and ID checks (20270101102000, package 102): append-only; an ID photo row
     // only gets `purged_at` from the retention job.
     'delivery.delivery_terms': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
-    'delivery.id_checks': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'delivery.id_checks': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: ['document_expiry', 'document_last4'],
+    },
     'delivery.id_images': { table: ['INSERT', 'SELECT'], columnUpdate: ['purged_at'] },
     'delivery.delivery_events': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     'delivery.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },

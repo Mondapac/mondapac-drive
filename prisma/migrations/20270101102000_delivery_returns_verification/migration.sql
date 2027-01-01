@@ -62,6 +62,8 @@ CREATE TABLE "delivery"."id_images" (
     "courier_id" VARCHAR(64) NOT NULL,
     "media_type" VARCHAR(16) NOT NULL,
     "size_bytes" INTEGER NOT NULL,
+    -- 1 to 3: the unique slot keeps two uploads at once from passing the limit (Hassan L2).
+    "slot" SMALLINT NOT NULL,
     "created_at" TIMESTAMPTZ(6) NOT NULL,
     "purge_after" TIMESTAMPTZ(6) NOT NULL,
     "purged_at" TIMESTAMPTZ(6),
@@ -70,7 +72,7 @@ CREATE TABLE "delivery"."id_images" (
 );
 
 CREATE UNIQUE INDEX "id_images_market_id_id_key" ON "delivery"."id_images"("market_id", "id");
-CREATE INDEX "id_images_market_id_delivery_id_idx" ON "delivery"."id_images"("market_id", "delivery_id");
+CREATE UNIQUE INDEX "id_images_market_id_delivery_id_slot_key" ON "delivery"."id_images"("market_id", "delivery_id", "slot");
 -- The retention job: photos due for deletion.
 CREATE INDEX "id_images_purge_idx" ON "delivery"."id_images"("purge_after") WHERE "purged_at" IS NULL;
 
@@ -79,6 +81,7 @@ ALTER TABLE "delivery"."id_images"
   ADD CONSTRAINT "id_images_tenant_id_check" CHECK ("tenant_id" ~ '^[a-z][a-z0-9-]{1,31}$'),
   ADD CONSTRAINT "id_images_media_type_check" CHECK ("media_type" IN ('image/jpeg', 'image/png')),
   ADD CONSTRAINT "id_images_size_check" CHECK ("size_bytes" BETWEEN 1 AND 5242880),
+  ADD CONSTRAINT "id_images_slot_check" CHECK ("slot" BETWEEN 1 AND 3),
   ADD CONSTRAINT "id_images_purge_check" CHECK ("purge_after" > "created_at"),
   ADD CONSTRAINT "id_images_market_id_delivery_id_fkey" FOREIGN KEY ("market_id", "delivery_id")
     REFERENCES "delivery"."deliveries"("market_id", "id") ON DELETE RESTRICT ON UPDATE RESTRICT;
@@ -132,3 +135,5 @@ GRANT SELECT, INSERT ON TABLE "delivery"."delivery_terms" TO "drive_app";
 GRANT SELECT, INSERT ON TABLE "delivery"."id_checks" TO "drive_app";
 GRANT SELECT, INSERT ON TABLE "delivery"."id_images" TO "drive_app";
 GRANT UPDATE ("purged_at") ON TABLE "delivery"."id_images" TO "drive_app";
+-- The retention job clears the ID's last four and expiry (Hassan M2); nothing else changes.
+GRANT UPDATE ("document_last4", "document_expiry") ON TABLE "delivery"."id_checks" TO "drive_app";

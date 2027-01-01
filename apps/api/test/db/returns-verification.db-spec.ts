@@ -5,6 +5,7 @@ import { testCallContext } from '@mondapac-drive/shared-kernel/testing';
 import { Client } from 'pg';
 import request from 'supertest';
 import { DeliveryOrderGroupView, DeliveryRecipients } from '../../src/modules/delivery';
+import { PurgeIdImages } from '../../src/modules/delivery/application/use-cases/returns-verification.use-case';
 import { RATE_LIMIT_COUNTERS } from '../../src/platform/rate-limit/rate-limit-counters';
 import { createTestApp } from '../support/test-app';
 import { markets } from '../support/delivery-markets';
@@ -16,7 +17,7 @@ import {
   type MerchantActor,
 } from './actor-support';
 import { marketOf } from './persistence-support';
-import { testDatabaseUrl } from './test-database';
+import { ownerTestDatabaseUrl, testDatabaseUrl } from './test-database';
 
 // Returns, multi-seller orders and the ID and age check at the door (package 102) on the real
 // application and database, for both Market fixtures (AU: returns $9, tobacco 18+, consolidation
@@ -261,17 +262,47 @@ describe('returns, orders and ID checks (database integration)', () => {
         [id],
       );
       expect(rows).toHaveLength(1);
+      // The last four are kept only where the Market says so (AU: off, the default; ZZ: on).
+      const kept = markets.get(testMarketId(code)).verification?.keepLast4AndExpiry === true;
       expect(rows[0]).toMatchObject({
         outcome: 'passed',
         age_confirmed: true,
-        document_last4: 'AB12',
+        document_last4: kept ? 'AB12' : null,
         refusal_reason: null,
       });
       expect(JSON.stringify(rows)).not.toContain(born);
       const admin102 = await get(`/delivery/admin/deliveries/${id}/checks`, admin.headers);
       expect(admin102.body).toMatchObject({
         verification: { idRequired: true, minimumAge: MINIMUM_AGE[code] },
-        checks: [{ outcome: 'passed', hasImage: false, documentLast4: 'AB12' }],
+        checks: [
+          { outcome: 'passed', hasImage: false, ...(kept ? { documentLast4: 'AB12' } : {}) },
+        ],
+      });
+
+      // After the Market's retention the hourly job clears the last four and the expiry.
+      // The application may not move `at`: the owner does, as time passing would.
+      const owner = new Client({ connectionString: ownerTestDatabaseUrl() });
+      await owner.connect();
+      try {
+        await owner.query(
+          "UPDATE delivery.id_checks SET at = at - interval '100 days' WHERE delivery_id = $1",
+          [id],
+        );
+      } finally {
+        await owner.end();
+      }
+      const purged = await app
+        .get(PurgeIdImages, { strict: false })
+        .execute(testCallContext(marketOf(code), 'system'), {});
+      expect(purged.ok).toBe(true);
+      const after = await sql.query<Record<string, unknown>>(
+        'SELECT document_last4, document_expiry, outcome FROM delivery.id_checks WHERE delivery_id = $1',
+        [id],
+      );
+      expect(after.rows[0]).toEqual({
+        document_last4: null,
+        document_expiry: null,
+        outcome: 'passed',
       });
     });
 

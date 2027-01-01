@@ -75,7 +75,12 @@ describe.each([[AU], [ZZ]])('ID and age check in %s', (marketId) => {
   };
 
   it('passes an adult with a valid ID and keeps only the result', () => {
-    const result = checkVerification(settings, requirement, pass, TODAY);
+    const result = checkVerification(
+      { ...settings, keepLast4AndExpiry: true },
+      requirement,
+      pass,
+      TODAY,
+    );
     expect(result).toEqual({
       outcome: 'passed',
       method: 'id-scan',

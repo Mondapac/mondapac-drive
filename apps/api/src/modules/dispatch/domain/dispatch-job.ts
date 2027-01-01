@@ -520,6 +520,8 @@ export function assignManually(
   courierId: Id<'Courier'>,
   vehicle: VehicleType,
   now: Temporal.Instant,
+  /** `direct` for dispatch's own assignment without an offer, which the courier may decline. */
+  method: 'manual' | 'direct' = 'manual',
 ): JobChange {
   if (job.status === 'CANCELLED') {
     throw new DispatchDomainError('dispatch.cancelled', 'The delivery was cancelled');
@@ -535,7 +537,7 @@ export function assignManually(
   }
   const version = job.version + 1;
   const { offers, events } = withdrawPending(job, now);
-  const assignment: Assignment = { courierId, vehicle, method: 'manual', at: now };
+  const assignment: Assignment = { courierId, vehicle, method, at: now };
   events.push(assignedEvent(job, assignment, version, job.assignment?.courierId));
   const rest = withoutReleased(closed(job));
   return { job: { ...rest, status: 'ASSIGNED', offers, assignment, version }, events };

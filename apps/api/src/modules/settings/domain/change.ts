@@ -49,7 +49,9 @@ export function categoryOf(section: SettingSection): SettingCategory {
     section === 'courier-pay' ||
     section === 'surcharges' ||
     section === 'dispatch-pay-boost' ||
-    section === 'payouts-instant'
+    section === 'payouts-instant' ||
+    // Return fees are what merchants pay (package 102, Hassan M1).
+    section === 'returns-verification'
   ) {
     return 'pricing';
   }

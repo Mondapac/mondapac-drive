@@ -7,6 +7,7 @@ import type {
   IdImageRecord,
   StoredOrderPart,
 } from '../application/ports';
+import { IdImageSlotTaken } from '../application/ports';
 import type { DeliveryStatus } from '../domain/delivery-status';
 import type { DeliveryKind } from '../domain/returns';
 import type { DocumentType, RefusalReason, VerificationMethod } from '../domain/verification';
@@ -71,6 +72,7 @@ interface ImageRow {
   readonly courierId: string;
   readonly mediaType: string;
   readonly sizeBytes: number;
+  readonly slot: number;
   readonly createdAt: Date;
   readonly purgeAfter: Date;
   readonly purgedAt: Date | null;
@@ -83,6 +85,7 @@ function imageOf(row: ImageRow): IdImageRecord {
     courierId: row.courierId,
     mediaType: row.mediaType as IdImageRecord['mediaType'],
     sizeBytes: row.sizeBytes,
+    slot: row.slot,
     createdAt: instant(row.createdAt),
     purgeAfter: instant(row.purgeAfter),
     ...(row.purgedAt === null ? {} : { purgedAt: instant(row.purgedAt) }),
@@ -203,9 +206,18 @@ export class PrismaDeliveryTermsRepository implements DeliveryTermsRepository {
     });
   }
 
-  async checksOf(market: MarketContext, deliveryId: Id<'Delivery'>): Promise<IdCheckRecord[]> {
+  async checksOf(
+    market: MarketContext,
+    deliveryId: Id<'Delivery'>,
+    attempt?: number,
+  ): Promise<IdCheckRecord[]> {
     const rows = await this.prisma.tx(market).deliveryIdCheck.findMany({
-      where: { marketId: market.marketId, tenantId: market.tenantId, deliveryId },
+      where: {
+        marketId: market.marketId,
+        tenantId: market.tenantId,
+        deliveryId,
+        ...(attempt === undefined ? {} : { attempt }),
+      },
       orderBy: [{ at: 'asc' }, { id: 'asc' }],
       take: 50,
     });
@@ -227,6 +239,15 @@ export class PrismaDeliveryTermsRepository implements DeliveryTermsRepository {
   }
 
   async insertImage(market: MarketContext, image: IdImageRecord): Promise<void> {
+    try {
+      await this.insertImageRow(market, image);
+    } catch (error) {
+      if (isUniqueViolation(error)) throw new IdImageSlotTaken();
+      throw error;
+    }
+  }
+
+  private async insertImageRow(market: MarketContext, image: IdImageRecord): Promise<void> {
     await this.prisma.tx(market).deliveryIdImage.create({
       data: {
         id: image.id,
@@ -236,6 +257,7 @@ export class PrismaDeliveryTermsRepository implements DeliveryTermsRepository {
         courierId: image.courierId,
         mediaType: image.mediaType,
         sizeBytes: image.sizeBytes,
+        slot: image.slot,
         createdAt: date(image.createdAt),
         purgeAfter: date(image.purgeAfter),
       },
@@ -277,6 +299,19 @@ export class PrismaDeliveryTermsRepository implements DeliveryTermsRepository {
     return rows.map(imageOf);
   }
 
+  async clearDocumentDetails(market: MarketContext, before: Temporal.Instant): Promise<number> {
+    const { count } = await this.prisma.tx(market).deliveryIdCheck.updateMany({
+      where: {
+        marketId: market.marketId,
+        tenantId: market.tenantId,
+        at: { lt: date(before) },
+        OR: [{ documentLast4: { not: null } }, { documentExpiry: { not: null } }],
+      },
+      data: { documentLast4: null, documentExpiry: null },
+    });
+    return count;
+  }
+
   async markPurged(
     market: MarketContext,
     imageId: Id<'IdImage'>,
@@ -288,3 +323,6 @@ export class PrismaDeliveryTermsRepository implements DeliveryTermsRepository {
     });
   }
 }
+
+const isUniqueViolation = (error: unknown): boolean =>
+  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'P2002';

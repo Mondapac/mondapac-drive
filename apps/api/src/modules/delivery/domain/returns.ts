@@ -9,29 +9,8 @@ import type { DeliveryMode } from './schedule';
 // the seller or a hub. It is a delivery like any other (its pickup is the customer, its drop-off
 // the seller), with a return type from the Market's list and that type's fee on top of the fare.
 
-/** One return type of the Market (config `delivery.returns.types.<code>`). */
-export interface ReturnType {
-  readonly enabled: boolean;
-  /** Minor units of the Market's currency, stated the way the rate card states prices. */
-  readonly fee: number;
-}
-
-/** Config `delivery.returns`. */
-export interface ReturnsSettings {
-  readonly enabled: boolean;
-  readonly types: Readonly<Record<string, ReturnType>>;
-  /** A return must be booked for a window (the customer is home), never on demand. */
-  readonly scheduledOnly: boolean;
-  /** A return of a delivery is booked at most this many days after it was delivered. */
-  readonly maxDaysAfterDelivery: number;
-}
-
-export const NO_RETURNS: ReturnsSettings = Object.freeze({
-  enabled: false,
-  types: {},
-  scheduledOnly: true,
-  maxDaysAfterDelivery: 30,
-});
+export { NO_RETURNS, type ReturnType, type ReturnsSettings } from './returns-settings';
+import type { ReturnsSettings } from './returns-settings';
 
 export const DELIVERY_KINDS = ['delivery', 'return'] as const;
 export type DeliveryKind = (typeof DELIVERY_KINDS)[number];

@@ -332,7 +332,8 @@ export const settingsGroups: readonly SettingsGroup[] = [
       },
     ],
   },
-  // Returns, multi-seller orders and ID checks (package 102): return fees take a second admin.
+  // Returns, multi-seller orders and ID checks (package 102): return fees are pricing, proposed
+  // by one admin with pricing rights and approved by a second.
   {
     id: 'returns-verification',
     labelKey: 'settings.hub.group.returns-verification',
@@ -345,7 +346,7 @@ export const settingsGroups: readonly SettingsGroup[] = [
         descriptionKey: 'settings.hub.about.returns-verification',
         href: '/settings/returns-verification',
         view: ['settings.market.view'],
-        manage: ['settings.operations.manage'],
+        manage: ['settings.pricing.propose'],
       },
     ],
   },
