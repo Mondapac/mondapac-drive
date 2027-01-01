@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { createHttpOpenShiftsApi } from '../open-shifts/api';
 import { createHttpPlacesApi } from '../place-notes/api';
 import {
   ApiError,
@@ -292,6 +293,7 @@ export function createHttpCourierApi(options: Options): CourierApi {
     },
     removePushDevice: () => call('DELETE', ROUTES.pushDevice, null),
     ...createHttpPlacesApi(call, segment),
+    ...createHttpOpenShiftsApi(call, segment),
     reportIntegrityDevice: (report) =>
       call('POST', ROUTES.integrityDevice, integrityStatus, {
         installId: report.installId,

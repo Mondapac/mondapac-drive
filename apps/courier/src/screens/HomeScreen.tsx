@@ -59,6 +59,8 @@ interface Props {
   readonly onOpenEarnings: () => void;
   /** The shifts screen, offered to employed couriers only. */
   readonly onOpenShifts?: () => void;
+  /** Open shifts to take (package 100), offered to gig couriers. */
+  readonly onOpenOpenShifts?: () => void;
   readonly onOpenMessages?: () => void;
   /** The released multi-drop route's screen. */
   readonly onOpenRoute?: () => void;
@@ -76,6 +78,7 @@ export function HomeScreen({
   onOpenJob,
   onOpenEarnings,
   onOpenShifts,
+  onOpenOpenShifts,
   onOpenMessages,
   onOpenRoute,
   onNeedLocation,
@@ -284,6 +287,15 @@ export function HomeScreen({
             floating
             testID="home-shifts"
             onPress={() => onOpenShifts?.()}
+          />
+        )}
+        {profile.data?.employmentType === 'contractor' && onOpenOpenShifts && (
+          <IconButton
+            icon="calendar-plus"
+            label={t('openShifts.title')}
+            floating
+            testID="home-open-shifts"
+            onPress={onOpenOpenShifts}
           />
         )}
       </View>
