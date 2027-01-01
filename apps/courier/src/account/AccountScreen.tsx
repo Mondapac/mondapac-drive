@@ -26,13 +26,15 @@ interface Props {
   readonly onOpenShifts?: () => void;
   /** Open shifts to take (package 100), offered to gig couriers. */
   readonly onOpenOpenShifts?: () => void;
+  /** The help articles (package 103). */
+  readonly onOpenHelp?: () => void;
 }
 
 /**
  * The account tab (Uber's and Dasher's account menu): who the courier is, their vehicles and
  * documents, the app preferences kept on this phone, help, and sign-out.
  */
-export function AccountScreen({ onOpenShifts, onOpenOpenShifts }: Props) {
+export function AccountScreen({ onOpenShifts, onOpenOpenShifts, onOpenHelp }: Props) {
   const styles = useStyles();
   const palette = useTheme();
   const { api, clock } = useServices();
@@ -218,6 +220,13 @@ export function AccountScreen({ onOpenShifts, onOpenOpenShifts }: Props) {
         </ListGroup>
 
         <ListGroup title={t('account.help')}>
+          <ListRow
+            icon="help-circle-outline"
+            title={t('assistant.title')}
+            detail={t('assistant.entryDetail')}
+            testID="account-help"
+            onPress={() => onOpenHelp?.()}
+          />
           {settings && (
             <ListRow
               icon="lifebuoy"

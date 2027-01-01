@@ -830,3 +830,37 @@ describe.each([
     }
   });
 });
+
+// Courier help and copilot limits (package 103), on both Markets.
+describe.each([
+  ['AU', AU],
+  ['ZZ', ZZ],
+])('the assistant section in %s', (_code, market) => {
+  it('takes new values and replaces the articles', () => {
+    const { registry, overrides } = setup();
+    const [first] = registry.defaults(market).assistant.articles;
+    overrides.set(market, [
+      entry('assistant', {
+        'assistant.courierHelp.enabled': true,
+        'assistant.copilot.replyLanguages': ['en', 'fa'],
+        'assistant.articles': [first],
+      }),
+    ]);
+    const { assistant } = registry.get(market);
+    expect(assistant.courierHelp.enabled).toBe(true);
+    expect(assistant.copilot.replyLanguages).toEqual(['en', 'fa']);
+    expect(assistant.articles).toHaveLength(1);
+  });
+
+  it('refuses a value out of range', () => {
+    const { registry, overrides } = setup();
+    const defaults = registry.defaults(market);
+    for (const values of [
+      { 'assistant.courierHelp.maxResults': 11 },
+      { 'assistant.copilot.replyLanguages': [] },
+      { 'assistant.articles': [{ id: 'x' }] },
+    ]) {
+      expect(overrides.preview(market, defaults, 'assistant', values, [])).not.toEqual([]);
+    }
+  });
+});

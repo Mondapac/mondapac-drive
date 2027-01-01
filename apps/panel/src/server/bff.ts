@@ -20,6 +20,8 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     'tracking/admin/map/stream',
     // Delay watch (package 96, dispatch.job.view): deliveries at risk or late (read-only).
     'dispatch/admin/eta-watch',
+    // Package 103: what the support copilot may offer.
+    'assistant/admin/copilot/status',
   ]),
   PUT: new Set([
     // The signed-in admin's own display name (profile).
@@ -84,6 +86,9 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     // Demand forecast (handoff 100): open a shift for gig couriers from a gap
     // (forecasting.open-shift.manage, audited; only while the forecast is on).
     'forecasting/admin/open-shifts',
+    // Package 103: the help preview ("Try it"). A read, sent as a POST so the question is in the
+    // body and never in a URL or its logs.
+    'assistant/admin/help-preview',
   ]),
 };
 
@@ -199,6 +204,10 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'places/admin/places/:id/notes/:id/hide',
     // Demand forecast (handoff 100): cancel an open shift before it starts (audited).
     'forecasting/admin/open-shifts/:id/cancel',
+    // Package 103 (delivery.delivery.view, admins): the copilot's two suggestions. Never stored,
+    // change nothing; the admin copies the text by hand.
+    'assistant/admin/deliveries/:id/summary',
+    'assistant/admin/deliveries/:id/reply-draft',
   ],
   PUT: [
     'identity/admin/roles/:id',
@@ -375,6 +384,10 @@ export type RelayLog = (line: Record<string, string | number>) => void;
 const stdoutLog: RelayLog = (line) => console.log(JSON.stringify(line));
 
 const MAX_BODY_BYTES = 16 * 1024;
+/** Paths that may send more: a settings change can carry the courier knowledge base (package 103). */
+const LARGER_BODY_BYTES: Readonly<Record<string, number>> = {
+  'settings/admin/operations/changes': 64 * 1024,
+};
 
 /** A server-sent event stream crosses as a stream: the relay never buffers it. */
 const EVENT_STREAM = /^text\/event-stream\b/i;
@@ -482,11 +495,12 @@ export async function relay(
     return jsonError(403, 'request.csrf');
   }
   const declared = Number(request.headers.get('content-length') ?? 0);
-  if (declared > MAX_BODY_BYTES) return jsonError(413, 'request.too-large');
+  const maxBytes = LARGER_BODY_BYTES[target] ?? MAX_BODY_BYTES;
+  if (declared > maxBytes) return jsonError(413, 'request.too-large');
   let body: string | undefined;
   if (request.method !== 'GET') {
     // Read the stream with a hard cap, so a chunked body without Content-Length is refused too.
-    const read = await readCapped(request, MAX_BODY_BYTES);
+    const read = await readCapped(request, maxBytes);
     if (read === null) return jsonError(413, 'request.too-large');
     body = read;
   }

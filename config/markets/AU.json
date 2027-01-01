@@ -624,6 +624,111 @@
     "openShifts": { "minMinutes": 120, "maxPerCourierPerDay": 1, "claimCutoffMinutes": 30 },
     "accuracyDays": 28
   },
+  "assistant": {
+    "courierHelp": {
+      "enabled": false,
+      "maxResults": 3,
+      "maxQuestionLength": 200
+    },
+    "copilot": {
+      "replyLanguages": ["en"],
+      "summaryMaxChars": 800,
+      "replyMaxChars": 800
+    },
+    "articles": [
+      {
+        "id": "when-am-i-paid",
+        "locale": "en",
+        "topic": "pay",
+        "title": "When do I get paid?",
+        "body": "Earnings are paid out on a {{payoutCadence}} run at {{payoutTime}}, Market time. For weekly payouts the run is on weekday {{payoutWeekday}} (1 is Monday, 7 is Sunday). Your bank may take a few more business days to show the money. Check the Earnings screen for each payout.",
+        "keywords": ["pay", "paid", "payout", "payday", "money", "bank", "earnings"],
+        "published": true
+      },
+      {
+        "id": "minimum-payout",
+        "locale": "en",
+        "topic": "pay",
+        "title": "Is there a minimum payout?",
+        "body": "A payout is sent when your balance is at least {{minimumPayout}}. A smaller balance is not lost: it carries over to the next run.",
+        "keywords": ["minimum", "payout", "balance", "threshold", "carry"],
+        "published": true
+      },
+      {
+        "id": "waiting-time-pay",
+        "locale": "en",
+        "topic": "pay",
+        "title": "Pay for waiting at a pickup or drop-off",
+        "body": "The first {{waitingFreeMinutes}} minutes of waiting at a stop are not paid. After that you earn {{waitingPerMinute}} for each minute, for up to {{waitingMaxPaidMinutes}} paid minutes. Tap Arrived when you get there, so the waiting time is measured.",
+        "keywords": ["waiting", "wait", "late", "seller", "pickup", "minutes", "pay"],
+        "published": true
+      },
+      {
+        "id": "offers",
+        "locale": "en",
+        "topic": "offers",
+        "title": "How do offers work and how long do I have to accept?",
+        "body": "When a job is offered to you, you have {{offerTimeoutSeconds}} seconds to accept or decline. If the time runs out, the offer goes to another courier. Stay online with notifications on so you do not miss offers.",
+        "keywords": ["offer", "offers", "accept", "decline", "timeout", "job", "seconds"],
+        "published": true
+      },
+      {
+        "id": "cold-chain-limits",
+        "locale": "en",
+        "topic": "cold-chain",
+        "title": "Temperature limits for chilled and frozen parcels",
+        "body": "Keep chilled parcels at {{chilledMaxCelsius}} degrees Celsius or colder and frozen parcels at {{frozenMaxCelsius}} degrees Celsius or colder. Use your insulated bag, keep it closed, and record the temperature when the app asks. If a parcel is too warm, do not hand it over: contact support.",
+        "keywords": ["cold", "chilled", "frozen", "temperature", "bag", "thermometer", "celsius"],
+        "published": true
+      },
+      {
+        "id": "pin-proof",
+        "locale": "en",
+        "topic": "proof",
+        "title": "The recipient PIN and proof of delivery",
+        "body": "Ask the recipient for their PIN and enter it in the app. After {{maxPinAttempts}} wrong attempts the PIN is no longer accepted, and you prove the hand-over with a photo instead. Never guess a PIN, and never ask for it by text message before you arrive.",
+        "keywords": ["pin", "code", "proof", "photo", "attempts", "wrong", "recipient"],
+        "published": true
+      },
+      {
+        "id": "safety-emergency",
+        "locale": "en",
+        "topic": "safety",
+        "title": "Safety and emergencies",
+        "body": "If you or someone else is in danger, call the local emergency number first. Then use the safety button in the app, or call support on {{supportPhone}}. Never risk your safety to finish a delivery, and do not use your phone while you are moving.",
+        "keywords": [
+          "safety",
+          "emergency",
+          "accident",
+          "crash",
+          "danger",
+          "help",
+          "support",
+          "phone",
+          "call"
+        ],
+        "published": true
+      },
+      {
+        "id": "location-permission",
+        "locale": "en",
+        "topic": "app",
+        "title": "Location and notification permissions",
+        "body": "The app needs your location while you are online or on a job, to send you offers and to show the delivery's progress. Allow precise location in your phone's settings and turn notifications on. Go offline when you finish to stop sharing your location. If the app still cannot find you, restart it or call support on {{supportPhone}}.",
+        "keywords": [
+          "location",
+          "gps",
+          "permission",
+          "notifications",
+          "app",
+          "privacy",
+          "tracking",
+          "offline"
+        ],
+        "published": true
+      }
+    ]
+  },
   "events": {
     "inboxRetentionDays": 30
   }

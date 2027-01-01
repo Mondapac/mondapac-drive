@@ -2,6 +2,8 @@ import { Badge, Banner, Card, LoadError, type BadgeTone } from '@mondapac-drive/
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
+import { HelpPreview } from '../../../../src/assistant/help-preview.tsx';
+import { ASSISTANT_PATHS } from '../../../../src/assistant/state.ts';
 import { RolesNoAccess } from '../../../../src/roles/roles-page-gate.tsx';
 import { GeofenceSummaryCard } from '../../../../src/places/geofence-summary-card.tsx';
 import { panelHostFor } from '../../../../src/server/bff.ts';
@@ -55,6 +57,32 @@ export async function generateMetadata({
   return {
     title: isSettingPage(section) ? t(`settings.hub.link.${section}`) : t('settings.title'),
   };
+}
+
+/** Settings > Assistant's "Try it" box, fed from the saved values. */
+function AssistantPreview({
+  leaves,
+  csrfToken,
+}: {
+  readonly leaves: SectionPage['leaves'];
+  readonly csrfToken: string;
+}) {
+  const value = (path: string) => leaves.find((leaf) => leaf.path === path)?.value;
+  const articles = value(ASSISTANT_PATHS.articles);
+  const first = Array.isArray(articles)
+    ? (articles[0] as { readonly locale?: string } | undefined)?.locale
+    : undefined;
+  const length = value('assistant.courierHelp.maxQuestionLength');
+  return (
+    <div className="mt-6">
+      <HelpPreview
+        initialLocale={first ?? 'en'}
+        helpOn={value('assistant.courierHelp.enabled') === true}
+        maxQuestionLength={typeof length === 'number' ? length : 200}
+        csrfToken={csrfToken}
+      />
+    </div>
+  );
 }
 
 /**
@@ -118,6 +146,8 @@ export default async function SettingsSectionPage({
   const labelOf = (path: string) => {
     if (path === 'delivery.operatingHours') return t('settings.field.hours');
     if (path === TRANSLATIONS_PATH) return t('settings.sms-translations.title');
+    if (path === ASSISTANT_PATHS.articles) return t('assistant.articles.title');
+    if (path === ASSISTANT_PATHS.languages) return t('assistant.languages.title');
     if (path === 'forecasting.events') return t('settings.forecast-events.title');
     const aiId = AI_LABELS[path];
     if (aiId !== undefined) return t(`settings.ai.label.${aiId}`);
@@ -249,6 +279,10 @@ export default async function SettingsSectionPage({
         tomorrowLocal={tomorrowIn(zone, new Date())}
         map={boundaryMap}
       />
+
+      {page.section === 'assistant' ? (
+        <AssistantPreview leaves={page.leaves} csrfToken={session.csrfToken} />
+      ) : null}
 
       <div className="mt-6">
         <Card title={t('settings.history.title')} flush>

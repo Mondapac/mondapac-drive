@@ -24,6 +24,7 @@ import { formatInstant } from '../../../../src/shared/format.ts';
 import { DISPATCH_PERMISSION, type DispatchJob } from '../../../../src/deliveries/dispatch-job.ts';
 import { DispatchJobCard } from '../../../../src/deliveries/dispatch-job-card.tsx';
 import { DispatchPanel } from '../../../../src/deliveries/dispatch-panel.tsx';
+import { SupportCopilot } from '../../../../src/assistant/support-copilot.tsx';
 import { namesFor } from '../../../../src/deliveries/names.ts';
 import { NoAccess } from '../../../../src/ops/no-access.tsx';
 import { NoticeProvider } from '../../../../src/ops/notice.tsx';
@@ -212,6 +213,7 @@ export default async function DeliveryPage({
                 csrfToken={session.csrfToken}
               />
             ) : null}
+            <SupportCopilot deliveryId={delivery.id} csrfToken={session.csrfToken} />
             {keys.has(OPERATIONS_PERMISSION.smsResend) ? (
               <Card title={t('deliveries.sms.title')}>
                 <div className="flex flex-col items-start gap-3">

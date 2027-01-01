@@ -24,7 +24,8 @@ export type SettingSection =
   | 'places'
   | 'forecasting'
   | 'quote-terms'
-  | 'payouts-instant';
+  | 'payouts-instant'
+  | 'assistant';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
 

@@ -157,10 +157,14 @@ describe('AI gateway lite (database integration)', () => {
       });
       expect(body.routes.length).toBeGreaterThan(0);
       expect(body.capabilities.map((c) => c.id).sort()).toEqual([
+        'assistant.delivery-summary',
+        'assistant.reply-draft',
         'delivery.delay-explanation',
         'reporting.ops-summary',
       ]);
       expect(body.capabilities.map((c) => [c.on, c.reason])).toEqual([
+        [false, 'off'],
+        [false, 'off'],
         [false, 'off'],
         [false, 'off'],
       ]);

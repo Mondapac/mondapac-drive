@@ -60,3 +60,4 @@ export type { DeliveryState } from '../domain/delivery';
 // Package 109: the proof summary the merchant may know of a delivered delivery.
 export { proofSummaryBody } from '../domain/proof-summary';
 export type { ProofSummary } from '../domain/proof-summary';
+export { DeliveryTimelineForAi } from '../application/use-cases/delivery-timeline-for-ai.use-case';

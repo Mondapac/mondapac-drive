@@ -636,5 +636,27 @@
   "deliveryPay": {
     "title": "Delivery pay",
     "waited": "Includes {{minutes}} minutes of paid waiting time."
+  },
+  "assistant": {
+    "title": "Help",
+    "entryDetail": "Search answers to common questions",
+    "ask": "Ask a question…",
+    "source": "Answers come from Mondapac's help articles. Your question is not saved.",
+    "searching": "Searching…",
+    "noAnswer": "No answer found. Contact support.",
+    "noArticles": "There are no help articles yet. Contact support.",
+    "unavailable": "Help articles are not available right now. Contact support.",
+    "offline": "You are offline. Connect to search help, or call support.",
+    "tooLong": "That question is too long. Make it shorter.",
+    "topics": {
+      "pay": "Pay",
+      "offers": "Offers",
+      "deliveries": "Deliveries",
+      "cold-chain": "Cold chain",
+      "proof": "Proof of delivery",
+      "safety": "Safety",
+      "account": "Your account",
+      "app": "Using the app"
+    }
   }
 }

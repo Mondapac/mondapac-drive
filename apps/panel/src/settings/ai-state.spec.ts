@@ -10,10 +10,14 @@ describe('Settings > AI state (handoff 84)', () => {
     expect(state.on).toEqual({
       'reporting.ops-summary': false,
       'delivery.delay-explanation': false,
+      'assistant.delivery-summary': false,
+      'assistant.reply-draft': false,
     });
     expect(state.day).toEqual({
       'reporting.ops-summary': '0.00',
       'delivery.delay-explanation': '0.00',
+      'assistant.delivery-summary': '0.00',
+      'assistant.reply-draft': '0.00',
     });
     expect(state.models).toEqual(['', '', '']);
     expect(aiValue(state, AI_PATHS.capabilities)).toEqual({});

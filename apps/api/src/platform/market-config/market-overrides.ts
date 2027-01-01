@@ -36,6 +36,7 @@ export const SETTING_SECTIONS = [
   'forecasting',
   'quote-terms',
   'payouts-instant',
+  'assistant',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -414,6 +415,18 @@ export function leavesOf(
         integer('places.lowConfidence.pinGapMetres'),
       ];
     // Demand forecast and shift suggestions (handoff 100): the dispatcher's planning numbers.
+    // The courier help and the support copilot (package 103): one admin (operations), audited.
+    // The copilot's switches and caps are in `ai`, by capability.
+    case 'assistant':
+      return [
+        { path: 'assistant.courierHelp.enabled', kind: 'boolean' },
+        integer('assistant.courierHelp.maxResults'),
+        integer('assistant.courierHelp.maxQuestionLength'),
+        { path: 'assistant.copilot.replyLanguages', kind: 'list' },
+        integer('assistant.copilot.summaryMaxChars'),
+        integer('assistant.copilot.replyMaxChars'),
+        { path: 'assistant.articles', kind: 'list' },
+      ];
     case 'forecasting':
       return [
         { path: 'forecasting.state', kind: 'text' },

@@ -10,6 +10,7 @@ import { agentsSchema } from './agents-config';
 import { billingSchema } from './billing-config';
 import { aiSchema } from './ai-config';
 import { placesSchema } from './places-config';
+import { assistantSchema } from './assistant-config';
 import { FORECASTING_DEFAULTS, forecastingSchema } from './forecasting-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
@@ -1323,6 +1324,8 @@ const marketSchema = z
     ai: aiSchema,
     /** Address memory and automatic arrival (package 94, places-config.ts). */
     places: placesSchema,
+    /** Courier help articles and copilot limits (package 103, assistant-config.ts). */
+    assistant: assistantSchema,
     /** Demand forecast and shift suggestions (handoff 100, forecasting-config.ts). Absent: off. */
     forecasting: forecastingSchema.default(FORECASTING_DEFAULTS),
     events: eventsSchema,

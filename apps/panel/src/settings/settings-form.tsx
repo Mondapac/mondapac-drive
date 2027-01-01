@@ -7,6 +7,15 @@ import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { callApi } from '../api/client.ts';
 import { messageFor } from '../ops/errors.ts';
 import { useNotice } from '../ops/notice.tsx';
+import { ArticlesEditor, ReplyLanguagesEditor } from '../assistant/settings-editor.tsx';
+import {
+  ASSISTANT_PATHS,
+  articlesFrom,
+  articlesValue,
+  languagesFrom,
+  languagesValue,
+  type ArticleRow,
+} from '../assistant/state.ts';
 import {
   BoundaryEditor,
   boundaryValue,
@@ -136,6 +145,8 @@ export function SettingsForm({
   const holidaysLeaf = leafOf(HOLIDAYS_PATH);
   const eventsLeaf = leafOf(FORECAST_EVENTS_PATH);
   const translationsLeaf = leafOf(TRANSLATIONS_PATH);
+  const articlesLeaf = leafOf(ASSISTANT_PATHS.articles);
+  const languagesLeaf = leafOf(ASSISTANT_PATHS.languages);
   const areaHoursLeaves = page.leaves.filter((leaf) => AREA_HOURS.test(leaf.path));
   const areaHoursOf = (pick: 'value' | 'defaultValue'): AreaHours =>
     Object.fromEntries(areaHoursLeaves.map((leaf) => [leaf.path, hoursFrom(leaf[pick])]));
@@ -200,6 +211,10 @@ export function SettingsForm({
   const [translations, setTranslations] = useState<readonly TranslationRow[]>(() =>
     translationsFrom(translationsLeaf?.value),
   );
+  const [articles, setArticles] = useState<readonly ArticleRow[]>(() =>
+    articlesFrom(articlesLeaf?.value),
+  );
+  const [languages, setLanguages] = useState(() => languagesFrom(languagesLeaf?.value));
   const [rules, setRules] = useState<CourierRules>(() => rulesOf('value'));
   const [smart, setSmart] = useState<SmartState>(() => smartOf('value'));
   const [ai, setAi] = useState<AiState>(() => aiOf('value'));
@@ -219,6 +234,8 @@ export function SettingsForm({
     (peakLeaf !== undefined && !same(peak, peakWindowsFrom(peakLeaf.value))) ||
     (holidaysLeaf !== undefined && !same(holidays, holidaysFrom(holidaysLeaf.value))) ||
     (eventsLeaf !== undefined && !same(events, forecastEventsFrom(eventsLeaf.value))) ||
+    (articlesLeaf !== undefined && !same(articles, articlesFrom(articlesLeaf.value))) ||
+    (languagesLeaf !== undefined && languages !== languagesFrom(languagesLeaf.value)) ||
     (translationsLeaf !== undefined &&
       !same(translations, translationsFrom(translationsLeaf.value))) ||
     areaHoursLeaves.some(
@@ -256,6 +273,8 @@ export function SettingsForm({
     setEvents(forecastEventsFrom(eventsLeaf?.value));
     setAreaHours(areaHoursOf('value'));
     setTranslations(translationsFrom(translationsLeaf?.value));
+    setArticles(articlesFrom(articlesLeaf?.value));
+    setLanguages(languagesFrom(languagesLeaf?.value));
     setWrong({});
     setProblem(null);
     setIssues([]);
@@ -281,6 +300,8 @@ export function SettingsForm({
     setEvents(forecastEventsFrom(eventsLeaf?.defaultValue));
     setAreaHours(areaHoursOf('defaultValue'));
     setTranslations(translationsFrom(translationsLeaf?.defaultValue));
+    setArticles(articlesFrom(articlesLeaf?.defaultValue));
+    setLanguages(languagesFrom(languagesLeaf?.defaultValue));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -327,6 +348,18 @@ export function SettingsForm({
       const fallback = translationsLeaf.defaultValue ?? {};
       if (value === undefined) bad[TRANSLATIONS_PATH] = t('settings.sms-translations.error');
       else if (!same(value, fallback)) values[TRANSLATIONS_PATH] = value;
+    }
+    if (articlesLeaf !== undefined) {
+      const value = articlesValue(articles);
+      // Compared in one key order, whatever order the stored JSON has.
+      const fallback = articlesValue(articlesFrom(articlesLeaf.defaultValue));
+      if (value === undefined) bad[ASSISTANT_PATHS.articles] = t('assistant.articles.error');
+      else if (!same(value, fallback)) values[ASSISTANT_PATHS.articles] = value;
+    }
+    if (languagesLeaf !== undefined) {
+      const value = languagesValue(languages);
+      if (value === undefined) bad[ASSISTANT_PATHS.languages] = t('assistant.languages.error');
+      else if (!same(value, languagesLeaf.defaultValue)) values[ASSISTANT_PATHS.languages] = value;
     }
     for (const leaf of areaHoursLeaves) {
       const value = hoursValue(areaHours[leaf.path] ?? hoursFrom(null));
@@ -588,6 +621,22 @@ export function SettingsForm({
               onChange={setTranslations}
               disabled={locked}
               error={wrong[TRANSLATIONS_PATH]}
+            />
+          )}
+          {languagesLeaf === undefined ? null : (
+            <ReplyLanguagesEditor
+              value={languages}
+              onChange={setLanguages}
+              disabled={locked}
+              error={wrong[ASSISTANT_PATHS.languages]}
+            />
+          )}
+          {articlesLeaf === undefined ? null : (
+            <ArticlesEditor
+              value={articles}
+              onChange={setArticles}
+              disabled={locked}
+              error={wrong[ASSISTANT_PATHS.articles]}
             />
           )}
           {windowsLeaf === undefined ? null : (
