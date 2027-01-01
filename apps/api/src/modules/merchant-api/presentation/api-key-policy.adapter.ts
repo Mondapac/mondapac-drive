@@ -21,7 +21,10 @@ export class MerchantApiKeyPolicy implements ApiKeyPolicy {
     if (!isApiScope(request.scope)) {
       return refused('api.scope-missing', `Unknown scope ${request.scope}`);
     }
-    const result = await this.authorise.execute(context, { scope: request.scope });
+    const result = await this.authorise.execute(context, {
+      scope: request.scope,
+      legacyRoute: request.legacyRoute === true,
+    });
     if (!result.ok) {
       const error: { code: string; message?: string; retryAfterSeconds?: number } = result.error;
       const base = refused(error.code, error.message ?? error.code);

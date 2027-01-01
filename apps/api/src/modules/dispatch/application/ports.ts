@@ -154,6 +154,8 @@ export interface DeliveryForDispatch {
   /** The vehicle the delivery was quoted for. */
   readonly vehicle: VehicleType;
   readonly window?: { readonly start: Temporal.Instant; readonly end: Temporal.Instant };
+  /** Package 101: ready gating holds the offers until this instant; absent means at once. */
+  readonly offerNotBefore?: Temporal.Instant;
 }
 
 /**

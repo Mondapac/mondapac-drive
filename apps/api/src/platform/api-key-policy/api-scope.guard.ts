@@ -55,6 +55,7 @@ export class ApiScopeGuard implements CanActivate {
     const webhookUrl = urlOf(request.body, metadata.webhookUrlField);
     const admission = await this.policy.admit(context, {
       scope: metadata.scope,
+      legacyRoute: true,
       ...(webhookUrl === undefined ? {} : { webhookUrl }),
     });
     if (admission.ok) return true;

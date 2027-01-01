@@ -186,6 +186,38 @@ describe.each(TEST_MARKETS)('public API gate in %s', (code) => {
     ).toMatchObject({ ok: false, error: { code: 'api.rate-limited', retryAfterSeconds: 42 } });
   });
 
+  it('leaves a key without a profile alone on the older routes: no switch, no per-key count', async () => {
+    const off = setup({ enabled: false, defaultRequestsPerMinute: 1 });
+    const authorise = new AuthoriseApiCall(gate, off.deps);
+    for (let i = 0; i < 3; i += 1) {
+      expect(
+        await authorise.execute(merchantContext(market), {
+          scope: 'quotes:write',
+          legacyRoute: true,
+        }),
+      ).toMatchObject({ ok: true, value: { used: 0 } });
+    }
+    // On /v1 the same key meets the switch.
+    expect(
+      await authorise.execute(merchantContext(market), { scope: 'quotes:write' }),
+    ).toMatchObject({ ok: false, error: { code: 'api.disabled' } });
+    // A key with a profile meets every check on the older routes too.
+    off.profiles.set(KEY, {
+      keyId: KEY,
+      merchantId: MERCHANT,
+      scopes: ['quotes:write'],
+      requestsPerMinute: null,
+      updatedBy: 'admin',
+      updatedAt: NOW,
+    });
+    expect(
+      await authorise.execute(merchantContext(market), {
+        scope: 'quotes:write',
+        legacyRoute: true,
+      }),
+    ).toMatchObject({ ok: false, error: { code: 'api.disabled' } });
+  });
+
   it("gives a profile set for another merchant's key no scope", async () => {
     const { deps, profiles } = setup();
     profiles.set(KEY, {

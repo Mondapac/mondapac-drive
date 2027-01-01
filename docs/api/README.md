@@ -193,8 +193,13 @@ sub-domains; 422 `webhook.host-not-allowed` otherwise).
 
 The routes the marketplace adapter uses (`/delivery/quotes`, `/delivery/deliveries...`,
 `/notifications/webhook-subscriptions...`) pass the same key policy as v1
-(`platform/api-key-policy`, `@RequiresApiScope`): the Market's API switch, the key's scope, its
-per-minute limit and the webhook host allow-list. Their refusals keep the older
-`{ statusCode, code, message }` shape. Switching the API off in a Market therefore also stops
-the marketplace's own key there; a key without a profile holds every scope, so the marketplace
-is unaffected unless an admin narrows its key.
+(`platform/api-key-policy`, `@RequiresApiScope`). Their refusals keep the older
+`{ statusCode, code, message }` shape.
+
+- A key with a profile (set in the panel under API clients) meets every check there: the
+  Market's API switch, its scopes, its per-minute limit and the webhook host allow-list.
+- A key without a profile (such as the marketplace's) holds every scope and, on these older
+  routes only, is neither stopped by the API switch nor counted against a per-key limit, so
+  onboarding the public API never throttles or stops the existing integration. On `/v1` the same
+  key meets the switch and the Market's default limit.
+- Every new merchant route must carry `@RequiresApiScope`; the app refuses to start otherwise.

@@ -12,6 +12,12 @@ export interface ApiKeyRequest {
   readonly scope: string;
   /** A webhook URL the request would subscribe; its host must pass the Market's allow-list. */
   readonly webhookUrl?: string;
+  /**
+   * An older route (`/delivery`, `/notifications`): a key the admin never gave a profile (the
+   * marketplace's) keeps the older behaviour there, with no API switch and no per-key limit;
+   * a key with a profile meets every check, as on `/v1`.
+   */
+  readonly legacyRoute?: boolean;
 }
 
 export type ApiKeyAdmission =

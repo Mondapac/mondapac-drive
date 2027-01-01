@@ -13,6 +13,7 @@ import {
 } from '../../domain/idempotency';
 import { effectiveLimit, type KeyMode } from '../../domain/key-profile';
 import { API_SCOPES, holdsScope, type ApiScope } from '../../domain/scopes';
+import type { MerchantApiSettings } from '../../domain/settings';
 import type { MerchantApiDependencies } from '../dependencies';
 
 // The gate of every public API v1 request (package 104), after the platform's: the API is on in
@@ -64,6 +65,13 @@ export interface ApiAccess {
 export interface AuthoriseInput {
   /** The scope the route needs; absent for `GET /v1/me`, which every key may read. */
   readonly scope?: ApiScope;
+  /**
+   * The request is on an older merchant route. A key without a profile (the marketplace's) is
+   * then not stopped by the Market's API switch nor counted against a per-key limit, so onboarding
+   * the public API never throttles the existing integration; a key with a profile meets every
+   * check, as on `/v1`.
+   */
+  readonly legacyRoute?: boolean;
 }
 
 /**
@@ -95,15 +103,16 @@ export class AuthoriseApiCall extends UseCase<AuthoriseInput, ApiAccess, ApiRefu
     if (key === null) return err(DENIED);
     const { market } = context;
     const settings = this.deps.settings.get(market.marketId);
-    if (!settings.enabled) {
-      return err(refusal('api.disabled', 'The public API is switched off in this Market'));
-    }
     const read = await this.deps.unitOfWork.run(
       market,
       async () => ok(await this.deps.profiles.find(market, key.keyId)),
       { readOnly: true },
     );
     const profile = read.ok ? read.value : undefined;
+    const unmanaged = input.legacyRoute === true && profile === undefined;
+    if (!settings.enabled && !unmanaged) {
+      return err(refusal('api.disabled', 'The public API is switched off in this Market'));
+    }
     const scopes: readonly ApiScope[] =
       profile === undefined
         ? API_SCOPES
@@ -114,6 +123,9 @@ export class AuthoriseApiCall extends UseCase<AuthoriseInput, ApiAccess, ApiRefu
       return err(refusal('api.scope-missing', `The key lacks the scope ${input.scope}`));
     }
     const limit = effectiveLimit(profile?.requestsPerMinute ?? null, settings);
+    if (unmanaged) {
+      return ok(accessOf(key, settings, scopes, limit, 0, 0));
+    }
     // The subject is the Market and the key's id, hashed by the counter; never the key itself.
     const counted = await this.deps.counter.count(`${market.marketId}:${key.keyId}`);
     if (counted.count > limit) {
@@ -128,20 +140,31 @@ export class AuthoriseApiCall extends UseCase<AuthoriseInput, ApiAccess, ApiRefu
         refusal('api.rate-limited', 'Too many requests for this key', counted.retryAfterSeconds),
       );
     }
-    return ok({
-      merchantId: key.merchantId,
-      keyId: key.keyId,
-      mode: settings.sandbox ? 'test' : 'live',
-      scopes,
-      limit,
-      used: counted.count,
-      resetSeconds: counted.retryAfterSeconds,
-      defaultPageSize: settings.defaultPageSize,
-      maxPageSize: settings.maxPageSize,
-      webhookHosts: settings.webhookHosts,
-      plugins: settings.plugins,
-    });
+    return ok(accessOf(key, settings, scopes, limit, counted.count, counted.retryAfterSeconds));
   }
+}
+
+function accessOf(
+  key: MerchantKey,
+  settings: MerchantApiSettings,
+  scopes: readonly ApiScope[],
+  limit: number,
+  used: number,
+  resetSeconds: number,
+): ApiAccess {
+  return {
+    merchantId: key.merchantId,
+    keyId: key.keyId,
+    mode: settings.sandbox ? 'test' : 'live',
+    scopes,
+    limit,
+    used,
+    resetSeconds,
+    defaultPageSize: settings.defaultPageSize,
+    maxPageSize: settings.maxPageSize,
+    webhookHosts: settings.webhookHosts,
+    plugins: settings.plugins,
+  };
 }
 
 export interface BeginIdempotentInput {
