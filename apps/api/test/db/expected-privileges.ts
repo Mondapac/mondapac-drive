@@ -102,6 +102,9 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
         'courier_id',
         'dropoff',
         'exception',
+        // Package 101: the order-ready signal and a cold-chain breach found at pickup.
+        'pickup_cold_breach_at',
+        'ready_at',
         'status',
         'version',
         'wrong_pins',

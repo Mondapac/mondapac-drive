@@ -131,6 +131,15 @@ export const adminNav: NavConfig = {
       group: 'deliveries',
       anyOf: ['delivery.seller.view'],
     },
+    // Package 101: the seller scorecard (prep, wait, not ready, cold chain at the pickup).
+    {
+      id: 'seller-scorecard',
+      icon: 'clock',
+      labelKey: 'nav.seller-scorecard',
+      href: '/seller-scorecard',
+      group: 'deliveries',
+      anyOf: ['delivery.seller.view'],
+    },
     // The roster, profiles and accounts at /couriers (package 66); /fleet redirects there.
     {
       id: 'couriers',

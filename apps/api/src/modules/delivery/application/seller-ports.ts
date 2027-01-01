@@ -6,12 +6,18 @@ export interface SellerReader {
   /**
    * The Market's bookings made at or after `since`, newest first, at most `limit`; `truncated`
    * says there were more. With `sellerKey`, only the bookings whose trimmed, lower-case pickup contact
-   * equals it exactly (so other sellers never crowd out the cap).
+   * equals it exactly (so other sellers never crowd out the cap). With `until`, only bookings
+   * made before it; with `merchantId`, only that merchant's (package 101).
    */
   bookedSince(
     market: MarketContext,
     since: Temporal.Instant,
-    options: { readonly sellerKey?: string; readonly limit: number },
+    options: {
+      readonly sellerKey?: string;
+      readonly limit: number;
+      readonly until?: Temporal.Instant;
+      readonly merchantId?: string;
+    },
   ): Promise<{ readonly bookings: SellerBooking[]; readonly truncated: boolean }>;
   /** The newest booking of a seller whatever its age, or undefined when it never booked. */
   latestBooking(market: MarketContext, sellerKey: string): Promise<SellerBooking | undefined>;

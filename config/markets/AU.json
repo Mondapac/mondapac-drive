@@ -204,7 +204,17 @@
       "maxAmount": 5000
     },
     "sellers": {
-      "latePickupMinutes": 10
+      "latePickupMinutes": 10,
+      "sla": {
+        "readyGating": "shadow",
+        "defaultPrepMinutes": 0,
+        "maxPrepMinutes": 120,
+        "offerLeadMinutes": 8,
+        "prepGraceMinutes": 5,
+        "prepOnTimeTargetPercent": 90,
+        "notReadyMaxPercent": 10,
+        "waitTargetMinutes": 5
+      }
     },
     "surcharges": {
       "peak": {

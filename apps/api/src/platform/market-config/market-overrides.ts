@@ -31,6 +31,7 @@ export const SETTING_SECTIONS = [
   'cold-chain-dispatch',
   'ai',
   'eta-watch',
+  'seller-sla',
   'forecasting',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
@@ -194,6 +195,17 @@ const FORECASTING_INTEGERS = [
 const PLANNER_BOOLEANS = ['lockManualEdits', 'roadLines'] as const;
 const PLANNER_NUMBERS = ['averageSpeedKmh', 'roadFactor'] as const;
 
+/** The seller SLA's numbers (handoff 101), in the order the panel shows them. */
+const SELLER_SLA_INTEGERS = [
+  'defaultPrepMinutes',
+  'maxPrepMinutes',
+  'offerLeadMinutes',
+  'prepGraceMinutes',
+  'prepOnTimeTargetPercent',
+  'notReadyMaxPercent',
+  'waitTargetMinutes',
+] as const;
+
 const SMS_KINDS = ['booked', 'on_the_way', 'arriving', 'delivered', 'failed', 'delayed'] as const;
 
 /** The leaf of one area's opening hours. */
@@ -356,6 +368,13 @@ export function leavesOf(
         { path: 'ai.models.write', kind: 'list' },
         { path: 'ai.outsideRegion', kind: 'list' },
         { path: 'ai.routes', kind: 'json' },
+      ];
+    // The seller SLA (handoff 101): one admin (operations), audited; gating starts in shadow.
+    case 'seller-sla':
+      return [
+        { path: 'delivery.sellers.sla.readyGating', kind: 'text' },
+        integer('delivery.sellers.latePickupMinutes'),
+        ...SELLER_SLA_INTEGERS.map((leaf) => integer(`delivery.sellers.sla.${leaf}`)),
       ];
     // Demand forecast and shift suggestions (handoff 100): the dispatcher's planning numbers.
     case 'forecasting':

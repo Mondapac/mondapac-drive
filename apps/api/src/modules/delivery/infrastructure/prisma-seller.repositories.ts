@@ -26,6 +26,9 @@ const SELECT_BOOKING = {
   status: true,
   createdAt: true,
   pickup: true,
+  prepMinutes: true,
+  readyAt: true,
+  pickupColdBreachAt: true,
   events: {
     select: { type: true, status: true, at: true },
     orderBy: { sequence: 'asc' },
@@ -39,6 +42,9 @@ interface BookingRow {
   readonly status: string;
   readonly createdAt: Date;
   readonly pickup: unknown;
+  readonly prepMinutes: number | null;
+  readonly readyAt: Date | null;
+  readonly pickupColdBreachAt: Date | null;
   readonly events: readonly { type: string; status: string; at: Date }[];
 }
 
@@ -59,6 +65,9 @@ function bookingOf(row: BookingRow): SellerBooking {
     pickupSuburb: text(row.pickup, 'suburb'),
     pickupPostcode: text(row.pickup, 'postcode') ?? '',
     history,
+    prepMinutes: row.prepMinutes,
+    readyAt: row.readyAt === null ? null : toInstant(row.readyAt),
+    pickupColdBreach: row.pickupColdBreachAt !== null,
   };
 }
 
@@ -73,14 +82,23 @@ export class PrismaSellerReader implements SellerReader {
   async bookedSince(
     market: MarketContext,
     since: Temporal.Instant,
-    options: { readonly sellerKey?: string; readonly limit: number },
+    options: {
+      readonly sellerKey?: string;
+      readonly limit: number;
+      readonly until?: Temporal.Instant;
+      readonly merchantId?: string;
+    },
   ) {
     const rows = await this.prisma.tx(market).deliveryDelivery.findMany({
       where: {
         marketId: market.marketId,
         tenantId: market.tenantId,
-        createdAt: { gte: toDate(since) },
+        createdAt: {
+          gte: toDate(since),
+          ...(options.until === undefined ? {} : { lt: toDate(options.until) }),
+        },
         ...(options.sellerKey === undefined ? {} : { sellerKey: options.sellerKey }),
+        ...(options.merchantId === undefined ? {} : { merchantId: options.merchantId }),
       },
       select: SELECT_BOOKING,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
