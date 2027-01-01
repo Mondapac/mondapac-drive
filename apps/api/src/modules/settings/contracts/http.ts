@@ -20,7 +20,8 @@ export type SettingSection =
   | 'cold-chain-dispatch'
   | 'ai'
   | 'eta-watch'
-  | 'seller-sla';
+  | 'seller-sla'
+  | 'places';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
 

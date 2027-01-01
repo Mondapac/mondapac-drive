@@ -61,6 +61,9 @@ export interface QuoteDeliveryResult {
   /** The stops' suburbs, when they were geocoded from an address the geocoder found. */
   readonly pickupSuburb?: string;
   readonly dropoffSuburb?: string;
+  /** How exactly each geocoded stop was placed; absent for a stop that came with a point. */
+  readonly pickupPrecision?: 'address' | 'postcode';
+  readonly dropoffPrecision?: 'address' | 'postcode';
 }
 
 /** The ports {@link DeliveryPricing} reads. */
@@ -164,6 +167,8 @@ export class DeliveryPricing {
         dropoffPoint,
         ...(pickup.suburb === undefined ? {} : { pickupSuburb: pickup.suburb }),
         ...(dropoff.suburb === undefined ? {} : { dropoffSuburb: dropoff.suburb }),
+        ...(pickup.precision === undefined ? {} : { pickupPrecision: pickup.precision }),
+        ...(dropoff.precision === undefined ? {} : { dropoffPrecision: dropoff.precision }),
       });
     });
   }

@@ -41,6 +41,7 @@ interface StoredStop {
   readonly postcode: string;
   /** Absent on stops booked with a point, or stored before suburbs were kept. */
   readonly suburb?: string;
+  readonly geocodePrecision?: 'address' | 'postcode';
   readonly contactName: string;
   readonly contactPhone: string;
   readonly notes?: string;
@@ -78,6 +79,7 @@ function storedStop(stop: Stop): StoredStop {
     address: stop.address,
     postcode: stop.postcode,
     ...(stop.suburb === undefined ? {} : { suburb: stop.suburb }),
+    ...(stop.geocodePrecision === undefined ? {} : { geocodePrecision: stop.geocodePrecision }),
     contactName: stop.contactName,
     contactPhone: stop.contactPhone,
     ...(stop.notes === undefined ? {} : { notes: stop.notes }),
@@ -325,6 +327,28 @@ export class PrismaDeliveryRepository implements DeliveryRepository {
       select: SELECT_DELIVERY,
     });
     return row === null ? undefined : this.withHistory(market, row);
+  }
+
+  async stopsOf(market: MarketContext, ids: readonly Id<'Delivery'>[]) {
+    if (ids.length === 0) return [];
+    const rows = await this.prisma.tx(market).deliveryDelivery.findMany({
+      where: { marketId: market.marketId, tenantId: market.tenantId, id: { in: [...ids] } },
+      select: {
+        id: true,
+        pickup: true,
+        pickupLat: true,
+        pickupLng: true,
+        dropoff: true,
+        dropoffLat: true,
+        dropoffLng: true,
+      },
+      take: ids.length,
+    });
+    return rows.map((row) => ({
+      id: row.id as Id<'Delivery'>,
+      pickup: readStop(row.pickup, row.pickupLat, row.pickupLng),
+      dropoff: readStop(row.dropoff, row.dropoffLat, row.dropoffLng),
+    }));
   }
 
   async findByExternalReference(
