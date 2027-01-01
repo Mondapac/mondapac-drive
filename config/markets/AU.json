@@ -239,6 +239,52 @@
       "pointRetentionDays": 30,
       "areas": {},
       "merchants": {}
+    },
+    "returns": {
+      "enabled": true,
+      "types": {
+        "customer-return": {
+          "enabled": true,
+          "fee": 900
+        },
+        "exchange": {
+          "enabled": true,
+          "fee": 900
+        },
+        "seller-recall": {
+          "enabled": false,
+          "fee": 0
+        }
+      },
+      "scheduledOnly": true,
+      "maxDaysAfterDelivery": 30
+    },
+    "consolidation": {
+      "mode": "shadow",
+      "maxPickups": 4,
+      "maxDropoffGapMetres": 150
+    },
+    "verification": {
+      "mode": "on",
+      "categories": {
+        "tobacco": {
+          "idRequired": true,
+          "minimumAge": 18
+        },
+        "knives": {
+          "idRequired": true,
+          "minimumAge": 18
+        },
+        "prescription-medicine": {
+          "idRequired": true,
+          "minimumAge": null
+        }
+      },
+      "methods": ["id-photo", "id-scan", "visual"],
+      "keepLast4AndExpiry": true,
+      "storeIdImages": false,
+      "imageRetentionDays": 30,
+      "refusalReturns": true
     }
   },
   "routing": {

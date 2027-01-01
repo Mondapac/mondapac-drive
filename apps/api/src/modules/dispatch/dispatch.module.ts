@@ -77,6 +77,7 @@ import { DISPATCH_EVENTS } from './domain/events/dispatch-events';
 import { dispatchProviders } from './infrastructure/dispatch-providers';
 import { plannerRoadMatrixProviders } from './infrastructure/planner-road-matrix.providers';
 import { rescueProviders } from './infrastructure/rescue.providers';
+import { orderTogetherProviders } from './infrastructure/order-together.providers';
 import { RescueController } from './presentation/rescue.controller';
 import { CourierOffersController, DispatcherController } from './presentation/dispatch.controller';
 import { DispatchBoardController } from './presentation/dispatch-board.controller';
@@ -287,6 +288,8 @@ const plannerUseCases = [
     ...dispatchProviders,
     ...plannerRoadMatrixProviders,
     ...rescueProviders,
+    // Package 102: the parts of a multi-seller order go to one courier.
+    ...orderTogetherProviders,
     registerPermissions('dispatch', DISPATCH_PERMISSIONS),
     registerAuditActions('dispatch', DISPATCH_AUDIT_ACTIONS),
     PersistenceModule.outboxWriterFor('dispatch'),

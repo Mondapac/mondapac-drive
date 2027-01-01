@@ -671,6 +671,87 @@ const NO_SCANNING: z.infer<typeof scanningSchema> = {
   merchants: {},
 };
 
+/** A kebab-case code of the Market's own list (return types, item categories). */
+const listCode = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/u, 'must be a lower-case code');
+
+/**
+ * Reverse pickups (package 102): the return types merchants may book, each with its fee in minor
+ * units (added to the quote, the way the rate card states prices), whether a return must be
+ * booked for a window, and how long after the delivery a return of it may be booked.
+ */
+const returnsSchema = z.strictObject({
+  enabled: z.boolean(),
+  types: z
+    .record(listCode, z.strictObject({ enabled: z.boolean(), fee: minor }))
+    .refine((types) => Object.keys(types).length <= 20, { message: 'at most 20 return types' }),
+  scheduledOnly: z.boolean(),
+  maxDaysAfterDelivery: z.number().int().min(1).max(365),
+});
+
+/**
+ * Multi-seller orders (package 102): deliveries of one merchant order (`orderReference`) go to
+ * one courier. `off` does nothing; `shadow` only counts what would be kept together; `on` gives
+ * the rest of the order to the courier who took its first part.
+ */
+const consolidationSchema = z.strictObject({
+  mode: z.enum(['off', 'shadow', 'on']),
+  maxPickups: z.number().int().min(2).max(10),
+  /** The drop-offs of one order must lie within this many metres of each other. */
+  maxDropoffGapMetres: z.number().int().min(10).max(2000),
+});
+
+/**
+ * The ID and age check at the drop-off (package 102), by item category: whether an ID must be
+ * seen and the least age. Only the check's result is kept, with the ID's last four characters and
+ * expiry when `keepLast4AndExpiry`; a photo of the ID only when `storeIdImages`, for
+ * `imageRetentionDays`. A refused hand-over goes back to the pickup when `refusalReturns`.
+ */
+const verificationSchema = z.strictObject({
+  mode: z.enum(['off', 'on']),
+  categories: z
+    .record(
+      listCode,
+      z.strictObject({
+        idRequired: z.boolean(),
+        minimumAge: z.number().int().min(1).max(99).nullable(),
+      }),
+    )
+    .refine((categories) => Object.keys(categories).length <= 50, {
+      message: 'at most 50 categories',
+    }),
+  methods: z
+    .array(z.enum(['id-photo', 'id-scan', 'visual']))
+    .min(1)
+    .refine((methods) => new Set(methods).size === methods.length, {
+      message: 'each method once',
+    }),
+  keepLast4AndExpiry: z.boolean(),
+  storeIdImages: z.boolean(),
+  imageRetentionDays: z.number().int().min(1).max(90),
+  refusalReturns: z.boolean(),
+});
+
+const NO_RETURNS: z.infer<typeof returnsSchema> = {
+  enabled: false,
+  types: {},
+  scheduledOnly: true,
+  maxDaysAfterDelivery: 30,
+};
+const NO_CONSOLIDATION: z.infer<typeof consolidationSchema> = {
+  mode: 'off',
+  maxPickups: 4,
+  maxDropoffGapMetres: 150,
+};
+const NO_VERIFICATION: z.infer<typeof verificationSchema> = {
+  mode: 'off',
+  categories: {},
+  methods: ['id-photo', 'id-scan', 'visual'],
+  keepLast4AndExpiry: true,
+  storeIdImages: false,
+  imageRetentionDays: 30,
+  refusalReturns: true,
+};
+
 const deliverySchema = z.strictObject({
   rateCard: z
     .strictObject({
@@ -816,6 +897,12 @@ const deliverySchema = z.strictObject({
   surcharges: surchargesSchema.default(() => structuredClone(NO_SURCHARGES)),
   /** Parcel barcode scanning and labels (package 93); absent is no scanning. */
   scanning: scanningSchema.default(() => structuredClone(NO_SCANNING)),
+  /** Reverse pickups (package 102); absent is none. */
+  returns: returnsSchema.default(() => structuredClone(NO_RETURNS)),
+  /** Multi-seller orders (package 102); absent is off. */
+  consolidation: consolidationSchema.default(() => structuredClone(NO_CONSOLIDATION)),
+  /** ID and age checks at the drop-off (package 102); absent is off. */
+  verification: verificationSchema.default(() => structuredClone(NO_VERIFICATION)),
 });
 
 /**

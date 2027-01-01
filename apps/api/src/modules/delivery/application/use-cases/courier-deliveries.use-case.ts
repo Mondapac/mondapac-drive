@@ -19,7 +19,13 @@ import {
   type DeliveryAccessDependencies,
 } from '../deliveries';
 import { refusingBrokenRules, type DeliveryFailure } from '../failure';
-import type { ParcelCustodyRepository, ProofPhotoRepository, RecipientPins } from '../ports';
+import type {
+  DeliveryTermsRepository,
+  ParcelCustodyRepository,
+  ProofPhotoRepository,
+  RecipientPins,
+} from '../ports';
+import { verificationRefusal } from './returns-verification.use-case';
 import type { ReadySignalRepository } from '../ready-ports';
 import { scanRefusal } from './parcel-custody.use-case';
 import type { DeliveryRef } from './merchant-deliveries.use-case';
@@ -93,6 +99,8 @@ export interface ReportAssignmentDependencies extends DeliveryAccessDependencies
   readonly readySignals?: ReadySignalRepository;
   /** Parcel scans (package 93): pickup and delivery wait for them where the Market asks. */
   readonly custody: ParcelCustodyRepository;
+  /** Package 102: `delivered` waits for a passed ID check where the items need one. */
+  readonly terms?: DeliveryTermsRepository;
 }
 
 /** What the unit decided: the step was recorded, or a wrong PIN was counted. */
@@ -183,6 +191,9 @@ export class ReportAssignmentEvent extends UseCase<ReportInput, DeliveryState, D
           report.type,
         );
         if (refusal !== undefined) return err(refusal);
+        // The ID check next (package 102), also before a PIN attempt is counted.
+        const unchecked = await verificationRefusal(this.deps.terms, market, delivery, report.type);
+        if (unchecked !== undefined) return err(unchecked);
         const now = this.deps.clock.now();
         let proof: ProofOfDelivery | undefined;
         if (offered?.kind === 'pin') {

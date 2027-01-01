@@ -50,11 +50,13 @@ import {
   GEOCODER,
   MARKET_SETTINGS,
   PARCEL_CUSTODY,
+  DELIVERY_TERMS,
   PROOF_PHOTOS,
   RECIPIENT_PINS,
   type CourierAccounts,
   type DelayExplainer,
   type DeliveryActivityRepository,
+  type DeliveryTermsRepository,
   type MapLines,
   type DeliveryRepository,
   type DistanceProvider,
@@ -133,6 +135,16 @@ import {
   MerchantSellerSlaController,
 } from './presentation/seller-sla.controller';
 import { parcelCustodyProviders } from './infrastructure/parcel-custody-providers';
+import { returnsVerificationProviders } from './infrastructure/returns-verification-providers';
+import {
+  DeliveryOrderGroupView,
+  PurgeIdImages,
+} from './application/use-cases/returns-verification.use-case';
+import { purgeIdImagesJob } from './presentation/jobs/purge-id-images.job';
+import {
+  AdminChecksController,
+  CourierChecksController,
+} from './presentation/returns-verification.controller';
 import { PurgeCustodyPoints } from './application/use-cases/parcel-custody.use-case';
 import { purgeCustodyPointsJob } from './presentation/jobs/purge-custody-points.job';
 import { registerJobsFrom } from '../../platform/scheduler/job-registry';
@@ -324,11 +336,15 @@ function scorecardUseCase<U>(
     CourierParcelController,
     AdminCustodyController,
     MerchantLabelController,
+    // Package 102: returns, multi-seller orders and ID checks.
+    CourierChecksController,
+    AdminChecksController,
   ],
   providers: [
     registerPermissions('delivery', DELIVERY_PERMISSIONS),
     ...deliveryProviders,
     ...parcelCustodyProviders,
+    ...returnsVerificationProviders,
     pricingProvider,
     {
       provide: QuoteDelivery,
@@ -348,6 +364,7 @@ function scorecardUseCase<U>(
         OUTBOX_WRITER,
         PARCEL_CUSTODY,
         MARKET_SETTINGS,
+        DELIVERY_TERMS,
       ],
       useFactory: (
         gate: UseCaseGate,
@@ -359,6 +376,7 @@ function scorecardUseCase<U>(
         outbox: OutboxWriter,
         custody: ParcelCustodyRepository,
         markets: MarketSettingsProvider,
+        terms: DeliveryTermsRepository,
       ) =>
         new BookDelivery(gate, {
           pricing,
@@ -369,6 +387,7 @@ function scorecardUseCase<U>(
           outbox,
           custody,
           markets,
+          terms,
         }),
     },
     deliveryUseCase(ViewBooking),
@@ -382,6 +401,7 @@ function scorecardUseCase<U>(
         PROOF_PHOTOS,
         READY_SIGNALS,
         PARCEL_CUSTODY,
+        DELIVERY_TERMS,
       ],
       useFactory: (
         gate: UseCaseGate,
@@ -394,6 +414,7 @@ function scorecardUseCase<U>(
         photos: ProofPhotoRepository,
         readySignals: ReadySignalRepository,
         custody: ParcelCustodyRepository,
+        terms: DeliveryTermsRepository,
       ) =>
         new ReportAssignmentEvent(gate, {
           deliveries,
@@ -405,6 +426,7 @@ function scorecardUseCase<U>(
           photos,
           readySignals,
           custody,
+          terms,
         }),
     },
     {
@@ -574,6 +596,10 @@ function scorecardUseCase<U>(
     registerJobsFrom('delivery', [PurgeCustodyPoints], (purge: PurgeCustodyPoints) => [
       purgeCustodyPointsJob(purge),
     ]),
+    // Package 102: ID photos are deleted after the Market's retention.
+    registerJobsFrom('delivery', [PurgeIdImages], (purge: PurgeIdImages) => [
+      purgeIdImagesJob(purge),
+    ]),
     registerSubscriptionsFrom(
       'delivery',
       [RecordDispatchAssignment, RecordDispatchExhausted, RecordDispatchDecline],
@@ -596,6 +622,7 @@ function scorecardUseCase<U>(
     UndoAutoArrival,
     ViewAssignment,
     ViewDelivery,
+    DeliveryOrderGroupView,
   ],
 })
 export class DeliveryModule {}

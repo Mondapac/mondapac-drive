@@ -32,6 +32,8 @@ export interface PriceBreakdown {
   readonly weather: Money;
   /** Public-holiday surcharge, a fixed amount on the Market's holiday dates. */
   readonly holiday: Money;
+  /** A return booking's fee (package 102); absent on every other delivery. */
+  readonly returnFee?: Money;
 }
 
 /** The fee the merchant pays for one delivery, fixed before booking. */

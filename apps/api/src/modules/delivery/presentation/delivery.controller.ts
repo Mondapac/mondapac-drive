@@ -179,6 +179,9 @@ function quoteBodyOf(quote: DeliveryQuote) {
       peak: moneyBody(quote.breakdown.peak),
       weather: moneyBody(quote.breakdown.weather),
       holiday: moneyBody(quote.breakdown.holiday),
+      ...(quote.breakdown.returnFee === undefined
+        ? {}
+        : { returnFee: moneyBody(quote.breakdown.returnFee) }),
     },
     total: moneyBody(quote.total),
     tax: moneyBody(quote.tax),

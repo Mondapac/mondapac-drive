@@ -3,33 +3,33 @@
 // and postcode. Gate codes are stored encrypted; notes and samples are purged by age.
 
 model PlacesPlace {
-  marketId        String    @map("market_id") @db.VarChar(8)
-  tenantId        String    @map("tenant_id")
-  id              String    @db.Uuid
+  marketId         String   @map("market_id") @db.VarChar(8)
+  tenantId         String   @map("tenant_id")
+  id               String   @db.Uuid
   /// SHA-256 (hex) of the normalised address and postcode.
-  addressKey      String    @map("address_key") @db.VarChar(64)
-  address         String    @db.VarChar(500)
-  postcode        String    @db.VarChar(16)
+  addressKey       String   @map("address_key") @db.VarChar(64)
+  address          String   @db.VarChar(500)
+  postcode         String   @db.VarChar(16)
   /// Lower-case address and postcode, for the panel's search.
-  searchText      String    @map("search_text") @db.VarChar(600)
-  building        String?   @db.VarChar(120)
-  entrance        String?   @db.VarChar(1000)
-  parking         String?   @db.VarChar(1000)
+  searchText       String   @map("search_text") @db.VarChar(600)
+  building         String?  @db.VarChar(120)
+  entrance         String?  @db.VarChar(1000)
+  parking          String?  @db.VarChar(1000)
   accessCodeSealed String?  @map("access_code_sealed")
   /// Whether a data key was made for this place (a subject has one key for life).
-  hasDataKey      Boolean   @map("has_data_key")
-  pinLat          Float?    @map("pin_lat")
-  pinLng          Float?    @map("pin_lng")
-  pinSource       String?   @map("pin_source") @db.VarChar(12)
-  sampleCount     Int       @map("sample_count")
+  hasDataKey       Boolean  @map("has_data_key")
+  pinLat           Float?   @map("pin_lat")
+  pinLng           Float?   @map("pin_lng")
+  pinSource        String?  @map("pin_source") @db.VarChar(12)
+  sampleCount      Int      @map("sample_count")
   /// The booked point of the latest delivery here: samples far from it do not count.
-  anchorLat       Float     @map("anchor_lat")
-  anchorLng       Float     @map("anchor_lng")
+  anchorLat        Float    @map("anchor_lat")
+  anchorLng        Float    @map("anchor_lng")
   /// Whether that point is the geocoder's own, which a merchant's point never replaces.
-  anchorGeocoded  Boolean   @map("anchor_geocoded")
-  createdAt       DateTime  @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime  @map("updated_at") @db.Timestamptz(6)
-  version         Int
+  anchorGeocoded   Boolean  @map("anchor_geocoded")
+  createdAt        DateTime @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @map("updated_at") @db.Timestamptz(6)
+  version          Int
 
   @@id([marketId, id])
   @@unique([marketId, addressKey])
@@ -77,13 +77,13 @@ model PlacesPinSample {
 
 /// How long a courier has been at a stop: one row while present, removed on leaving.
 model PlacesStopPresence {
-  marketId        String   @map("market_id") @db.VarChar(8)
-  tenantId        String   @map("tenant_id")
-  deliveryId      String   @map("delivery_id") @db.Uuid
-  stop            String   @db.VarChar(8)
-  courierAccountId String  @map("courier_account_id") @db.VarChar(64)
-  since           DateTime @db.Timestamptz(6)
-  lastSeenAt      DateTime @map("last_seen_at") @db.Timestamptz(6)
+  marketId         String   @map("market_id") @db.VarChar(8)
+  tenantId         String   @map("tenant_id")
+  deliveryId       String   @map("delivery_id") @db.Uuid
+  stop             String   @db.VarChar(8)
+  courierAccountId String   @map("courier_account_id") @db.VarChar(64)
+  since            DateTime @db.Timestamptz(6)
+  lastSeenAt       DateTime @map("last_seen_at") @db.Timestamptz(6)
 
   @@id([marketId, deliveryId, stop])
   @@map("stop_presence")

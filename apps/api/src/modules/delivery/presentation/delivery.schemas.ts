@@ -1,4 +1,4 @@
-import { parsePlainText, Temporal } from '@mondapac-drive/shared-kernel';
+import { parsePlainText, Temporal, type Id } from '@mondapac-drive/shared-kernel';
 import { z } from 'zod';
 import { CREDIT_SHARES, FAILURE_REASONS } from '../domain/admin-operations';
 import { DELIVERY_STATUSES } from '../domain/delivery-status';
@@ -125,6 +125,32 @@ export const createDeliveryBody = z.strictObject({
     .array(z.strictObject({ barcode: z.string().min(1).max(64).optional() }))
     .min(1)
     .max(50)
+    .optional(),
+  /**
+   * A return (package 102): the pickup is the customer, the drop-off the seller or a hub. The type
+   * is one of the Market's return types (its fee is added to the price); `rmaReference` is the
+   * merchant's return id; `originalDeliveryId` the delivered delivery it returns, if Drive
+   * delivered it.
+   */
+  return: z
+    .strictObject({
+      type: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/u),
+      rmaReference: z.string().min(1).max(128).optional(),
+      originalDeliveryId: z
+        .uuid()
+        .transform((value) => value as Id<'Delivery'>)
+        .optional(),
+    })
+    .optional(),
+  /**
+   * The merchant order this delivery is a part of (package 102): one delivery per seller, the
+   * same drop-off; dispatch keeps the parts with one courier where the Market says so.
+   */
+  orderReference: z.string().min(1).max(128).optional(),
+  /** Restricted item categories (codes of the Market's list) for the ID and age check. */
+  itemCategories: z
+    .array(z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/u))
+    .max(10)
     .optional(),
   ...shared,
 });
@@ -285,4 +311,31 @@ export const scansBody = z.strictObject({
 export const custodyOverrideBody = z.strictObject({
   stage: z.enum(['pickup', 'dropoff']),
   reason: z.string().min(1).max(200),
+});
+
+const isoDate = z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/u);
+
+/** The courier's ID check at the drop-off (package 102). The birth date is read, never kept. */
+export const idCheckBody = z.strictObject({
+  outcome: z.enum(['passed', 'refused']),
+  method: z.enum(['id-photo', 'id-scan', 'visual']),
+  documentType: z.enum(['driver-licence', 'passport', 'proof-of-age', 'other']).optional(),
+  dateOfBirth: isoDate.optional(),
+  documentLast4: z
+    .string()
+    .regex(/^[A-Za-z0-9]{4}$/u)
+    .optional(),
+  documentExpiry: isoDate.optional(),
+  refusalReason: z
+    .enum([
+      'no-id',
+      'underage',
+      'id-expired',
+      'id-mismatch',
+      'recipient-absent',
+      'recipient-refused',
+      'other',
+    ])
+    .optional(),
+  imageId: z.uuid().optional(),
 });

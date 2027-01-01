@@ -54,7 +54,7 @@ interface StoredMoney {
 }
 
 type SurchargePart = 'minimumFare' | 'peak' | 'weather' | 'holiday';
-type RequiredPart = Exclude<keyof DeliveryQuote['breakdown'], SurchargePart>;
+type RequiredPart = Exclude<keyof DeliveryQuote['breakdown'], SurchargePart | 'returnFee'>;
 
 interface StoredQuote {
   readonly vehicle: VehicleType;
@@ -63,7 +63,7 @@ interface StoredQuote {
   readonly distanceEstimated?: boolean;
   /** The surcharge parts are absent on quotes stored before them: they were zero. */
   readonly breakdown: Record<RequiredPart, StoredMoney> &
-    Partial<Record<SurchargePart, StoredMoney>>;
+    Partial<Record<SurchargePart, StoredMoney>> & { readonly returnFee?: StoredMoney };
   readonly total: StoredMoney;
   readonly tax: StoredMoney;
 }
@@ -100,6 +100,9 @@ function storedQuote(quote: DeliveryQuote): StoredQuote {
       peak: storedMoney(quote.breakdown.peak),
       weather: storedMoney(quote.breakdown.weather),
       holiday: storedMoney(quote.breakdown.holiday),
+      ...(quote.breakdown.returnFee === undefined
+        ? {}
+        : { returnFee: storedMoney(quote.breakdown.returnFee) }),
     },
     total: storedMoney(quote.total),
     tax: storedMoney(quote.tax),
@@ -124,6 +127,9 @@ function readQuote(stored: StoredQuote): DeliveryQuote {
       peak: part('peak'),
       weather: part('weather'),
       holiday: part('holiday'),
+      ...(stored.breakdown.returnFee === undefined
+        ? {}
+        : { returnFee: readMoney(stored.breakdown.returnFee) }),
     },
     total: readMoney(stored.total),
     tax: readMoney(stored.tax),

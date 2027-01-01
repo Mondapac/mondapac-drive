@@ -21,6 +21,16 @@ import type { DeliveryRepository, MarketSettingsProvider, ParcelCustodyRepositor
 import type { CustodyEntry } from '../../domain/custody';
 import { labelsFor } from '../../domain/parcel-labels';
 import { NO_SCANNING } from '../../domain/parcel-scanning';
+import {
+  checkReturn,
+  withReturnFee,
+  type ReturnRequest,
+  type ReturnTerms,
+} from '../../domain/returns';
+import { requirementFor, type VerificationRequirement } from '../../domain/verification';
+import type { DeliveryTermsRepository } from '../ports';
+import { DeliveryDomainError } from '../../domain/errors';
+import { checkJoinOrder, checkSettingsOf, termsOfBooking } from './returns-verification.use-case';
 
 /** A stop as booked: its point may be left out, then it is geocoded from the address. */
 export type BookedStop = Omit<Stop, 'point' | 'suburb' | 'geocodePrecision'> & {
@@ -53,6 +63,15 @@ export interface BookDeliveryInput extends Omit<QuoteDeliveryInput, 'pickup' | '
    * a Drive code and label. Absent: one Drive-labelled parcel.
    */
   readonly parcels?: readonly { readonly barcode?: string }[];
+  /**
+   * A return (package 102): the parcel goes from the customer (the pickup) back to the seller or a
+   * hub (the drop-off), with a return type of the Market and that type's fee on top.
+   */
+  readonly return?: ReturnRequest;
+  /** The merchant order this delivery is a part of, for multi-seller orders (package 102). */
+  readonly orderReference?: string;
+  /** The restricted item categories carried, for the ID and age check (package 102). */
+  readonly itemCategories?: readonly string[];
 }
 
 /** The stop as stored: the request's, at its point, with the geocoder's suburb if any. */
@@ -93,6 +112,8 @@ export interface BookDeliveryDependencies {
   readonly custody: ParcelCustodyRepository;
   /** The Market's settings, for the seller SLA's prep minutes (package 101). */
   readonly markets?: MarketSettingsProvider;
+  /** Returns, orders and ID checks (package 102). */
+  readonly terms?: DeliveryTermsRepository;
 }
 
 /**
@@ -125,11 +146,19 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
     const booked = await this.booked(market, merchantId, input.externalReference);
     if (booked !== undefined) return ok({ delivery: booked, created: false });
 
+    // The return and the item categories first (package 102): a refusal costs no quote.
+    const extras = await this.checkExtras(market, merchantId, input);
+    if (!extras.ok) return extras;
+    const { ret, requirement } = extras.value;
+
     // Pricing reads no row, so it runs before the unit (marketplace persistence design 3.4).
     const quoted = await this.deps.pricing.price(market, input, merchantId);
     if (!quoted.ok) return quoted;
-    const { quote, serviceArea, pickupPoint, dropoffPoint, pickupSuburb, dropoffSuburb } =
-      quoted.value;
+    const { serviceArea, pickupPoint, dropoffPoint, pickupSuburb, dropoffSuburb } = quoted.value;
+    const quote =
+      ret === undefined || this.deps.markets === undefined
+        ? quoted.value.quote
+        : withReturnFee(quoted.value.quote, ret.fee, this.deps.markets.get(market.marketId));
     const { pickupPrecision, dropoffPrecision } = quoted.value;
     if (input.expectedTotal !== undefined && input.expectedTotal !== quote.total.amount) {
       return err({
@@ -182,9 +211,19 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
         point: null,
         at: delivery.createdAt,
       }));
+      const terms = termsOfBooking(delivery, input, ret, requirement);
       return this.deps.unitOfWork.run(
         market,
         async (): Promise<Result<BookedDelivery, DeliveryFailure>> => {
+          if (this.deps.terms !== undefined) {
+            await checkJoinOrder(
+              this.deps.terms,
+              this.deps.markets,
+              market,
+              delivery,
+              input.orderReference,
+            );
+          }
           if (
             await this.deps.deliveries.insert(
               market,
@@ -195,6 +234,7 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
             )
           ) {
             await this.deps.custody.insertLabels(market, delivery.id, labels, labelled);
+            if (terms !== undefined) await this.deps.terms?.insert(market, terms);
             await this.deps.outbox.append(context, [bookedEvent(delivery)]);
             return ok({ delivery, created: true });
           }
@@ -211,6 +251,63 @@ export class BookDelivery extends UseCase<BookDeliveryInput, BookedDelivery, Del
                 message: 'The delivery could not be booked; retry',
               });
         },
+      );
+    });
+  }
+
+  /**
+   * A return's type, window and original delivery, and the requirement of the item categories;
+   * refused as a broken rule. Without the Market's settings (a test double) nothing is asked.
+   */
+  private async checkExtras(
+    market: MarketContext,
+    merchantId: Id<'Merchant'>,
+    input: BookDeliveryInput,
+  ): Promise<
+    Result<{ ret?: ReturnTerms; requirement?: VerificationRequirement }, DeliveryFailure>
+  > {
+    const { markets, terms } = this.deps;
+    if (markets === undefined || terms === undefined) {
+      if (input.return !== undefined || (input.itemCategories?.length ?? 0) > 0) {
+        return err({ code: 'return.off', message: 'Returns are not taken here' });
+      }
+      return ok({});
+    }
+    const settings = checkSettingsOf(markets.get(market.marketId));
+    const request = input.return;
+    const original =
+      request?.originalDeliveryId === undefined
+        ? undefined
+        : await this.deps.unitOfWork.run(
+            market,
+            async () =>
+              ok(await this.deps.deliveries.findById(market, request.originalDeliveryId!)),
+            { readOnly: true },
+          );
+    return refusingBrokenRules(() => {
+      if (original !== undefined && !original.ok) {
+        throw new DeliveryDomainError(
+          'return.original-not-found',
+          'The original delivery was not found',
+        );
+      }
+      const ret =
+        request === undefined
+          ? undefined
+          : checkReturn(
+              settings.returns,
+              request,
+              input.mode,
+              original?.value ?? null,
+              merchantId,
+              this.deps.clock.now(),
+            );
+      const requirement = requirementFor(settings.verification, input.itemCategories);
+      return Promise.resolve(
+        ok({
+          ...(ret === undefined ? {} : { ret }),
+          ...(requirement === undefined ? {} : { requirement }),
+        }),
       );
     });
   }

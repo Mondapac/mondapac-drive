@@ -35,6 +35,7 @@ export const SETTING_SECTIONS = [
   'scanning',
   'places',
   'forecasting',
+  'returns-verification',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -410,6 +411,25 @@ export function leavesOf(
         integer('places.learnedPin.maxShiftMetres'),
         { path: 'places.lowConfidence.warn', kind: 'boolean' },
         integer('places.lowConfidence.pinGapMetres'),
+      ];
+    // Returns, multi-seller orders and ID checks (package 102): return fees are money, so the
+    // section takes a second admin (settings `needsApproval`).
+    case 'returns-verification':
+      return [
+        { path: 'delivery.returns.enabled', kind: 'boolean' },
+        { path: 'delivery.returns.types', kind: 'json' },
+        { path: 'delivery.returns.scheduledOnly', kind: 'boolean' },
+        integer('delivery.returns.maxDaysAfterDelivery'),
+        { path: 'delivery.consolidation.mode', kind: 'text' },
+        integer('delivery.consolidation.maxPickups'),
+        integer('delivery.consolidation.maxDropoffGapMetres'),
+        { path: 'delivery.verification.mode', kind: 'text' },
+        { path: 'delivery.verification.categories', kind: 'json' },
+        { path: 'delivery.verification.methods', kind: 'list' },
+        { path: 'delivery.verification.keepLast4AndExpiry', kind: 'boolean' },
+        { path: 'delivery.verification.storeIdImages', kind: 'boolean' },
+        integer('delivery.verification.imageRetentionDays'),
+        { path: 'delivery.verification.refusalReturns', kind: 'boolean' },
       ];
     // Demand forecast and shift suggestions (handoff 100): the dispatcher's planning numbers.
     case 'forecasting':

@@ -76,6 +76,10 @@ model DeliveryDelivery {
   activity    DeliveryActivity[]
   parcels     DeliveryParcel[]
   custody     DeliveryCustodyEvent[]
+  terms       DeliveryTerms?         @relation("DeliveryTermsOf")
+  returnedBy  DeliveryTerms[]        @relation("DeliveryTermsOriginal")
+  idImages    DeliveryIdImage[]
+  idChecks    DeliveryIdCheck[]
 
   @@unique([marketId, id])
   @@unique([marketId, merchantId, externalReference])
@@ -288,5 +292,91 @@ model DeliveryCustodyEvent {
   @@unique([marketId, id])
   @@index([marketId, deliveryId, at])
   @@map("custody_events")
+  @@schema("delivery")
+}
+
+/// What a booking asked beyond a plain delivery (package 102): a return, the merchant order it is
+/// a part of, the ID check of its item categories. Written once at booking.
+model DeliveryTerms {
+  marketId           String   @map("market_id") @db.VarChar(8)
+  tenantId           String   @map("tenant_id")
+  deliveryId         String   @map("delivery_id") @db.Uuid
+  merchantId         String   @map("merchant_id") @db.VarChar(64)
+  /// delivery or return (CHECK).
+  kind               String   @db.VarChar(8)
+  /// A code of the Market's return types; set exactly on a return (CHECK).
+  returnType         String?  @map("return_type") @db.VarChar(40)
+  /// The merchant's return (RMA) reference.
+  rmaReference       String?  @map("rma_reference") @db.VarChar(128)
+  originalDeliveryId String?  @map("original_delivery_id") @db.Uuid
+  /// The return fee in the quote, minor units of the quote's currency; set exactly on a return.
+  returnFee          BigInt?  @map("return_fee")
+  /// The merchant order of a multi-seller order.
+  orderReference     String?  @map("order_reference") @db.VarChar(128)
+  categories         String[] @default([]) @db.VarChar(40)
+  idRequired         Boolean  @default(false) @map("id_required")
+  minimumAge         Int?     @map("minimum_age") @db.SmallInt
+  createdAt          DateTime @map("created_at") @db.Timestamptz(6)
+
+  delivery DeliveryDelivery  @relation("DeliveryTermsOf", fields: [marketId, deliveryId], references: [marketId, id], onDelete: Restrict, onUpdate: Restrict)
+  original DeliveryDelivery? @relation("DeliveryTermsOriginal", fields: [marketId, originalDeliveryId], references: [marketId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([marketId, deliveryId])
+  /// Hand-written partial indexes: (market, merchant, order_reference, created_at) where an
+  /// order is named, and (market, original_delivery_id) where a return names its delivery.
+  @@map("delivery_terms")
+  @@schema("delivery")
+}
+
+/// An ID photo a courier took at the door (package 102), only while the Market keeps them; the
+/// bytes are in private object storage and are deleted after the Market's retention.
+model DeliveryIdImage {
+  id         String    @id @db.Uuid
+  marketId   String    @map("market_id") @db.VarChar(8)
+  tenantId   String    @map("tenant_id")
+  deliveryId String    @map("delivery_id") @db.Uuid
+  courierId  String    @map("courier_id") @db.VarChar(64)
+  mediaType  String    @map("media_type") @db.VarChar(16)
+  sizeBytes  Int       @map("size_bytes")
+  createdAt  DateTime  @map("created_at") @db.Timestamptz(6)
+  purgeAfter DateTime  @map("purge_after") @db.Timestamptz(6)
+  purgedAt   DateTime? @map("purged_at") @db.Timestamptz(6)
+
+  delivery DeliveryDelivery  @relation(fields: [marketId, deliveryId], references: [marketId, id], onDelete: Restrict, onUpdate: Restrict)
+  checks   DeliveryIdCheck[]
+
+  @@unique([marketId, id])
+  @@index([marketId, deliveryId])
+  @@map("id_images")
+  @@schema("delivery")
+}
+
+/// The ID and age check at the door (package 102): the result only, never the birth date.
+/// Append-only.
+model DeliveryIdCheck {
+  id             String    @id @db.Uuid
+  marketId       String    @map("market_id") @db.VarChar(8)
+  tenantId       String    @map("tenant_id")
+  deliveryId     String    @map("delivery_id") @db.Uuid
+  attempt        Int
+  courierId      String    @map("courier_id") @db.VarChar(64)
+  /// passed or refused (CHECK).
+  outcome        String    @db.VarChar(8)
+  /// id-photo, id-scan or visual (CHECK).
+  method         String    @db.VarChar(8)
+  documentType   String?   @map("document_type") @db.VarChar(16)
+  ageConfirmed   Boolean?  @map("age_confirmed")
+  documentLast4  String?   @map("document_last4") @db.VarChar(4)
+  documentExpiry DateTime? @map("document_expiry") @db.Date
+  refusalReason  String?   @map("refusal_reason") @db.VarChar(24)
+  imageId        String?   @map("image_id") @db.Uuid
+  at             DateTime  @db.Timestamptz(6)
+
+  delivery DeliveryDelivery @relation(fields: [marketId, deliveryId], references: [marketId, id], onDelete: Restrict, onUpdate: Restrict)
+  image    DeliveryIdImage? @relation(fields: [marketId, imageId], references: [marketId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([marketId, id])
+  @@index([marketId, deliveryId, at])
+  @@map("id_checks")
   @@schema("delivery")
 }

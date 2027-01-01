@@ -99,6 +99,14 @@ export const custodyOverriddenAudit = defineAuditAction({
   },
 });
 
+/** An admin opened an ID photo taken at the door (package 102). */
+export const idImageViewedAudit = defineAuditAction({
+  action: 'delivery.id-image.viewed',
+  targetType: TARGET,
+  actors: ['authenticated'],
+  after: { imageId: auditField.id() },
+});
+
 export const DELIVERY_AUDIT_ACTIONS: readonly AuditActionDefinition[] = Object.freeze([
   dropoffEditedAudit,
   markedFailedAudit,
@@ -109,4 +117,5 @@ export const DELIVERY_AUDIT_ACTIONS: readonly AuditActionDefinition[] = Object.f
   proofPhotoViewedAudit,
   sellerProfileUpdatedAudit,
   custodyOverriddenAudit,
+  idImageViewedAudit,
 ]);

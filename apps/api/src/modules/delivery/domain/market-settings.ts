@@ -1,5 +1,8 @@
 import type { MarketId } from '@mondapac-drive/shared-kernel';
+import type { ConsolidationSettings } from './consolidation';
 import type { ScanningSettings } from './parcel-scanning';
+import type { ReturnsSettings } from './returns';
+import type { VerificationSettings } from './verification';
 import type { Temperature } from './parcel';
 import type { VehicleType } from './vehicle';
 
@@ -143,4 +146,10 @@ export interface MarketDeliverySettings {
   };
   /** Parcel scanning and labels (config `delivery.scanning`, package 93); absent is none. */
   readonly scanning?: ScanningSettings;
+  /** Reverse pickups (config `delivery.returns`, package 102); absent is none. */
+  readonly returns?: ReturnsSettings;
+  /** Multi-seller orders (config `delivery.consolidation`, package 102); absent is off. */
+  readonly consolidation?: ConsolidationSettings;
+  /** ID and age checks at the drop-off (config `delivery.verification`, package 102). */
+  readonly verification?: VerificationSettings;
 }

@@ -55,5 +55,7 @@ export type {
 } from '../application/use-cases/places-view.use-case';
 export { RecordAutoArrival, UndoAutoArrival } from '../application/use-cases/auto-arrival.use-case';
 export { ViewAssignment } from '../application/use-cases/courier-deliveries.use-case';
+export { DeliveryOrderGroupView } from '../application/use-cases/returns-verification.use-case';
+export type { OrderGroup } from '../application/use-cases/returns-verification.use-case';
 export { ViewDelivery } from '../application/use-cases/admin-deliveries.use-case';
 export type { DeliveryState } from '../domain/delivery';

@@ -234,6 +234,48 @@
       "pointRetentionDays": 7,
       "areas": {},
       "merchants": {}
+    },
+    "returns": {
+      "enabled": true,
+      "types": {
+        "customer-return": {
+          "enabled": true,
+          "fee": 700
+        },
+        "exchange": {
+          "enabled": true,
+          "fee": 700
+        },
+        "seller-recall": {
+          "enabled": false,
+          "fee": 0
+        }
+      },
+      "scheduledOnly": true,
+      "maxDaysAfterDelivery": 21
+    },
+    "consolidation": {
+      "mode": "on",
+      "maxPickups": 3,
+      "maxDropoffGapMetres": 150
+    },
+    "verification": {
+      "mode": "on",
+      "categories": {
+        "restricted-a": {
+          "idRequired": true,
+          "minimumAge": 21
+        },
+        "id-only": {
+          "idRequired": true,
+          "minimumAge": null
+        }
+      },
+      "methods": ["id-photo", "id-scan", "visual"],
+      "keepLast4AndExpiry": true,
+      "storeIdImages": false,
+      "imageRetentionDays": 30,
+      "refusalReturns": true
     }
   },
   "routing": {

@@ -278,6 +278,18 @@ describe('loadMarketConfigs', () => {
         areas: {},
         merchants: {},
       },
+      // No returns, consolidation or ID checks (package 102).
+      returns: { enabled: false, types: {}, scheduledOnly: true, maxDaysAfterDelivery: 30 },
+      consolidation: { mode: 'off', maxPickups: 4, maxDropoffGapMetres: 150 },
+      verification: {
+        mode: 'off',
+        categories: {},
+        methods: ['id-photo', 'id-scan', 'visual'],
+        keepLast4AndExpiry: true,
+        storeIdImages: false,
+        imageRetentionDays: 30,
+        refusalReturns: true,
+      },
     });
   });
 

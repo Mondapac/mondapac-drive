@@ -23,7 +23,8 @@ export type SettingSection =
   | 'seller-sla'
   | 'scanning'
   | 'places'
-  | 'forecasting';
+  | 'forecasting'
+  | 'returns-verification';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
 

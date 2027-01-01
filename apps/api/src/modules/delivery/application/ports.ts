@@ -1,6 +1,9 @@
 import type { CustodyEntry } from '../domain/custody';
 import type { ParcelLabel } from '../domain/parcel-labels';
 import type { ScanStage } from '../domain/parcel-scanning';
+import type { OrderPart } from '../domain/consolidation';
+import type { DeliveryKind, ReturnTerms } from '../domain/returns';
+import type { VerificationRequirement, VerificationResult } from '../domain/verification';
 import type {
   CallContext,
   GeoPoint,
@@ -408,3 +411,83 @@ export interface ParcelCustodyRepository {
   ): Promise<number | undefined>;
 }
 export const PARCEL_CUSTODY = Symbol('ParcelCustodyRepository');
+
+// Returns, multi-seller orders and the ID check at the door (package 102).
+
+/** What a booking asked beyond a plain delivery, as stored once at booking. */
+export interface DeliveryTerms {
+  readonly deliveryId: Id<'Delivery'>;
+  readonly merchantId: string;
+  readonly kind: DeliveryKind;
+  readonly return?: ReturnTerms;
+  /** The merchant order of a multi-seller order. */
+  readonly orderReference?: string;
+  /** The item categories the booking named (none: an empty list). */
+  readonly categories: readonly string[];
+  /** The check the drop-off asks; absent when none. */
+  readonly verification?: VerificationRequirement;
+  readonly createdAt: Temporal.Instant;
+}
+
+/** One still-open part of a merchant order, in booking order. */
+export interface StoredOrderPart extends OrderPart {
+  readonly status: DeliveryStatus;
+  readonly number?: number;
+  readonly courierId?: string;
+}
+
+/** One ID check at the door, as kept. */
+export interface IdCheckRecord extends VerificationResult {
+  readonly id: Id<'IdCheck'>;
+  readonly deliveryId: Id<'Delivery'>;
+  readonly attempt: number;
+  readonly courierId: string;
+  readonly at: Temporal.Instant;
+}
+
+/** An ID photo's row; the bytes are in private object storage. */
+export interface IdImageRecord {
+  readonly id: Id<'IdImage'>;
+  readonly deliveryId: Id<'Delivery'>;
+  readonly courierId: string;
+  readonly mediaType: 'image/jpeg' | 'image/png';
+  readonly sizeBytes: number;
+  readonly createdAt: Temporal.Instant;
+  readonly purgeAfter: Temporal.Instant;
+  readonly purgedAt?: Temporal.Instant;
+}
+
+/**
+ * `delivery.delivery_terms`, `delivery.id_checks` and `delivery.id_images`, in the caller's unit.
+ * Terms and checks are append-only; an image row only gets `purgedAt`.
+ */
+export interface DeliveryTermsRepository {
+  insert(market: MarketContext, terms: DeliveryTerms): Promise<void>;
+  find(market: MarketContext, deliveryId: Id<'Delivery'>): Promise<DeliveryTerms | undefined>;
+  /**
+   * The open parts (not delivered, returned or cancelled) of a merchant order, oldest booking
+   * first; at most 20.
+   */
+  orderParts(
+    market: MarketContext,
+    merchantId: string,
+    orderReference: string,
+  ): Promise<StoredOrderPart[]>;
+  /** The returns booked of a delivery, oldest first; at most 20. */
+  returnsOf(market: MarketContext, deliveryId: Id<'Delivery'>): Promise<Id<'Delivery'>[]>;
+  insertCheck(market: MarketContext, check: IdCheckRecord): Promise<void>;
+  /** The delivery's checks, oldest first; at most 50. */
+  checksOf(market: MarketContext, deliveryId: Id<'Delivery'>): Promise<IdCheckRecord[]>;
+  insertImage(market: MarketContext, image: IdImageRecord): Promise<void>;
+  /** How many ID photos the delivery has (purged ones too). */
+  countImages(market: MarketContext, deliveryId: Id<'Delivery'>): Promise<number>;
+  findImage(
+    market: MarketContext,
+    deliveryId: Id<'Delivery'>,
+    imageId: Id<'IdImage'>,
+  ): Promise<IdImageRecord | undefined>;
+  /** Up to `limit` photos not purged whose retention ended before `now`. */
+  imagesDue(market: MarketContext, now: Temporal.Instant, limit: number): Promise<IdImageRecord[]>;
+  markPurged(market: MarketContext, imageId: Id<'IdImage'>, at: Temporal.Instant): Promise<void>;
+}
+export const DELIVERY_TERMS = Symbol('DeliveryTermsRepository');
