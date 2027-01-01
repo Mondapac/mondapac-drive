@@ -1,5 +1,5 @@
 import { err, ok } from '@mondapac-drive/shared-kernel';
-import type { CallContext, Id, Result } from '@mondapac-drive/shared-kernel';
+import type { CallContext, Id, Result, Temporal } from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
 import { MERCHANT_SUSPEND } from '../../contracts/permissions';
 import { MerchantReinstatedAudit, MerchantSuspendedAudit } from '../../domain/audit';
@@ -9,6 +9,17 @@ import {
   type MerchantAdminDependencies,
   type MerchantAdminRefusal,
 } from '../merchants/merchant-admin';
+import type { OutboxWriter } from '../../../../platform/events/outbox-writer';
+import { activeOwners, portalMembers, recordMerchantNotice } from '../portal/portal-shared';
+import type { AccountRepository } from '../ports/account.repository';
+import type { RoleAssignmentRepository, RoleRepository } from '../ports/role.repository';
+
+export interface MerchantStateDependencies extends MerchantAdminDependencies {
+  readonly accounts: AccountRepository;
+  readonly roles: Pick<RoleRepository, 'findById'>;
+  readonly assignments: Pick<RoleAssignmentRepository, 'findByAccount'>;
+  readonly outbox: OutboxWriter;
+}
 
 export interface MerchantStateInput {
   readonly merchantId: Id<'Merchant'>;
@@ -40,7 +51,7 @@ export class SuspendMerchant extends UseCase<
 
   constructor(
     gate: UseCaseGate,
-    private readonly deps: MerchantAdminDependencies,
+    private readonly deps: MerchantStateDependencies,
   ) {
     super(gate);
   }
@@ -68,6 +79,7 @@ export class SuspendMerchant extends UseCase<
           'merchant-suspended',
           now,
         );
+        await this.notifyOwners(context, input.merchantId, now);
         await this.deps.audit.record(
           context,
           MerchantSuspendedAudit.entry(input.merchantId, {
@@ -79,6 +91,16 @@ export class SuspendMerchant extends UseCase<
       },
       (value) => ({ merchantId: value.merchantId }),
     );
+  }
+
+  private async notifyOwners(
+    context: CallContext,
+    merchantId: Id<'Merchant'>,
+    now: Temporal.Instant,
+  ): Promise<void> {
+    for (const owner of activeOwners(await portalMembers(this.deps, context.market, merchantId))) {
+      await recordMerchantNotice(this.deps, context, owner.account.state.id, 'suspended', now);
+    }
   }
 }
 
@@ -98,7 +120,7 @@ export class ReinstateMerchant extends UseCase<
 
   constructor(
     gate: UseCaseGate,
-    private readonly deps: MerchantAdminDependencies,
+    private readonly deps: MerchantStateDependencies,
   ) {
     super(gate);
   }
@@ -119,6 +141,12 @@ export class ReinstateMerchant extends UseCase<
         const changed = merchant.reinstate(this.deps.clock.now());
         if (!changed.ok) return err(changed.error);
         await this.deps.merchants.save(market, merchant);
+        const now = this.deps.clock.now();
+        for (const owner of activeOwners(
+          await portalMembers(this.deps, market, input.merchantId),
+        )) {
+          await recordMerchantNotice(this.deps, context, owner.account.state.id, 'reinstated', now);
+        }
         await this.deps.audit.record(
           context,
           MerchantReinstatedAudit.entry(input.merchantId, {

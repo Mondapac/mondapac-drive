@@ -1,4 +1,5 @@
 import type { MarketContext, Population } from '@mondapac-drive/shared-kernel';
+import type { MerchantPortalConfig } from '../../../../platform/market-config/merchant-portal-config';
 import type { InvitationKind } from '../../domain/invitation';
 import type { LinkPurpose } from '../../domain/one-time-link';
 import type { ChallengePolicy } from '../../domain/sign-in-challenge';
@@ -80,6 +81,12 @@ export interface IdentityMarketPolicy {
    * minutes, no block), or null, so "sign out of all other devices" fails closed.
    */
   signOutOthersThrottle(market: MarketContext): ThrottleRule | null;
+
+  /**
+   * The merchant portal's settings (package 106): sign-up mode, second factor, features and
+   * limits. A Market without the section answers the closed portal.
+   */
+  merchantPortal(market: MarketContext): MerchantPortalConfig;
 
   /**
    * The most custom roles a Market may hold (identity design 2.3; custom roles are platform

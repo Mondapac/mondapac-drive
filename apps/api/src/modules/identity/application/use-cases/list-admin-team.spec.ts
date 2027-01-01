@@ -1,3 +1,4 @@
+import { MERCHANT_PORTAL_CLOSED } from '../../../../platform/market-config/merchant-portal-config';
 import { parseId, Temporal } from '@mondapac-drive/shared-kernel';
 import type { Id, MarketContext, Result } from '@mondapac-drive/shared-kernel';
 import {
@@ -260,6 +261,8 @@ describe.each(TEST_MARKETS)('ListAdminTeam in market %s (slice 8c)', (code) => {
         merchants: fakes.merchantRepository,
         grants: fakes.grantReader,
         effectiveKeys,
+        policy: { merchantPortal: () => MERCHANT_PORTAL_CLOSED },
+        factors: fakes.factorRepository,
       }),
     );
     const permissions = realPermissionRegistry();
@@ -375,6 +378,7 @@ describe.each(TEST_MARKETS)('ListAdminTeam in market %s (slice 8c)', (code) => {
       id: invitationId,
       marketId,
       kind: 'admin',
+      merchantId: null,
       email: email.value,
       roleId: roleOf('viewer'),
       invitedByAccountId: ROOT,

@@ -1,3 +1,4 @@
+import { MERCHANT_PORTAL_CLOSED } from '../../../../platform/market-config/merchant-portal-config';
 import { createHash } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import { isMinted, parseId, Temporal } from '@mondapac-drive/shared-kernel';
@@ -125,6 +126,10 @@ function seedMerchant(
     name: 'Corner Grocer',
     state,
     stateChangedAt: START,
+    businessNumber: null,
+    contactPhone: null,
+    signupSource: 'admin',
+    declineReason: null,
     version: 1,
     createdAt: START,
   });
@@ -374,6 +379,8 @@ describe.each(TEST_MARKETS)('identity access ports in market %s', (code) => {
         merchants: fakes.merchantRepository,
         grants: fakes.grantReader,
         effectiveKeys: realEffectiveKeys(),
+        policy: { merchantPortal: () => MERCHANT_PORTAL_CLOSED },
+        factors: fakes.factorRepository,
       });
     const needs = (...keys: string[]) => ({
       name: 'identity.anything',

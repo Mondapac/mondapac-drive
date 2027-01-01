@@ -1,5 +1,9 @@
 import type { MarketContext, Population } from '@mondapac-drive/shared-kernel';
 import type { MarketRegistry } from '../../../platform/market-config/market-registry';
+import {
+  MERCHANT_PORTAL_CLOSED,
+  type MerchantPortalConfig,
+} from '../../../platform/market-config/merchant-portal-config';
 import type {
   IdentityMarketPolicy,
   MailSender,
@@ -58,7 +62,13 @@ export class MarketConfigIdentityPolicy implements IdentityMarketPolicy, LinkTar
     return this.markets.get(market.marketId).identity.signInRecordRetentionDays;
   }
 
+  merchantPortal(market: MarketContext): MerchantPortalConfig {
+    return this.markets.get(market.marketId).merchantPortal ?? MERCHANT_PORTAL_CLOSED;
+  }
+
   linkLifetimeMinutes(market: MarketContext, purpose: LinkPurpose): number | null {
+    // The portal's verification link lives as long as its own setting says (package 106).
+    if (purpose === 'verify-email') return this.merchantPortal(market).verifyLinkHours * 60;
     const lifetimes: Partial<Record<LinkPurpose, number>> = this.markets.get(market.marketId)
       .identity.links.lifetimeMinutes;
     return (Object.hasOwn(lifetimes, purpose) ? lifetimes[purpose] : undefined) ?? null;
@@ -74,6 +84,7 @@ export class MarketConfigIdentityPolicy implements IdentityMarketPolicy, LinkTar
    * validator; null when the Market issues no invitation of that kind.
    */
   invitationLifetimeMinutes(market: MarketContext, kind: InvitationKind): number | null {
+    if (kind === 'merchant-user') return this.merchantPortal(market).inviteLinkHours * 60;
     const lifetimes: Partial<Record<InvitationKind, number>> =
       this.markets.get(market.marketId).identity.invitations?.lifetimeMinutes ?? {};
     return (Object.hasOwn(lifetimes, kind) ? lifetimes[kind] : undefined) ?? null;

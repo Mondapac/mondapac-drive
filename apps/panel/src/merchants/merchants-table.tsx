@@ -2,6 +2,7 @@ import { Badge, CARD_TABLE, EmptyState, LinkButton } from '@mondapac-drive/ui';
 import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { ActionButton } from '../ops/action-button.tsx';
 import type { Merchant } from '../ops/types.ts';
+import { InviteOwnerButton } from './invite-owner-button.tsx';
 import { formatInstant } from '../shared/format.ts';
 
 /** The merchants of the Market with their state, a link to their keys, and suspend/reinstate. */
@@ -9,10 +10,13 @@ export async function MerchantsTable({
   merchants,
   csrfToken,
   canSuspend,
+  canInvite = false,
 }: {
   readonly merchants: readonly Merchant[];
   readonly csrfToken: string;
   readonly canSuspend: boolean;
+  /** merchant-portal.merchant.review: invite the merchant's owner to the portal. */
+  readonly canInvite?: boolean;
 }) {
   const t = await getTranslations();
   const locale = await getLocale();
@@ -66,6 +70,13 @@ export async function MerchantsTable({
                   <LinkButton variant="secondary" href={`/merchants/${merchant.merchantId}`}>
                     {t('merchants.action.keys')}
                   </LinkButton>
+                  {canInvite && merchant.state === 'active' ? (
+                    <InviteOwnerButton
+                      merchantId={merchant.merchantId}
+                      name={merchant.name}
+                      csrfToken={csrfToken}
+                    />
+                  ) : null}
                   {!canSuspend ? null : merchant.state === 'active' ? (
                     <ActionButton
                       label={t('merchants.action.suspend')}
@@ -79,7 +90,7 @@ export async function MerchantsTable({
                         keep: t('ops.cancel'),
                       }}
                     />
-                  ) : (
+                  ) : merchant.state !== 'suspended' ? null : (
                     <ActionButton
                       label={t('merchants.action.reinstate')}
                       path={`identity/admin/merchants/${merchant.merchantId}/reinstate`}

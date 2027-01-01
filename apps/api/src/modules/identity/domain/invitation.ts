@@ -6,9 +6,12 @@ import {
   InvitationAccepted,
   InvitationIssued,
   InvitationRevoked,
+  PortalInvitationAccepted,
+  PortalInvitationIssued,
+  PortalInvitationRevoked,
 } from './events';
 
-/** The kinds: admin (an operator or dispatcher) and courier. */
+/** The kinds: admin (an operator or dispatcher), courier, and a store's portal person. */
 export { INVITATION_KINDS };
 export type InvitationKind = (typeof INVITATION_KINDS)[number];
 
@@ -26,6 +29,8 @@ export interface InvitationState {
   readonly kind: InvitationKind;
   /** Personal; only while pending (data design 4: never after a decision). */
   readonly email: EmailAddress | null;
+  /** The store a `merchant-user` invitation joins; null for every other kind. */
+  readonly merchantId: Id<'Merchant'> | null;
   /** May dangle by design (R12): acceptance re-checks that the role exists. */
   readonly roleId: Id<'Role'>;
   /** Null for the first-admin routine (D 7.4, HF5 (b)). */
@@ -87,6 +92,19 @@ export class InvitationInvariantError extends Error {
   }
 }
 
+/** The issue event of a kind: a store person's invitation has its own type. */
+function issuedEvent(
+  id: Id<'Invitation'>,
+  kind: InvitationKind,
+  version: number,
+  now: Temporal.Instant,
+): PendingEvent {
+  const envelope = { aggregateId: id, aggregateVersion: version, occurredAt: now };
+  return kind === 'merchant-user'
+    ? PortalInvitationIssued.record({ ...envelope, payload: { invitationId: id } })
+    : InvitationIssued.record({ ...envelope, payload: { invitationId: id, kind } });
+}
+
 /**
  * The `Invitation` aggregate (identity design 2.1, 3.4; data design 3.10; R12).
  *
@@ -128,6 +146,7 @@ export class Invitation {
     readonly email: EmailAddress;
     readonly roleId: Id<'Role'>;
     readonly invitedByAccountId: Id<'Account'> | null;
+    readonly merchantId?: Id<'Merchant'> | null;
     readonly now: Temporal.Instant;
   }): Invitation {
     const invitation = new Invitation(
@@ -136,6 +155,7 @@ export class Invitation {
         marketId: input.marketId,
         kind: input.kind,
         email: input.email,
+        merchantId: input.merchantId ?? null,
         roleId: input.roleId,
         invitedByAccountId: input.invitedByAccountId,
         tokenHash: null,
@@ -149,14 +169,7 @@ export class Invitation {
       null,
     );
     const { id, kind } = invitation.#state;
-    invitation.#events.push(
-      InvitationIssued.record({
-        aggregateId: id,
-        aggregateVersion: 1,
-        occurredAt: input.now,
-        payload: { invitationId: id, kind },
-      }),
-    );
+    invitation.#events.push(issuedEvent(id, kind, 1, input.now));
     return invitation;
   }
 
@@ -228,16 +241,19 @@ export class Invitation {
     });
     const { id, kind, version } = this.#state;
     this.#events.push(
-      InvitationAccepted.record({
-        aggregateId: id,
-        aggregateVersion: version,
-        occurredAt: now,
-        payload: {
-          invitationId: id,
-          kind,
-          accountId,
-        },
-      }),
+      kind === 'merchant-user'
+        ? PortalInvitationAccepted.record({
+            aggregateId: id,
+            aggregateVersion: version,
+            occurredAt: now,
+            payload: { invitationId: id, accountId },
+          })
+        : InvitationAccepted.record({
+            aggregateId: id,
+            aggregateVersion: version,
+            occurredAt: now,
+            payload: { invitationId: id, kind, accountId },
+          }),
     );
     return ok(undefined);
   }
@@ -265,14 +281,7 @@ export class Invitation {
     if (!this.reissuableAt(now, lifetimeMinutes)) return err(REJECTED);
     this.change({ tokenHash: null, expiresAt: null });
     const { id, kind, version } = this.#state;
-    this.#events.push(
-      InvitationIssued.record({
-        aggregateId: id,
-        aggregateVersion: version,
-        occurredAt: now,
-        payload: { invitationId: id, kind },
-      }),
-    );
+    this.#events.push(issuedEvent(id, kind, version, now));
     return ok(undefined);
   }
 
@@ -285,12 +294,19 @@ export class Invitation {
     this.change({ state: 'revoked', decidedAt: now, email: null });
     const { id, kind, version } = this.#state;
     this.#events.push(
-      InvitationRevoked.record({
-        aggregateId: id,
-        aggregateVersion: version,
-        occurredAt: now,
-        payload: { invitationId: id, kind },
-      }),
+      kind === 'merchant-user'
+        ? PortalInvitationRevoked.record({
+            aggregateId: id,
+            aggregateVersion: version,
+            occurredAt: now,
+            payload: { invitationId: id },
+          })
+        : InvitationRevoked.record({
+            aggregateId: id,
+            aggregateVersion: version,
+            occurredAt: now,
+            payload: { invitationId: id, kind },
+          }),
     );
     return ok(undefined);
   }
@@ -309,6 +325,9 @@ export class Invitation {
     }
     if (!(INVITATION_STATES as readonly string[]).includes(state.state)) {
       throw new InvitationInvariantError('unknown state');
+    }
+    if ((state.kind === 'merchant-user') !== (state.merchantId !== null)) {
+      throw new InvitationInvariantError('a merchant for a portal invitation, and only then');
     }
     if (pending !== (state.email !== null)) {
       throw new InvitationInvariantError('the address is held while pending, and only then');

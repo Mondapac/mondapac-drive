@@ -43,6 +43,7 @@ const SELECTED = {
   acceptedAccountId: true,
   version: true,
   createdAt: true,
+  merchantId: true,
 } as const;
 
 interface SelectedRow {
@@ -60,6 +61,7 @@ interface SelectedRow {
   readonly acceptedAccountId: string | null;
   readonly version: number;
   readonly createdAt: Date;
+  readonly merchantId: string | null;
 }
 
 /**
@@ -148,6 +150,20 @@ export class PrismaInvitationRepository implements InvitationRepository {
     }));
   }
 
+  async pendingForMerchant(
+    market: MarketContext,
+    merchantId: Id<'Merchant'>,
+    limit: number,
+  ): Promise<Invitation[]> {
+    const rows = await this.prisma.tx(market).identityInvitation.findMany({
+      where: { marketId: market.marketId, merchantId, state: 'pending' },
+      select: SELECTED,
+      orderBy: { id: 'asc' },
+      take: limit,
+    });
+    return rows.map(restore);
+  }
+
   async add(market: MarketContext, invitation: Invitation): Promise<void> {
     const state = invitation.state;
     if (invitation.persistedVersion !== null) {
@@ -161,6 +177,7 @@ export class PrismaInvitationRepository implements InvitationRepository {
           tenantId: market.tenantId,
           kind: state.kind,
           roleId: state.roleId,
+          merchantId: state.merchantId,
           invitedByAccountId: state.invitedByAccountId,
           createdAt: toDate(state.createdAt),
           ...columns(state),
@@ -256,6 +273,7 @@ function restore(row: SelectedRow): Invitation {
     decidedAt: toOptionalInstant(row.decidedAt),
     acceptedAccountId: row.acceptedAccountId as Id<'Account'> | null,
     createdAt: toInstant(row.createdAt),
+    merchantId: row.merchantId as Id<'Merchant'> | null,
     version: row.version,
   });
 }

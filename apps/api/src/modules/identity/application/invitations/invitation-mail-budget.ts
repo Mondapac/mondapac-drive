@@ -21,7 +21,7 @@ export interface InvitationMailBudgetDependencies {
 export async function reserveInvitationMail(
   deps: InvitationMailBudgetDependencies,
   market: MarketContext,
-  population: 'admin' | 'courier',
+  population: 'admin' | 'courier' | 'merchant-user',
   emailNormalized: string,
   origin: string,
   now: Temporal.Instant,

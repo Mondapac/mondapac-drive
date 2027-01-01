@@ -1,7 +1,8 @@
 import type { MarketContext, Population, Temporal } from '@mondapac-drive/shared-kernel';
+import type { MerchantNotice } from '../../domain/events';
 
 /**
- * The mails of `identity` (identity design 9): to admins and couriers only; a merchant's
+ * The mails of `identity` (identity design 9): to admins, couriers and portal users only; a merchant's
  * integration account is never mailed. What varies is data; the words come from the module's
  * locale files, in the Market's default locale.
  */
@@ -45,10 +46,25 @@ export type IdentityMail =
   | {
       /** An invitation (identity design 3.4): an admin's or a courier's. No inviter's name. */
       readonly template: 'invitation';
-      readonly population: 'admin' | 'courier';
+      readonly population: 'admin' | 'courier' | 'merchant-user';
       /** The acceptance page, with the token in the fragment. */
       readonly url: string;
       readonly lifetimeMinutes: number;
+    }
+  | {
+      /** The portal owner's address check (package 106), with the token in the fragment. */
+      readonly template: 'verify-email';
+      readonly population: 'merchant-user';
+      readonly url: string;
+      readonly lifetimeMinutes: number;
+    }
+  | {
+      /** What happened to a portal user's store or sign-up (package 106). No token. */
+      readonly template: 'merchant-notice';
+      readonly population: 'merchant-user';
+      readonly notice: MerchantNotice;
+      /** When it happened: written in the Market's time zone and locale. */
+      readonly changedAt: Temporal.Instant;
     }
   | {
       /**

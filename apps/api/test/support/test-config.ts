@@ -25,7 +25,7 @@ export const TEST_LOCALE_CONFIG_DIRS = [
 ] as const;
 
 interface RawMarketFile {
-  allowedOrigins: Record<'admin' | 'merchant' | 'courier' | 'agent', string[]>;
+  allowedOrigins: Record<'admin' | 'merchant' | 'courier' | 'agent' | 'merchant-user', string[]>;
   identity: { links: { targets: Partial<Record<'admin' | 'courier', Record<string, string>>> } };
 }
 
@@ -70,6 +70,10 @@ export function panelOriginMarketConfigDirs(): readonly string[] {
     if (file.allowedOrigins.admin.length === 0) file.allowedOrigins.admin = [panelOriginOf(file)];
     // The agent portal is served by the same panel (handoff 56).
     if (file.allowedOrigins.agent.length === 0) file.allowedOrigins.agent = [panelOriginOf(file)];
+    // The merchant portal too (package 106).
+    if (file.allowedOrigins['merchant-user'].length === 0) {
+      file.allowedOrigins['merchant-user'] = [panelOriginOf(file)];
+    }
     writeFileSync(path.join(directory, `${code}.json`), JSON.stringify(file));
   }
   panelDirs = Object.freeze([directory]);

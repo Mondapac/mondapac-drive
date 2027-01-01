@@ -64,14 +64,15 @@ export class SessionAuthenticator implements Authenticator {
     );
     if (!found.ok || found.value === null) return err(REJECTED);
     const { session, accountStatus, activeMembershipMerchantId, merchantState } = found.value;
-    // A merchant session needs the account's active membership of the session's merchant, and
-    // that merchant active; any other session carries no merchant.
-    const merchantHolds =
-      session.population === 'merchant'
-        ? session.merchantId !== null &&
-          activeMembershipMerchantId === session.merchantId &&
-          merchantState === 'active'
-        : session.merchantId === null;
+    // A merchant or portal session needs the account's active membership of the session's
+    // merchant; an API key also needs that merchant active, while a portal user of another state
+    // signs in to see it (the authorisation check refuses the rest). Others carry no merchant.
+    const ofMerchant = session.population === 'merchant' || session.population === 'merchant-user';
+    const merchantHolds = ofMerchant
+      ? session.merchantId !== null &&
+        activeMembershipMerchantId === session.merchantId &&
+        (session.population === 'merchant-user' || merchantState === 'active')
+      : session.merchantId === null;
     if (
       session.marketId !== market.marketId ||
       session.transport !== credential.transport ||

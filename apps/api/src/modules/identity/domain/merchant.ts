@@ -2,8 +2,22 @@ import { err, ok } from '@mondapac-drive/shared-kernel';
 import type { Id, MarketId, Result, Temporal } from '@mondapac-drive/shared-kernel';
 import { isWellFormedText } from './well-formed-text';
 
-/** A merchant is active or suspended; a suspended merchant's keys stop working. */
-export const MERCHANT_STATES = ['active', 'suspended'] as const;
+/**
+ * Where a merchant stands (package 106). A store that signed up itself starts
+ * `pending-verification`, becomes `pending-approval` (approval mode) or `active` once its owner's
+ * address is verified, and an admin may decline it. Only an `active` merchant books; a suspended
+ * merchant's keys stop working.
+ */
+export const MERCHANT_STATES = [
+  'pending-verification',
+  'pending-approval',
+  'active',
+  'suspended',
+  'declined',
+] as const;
+export const MERCHANT_SIGNUP_SOURCES = ['admin', 'self'] as const;
+export type MerchantSignupSource = (typeof MERCHANT_SIGNUP_SOURCES)[number];
+export const MAX_DECLINE_REASON = 500;
 export type MerchantStateCode = (typeof MERCHANT_STATES)[number];
 
 /** Why a merchant name was refused. */
@@ -42,6 +56,12 @@ export function parseMerchantName(raw: unknown): Result<string, MerchantNameInva
   return ok(name);
 }
 
+/** A store's contact phone: digits with an optional leading plus, spaces dropped; or null. */
+export function parsePhone(raw: string): string | null {
+  const compact = raw.replace(/[\s().-]/g, '');
+  return /^\+?[0-9]{6,20}$/.test(compact) ? compact : null;
+}
+
 /** The state of a {@link Merchant}. */
 export interface MerchantState {
   readonly id: Id<'Merchant'>;
@@ -51,6 +71,11 @@ export interface MerchantState {
   readonly stateChangedAt: Temporal.Instant;
   readonly version: number;
   readonly createdAt: Temporal.Instant;
+  readonly businessNumber: string | null;
+  /** Personal. */
+  readonly contactPhone: string | null;
+  readonly signupSource: MerchantSignupSource;
+  readonly declineReason: string | null;
 }
 
 /** A state that breaks an invariant: a bug of the caller or a corrupt row. */
@@ -63,7 +88,9 @@ export class MerchantInvariantError extends Error {
 
 /** The state change was refused: the merchant is already in that state. */
 export type MerchantStateRefused =
-  { readonly code: 'merchant.already-suspended' } | { readonly code: 'merchant.already-active' };
+  | { readonly code: 'merchant.already-suspended' }
+  | { readonly code: 'merchant.already-active' }
+  | { readonly code: 'merchant.state-invalid' };
 
 /**
  * The `Merchant` aggregate (Drive; the marketplace's `SellerAccess`, reduced to what Drive
@@ -106,6 +133,38 @@ export class Merchant {
         stateChangedAt: now,
         version: 1,
         createdAt: now,
+        businessNumber: null,
+        contactPhone: null,
+        signupSource: 'admin',
+        declineReason: null,
+      },
+      null,
+    );
+  }
+
+  /** A store that signed itself up: it waits for its owner's address to be verified. */
+  static signUp(input: {
+    readonly id: Id<'Merchant'>;
+    readonly marketId: MarketId;
+    readonly name: string;
+    readonly businessNumber: string | null;
+    readonly contactPhone: string | null;
+    readonly now: Temporal.Instant;
+  }): Merchant {
+    const { id, marketId, name, businessNumber, contactPhone, now } = input;
+    return new Merchant(
+      {
+        id,
+        marketId,
+        name,
+        state: 'pending-verification',
+        stateChangedAt: now,
+        version: 1,
+        createdAt: now,
+        businessNumber,
+        contactPhone,
+        signupSource: 'self',
+        declineReason: null,
       },
       null,
     );
@@ -128,6 +187,7 @@ export class Merchant {
   /** `active` → `suspended`. */
   suspend(now: Temporal.Instant): Result<void, MerchantStateRefused> {
     if (this.#state.state === 'suspended') return err({ code: 'merchant.already-suspended' });
+    if (this.#state.state !== 'active') return err({ code: 'merchant.state-invalid' });
     this.change('suspended', now);
     return ok(undefined);
   }
@@ -135,8 +195,56 @@ export class Merchant {
   /** `suspended` → `active`. */
   reinstate(now: Temporal.Instant): Result<void, MerchantStateRefused> {
     if (this.#state.state === 'active') return err({ code: 'merchant.already-active' });
+    if (this.#state.state !== 'suspended') return err({ code: 'merchant.state-invalid' });
     this.change('active', now);
     return ok(undefined);
+  }
+
+  /**
+   * The owner's address was verified. In approval mode the store now waits for an admin; in every
+   * other mode in which it could sign up, it is active. Only from `pending-verification`.
+   */
+  verify(needsApproval: boolean, now: Temporal.Instant): Result<void, MerchantStateRefused> {
+    if (this.#state.state !== 'pending-verification') {
+      return err({ code: 'merchant.state-invalid' });
+    }
+    this.change(needsApproval ? 'pending-approval' : 'active', now);
+    return ok(undefined);
+  }
+
+  /** `pending-approval` → `active`, by an admin. */
+  approve(now: Temporal.Instant): Result<void, MerchantStateRefused> {
+    if (this.#state.state !== 'pending-approval') return err({ code: 'merchant.state-invalid' });
+    this.change('active', now);
+    return ok(undefined);
+  }
+
+  /** A sign-up an admin turns down, verified or not, with the reason the owner sees. */
+  decline(reason: string, now: Temporal.Instant): Result<void, MerchantStateRefused> {
+    const from = this.#state.state;
+    if (from !== 'pending-approval' && from !== 'pending-verification') {
+      return err({ code: 'merchant.state-invalid' });
+    }
+    this.change('declined', now);
+    this.#state = Object.freeze({ ...this.#state, declineReason: reason });
+    return ok(undefined);
+  }
+
+  /** The owner changes the store's name or phone; or a newer sign-up replaces an unverified one. */
+  edit(changes: {
+    readonly name?: string;
+    readonly contactPhone?: string | null;
+    readonly businessNumber?: string | null;
+  }): void {
+    this.#state = Object.freeze({
+      ...this.#state,
+      name: changes.name ?? this.#state.name,
+      contactPhone:
+        changes.contactPhone === undefined ? this.#state.contactPhone : changes.contactPhone,
+      businessNumber:
+        changes.businessNumber === undefined ? this.#state.businessNumber : changes.businessNumber,
+      version: this.#state.version + 1,
+    });
   }
 
   /**
@@ -177,7 +285,20 @@ export interface MerchantMembership {
   readonly createdAt: Temporal.Instant;
 }
 
-/** The founding membership of a merchant's integration account. */
+/** The membership ended: the account no longer acts for the merchant. */
+export function removeMerchantMembership(
+  membership: MerchantMembership,
+  now: Temporal.Instant,
+): MerchantMembership {
+  return Object.freeze({
+    ...membership,
+    state: 'removed',
+    removedAt: now,
+    version: membership.version + 1,
+  });
+}
+
+/** The founding membership of a merchant's integration account, or of a portal person. */
 export function foundMerchantMembership(input: {
   readonly id: Id<'MerchantMembership'>;
   readonly marketId: MarketId;

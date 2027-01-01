@@ -18,7 +18,8 @@
     "admin": [],
     "merchant": [],
     "courier": [],
-    "agent": []
+    "agent": [],
+    "merchant-user": []
   },
   "identity": {
     "password": {
@@ -35,6 +36,10 @@
         "absoluteLifetimeMinutes": 43200
       },
       "agent": {
+        "idleTimeoutMinutes": 30,
+        "absoluteLifetimeMinutes": 720
+      },
+      "merchant-user": {
         "idleTimeoutMinutes": 30,
         "absoluteLifetimeMinutes": 720
       }
@@ -88,6 +93,12 @@
           "sign-in": "https://courier.au.drive.mondapac.test/sign-in",
           "accept-invitation": "https://courier.au.drive.mondapac.test/accept-invitation",
           "reset-password": "https://courier.au.drive.mondapac.test/reset-password"
+        },
+        "merchant-user": {
+          "sign-in": "https://dispatch.au.drive.mondapac.test/merchant/sign-in",
+          "accept-invitation": "https://dispatch.au.drive.mondapac.test/merchant/accept-invitation",
+          "reset-password": "https://dispatch.au.drive.mondapac.test/merchant/reset-password",
+          "verify-email": "https://dispatch.au.drive.mondapac.test/merchant/verify"
         }
       }
     },
@@ -325,7 +336,11 @@
       "unassignedAssumeMinutes": 5,
       "maxDeliveries": 300,
       "etaSource": "osrm",
-      "notify": { "recipient": "off", "merchant": "off", "minDelayMinutes": 10 },
+      "notify": {
+        "recipient": "off",
+        "merchant": "off",
+        "minDelayMinutes": 10
+      },
       "autoRescue": {
         "state": "shadow",
         "minGainMinutes": 5,
@@ -532,9 +547,14 @@
       "dailyCap": 100000,
       "perDay": 3,
       "settleMinutes": 60,
-      "hours": { "from": "06:00", "to": "22:00" }
+      "hours": {
+        "from": "06:00",
+        "to": "22:00"
+      }
     },
-    "statements": { "taxYearStartMonth": 7 },
+    "statements": {
+      "taxYearStartMonth": 7
+    },
     "provider": {
       "accountCountry": "AU",
       "onboardingReturnUrl": "https://drive.mondapac.com/courier/payouts/return",
@@ -583,11 +603,20 @@
     }
   },
   "ai": {
-    "routing": { "dataResidency": "in-market-region", "regions": ["ap-southeast-2", "au"] },
+    "routing": {
+      "dataResidency": "in-market-region",
+      "regions": ["ap-southeast-2", "au"]
+    },
     "stopped": false,
     "capabilities": {},
-    "caps": { "marketDayMicroUsd": 0, "marketMonthMicroUsd": 0, "capabilityDayMicroUsd": {} },
-    "models": { "write": [] },
+    "caps": {
+      "marketDayMicroUsd": 0,
+      "marketMonthMicroUsd": 0,
+      "capabilityDayMicroUsd": {}
+    },
+    "models": {
+      "write": []
+    },
     "outsideRegion": ["anthropic-api"],
     "routes": {}
   },
@@ -607,8 +636,16 @@
       "maxPerCourierPerDay": 3,
       "maxPerPlace": 50
     },
-    "learnedPin": { "enabled": true, "minSamples": 3, "maxSamples": 15, "maxShiftMetres": 300 },
-    "lowConfidence": { "warn": true, "pinGapMetres": 150 }
+    "learnedPin": {
+      "enabled": true,
+      "minSamples": 3,
+      "maxSamples": 15,
+      "maxShiftMetres": 300
+    },
+    "lowConfidence": {
+      "warn": true,
+      "pinGapMetres": 150
+    }
   },
   "forecasting": {
     "state": "shadow",
@@ -621,7 +658,11 @@
     "bufferPercent": 15,
     "minCouriers": 1,
     "events": [],
-    "openShifts": { "minMinutes": 120, "maxPerCourierPerDay": 1, "claimCutoffMinutes": 30 },
+    "openShifts": {
+      "minMinutes": 120,
+      "maxPerCourierPerDay": 1,
+      "claimCutoffMinutes": 30
+    },
     "accuracyDays": 28
   },
   "merchantApi": {
@@ -632,8 +673,14 @@
     "idempotencyHours": 24,
     "defaultPageSize": 25,
     "maxPageSize": 100,
-    "sandbox": { "allowed": false, "enabled": false },
-    "plugins": { "shopify": true, "woocommerce": true },
+    "sandbox": {
+      "allowed": false,
+      "enabled": false
+    },
+    "plugins": {
+      "shopify": true,
+      "woocommerce": true
+    },
     "webhookHosts": []
   },
   "events": {
@@ -693,5 +740,26 @@
       }
     },
     "transcriptRetentionDays": 90
+  },
+  "merchantPortal": {
+    "signUpMode": "approval",
+    "secondFactor": "optional",
+    "businessNumberRequired": true,
+    "features": {
+      "bulkImport": true,
+      "scheduledOrders": true,
+      "apiKeys": true,
+      "webhooks": true,
+      "plugins": true,
+      "billing": false
+    },
+    "maxImportRows": 200,
+    "verifyLinkHours": 24,
+    "inviteLinkHours": 72,
+    "maxTeamMembers": 20,
+    "businessNumber": {
+      "kind": "abn",
+      "label": "merchantPortal.businessNumber.abn"
+    }
   }
 }

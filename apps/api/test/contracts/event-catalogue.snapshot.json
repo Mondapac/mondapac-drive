@@ -422,5 +422,43 @@
       "runId": "id",
       "courierId": "id"
     }
+  },
+  {
+    "type": "identity.email-verification-requested.v1",
+    "aggregateType": "one-time-link",
+    "fields": {
+      "linkId": "id",
+      "accountId": "id"
+    }
+  },
+  {
+    "type": "identity.merchant-notice-requested.v1",
+    "aggregateType": "merchant-notice",
+    "fields": {
+      "accountId": "id",
+      "notice": "enumOf(sign-up-attempted|approved|declined|suspended|reinstated)"
+    }
+  },
+  {
+    "type": "identity.portal-invitation-accepted.v1",
+    "aggregateType": "invitation",
+    "fields": {
+      "invitationId": "id",
+      "accountId": "id"
+    }
+  },
+  {
+    "type": "identity.portal-invitation-issued.v1",
+    "aggregateType": "invitation",
+    "fields": {
+      "invitationId": "id"
+    }
+  },
+  {
+    "type": "identity.portal-invitation-revoked.v1",
+    "aggregateType": "invitation",
+    "fields": {
+      "invitationId": "id"
+    }
   }
 ]

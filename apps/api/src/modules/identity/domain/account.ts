@@ -123,15 +123,15 @@ export class Account {
   static acceptInvitation(input: {
     readonly id: Id<'Account'>;
     readonly marketId: MarketId;
-    readonly population: 'admin' | 'courier';
+    readonly population: 'admin' | 'courier' | 'merchant-user';
     readonly email: EmailAddress;
     readonly displayName: string;
     readonly passwordHash: string;
     readonly now: Temporal.Instant;
   }): Account {
     const { id, marketId, population, email, displayName, passwordHash, now } = input;
-    if (population !== 'admin' && population !== 'courier') {
-      throw new TypeError('Account.acceptInvitation: only admin and courier accounts');
+    if (population !== 'admin' && population !== 'courier' && population !== 'merchant-user') {
+      throw new TypeError('Account.acceptInvitation: only invited populations');
     }
     if (displayName.trim() === '') throw new AccountInvariantError('display-name-required');
     return new Account(
@@ -183,6 +183,72 @@ export class Account {
       },
       null,
     );
+  }
+
+  /**
+   * A store owner who signed up (package 106): active and unverified until the mailed link is
+   * used, so it cannot sign in before then. No event: the verify link's request drives the mail.
+   */
+  static registerMerchantOwner(input: {
+    readonly id: Id<'Account'>;
+    readonly marketId: MarketId;
+    readonly email: EmailAddress;
+    readonly displayName: string;
+    readonly passwordHash: string;
+    readonly now: Temporal.Instant;
+  }): Account {
+    const { id, marketId, email, displayName, passwordHash, now } = input;
+    return new Account(
+      {
+        id,
+        marketId,
+        population: 'merchant-user',
+        email: Object.freeze({ typed: email.typed, normalized: email.normalized }),
+        displayName,
+        status: 'active',
+        emailVerifiedAt: null,
+        signedUpAt: now,
+        createdAt: now,
+        version: 1,
+        credential: Object.freeze({ passwordHash, changedAt: now }),
+      },
+      null,
+    );
+  }
+
+  /**
+   * A portal person's account takes a new name and password: a later sign-up over an unverified
+   * address, or an accepted invitation over an account that left its team. `verified` is true
+   * only when the invitation's link proved the mailbox.
+   */
+  renewPortalCredential(input: {
+    readonly displayName: string;
+    readonly passwordHash: string;
+    readonly verified: boolean;
+    readonly now: Temporal.Instant;
+  }): void {
+    const state = this.#state;
+    if (state.population !== 'merchant-user') {
+      throw new TypeError('Account.renewPortalCredential: portal accounts only');
+    }
+    this.#state = Object.freeze({
+      ...state,
+      displayName: input.displayName,
+      emailVerifiedAt: input.verified ? input.now : state.emailVerifiedAt,
+      signedUpAt: input.now,
+      credential: Object.freeze({ passwordHash: input.passwordHash, changedAt: input.now }),
+      version: state.version + 1,
+    });
+  }
+
+  /** The mailed verification link was used. A no-op when already verified. */
+  verifyEmail(now: Temporal.Instant): void {
+    if (this.#state.emailVerifiedAt !== null) return;
+    this.#state = Object.freeze({
+      ...this.#state,
+      emailVerifiedAt: now,
+      version: this.#state.version + 1,
+    });
   }
 
   /**

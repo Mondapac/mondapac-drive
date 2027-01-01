@@ -31,6 +31,9 @@ export const APP_OPTIONS = {
 /** The payouts provider webhook's path, `payouts/:market/provider-webhook`, with its Market. */
 const PROVIDER_WEBHOOK_PATH = /^\/payouts\/([A-Z][A-Z0-9_]{1,7})\/provider-webhook\/?$/;
 
+/** The merchant portal's CSV import (its Market is in the `x-market-id` header). */
+const MERCHANT_IMPORT_PATH = /^\/merchant-portal\/imports\/?$/;
+
 /** The voice provider's webhook paths, `communications/:market/twilio/*`, with their Market. */
 const TWILIO_WEBHOOK_PATH =
   /^\/communications\/([A-Z][A-Z0-9_]{1,7})\/twilio\/(?:voice|voice\/code|voice\/status|sms)\/?$/;
@@ -84,6 +87,16 @@ export function configureApp(app: NestExpressApplication): void {
       return;
     }
     webhookParser(request, response, next);
+  });
+  // The merchant portal's CSV import (package 106) carries a file of at most 512 KiB as a JSON
+  // string, larger once escaped: a larger limit on a POST to that exact path only.
+  const importParser = json({ limit: '1100kb', strict: true, inflate: false });
+  app.use(function merchantImportParser(request: Request, response: Response, next: NextFunction) {
+    if (request.method !== 'POST' || !MERCHANT_IMPORT_PATH.test(request.path)) {
+      next();
+      return;
+    }
+    importParser(request, response, next);
   });
   // The voice provider posts form fields: parsed on its webhook paths of a hosted Market only.
   const formParser = urlencoded({ extended: false, limit: '64kb', inflate: false });

@@ -13,6 +13,7 @@ import { placesSchema } from './places-config';
 import { FORECASTING_DEFAULTS, forecastingSchema } from './forecasting-config';
 import { communicationsSchema } from './communications-config';
 import { merchantApiSchema } from './merchant-api-config';
+import { merchantPortalSchema } from './merchant-portal-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 const TIME_ZONES = new Set(Intl.supportedValuesOf('timeZone'));
@@ -158,9 +159,18 @@ const linkTargetsSchema = z
         'reset-password': pageUrl,
       })
       .optional(),
+    /** The merchant portal, on the panel's host (package 106). */
+    'merchant-user': z
+      .strictObject({
+        'sign-in': pageUrl,
+        'accept-invitation': pageUrl,
+        'reset-password': pageUrl,
+        'verify-email': pageUrl,
+      })
+      .optional(),
   })
   .superRefine((targets, context) => {
-    const populations = ['admin', 'courier'] as const;
+    const populations = ['admin', 'courier', 'merchant-user'] as const;
     for (const population of populations) {
       const pages = targets[population];
       if (pages === undefined) continue;
@@ -174,6 +184,19 @@ const linkTargetsSchema = z
             code: 'custom',
             message: `a ${population} page must have the origin of the ${population} sign-in page`,
             path: [population, page],
+          });
+        }
+      }
+    }
+    // The merchant portal is a page of the panel app; never a courier host.
+    if (targets['merchant-user'] !== undefined && targets.courier !== undefined) {
+      const hosts = new Set(Object.values(targets.courier).map((url) => hostOf(url)?.hostname));
+      for (const [page, url] of Object.entries(targets['merchant-user'])) {
+        if (hosts.has(hostOf(url)?.hostname)) {
+          context.addIssue({
+            code: 'custom',
+            message: 'a merchant-user page must not share its host name with a courier page',
+            path: ['merchant-user', page],
           });
         }
       }
@@ -226,6 +249,8 @@ const identitySchema = z
        * bounds hold (at most 30 minutes idle, 12 hours absolute, never persistent).
        */
       agent: adminSessionLifetimeSchema.optional(),
+      /** The merchant portal (package 106): the admin panel's bounds hold. */
+      'merchant-user': adminSessionLifetimeSchema.optional(),
     }),
     /**
      * Merchant API keys: how long a key lives from its issue, in days (at most two years). A key
@@ -432,8 +457,10 @@ function hostnameOf(value: string): string | null {
  * name, so the same host on another scheme or port is refused too, with one exception: the agent
  * portal is part of the panel app, so `agent` may list the admin panel's origins.
  */
+const PANEL_APP: ReadonlySet<Population> = new Set(['admin', 'agent', 'merchant-user']);
+/** Two populations served by the panel app may share its host. */
 const panelPair = (one: Population, other: Population): boolean =>
-  (one === 'agent' && other === 'admin') || (one === 'admin' && other === 'agent');
+  PANEL_APP.has(one) && PANEL_APP.has(other);
 
 const allowedOriginsSchema = z
   .strictObject({
@@ -441,6 +468,7 @@ const allowedOriginsSchema = z
     merchant: originList,
     courier: originList,
     agent: originList,
+    'merchant-user': originList,
   })
   .superRefine((lists, context) => {
     POPULATIONS.forEach((population, index) => {
@@ -1329,6 +1357,8 @@ const marketSchema = z
     forecasting: forecastingSchema.default(FORECASTING_DEFAULTS),
     /** The public merchant API v1 and store plugins (package 104, merchant-api-config.ts). */
     merchantApi: merchantApiSchema.optional(),
+    /** The merchant portal for outside stores (package 106, merchant-portal-config.ts). */
+    merchantPortal: merchantPortalSchema.optional(),
     events: eventsSchema,
     /** Number masking and chat (communications-config.ts). */
     communications: communicationsSchema,

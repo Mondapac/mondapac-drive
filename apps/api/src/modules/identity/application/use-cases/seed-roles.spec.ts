@@ -87,7 +87,7 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
   it('creates the default roles of 5.6 with their keys, as shared rows (R9), once', async () => {
     await expect(seedRoles().execute(system, {})).resolves.toEqual({
       ok: true,
-      value: { created: 6, upgraded: 0 },
+      value: { created: 9, upgraded: 0 },
     });
 
     expect(roleOf('platform', 'dispatcher')).toMatchObject({
@@ -133,23 +133,37 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
     expect(roleOf('merchant', 'merchant')).toMatchObject({ kind: 'system', permissionKeys: [] });
     expect(roleOf('courier', 'courier')).toMatchObject({ kind: 'system', permissionKeys: [] });
     expect(roleOf('agent', 'agent')).toMatchObject({ kind: 'system', permissionKeys: [] });
+    // The portal's default store roles (package 106).
+    expect(roleOf('merchant', 'merchant-owner').permissionKeys).toContain(
+      'merchant-portal.team.manage',
+    );
+    expect(roleOf('merchant', 'merchant-manager').permissionKeys).toContain(
+      'delivery.booking.create',
+    );
+    expect(roleOf('merchant', 'merchant-manager').permissionKeys).not.toContain(
+      'merchant-portal.team.manage',
+    );
+    expect(roleOf('merchant', 'merchant-viewer').permissionKeys).toEqual([
+      'delivery.booking.view',
+      'tracking.merchant-link.issue',
+    ]);
     // One identity.role.seeded per created role, as the system, with its kind and version.
-    expect(fakes.audits).toHaveLength(6);
+    expect(fakes.audits).toHaveLength(9);
     expect(new Set(fakes.audits.map((a) => `${a.action}|${a.actor}|${a.marketId}`))).toEqual(
       new Set([`identity.role.seeded|system|${code}`]),
     );
     expect(
       fakes.audits.filter((a) => (a.after as { kind: string }).kind === 'default'),
-    ).toHaveLength(2);
+    ).toHaveLength(5);
 
     // A second run, and a run in the other Market, never touch these rows.
     await expect(seedRoles().execute(system, {})).resolves.toEqual({
       ok: true,
       value: { created: 0, upgraded: 0 },
     });
-    expect(fakes.audits).toHaveLength(6);
+    expect(fakes.audits).toHaveLength(9);
     await seedRoles().execute(testCallContext(other, 'system', 'seed-roles-0002'), {});
-    expect([...fakes.roles.values()].filter((r) => r.marketId === market.marketId)).toHaveLength(6);
+    expect([...fakes.roles.values()].filter((r) => r.marketId === market.marketId)).toHaveLength(9);
   });
 
   it('upgrades a default role key by key, with one seed-applied row (Ali 2026-10-08)', async () => {
@@ -268,7 +282,7 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
 
   it('never downgrades a role stored at a newer version (an older build running), and warns', async () => {
     await seedRoles(
-      seedWith((role) => (role.seedCode === 'operator' ? { ...role, seedVersion: 16 } : role)),
+      seedWith((role) => (role.seedCode === 'operator' ? { ...role, seedVersion: 17 } : role)),
     ).execute(system, {});
     fakes.audits.length = 0;
 
@@ -277,12 +291,12 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
       value: { created: 0, upgraded: 0 },
     });
 
-    expect(roleOf('platform', 'operator').seedVersion).toBe(16);
+    expect(roleOf('platform', 'operator').seedVersion).toBe(17);
     expect(fakes.audits).toEqual([]);
     expect(logged('identity.seed-roles.stored-newer')?.[0]).toMatchObject({
       seedCode: 'operator',
-      storedSeedVersion: 16,
-      seedVersion: 15,
+      storedSeedVersion: 17,
+      seedVersion: 16,
     });
   });
 
@@ -296,7 +310,7 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
       seedWith((role) => (role.seedCode === 'operator' ? { ...role, seedVersion: 16 } : role)),
     ).execute(system, {});
 
-    expect(fakes.roles.get(stored.id)!.seedVersion).toBe(15);
+    expect(fakes.roles.get(stored.id)!.seedVersion).toBe(16);
     expect(fakes.audits).toEqual([]);
     expect(logged('identity.seed-roles.kind-mismatch')).toBeDefined();
   });
@@ -367,7 +381,7 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
 
     await expect(
       seedRoles(
-        seedWith((role) => (role.seedCode === 'operator' ? { ...role, seedVersion: 16 } : role)),
+        seedWith((role) => (role.seedCode === 'operator' ? { ...role, seedVersion: 17 } : role)),
         { roles: racing },
       ).execute(system, {}),
     ).resolves.toEqual({ ok: true, value: { created: 0, upgraded: 0 } });
@@ -390,14 +404,14 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
       seedRoles(
         seedWith((role) =>
           role.seedCode === 'operator' || role.seedCode === 'dispatcher'
-            ? { ...role, seedVersion: 16 }
+            ? { ...role, seedVersion: 17 }
             : role,
         ),
         { audit: refusing },
       ).execute(system, {}),
     ).resolves.toEqual({ ok: false, error: { code: 'seed.incomplete', failed: 1 } });
     // The other upgrade still applied, with its row; the failure is logged by code, no message.
-    expect(roleOf('platform', 'dispatcher').seedVersion).toBe(16);
+    expect(roleOf('platform', 'dispatcher').seedVersion).toBe(17);
     expect(fakes.audits.map((a) => [a.action, a.targetId])).toEqual([
       ['identity.role.seed-applied', roleOf('platform', 'dispatcher').id],
     ]);

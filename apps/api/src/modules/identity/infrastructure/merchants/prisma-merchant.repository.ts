@@ -10,6 +10,7 @@ import {
   Merchant,
   type MerchantMembership,
   type MerchantMembershipStateCode,
+  type MerchantSignupSource,
   type MerchantStateCode,
 } from '../../domain/merchant';
 
@@ -31,6 +32,10 @@ const MERCHANT = {
   stateChangedAt: true,
   version: true,
   createdAt: true,
+  businessNumber: true,
+  contactPhone: true,
+  signupSource: true,
+  declineReason: true,
 } as const;
 
 function restoreMerchant(row: {
@@ -41,6 +46,10 @@ function restoreMerchant(row: {
   stateChangedAt: Date;
   version: number;
   createdAt: Date;
+  businessNumber: string | null;
+  contactPhone: string | null;
+  signupSource: string;
+  declineReason: string | null;
 }): Merchant {
   return Merchant.restore({
     id: row.id as Id<'Merchant'>,
@@ -50,6 +59,10 @@ function restoreMerchant(row: {
     stateChangedAt: toInstant(row.stateChangedAt),
     version: row.version,
     createdAt: toInstant(row.createdAt),
+    businessNumber: row.businessNumber,
+    contactPhone: row.contactPhone,
+    signupSource: row.signupSource as MerchantSignupSource,
+    declineReason: row.declineReason,
   });
 }
 
@@ -77,6 +90,16 @@ export class PrismaMerchantRepository implements MerchantRepository {
     return rows.map(restoreMerchant);
   }
 
+  async listByState(market: MarketContext, state: MerchantStateCode | null): Promise<Merchant[]> {
+    const rows = await this.prisma.tx(market).identityMerchant.findMany({
+      where: { marketId: market.marketId, ...(state === null ? {} : { state }) },
+      select: MERCHANT,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 500,
+    });
+    return rows.map(restoreMerchant);
+  }
+
   async add(market: MarketContext, merchant: Merchant): Promise<void> {
     const state = merchant.state;
     await this.prisma.tx(market).identityMerchant.create({
@@ -89,6 +112,10 @@ export class PrismaMerchantRepository implements MerchantRepository {
         stateChangedAt: toDate(state.stateChangedAt),
         version: state.version,
         createdAt: toDate(state.createdAt),
+        businessNumber: state.businessNumber,
+        contactPhone: state.contactPhone,
+        signupSource: state.signupSource,
+        declineReason: state.declineReason,
       },
       select: { id: true },
     });
@@ -102,8 +129,12 @@ export class PrismaMerchantRepository implements MerchantRepository {
     const { count } = await this.prisma.tx(market).identityMerchant.updateMany({
       where: { marketId: market.marketId, id: state.id, version: expected },
       data: {
+        name: state.name,
         state: state.state,
         stateChangedAt: toDate(state.stateChangedAt),
+        businessNumber: state.businessNumber,
+        contactPhone: state.contactPhone,
+        declineReason: state.declineReason,
         version: state.version,
       },
     });
@@ -158,6 +189,18 @@ export class PrismaMerchantMembershipRepository implements MerchantMembershipRep
       orderBy: { accountId: 'asc' },
     });
     return rows.map((row) => row.accountId as Id<'Account'>);
+  }
+
+  async save(market: MarketContext, membership: MerchantMembership): Promise<void> {
+    const { count } = await this.prisma.tx(market).identityMerchantMembership.updateMany({
+      where: { marketId: market.marketId, id: membership.id, version: membership.version - 1 },
+      data: {
+        state: membership.state,
+        removedAt: membership.removedAt === null ? null : toDate(membership.removedAt),
+        version: membership.version,
+      },
+    });
+    if (count !== 1) throw new StaleAggregateError('merchant-membership', membership.id);
   }
 
   async add(market: MarketContext, membership: MerchantMembership): Promise<void> {

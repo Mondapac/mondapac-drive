@@ -50,6 +50,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'ai',
   'places',
   'merchant-api',
+  'merchant-portal',
 ];
 
 export function isSettingPage(value: string): value is SettingSection {
@@ -218,6 +219,26 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('merchantApi.plugins.shopify', 'toggle', 'api-shopify'),
     field('merchantApi.plugins.woocommerce', 'toggle', 'api-woocommerce'),
     field('merchantApi.webhookHosts', 'hosts', 'api-webhook-hosts'),
+    // Package 106: the merchant portal's sign-up, second factor, features and limits.
+    {
+      ...field('merchantPortal.signUpMode', 'choice', 'portal-sign-up-mode'),
+      choices: ['closed', 'invite', 'approval', 'open'],
+    },
+    {
+      ...field('merchantPortal.secondFactor', 'choice', 'portal-second-factor'),
+      choices: ['off', 'optional', 'required'],
+    },
+    field('merchantPortal.businessNumberRequired', 'toggle', 'portal-business-number'),
+    field('merchantPortal.features.bulkImport', 'toggle', 'portal-bulk-import'),
+    field('merchantPortal.features.scheduledOrders', 'toggle', 'portal-scheduled'),
+    field('merchantPortal.features.apiKeys', 'toggle', 'portal-api-keys'),
+    field('merchantPortal.features.webhooks', 'toggle', 'portal-webhooks'),
+    field('merchantPortal.features.plugins', 'toggle', 'portal-plugins'),
+    field('merchantPortal.features.billing', 'toggle', 'portal-billing'),
+    field('merchantPortal.maxImportRows', 'count', 'portal-import-rows'),
+    field('merchantPortal.maxTeamMembers', 'count', 'portal-team-size'),
+    field('merchantPortal.verifyLinkHours', 'count', 'portal-verify-hours'),
+    field('merchantPortal.inviteLinkHours', 'count', 'portal-invite-hours'),
     // Delay alerts and rescue (package 96).
     { ...field('dispatch.etaWatch.state', 'choice', 'eta-watch-state'), choices: ['off', 'on'] },
     field('dispatch.etaWatch.intervalSeconds', 'seconds', 'eta-watch-interval'),
@@ -586,6 +607,27 @@ export function cardsOf(
         ...card('api-sandbox', named('merchantApi.sandbox.enabled')),
         ...card('api-plugins', having('merchantApi.plugins.')),
         ...card('api-hosts', named('merchantApi.webhookHosts')),
+      ];
+    case 'merchant-portal':
+      return [
+        ...card(
+          'portal-access',
+          named(
+            'merchantPortal.signUpMode',
+            'merchantPortal.secondFactor',
+            'merchantPortal.businessNumberRequired',
+          ),
+        ),
+        ...card('portal-features', having('merchantPortal.features.')),
+        ...card(
+          'portal-limits',
+          named(
+            'merchantPortal.maxImportRows',
+            'merchantPortal.maxTeamMembers',
+            'merchantPortal.verifyLinkHours',
+            'merchantPortal.inviteLinkHours',
+          ),
+        ),
       ];
     case 'eta-watch': {
       const who = having('dispatch.etaWatch.notify.');

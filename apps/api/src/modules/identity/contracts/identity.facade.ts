@@ -12,7 +12,8 @@ export interface ActorDescription {
   readonly merchantId: Id<'Merchant'> | null;
   readonly roleId: string | null;
   readonly permissionKeys: readonly string[];
-  readonly merchantState: 'active' | 'suspended' | null;
+  readonly merchantState:
+    'pending-verification' | 'pending-approval' | 'active' | 'suspended' | 'declined' | null;
   readonly secondFactorActive: boolean;
 }
 

@@ -84,7 +84,29 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     // Demand forecast (handoff 100): open a shift for gig couriers from a gap
     // (forecasting.open-shift.manage, audited; only while the forecast is on).
     'forecasting/admin/open-shifts',
+    // Merchant portal (package 106), its own population: sign-in (with the code step), sign-out,
+    // the second factor and a password reset; anonymous sign-up, email verification and
+    // invitation; and the portal's commands.
+    'identity/merchant-user/sign-in',
+    'identity/merchant-user/sign-in/second-factor',
+    'identity/merchant-user/sign-out',
+    'identity/merchant-user/second-factor/enrol',
+    'identity/merchant-user/second-factor/confirm',
+    'identity/merchant-user/second-factor/remove',
+    'identity/merchant-user/password-reset',
+    'identity/merchant-user/password-reset/confirm',
+    'merchant-portal/public/sign-up',
+    'merchant-portal/public/verify-email',
+    'merchant-portal/public/accept-invitation',
+    'merchant-portal/team/invitations',
+    'merchant-portal/quotes',
+    'merchant-portal/deliveries',
+    'merchant-portal/imports',
+    'merchant-portal/keys',
+    'merchant-portal/webhooks',
   ]),
+  // Merchant portal: the business's own details; one delivery's drop-off instructions (below).
+  PATCH: new Set(['merchant-portal/me/merchant']),
 };
 
 /**
@@ -204,7 +226,18 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'places/admin/places/:id/notes/:id/hide',
     // Demand forecast (handoff 100): cancel an open shift before it starts (audited).
     'forecasting/admin/open-shifts/:id/cancel',
+    // Merchant portal (package 106): team, deliveries, keys and webhooks of one's own merchant.
+    'merchant-portal/team/:id/remove',
+    'merchant-portal/deliveries/:id/cancel',
+    'merchant-portal/keys/:id/revoke',
+    'merchant-portal/webhooks/:id/rotate-secret',
+    'merchant-portal/webhooks/:id/disable',
+    // Admins (merchant-portal.merchant.review): approve or decline a sign-up, invite an owner.
+    'merchant-portal/admin/merchants/:id/approve',
+    'merchant-portal/admin/merchants/:id/decline',
+    'merchant-portal/admin/merchants/:id/invite-owner',
   ],
+  PATCH: ['merchant-portal/deliveries/:id/instructions'],
   PUT: [
     'identity/admin/roles/:id',
     'fleet/admin/couriers/:id/tax-registration',
@@ -212,6 +245,9 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // Public merchant API (package 104): the scopes and request limit of one API key
     // (identity.merchant-api-key.issue, protected, audited).
     'merchant-api/admin/merchants/:id/keys/:id/profile',
+    // Merchant portal (package 106): a member's role and a webhook's event types.
+    'merchant-portal/team/:id/role',
+    'merchant-portal/webhooks/:id/event-types',
   ],
   DELETE: [
     'identity/admin/roles/:id',
@@ -219,6 +255,8 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // or forget its learned pin and samples.
     'places/admin/places/:id/access-code',
     'places/admin/places/:id/pin',
+    // Merchant portal: withdraw a pending team invitation.
+    'merchant-portal/team/invitations/:id',
   ],
   GET: [
     // Drive live map: a delivery's breadcrumb trail.
@@ -383,6 +421,13 @@ export type RelayLog = (line: Record<string, string | number>) => void;
 const stdoutLog: RelayLog = (line) => console.log(JSON.stringify(line));
 
 const MAX_BODY_BYTES = 16 * 1024;
+/**
+ * The paths with a larger body: the portal's CSV import is a file of up to 512 KB inside a JSON
+ * string, whose escapes can make it about twice as long.
+ */
+const LARGE_BODIES: Readonly<Record<string, number>> = {
+  'merchant-portal/imports': 1100 * 1024,
+};
 
 /** A server-sent event stream crosses as a stream: the relay never buffers it. */
 const EVENT_STREAM = /^text\/event-stream\b/i;
@@ -489,12 +534,13 @@ export async function relay(
     // A browser sends no Origin on a same-origin GET; Sec-Fetch-Site is set by it alone.
     return jsonError(403, 'request.csrf');
   }
+  const maxBytes = LARGE_BODIES[target] ?? MAX_BODY_BYTES;
   const declared = Number(request.headers.get('content-length') ?? 0);
-  if (declared > MAX_BODY_BYTES) return jsonError(413, 'request.too-large');
+  if (declared > maxBytes) return jsonError(413, 'request.too-large');
   let body: string | undefined;
   if (request.method !== 'GET') {
     // Read the stream with a hard cap, so a chunked body without Content-Length is refused too.
-    const read = await readCapped(request, MAX_BODY_BYTES);
+    const read = await readCapped(request, maxBytes);
     if (read === null) return jsonError(413, 'request.too-large');
     body = read;
   }

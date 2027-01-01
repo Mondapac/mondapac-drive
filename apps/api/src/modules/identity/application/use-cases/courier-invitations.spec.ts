@@ -1,3 +1,4 @@
+import { MERCHANT_PORTAL_CLOSED } from '../../../../platform/market-config/merchant-portal-config';
 import { parseId, Temporal } from '@mondapac-drive/shared-kernel';
 import type { Id } from '@mondapac-drive/shared-kernel';
 import {
@@ -124,6 +125,8 @@ describe.each(TEST_MARKETS)('courier invitations in market %s', (code) => {
         merchants: fakes.merchantRepository,
         grants: fakes.grantReader,
         effectiveKeys,
+        policy: { merchantPortal: () => MERCHANT_PORTAL_CLOSED },
+        factors: fakes.factorRepository,
       }),
     );
     const deps = {

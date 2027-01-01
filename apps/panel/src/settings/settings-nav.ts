@@ -347,6 +347,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.operations.manage'],
       },
+      // The merchant portal for outside stores (package 106).
+      {
+        id: 'merchant-portal',
+        labelKey: 'settings.hub.link.merchant-portal',
+        keywordsKey: 'settings.hub.words.merchant-portal',
+        descriptionKey: 'settings.hub.about.merchant-portal',
+        href: '/settings/merchant-portal',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
     ],
   },
 ];

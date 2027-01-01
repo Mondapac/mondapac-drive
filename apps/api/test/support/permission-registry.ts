@@ -11,6 +11,7 @@ import { DELIVERY_PERMISSIONS } from '../../src/modules/delivery/contracts/permi
 import { DISPATCH_PERMISSIONS } from '../../src/modules/dispatch/contracts/permissions';
 import { FLEET_PERMISSIONS } from '../../src/modules/fleet/contracts/permissions';
 import { IDENTITY_PERMISSIONS } from '../../src/modules/identity/contracts/permissions';
+import { MERCHANT_PORTAL_PERMISSIONS } from '../../src/modules/merchant-portal/contracts/permissions';
 import { NOTIFICATIONS_PERMISSIONS } from '../../src/modules/notifications/contracts/permissions';
 import { PAYOUTS_PERMISSIONS } from '../../src/modules/payouts/contracts/permissions';
 import { PLACES_PERMISSIONS } from '../../src/modules/places/contracts/permissions';
@@ -41,6 +42,7 @@ export function realPermissionRegistry(): PermissionRegistry {
   registry.register('forecasting', FORECASTING_PERMISSIONS);
   registry.register('settings', SETTINGS_PERMISSIONS);
   registry.register('communications', COMMUNICATIONS_PERMISSIONS);
+  registry.register('merchant-portal', MERCHANT_PORTAL_PERMISSIONS);
   registry.seal();
   return registry;
 }

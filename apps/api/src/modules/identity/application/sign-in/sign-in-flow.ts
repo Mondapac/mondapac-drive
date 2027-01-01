@@ -20,6 +20,7 @@ import {
   type ThrottleRule,
 } from '../../domain/throttle';
 import type { AccountRepository } from '../ports/account.repository';
+import type { PortalSignInStep, PortalSignInStepOutcome } from './portal-second-step';
 import type { IdentityMarketPolicy } from '../ports/identity-market-policy';
 import type { PasswordHasher, PasswordHasherBusy } from '../ports/password-hasher';
 import type { SessionRepository } from '../ports/session.repository';
@@ -49,7 +50,7 @@ export interface SignInClient {
  * The populations that sign in with a password: a courier or an agent alone, an admin with a
  * factor.
  */
-type FlowPopulation = 'admin' | 'courier' | 'agent';
+type FlowPopulation = 'admin' | 'courier' | 'agent' | 'merchant-user';
 
 /**
  * A new courier or agent session. A courier's token goes to the courier app in the answer's body
@@ -94,12 +95,14 @@ type Refused =
 type Closed =
   | { readonly kind: 'signed-in'; readonly session: Session }
   | { readonly kind: 'admin-step'; readonly step: AdminSecondStepOutcome }
+  | { readonly kind: 'portal-step'; readonly step: PortalSignInStepOutcome }
   | { readonly kind: 'refused'; readonly code: Refused };
 
 /** What the reservation and closing units of one attempt produce, for every population. */
 type Outcome =
   | { readonly kind: 'signed-in'; readonly value: SignedIn }
-  | { readonly kind: 'admin-step'; readonly step: AdminSecondStepOutcome };
+  | { readonly kind: 'admin-step'; readonly step: AdminSecondStepOutcome }
+  | { readonly kind: 'portal-step'; readonly step: PortalSignInStepOutcome };
 
 const UNAVAILABLE = Object.freeze({ code: 'access.unavailable' as const });
 
@@ -139,7 +142,11 @@ export class SignInFlow {
     private readonly population: FlowPopulation,
     private readonly deps: SignInDependencies,
     private readonly adminStep: AdminSecondStep | null = null,
+    private readonly portalStep: PortalSignInStep | null = null,
   ) {
+    if ((population === 'merchant-user') !== (portalStep !== null)) {
+      throw new Error('SignInFlow: the portal step is for, and only for, a portal sign-in');
+    }
     if ((population === 'admin') !== (adminStep !== null)) {
       throw new Error('SignInFlow: the admin step is for, and only for, the admin population');
     }
@@ -152,8 +159,8 @@ export class SignInFlow {
     password: string,
     client: SignInClient,
   ): Promise<Result<SignedIn, SignInRefusal>> {
-    if (this.population === 'admin') {
-      throw new Error('SignInFlow: an admin signs in through runAdmin (AC 10)');
+    if (this.population === 'admin' || this.population === 'merchant-user') {
+      throw new Error('SignInFlow: this population signs in through its own second step');
     }
     const outcome = await this.#run(context, email, password, client, null);
     if (!outcome.ok) return outcome;
@@ -176,6 +183,23 @@ export class SignInFlow {
     const outcome = await this.#run(context, email, password, client, adminPolicy);
     if (!outcome.ok) return outcome;
     if (outcome.value.kind !== 'admin-step') throw new Error('SignInFlow: an admin session');
+    return ok(outcome.value.step);
+  }
+
+  /**
+   * A store's person (package 106): a session, a second-factor challenge when they enrolled one,
+   * or a refusal. `policy` was read before any unit.
+   */
+  async runPortal(
+    context: CallContext,
+    email: EmailAddress,
+    password: string,
+    client: SignInClient,
+  ): Promise<Result<PortalSignInStepOutcome, SignInRefusal>> {
+    if (this.population !== 'merchant-user') throw new Error('SignInFlow: runPortal is the portal');
+    const outcome = await this.#run(context, email, password, client, null);
+    if (!outcome.ok) return outcome;
+    if (outcome.value.kind !== 'portal-step') throw new Error('SignInFlow: a portal step');
     return ok(outcome.value.step);
   }
 
@@ -290,6 +314,9 @@ export class SignInFlow {
       : this.adminStep !== null
         ? this.adminStep.issueToken()
         : this.deps.tokens.issue();
+    // A portal sign-in may end at a challenge instead: its token is minted here too.
+    const portalChallenge =
+      matches && this.portalStep !== null ? this.portalStep.issueToken() : null;
 
     // Step 4: the closing unit (HF11).
     const closed = await this.#failClosed(context, 'closing', () =>
@@ -357,6 +384,27 @@ export class SignInFlow {
           await accounts.save(market, current);
         }
         if (lifetime === null) throw new Error('SignInFlow: no lifetime for a session');
+        if (this.portalStep !== null) {
+          const step = await this.portalStep.decide(
+            context,
+            current,
+            { session: issued, challenge: portalChallenge! },
+            lifetime,
+            client.device ?? null,
+            now,
+          );
+          // A removed member or a factor locked by HF2: recorded, no session.
+          if (step === null) return refuse('credentials.invalid');
+          await this.record(
+            context,
+            client,
+            accountId,
+            step.code,
+            step.code === 'signed-in' ? step.sessionId : null,
+            now,
+          );
+          return ok({ kind: 'portal-step', step });
+        }
         const session = openSession({
           id: this.deps.ids.next<'Session'>(),
           marketId: market.marketId,
@@ -377,6 +425,7 @@ export class SignInFlow {
     const outcome = closed.value;
     if (outcome.kind === 'refused') return err({ code: outcome.code });
     if (outcome.kind === 'admin-step') return ok({ kind: 'admin-step', step: outcome.step });
+    if (outcome.kind === 'portal-step') return ok({ kind: 'portal-step', step: outcome.step });
     return ok({
       kind: 'signed-in',
       value: {

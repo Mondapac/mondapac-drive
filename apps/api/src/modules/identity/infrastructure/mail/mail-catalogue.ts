@@ -46,6 +46,34 @@ export const MAIL_KEYS = [
   'identity.mail.second-factor-changed.admin.body.replaced',
   'identity.mail.second-factor-changed.admin.body.reset',
   'identity.mail.second-factor-changed.admin.body.locked',
+  'identity.mail.reset-password.merchant-user.subject',
+  'identity.mail.reset-password.merchant-user.heading',
+  'identity.mail.reset-password.merchant-user.body',
+  'identity.mail.reset-password.merchant-user.action',
+  'identity.mail.password-changed.merchant-user.subject',
+  'identity.mail.password-changed.merchant-user.heading',
+  'identity.mail.password-changed.merchant-user.body',
+  'identity.mail.invitation.merchant-user.subject',
+  'identity.mail.invitation.merchant-user.heading',
+  'identity.mail.invitation.merchant-user.body',
+  'identity.mail.invitation.merchant-user.action',
+  'identity.mail.verify-email.merchant-user.subject',
+  'identity.mail.verify-email.merchant-user.heading',
+  'identity.mail.verify-email.merchant-user.body',
+  'identity.mail.verify-email.merchant-user.action',
+  'identity.mail.second-factor-changed.merchant-user.subject',
+  'identity.mail.second-factor-changed.merchant-user.heading',
+  'identity.mail.second-factor-changed.merchant-user.body.replaced',
+  'identity.mail.second-factor-changed.merchant-user.body.reset',
+  'identity.mail.second-factor-changed.merchant-user.body.locked',
+  'identity.mail.merchant-notice.merchant-user.subject',
+  'identity.mail.merchant-notice.merchant-user.heading',
+  'identity.mail.merchant-notice.merchant-user.body.sign-up-attempted',
+  'identity.mail.merchant-notice.merchant-user.body.approved',
+  'identity.mail.merchant-notice.merchant-user.body.declined',
+  'identity.mail.merchant-notice.merchant-user.body.suspended',
+  'identity.mail.merchant-notice.merchant-user.body.reinstated',
+  'identity.mail.common.account-line.merchant-user',
   'identity.mail.common.account-line.admin',
   'identity.mail.common.account-line.courier',
   'identity.mail.common.ignore',
@@ -112,6 +140,7 @@ export class CatalogueMailComposer implements IdentityMailComposer {
     if (
       mail.template === 'reset-password' ||
       mail.template === 'enrol-second-factor' ||
+      mail.template === 'verify-email' ||
       mail.template === 'invitation'
     ) {
       values['duration'] = formatDuration(locale, mail.lifetimeMinutes);
@@ -119,6 +148,7 @@ export class CatalogueMailComposer implements IdentityMailComposer {
     const notice =
       mail.template === 'password-changed' ||
       mail.template === 'second-factor-changed' ||
+      mail.template === 'merchant-notice' ||
       mail.template === 'other-sessions-signed-out';
     if (notice) {
       // A notice says when (`ux.md` 3.4): in the Market's zone, the fallback of ADR-0005, since
@@ -141,7 +171,12 @@ export class CatalogueMailComposer implements IdentityMailComposer {
       throw new Error(`identity has no account line for the ${mail.population} population`);
     }
     // The second-factor notice has one body per change (slice 7b).
-    const body = mail.template === 'second-factor-changed' ? `body.${mail.change}` : 'body';
+    const body =
+      mail.template === 'second-factor-changed'
+        ? `body.${mail.change}`
+        : mail.template === 'merchant-notice'
+          ? `body.${mail.notice}`
+          : 'body';
     // E13 and the factor notice have no button: "if this wasn't you" in place of "ignore this".
     const action = notice ? [] : [`${line(key('action'))}: ${(mail as { url: string }).url}`];
     const closing: MailKey[] = notice

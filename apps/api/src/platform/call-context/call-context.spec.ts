@@ -71,11 +71,24 @@ class AgentController {
   sessionRoute(this: void): void {}
 }
 
+@RoutePopulation('merchant-user')
+@Controller('merchant-user')
+class MerchantUserController {
+  anonymousRoute(this: void): void {}
+  @ReadsSession()
+  sessionRoute(this: void): void {}
+}
+
+/** The populations whose credential is a cookie of the panel app. */
+const isCookie = (population: Population): boolean =>
+  population === 'admin' || population === 'agent' || population === 'merchant-user';
+
 const CONTROLLER_OF: Readonly<Record<Population, typeof AdminController>> = {
   admin: AdminController,
   merchant: MerchantController,
   courier: CourierController,
   agent: AgentController,
+  'merchant-user': MerchantUserController,
 };
 
 /** The populations whose credential is an `Authorization: Bearer` header. */
@@ -146,7 +159,10 @@ const actorOfPopulation = (market: MarketContext, population: Population): Authe
     population,
     accountId: id('01990000-0000-7000-8000-000000000001'),
     sessionId: id('01990000-0000-7000-8000-00000000a001'),
-    merchantId: population === 'merchant' ? id('01990000-0000-7000-8000-00000000b001') : null,
+    merchantId:
+      population === 'merchant' || population === 'merchant-user'
+        ? id('01990000-0000-7000-8000-00000000b001')
+        : null,
   });
 
 class FakeAuthenticator implements Authenticator {
@@ -456,10 +472,9 @@ describe.each(TEST_MARKETS)('the actor and CallContext of a request in %s', (cod
       for (const other of POPULATIONS.filter((p) => p !== population)) {
         authenticator.answer = other;
         const req = request({
-          headers:
-            population === 'admin' || population === 'agent'
-              ? { cookie: cookieOf(population) }
-              : { authorization: BEARER },
+          headers: isCookie(population)
+            ? { cookie: cookieOf(population) }
+            : { authorization: BEARER },
         });
 
         await expect(
@@ -532,7 +547,7 @@ describe.each(TEST_MARKETS)('the actor and CallContext of a request in %s', (cod
               method: 'POST',
               headers: {
                 'sec-fetch-site': site,
-                ...(population === 'admin' || population === 'agent'
+                ...(isCookie(population)
                   ? {
                       // The agent portal is a page of the admin panel's app.
                       origin: originOf('admin'),
@@ -677,7 +692,16 @@ describe.each(TEST_MARKETS)('the actor and CallContext of a request in %s', (cod
               const config = markets.get(marketId);
               return [
                 marketId,
-                { ...config, allowedOrigins: { admin: [], merchant: [], courier: [], agent: [] } },
+                {
+                  ...config,
+                  allowedOrigins: {
+                    admin: [],
+                    merchant: [],
+                    courier: [],
+                    agent: [],
+                    'merchant-user': [],
+                  },
+                },
               ] as const;
             }),
           ),

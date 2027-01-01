@@ -1,3 +1,4 @@
+import { MERCHANT_PORTAL_CLOSED } from '../../../../platform/market-config/merchant-portal-config';
 import { Logger } from '@nestjs/common';
 import { parseId, Temporal } from '@mondapac-drive/shared-kernel';
 import type { Id, MarketContext, Result } from '@mondapac-drive/shared-kernel';
@@ -277,6 +278,8 @@ describe.each(TEST_MARKETS)('ListPlatformRoles in market %s (slice 10a)', (code)
         merchants: fakes.merchantRepository,
         grants: fakes.grantReader,
         effectiveKeys,
+        policy: { merchantPortal: () => MERCHANT_PORTAL_CLOSED },
+        factors: fakes.factorRepository,
       }),
     );
     const roleRepository = {
@@ -363,11 +366,11 @@ describe.each(TEST_MARKETS)('ListPlatformRoles in market %s (slice 10a)', (code)
       roleId: roleOf('operator'),
       kind: 'default',
       seedCode: 'operator',
-      permissionCount: 31,
+      permissionCount: 32,
       grantable: true,
     });
     expect(byId(items, roleOf('operator')).name).toBeNull();
-    expect(byId(items, roleOf('operator')).permissionKeys).toHaveLength(31);
+    expect(byId(items, roleOf('operator')).permissionKeys).toHaveLength(32);
     expect(byId(items, LEAD_ROLE)).toMatchObject({
       kind: 'custom',
       seedCode: null,
@@ -406,7 +409,7 @@ describe.each(TEST_MARKETS)('ListPlatformRoles in market %s (slice 10a)', (code)
     const populationRoles = [...roles.values()]
       .filter((r) => r.scope !== 'platform')
       .map((r) => r.id);
-    expect(populationRoles).toHaveLength(3);
+    expect(populationRoles).toHaveLength(6);
     for (const absent of [...populationRoles, ELSEWHERE_ROLE]) {
       expect(ids).not.toContain(absent);
     }

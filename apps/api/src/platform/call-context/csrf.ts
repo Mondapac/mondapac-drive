@@ -49,6 +49,8 @@ export const ORIGIN_HEADERS_REQUIRED: Readonly<Record<Population, boolean>> = Ob
   courier: false,
   // The agent portal lives in the panel app behind the same BFF as the admin panel.
   agent: true,
+  // So does the merchant portal.
+  'merchant-user': true,
 });
 
 /**

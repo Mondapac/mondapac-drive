@@ -1,3 +1,4 @@
+import { MERCHANT_PORTAL_CLOSED } from '../../../../platform/market-config/merchant-portal-config';
 import { Logger } from '@nestjs/common';
 import { parseId, Temporal } from '@mondapac-drive/shared-kernel';
 import type { Id, MarketContext, Result } from '@mondapac-drive/shared-kernel';
@@ -211,6 +212,10 @@ describe.each(TEST_MARKETS)('role editor in market %s (slice 10)', (code) => {
       name: 'Merchant',
       state: 'active',
       stateChangedAt: START,
+      businessNumber: null,
+      contactPhone: null,
+      signupSource: 'admin',
+      declineReason: null,
       version: 1,
       createdAt: START,
     });
@@ -239,6 +244,8 @@ describe.each(TEST_MARKETS)('role editor in market %s (slice 10)', (code) => {
         merchants: fakes.merchantRepository,
         grants: fakes.grantReader,
         effectiveKeys,
+        policy: { merchantPortal: () => MERCHANT_PORTAL_CLOSED },
+        factors: fakes.factorRepository,
       }),
     );
     const deps: RoleEditorDependencies = {

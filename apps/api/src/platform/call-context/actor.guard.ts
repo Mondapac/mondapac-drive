@@ -39,6 +39,7 @@ export const CREDENTIAL_TRANSPORT: Readonly<Record<Population, SessionTransport>
   merchant: 'api-key',
   courier: 'bearer',
   agent: 'cookie',
+  'merchant-user': 'cookie',
 });
 
 /** `Bearer <token>`, the token in the session alphabet (base64url). Nothing else is accepted. */

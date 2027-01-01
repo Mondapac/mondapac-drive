@@ -8,6 +8,8 @@ import type {
 } from '../../../../platform/authz';
 import type { AccountRepository } from '../ports/account.repository';
 import type { RoleGrantReader } from '../ports/role-grant-reader';
+import type { IdentityMarketPolicy } from '../ports/identity-market-policy';
+import type { SecondFactorRepository } from '../ports/second-factor.repository';
 import type {
   MerchantMembershipRepository,
   MerchantRepository,
@@ -19,6 +21,19 @@ const DENIED: AccessDecision = Object.freeze({
   allowed: false,
   denial: Object.freeze({ code: 'access.denied' }),
 });
+
+/**
+ * What a portal user may still do when their merchant is not active, or when the Market requires
+ * a second factor they have not enrolled: see who they are, leave, and enrol (package 106).
+ */
+export const RESTRICTED_PORTAL_USE_CASES: ReadonlySet<string> = new Set([
+  'identity.describe-actor',
+  'identity.sign-out',
+  'identity.view-portal-account',
+  'identity.view-portal-features',
+  'identity.start-portal-second-factor',
+  'identity.confirm-portal-second-factor',
+]);
 
 export interface AccountAuthorisationCheckDependencies {
   readonly unitOfWork: UnitOfWork;
@@ -32,6 +47,9 @@ export interface AccountAuthorisationCheckDependencies {
    * `effectiveKeysOf` over the permission registry, which the actor summary takes too (N-1).
    */
   readonly effectiveKeys: EffectiveKeyResolver;
+  /** The portal's second-factor setting, for merchant-user actors. */
+  readonly policy: Pick<IdentityMarketPolicy, 'merchantPortal'>;
+  readonly factors: Pick<SecondFactorRepository, 'activeAmong'>;
 }
 
 /**
@@ -41,9 +59,11 @@ export interface AccountAuthorisationCheckDependencies {
  * caches nothing (R4):
  *
  * - the account exists in the actor's Market, has the actor's population and is active;
- * - for the merchant population: the account's active membership is of the actor's merchant,
- *   and that merchant exists and is `active` (a suspended merchant's keys are revoked as well,
- *   so this is the second line);
+ * - for the merchant and merchant-user populations: the account's active membership is of the
+ *   actor's merchant, and that merchant exists and is `active` (a suspended merchant's keys are
+ *   revoked as well, so this is the second line);
+ * - a merchant-user whose merchant is not active, or who owes a required second factor, reaches
+ *   only {@link RESTRICTED_PORTAL_USE_CASES};
  * - `own-resources`: then allowed;
  * - `permissions` allowed only when the actor holds every listed key. The keys are
  *   `effectiveKeysOf` the account's role (its assignment, read in the same unit) over the
@@ -61,7 +81,13 @@ export class AccountAuthorisationCheck implements AuthorisationCheck {
     const rule = declaration.rule;
     if (rule.kind !== 'own-resources' && rule.kind !== 'permissions') return DENIED;
     const required = rule.kind === 'permissions' ? rule.allOf : null;
-    const merchant = actor.population === 'merchant';
+    const portalUser = actor.population === 'merchant-user';
+    const merchant = actor.population === 'merchant' || portalUser;
+    const restrictedAllowed = portalUser && RESTRICTED_PORTAL_USE_CASES.has(declaration.name);
+    const factorDue =
+      portalUser &&
+      !restrictedAllowed &&
+      this.deps.policy.merchantPortal(market).secondFactor === 'required';
     if (merchant !== (actor.merchantId !== null)) return DENIED;
     const read = await this.deps.unitOfWork.run(
       market,
@@ -75,6 +101,9 @@ export class AccountAuthorisationCheck implements AuthorisationCheck {
             actor.merchantId === null
               ? null
               : await this.deps.merchants.findById(market, actor.merchantId),
+          enrolled: factorDue
+            ? (await this.deps.factors.activeAmong(market, [actor.accountId])).has(actor.accountId)
+            : true,
           grant:
             required === null
               ? null
@@ -85,7 +114,7 @@ export class AccountAuthorisationCheck implements AuthorisationCheck {
       { readOnly: true },
     );
     if (!read.ok) return DENIED;
-    const { account, membership, business, grant } = read.value;
+    const { account, membership, business, enrolled, grant } = read.value;
     if (
       account === null ||
       account.state.marketId !== market.marketId ||
@@ -99,10 +128,11 @@ export class AccountAuthorisationCheck implements AuthorisationCheck {
       (membership === null ||
         membership.merchantId !== actor.merchantId ||
         business === null ||
-        !business.isActive)
+        (!business.isActive && !restrictedAllowed))
     ) {
       return DENIED;
     }
+    if (!enrolled) return DENIED;
     if (required === null) return ALLOWED;
     const held = this.deps.effectiveKeys({
       population: actor.population,

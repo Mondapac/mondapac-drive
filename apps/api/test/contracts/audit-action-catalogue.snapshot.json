@@ -584,10 +584,10 @@
     "actors": ["authenticated"],
     "before": null,
     "after": {
-      "fromWeek": "instant",
-      "toWeek": "instant",
       "copied": "integer",
-      "skipped": "integer"
+      "fromWeek": "instant",
+      "skipped": "integer",
+      "toWeek": "instant"
     }
   },
   {
@@ -597,9 +597,9 @@
     "actors": ["authenticated"],
     "before": null,
     "after": {
-      "week": "instant",
+      "couriers": "integer",
       "shifts": "integer",
-      "couriers": "integer"
+      "week": "instant"
     }
   },
   {
@@ -621,8 +621,8 @@
     "before": null,
     "after": {
       "courierId": "id",
-      "startsAt": "instant",
-      "minutes": "integer"
+      "minutes": "integer",
+      "startsAt": "instant"
     }
   },
   {
@@ -677,8 +677,8 @@
     "actors": ["authenticated"],
     "before": null,
     "after": {
-      "startsAt": "instant",
       "minutes": "integer",
+      "startsAt": "instant",
       "wanted": "integer"
     }
   },
@@ -797,7 +797,7 @@
     "after": {
       "accountId": "id",
       "boundSubjectId": "id",
-      "kind": "enumOf(admin|courier)",
+      "kind": "enumOf(admin|courier|merchant-user)",
       "roleId": "id"
     }
   },
@@ -808,7 +808,7 @@
     "actors": ["authenticated", "system"],
     "before": null,
     "after": {
-      "kind": "enumOf(admin|courier)",
+      "kind": "enumOf(admin|courier|merchant-user)",
       "roleId": "id"
     }
   },
@@ -819,7 +819,7 @@
     "actors": ["authenticated"],
     "before": null,
     "after": {
-      "kind": "enumOf(admin|courier)",
+      "kind": "enumOf(admin|courier|merchant-user)",
       "roleId": "id"
     }
   },
@@ -830,7 +830,7 @@
     "actors": ["authenticated", "system"],
     "before": null,
     "after": {
-      "kind": "enumOf(admin|courier)",
+      "kind": "enumOf(admin|courier|merchant-user)",
       "roleId": "id"
     }
   },
@@ -843,7 +843,7 @@
     "after": {
       "accountId": "id",
       "roleId": "id",
-      "state": "enumOf(active|suspended)"
+      "state": "enumOf(pending-verification|pending-approval|active|suspended|declined)"
     }
   },
   {
@@ -852,10 +852,10 @@
     "targetId": "id",
     "actors": ["authenticated"],
     "before": {
-      "state": "enumOf(active|suspended)"
+      "state": "enumOf(pending-verification|pending-approval|active|suspended|declined)"
     },
     "after": {
-      "state": "enumOf(active|suspended)"
+      "state": "enumOf(pending-verification|pending-approval|active|suspended|declined)"
     }
   },
   {
@@ -864,11 +864,11 @@
     "targetId": "id",
     "actors": ["authenticated"],
     "before": {
-      "state": "enumOf(active|suspended)"
+      "state": "enumOf(pending-verification|pending-approval|active|suspended|declined)"
     },
     "after": {
       "revokedSessions": "integer",
-      "state": "enumOf(active|suspended)"
+      "state": "enumOf(pending-verification|pending-approval|active|suspended|declined)"
     }
   },
   {
@@ -1109,7 +1109,7 @@
     "after": {
       "effectiveFrom": "instant",
       "proposedBy": "id",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|forecasting|quote-terms|payouts-instant|communications|merchant-api)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|forecasting|quote-terms|payouts-instant|communications|merchant-api|merchant-portal)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valuesDigest": "listOf(integer, max 8)"
     }
@@ -1123,7 +1123,7 @@
     "after": {
       "effectiveFrom": "instant",
       "resetToDefaults": "boolean",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|forecasting|quote-terms|payouts-instant|communications|merchant-api)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|forecasting|quote-terms|payouts-instant|communications|merchant-api|merchant-portal)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valueCount": "integer",
       "valuesDigest": "listOf(integer, max 8)"
@@ -1187,11 +1187,79 @@
     "actors": ["authenticated"],
     "before": null,
     "after": {
+      "accessCodeCleared": "boolean",
+      "accessCodeSet": "boolean",
       "deliveryId": "id",
       "entrance": "boolean",
-      "parking": "boolean",
-      "accessCodeSet": "boolean",
-      "accessCodeCleared": "boolean"
+      "parking": "boolean"
+    }
+  },
+  {
+    "action": "identity.merchant-team.changed",
+    "targetType": "identity.account",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "merchantId": "id",
+      "removed": "boolean",
+      "roleId": "id"
+    }
+  },
+  {
+    "action": "identity.merchant-user.second-factor",
+    "targetType": "identity.account",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "active": "boolean"
+    }
+  },
+  {
+    "action": "identity.merchant.email-verified",
+    "targetType": "identity.merchant",
+    "targetId": "id",
+    "actors": ["anonymous"],
+    "before": null,
+    "after": {
+      "accountId": "id",
+      "boundSubjectId": "id",
+      "state": "enumOf(pending-verification|pending-approval|active|suspended|declined)"
+    }
+  },
+  {
+    "action": "identity.merchant.profile-updated",
+    "targetType": "identity.merchant",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "accountId": "id"
+    }
+  },
+  {
+    "action": "identity.merchant.reviewed",
+    "targetType": "identity.merchant",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": {
+      "state": "enumOf(pending-verification|pending-approval|active|suspended|declined)"
+    },
+    "after": {
+      "state": "enumOf(pending-verification|pending-approval|active|suspended|declined)"
+    }
+  },
+  {
+    "action": "identity.merchant.signed-up",
+    "targetType": "identity.merchant",
+    "targetId": "id",
+    "actors": ["anonymous"],
+    "before": null,
+    "after": {
+      "accountId": "id",
+      "boundSubjectId": "id",
+      "state": "enumOf(pending-verification|pending-approval|active|suspended|declined)"
     }
   }
 ]

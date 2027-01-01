@@ -28,7 +28,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'operator',
-    seedVersion: 15,
+    seedVersion: 16,
     nameKey: 'identity.role.operator',
     permissionKeys: [
       'identity.admin-account.view',
@@ -73,6 +73,8 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       // Package 90: chat transcripts and reported messages.
       'communications.transcript.view',
       'communications.report.manage',
+      // Package 106: approve, decline and invite the owners of outside stores.
+      'merchant-portal.merchant.review',
     ],
   },
   {

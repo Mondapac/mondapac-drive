@@ -87,7 +87,8 @@ export class SendOtherSessionsSignedOutMail extends UseCase<
       account !== null &&
       population !== undefined &&
       population !== 'merchant' &&
-      population !== 'agent'
+      population !== 'agent' &&
+      population !== 'merchant-user'
     ) {
       const composed = this.deps.composer.compose(market, {
         template: 'other-sessions-signed-out',

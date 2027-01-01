@@ -679,7 +679,10 @@
     },
     "state": {
       "active": "Active",
-      "suspended": "Suspended"
+      "suspended": "Suspended",
+      "pending-verification": "Email not confirmed",
+      "pending-approval": "Waiting for approval",
+      "declined": "Declined"
     },
     "empty": {
       "title": "No merchants yet",
@@ -746,6 +749,45 @@
         "done": "The key “{label}” was revoked."
       },
       "suspended": "This merchant is suspended: reinstate it before issuing a key."
+    },
+    "tabs": {
+      "label": "Show",
+      "all": "All merchants",
+      "waiting": "Waiting for approval"
+    },
+    "owner": {
+      "button": "Invite owner",
+      "title": "Invite the owner of {name}",
+      "send": "Send invitation",
+      "name": "Owner name",
+      "email": "Owner email",
+      "name-required": "Enter the name.",
+      "email-invalid": "Enter a valid email address.",
+      "done": "The owner of {name} was invited."
+    },
+    "waiting": {
+      "caption": "Sign-ups waiting for approval",
+      "column": {
+        "name": "Business",
+        "owner": "Owner email",
+        "number": "Business number",
+        "signed-up": "Signed up",
+        "actions": "Actions"
+      },
+      "empty": {
+        "title": "Nothing to approve",
+        "body": "New sign-ups that need approval show here."
+      },
+      "approve": "Approve",
+      "approve-of": "Approve {name}",
+      "approved": "{name} was approved.",
+      "decline": "Decline",
+      "decline-of": "Decline {name}",
+      "decline-body": "The business cannot use the portal. The owner is emailed.",
+      "declined": "{name} was declined.",
+      "reason": "Reason",
+      "reason-help": "Sent to the owner and kept in the audit log.",
+      "reason-required": "Enter a reason."
     }
   },
   "webhooks": {
@@ -1362,7 +1404,8 @@
         "already-suspended": "This merchant is already suspended.",
         "already-active": "This merchant is already active.",
         "suspended": "This merchant is suspended.",
-        "unknown": "This merchant was not found."
+        "unknown": "This merchant was not found.",
+        "state-invalid": "This sign-up was already decided. Reload the page."
       },
       "api-key": {
         "unknown": "This key was not found or is already revoked."
@@ -3020,7 +3063,8 @@
         "quote-terms": "Quote ETA and validity",
         "payouts-instant": "Cash out now",
         "communications": "Calls and chat",
-        "merchant-api": "Merchant API"
+        "merchant-api": "Merchant API",
+        "merchant-portal": "Merchant portal"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -3049,7 +3093,8 @@
         "quote-terms": "How long a merchant’s quote stays valid and the pickup and drop-off times it shows",
         "payouts-instant": "Couriers move settled earnings to a debit card in minutes, for a fee, with daily limits (needs a second admin)",
         "communications": "Masked calling, delivery chat, quick replies and how long transcripts are kept",
-        "merchant-api": "The public API for other store systems: access, limits, sandbox and plugins"
+        "merchant-api": "The public API for other store systems: access, limits, sandbox and plugins",
+        "merchant-portal": "Who can sign up, two-step sign-in, and what store teams can do in their portal."
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -3078,7 +3123,8 @@
         "quote-terms": "quote, eta, expiry, valid, merchant, marketplace, arrival",
         "payouts-instant": "instant payout cash out debit card fee daily cap minimum hours stripe earnings",
         "communications": "phone, masking, messages, chat, quick replies, sms, blocked words, retention",
-        "merchant-api": "api, developer, shopify, woocommerce, webhook, sandbox, rate limit, integration"
+        "merchant-api": "api, developer, shopify, woocommerce, webhook, sandbox, rate limit, integration",
+        "merchant-portal": "merchants, sign-up, stores, outside shops"
       }
     },
     "optional": "optional",
@@ -3270,7 +3316,10 @@
       "api-limits": "Limits",
       "api-sandbox": "Sandbox",
       "api-plugins": "Store plugins",
-      "api-hosts": "Webhook hosts"
+      "api-hosts": "Webhook hosts",
+      "portal-access": "Sign-up and sign-in",
+      "portal-features": "Features",
+      "portal-limits": "Limits"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3456,7 +3505,20 @@
       "api-sandbox": "Sandbox",
       "api-shopify": "Shopify plugin",
       "api-woocommerce": "WooCommerce plugin",
-      "api-webhook-hosts": "Allowed webhook hosts"
+      "api-webhook-hosts": "Allowed webhook hosts",
+      "portal-sign-up-mode": "Sign-up",
+      "portal-second-factor": "Two-step sign-in",
+      "portal-business-number": "Business number required",
+      "portal-bulk-import": "CSV import",
+      "portal-scheduled": "Scheduled orders",
+      "portal-api-keys": "API keys",
+      "portal-webhooks": "Webhooks",
+      "portal-plugins": "Store plugins page",
+      "portal-billing": "Billing",
+      "portal-import-rows": "Rows per import",
+      "portal-team-size": "Team members per store",
+      "portal-verify-hours": "Email confirmation link (hours)",
+      "portal-invite-hours": "Invitation link (hours)"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3634,7 +3696,20 @@
       "api-sandbox": "Test keys and a simulated courier. Works only where the Market file allows a sandbox.",
       "api-shopify": "Offered in the panel and the docs.",
       "api-woocommerce": "Offered in the panel and the docs.",
-      "api-webhook-hosts": "One host per line; its sub-domains are included. Empty: any public host."
+      "api-webhook-hosts": "One host per line; its sub-domains are included. Empty: any public host.",
+      "portal-sign-up-mode": "Who can create a merchant account.",
+      "portal-second-factor": "For people of a store.",
+      "portal-business-number": "Ask for it at sign-up.",
+      "portal-bulk-import": "Book many orders from a file.",
+      "portal-scheduled": "Book into a time window.",
+      "portal-api-keys": "Owners create keys for their systems.",
+      "portal-webhooks": "Owners receive delivery events.",
+      "portal-plugins": "Shopify and WooCommerce instructions.",
+      "portal-billing": "Wallet and invoices in the portal, when available.",
+      "portal-import-rows": "1 to 1000.",
+      "portal-team-size": "1 to 200.",
+      "portal-verify-hours": "1 to 72.",
+      "portal-invite-hours": "1 to 168."
     },
     "day": {
       "mon": "Monday",
@@ -3773,6 +3848,17 @@
       "comms-callback": {
         "dispatcher": "Put them through to dispatch",
         "message": "Play a message"
+      },
+      "portal-sign-up-mode": {
+        "closed": "Closed: no sign-up and no invitations",
+        "invite": "Invitation only",
+        "approval": "Self sign-up, then an admin approves",
+        "open": "Self sign-up, active after email confirmation"
+      },
+      "portal-second-factor": {
+        "off": "Off",
+        "optional": "Optional",
+        "required": "Required"
       }
     },
     "windows": {
@@ -6012,6 +6098,590 @@
       "on": "Enabled",
       "off": "Disabled",
       "unknown": "Unknown"
+    }
+  },
+  "merchantPortal": {
+    "name": "Merchant portal",
+    "badge": "Merchant account",
+    "showcase": {
+      "title": "Send orders out with Mondapac Drive",
+      "cards": {
+        "one": {
+          "name": "Book a delivery",
+          "detail": "One at a time or from a CSV file"
+        },
+        "two": {
+          "name": "Follow it live",
+          "detail": "Tracking links and proof of delivery"
+        },
+        "three": {
+          "name": "Connect your store",
+          "detail": "API keys, webhooks and plugins"
+        }
+      }
+    },
+    "nav": {
+      "home": "Home",
+      "book": "Book a delivery",
+      "import": "Import orders",
+      "deliveries": "Deliveries",
+      "team": "Team",
+      "developers": "Developers",
+      "account": "Account"
+    },
+    "common": {
+      "keep": "Keep it"
+    },
+    "sign-in": {
+      "page-title": "Merchant sign in",
+      "title": "Sign in to your store",
+      "submit": "Sign in",
+      "missing": "Enter your email address and password.",
+      "forgot": "Forgot your password?",
+      "sign-up": "New here? Create a merchant account",
+      "code-title": "Two-step sign-in",
+      "code": "Code",
+      "code-help": "The 6-digit code from your authenticator app, or a recovery code.",
+      "code-missing": "Enter the code.",
+      "verify": "Verify",
+      "notice": {
+        "session-ended": "Your session ended. Sign in again.",
+        "signed-out": "You signed out.",
+        "password-changed": "Your password was changed. Sign in with the new one.",
+        "account-ready": "Your account is ready. Sign in.",
+        "verified": "Your email is confirmed. Sign in.",
+        "joined": "You joined the team. Sign in with your email address and password."
+      }
+    },
+    "sign-up": {
+      "title": "Create a merchant account",
+      "approval": "We check every new business. You can use the portal once your account is approved.",
+      "business-name": "Business name",
+      "your-name": "Your name",
+      "phone": "Phone (optional)",
+      "submit": "Create account",
+      "have-account": "Already have an account? Sign in",
+      "name-required": "Enter the business name.",
+      "number-required": "Enter the business number.",
+      "your-name-required": "Enter your name.",
+      "email-invalid": "Enter an email address like name@example.com.",
+      "phone-invalid": "Enter a phone number with digits only, such as +61 400 000 000.",
+      "password-length": "Use {min} to {max} characters.",
+      "sent-title": "Check your email",
+      "sent-body": "If {email} can be used, we sent it a link to confirm the address. Open it to continue.",
+      "invite-only": "New accounts are by invitation only. Ask the Mondapac team for an invitation.",
+      "closed": "Merchant sign-up is closed at the moment.",
+      "number-invalid": "That business number is not valid. Check the digits."
+    },
+    "business-number": {
+      "abn": "ABN",
+      "none": "Business number"
+    },
+    "link": {
+      "checking": "Checking the link..."
+    },
+    "verify": {
+      "title": "Confirm your email",
+      "intro": "Confirm that this is your email address to finish creating the account.",
+      "submit": "Confirm my email",
+      "active": "Your email is confirmed and your account is ready.",
+      "pending-approval": "Your email is confirmed. The Mondapac team will review your business and email you the answer."
+    },
+    "invitation": {
+      "title": "Join your team",
+      "intro": "Choose your name and a password to join.",
+      "submit": "Join the team",
+      "missing": "Enter your name and a password of {min} to {max} characters."
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "intro": "Enter your email address and we will send you a link.",
+      "submit": "Send the link",
+      "email-invalid": "Enter an email address like name@example.com.",
+      "sent": "If that address has an account, a reset link is on its way."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "submit": "Change password"
+    },
+    "state": {
+      "pending-approval": {
+        "title": "Your account is waiting for approval",
+        "body": "The Mondapac team is reviewing your business. We will email you when it is approved; there is nothing else to do for now."
+      },
+      "pending-verification": {
+        "title": "Confirm your email first",
+        "body": "Open the link we emailed you, then sign in again."
+      },
+      "closed": {
+        "title": "This account cannot be used",
+        "body": "The business account is suspended or was declined. Contact the Mondapac team if you think this is a mistake."
+      },
+      "unavailable": "This account cannot use the portal right now. Contact the Mondapac team.",
+      "not-allowed": "Your role does not include this screen, or the feature is switched off.",
+      "reason": "Reason given: {reason}"
+    },
+    "home": {
+      "title": "Home",
+      "figures": "Your deliveries now",
+      "active": "On the way",
+      "active-scope": "Assigned, being collected or delivered",
+      "waiting": "Waiting",
+      "waiting-scope": "Scheduled or finding a courier",
+      "today": "Booked today",
+      "today-scope": "Every status",
+      "recent": "Latest deliveries"
+    },
+    "book": {
+      "title": "Book a delivery",
+      "intro": "Get a price first; nothing is booked until you confirm it.",
+      "pickup": "Pickup",
+      "dropoff": "Drop-off",
+      "parcel": "Parcel and timing",
+      "fix": "Check the marked fields.",
+      "again-failed": "We could not copy that delivery. Fill in the form instead.",
+      "now": "As soon as possible",
+      "scheduled": "In a time window",
+      "price": "Price",
+      "price-detail": "Includes {tax} tax. About {km} km by {vehicle}.",
+      "get-price": "Get price",
+      "confirm": "Confirm and book",
+      "field": {
+        "address": "Street address",
+        "postcode": "Postcode",
+        "contactName": "Contact name",
+        "contactPhone": "Contact phone",
+        "notes": "Notes for the courier (optional)",
+        "reference": "Your order reference (optional)",
+        "reference-help": "Such as your order number. One is made for you if you leave it empty.",
+        "temperature": "Temperature",
+        "weight": "Weight (kg)",
+        "volume": "Volume (litres)",
+        "vehicle": "Vehicle",
+        "any-vehicle": "Any suitable vehicle",
+        "when": "When",
+        "window-start": "Window starts",
+        "window-end": "Window ends"
+      },
+      "error": {
+        "address": "Enter the street address.",
+        "postcode": "Enter the postcode.",
+        "name": "Enter the contact name.",
+        "phone": "Enter a phone number with digits only.",
+        "weight": "Enter the weight in kilograms, such as 2.5.",
+        "volume": "Enter whole litres, such as 10.",
+        "window": "Choose when the window starts.",
+        "window-end": "The window must end after it starts."
+      }
+    },
+    "import": {
+      "title": "Import orders",
+      "intro": "Check a CSV file first, then book every row in it.",
+      "file": "CSV file",
+      "help": "Up to 512 KB.",
+      "help-rows": "Up to {count} rows and 512 KB.",
+      "too-large": "That file is larger than 512 KB. Split it and try again.",
+      "check": "Check the file",
+      "book": "Book {count, plural, one {# delivery} other {# deliveries}}",
+      "checked": "{good} rows are ready, {bad} need fixing. Fix them in the file and check it again before booking.",
+      "booked": "{good} deliveries booked, {bad} rows failed.",
+      "caption": "Result of every row",
+      "column": {
+        "row": "Row",
+        "reference": "Your reference",
+        "result": "Result"
+      },
+      "row-ok": "Ready",
+      "row-booked": "Booked",
+      "row-failed": "Failed",
+      "row-error": "This row was refused ({code}).",
+      "template": "Download CSV template",
+      "columns": "Start from the template. Weight is in grams and volume in litres; temperature is ambient, chilled or frozen. Filling windowStart and windowEnd (ISO 8601 times) schedules a delivery."
+    },
+    "deliveries": {
+      "title": "Deliveries",
+      "tabs": "Show",
+      "search": "Search by reference, number or address",
+      "from": "Booked from",
+      "to": "Booked to",
+      "apply": "Search",
+      "newest": "Newest",
+      "older": "Older",
+      "caption": "Your deliveries",
+      "column": {
+        "delivery": "Delivery",
+        "status": "Status",
+        "route": "Route",
+        "booked": "Booked",
+        "price": "Price"
+      },
+      "empty": {
+        "none": {
+          "title": "No deliveries yet",
+          "body": "Book one and it shows here."
+        },
+        "filtered": {
+          "title": "Nothing matches",
+          "body": "Change the search or the dates."
+        }
+      }
+    },
+    "delivery": {
+      "title": "Delivery",
+      "booked": "The delivery is booked.",
+      "window": "{start} to {end}",
+      "track": "Open tracking page",
+      "book-again": "Book again",
+      "map": "Pickup and drop-off",
+      "timeline": "History",
+      "no-events": "Nothing has happened yet.",
+      "event": {
+        "dispatch_opened": "Looking for a courier",
+        "courier_assigned": "Courier assigned",
+        "courier_unassigned": "Courier removed",
+        "arrived_at_pickup": "Courier at pickup",
+        "picked_up": "Picked up",
+        "arrived_at_dropoff": "Courier at drop-off",
+        "delivered": "Delivered",
+        "delivery_failed": "Delivery failed",
+        "return_started": "Return started",
+        "returned": "Returned",
+        "cancelled": "Cancelled",
+        "reattempt_started": "Trying again"
+      },
+      "proof": {
+        "title": "Proof of delivery",
+        "none": "Shows here once delivered.",
+        "pin": "Delivered {when}, confirmed with the recipient PIN.",
+        "photo": "Delivered {when}, confirmed with a photo.",
+        "unknown": "Delivered {when}.",
+        "temperature": "Temperature at the door: {value} °C"
+      },
+      "cancel": {
+        "button": "Cancel delivery",
+        "title": "Cancel this delivery?",
+        "action": "Cancel delivery",
+        "reason": "Reason",
+        "help": "Kept with the delivery.",
+        "reason-required": "Enter a reason.",
+        "done": "The delivery was cancelled."
+      },
+      "instructions": {
+        "button": "Change instructions",
+        "title": "Drop-off instructions",
+        "action": "Save instructions",
+        "name": "Contact name",
+        "phone": "Contact phone",
+        "notes": "Notes for the courier",
+        "name-required": "Enter the contact name.",
+        "phone-invalid": "Enter a phone number with digits only.",
+        "done": "Instructions saved."
+      }
+    },
+    "team": {
+      "title": "Team",
+      "intro": "Who can use this store account.",
+      "caption": "Team members",
+      "column": {
+        "member": "Member",
+        "role": "Role",
+        "last-sign-in": "Last sign-in",
+        "actions": "Actions"
+      },
+      "role": "Role",
+      "roles": {
+        "owner": "Owner",
+        "manager": "Manager",
+        "viewer": "Viewer"
+      },
+      "role-help": {
+        "owner": "Everything, including the team, API keys and webhooks.",
+        "manager": "Book, import, cancel and follow deliveries.",
+        "viewer": "Only see deliveries, tracking and proof."
+      },
+      "you": "You",
+      "off": "Off",
+      "never": "Never",
+      "invite": "Invite someone",
+      "invite-title": "Invite to your team",
+      "invite-send": "Send invitation",
+      "email": "Email",
+      "email-invalid": "Enter a valid email address.",
+      "invited": "Invitation sent.",
+      "change-role": "Change role",
+      "change-role-of": "Change role of {who}",
+      "save-role": "Save role",
+      "role-saved": "{who} has a new role.",
+      "remove": "Remove",
+      "remove-of": "Remove {who}",
+      "remove-body": "They are signed out and can no longer use this store account.",
+      "removed": "{who} was removed.",
+      "pending": "Pending invitations",
+      "no-pending": "No pending invitations.",
+      "expires": "expires {when}",
+      "revoke": "Withdraw",
+      "revoke-of": "Withdraw the invitation to {email}",
+      "revoke-body": "The link in the email stops working.",
+      "revoked": "The invitation to {email} was withdrawn.",
+      "unverified": "Email not confirmed",
+      "expired": "expired"
+    },
+    "account": {
+      "title": "Account",
+      "you": "You",
+      "name": "Name",
+      "email": "Email",
+      "change-password": "Change your password by email link",
+      "business": {
+        "title": "Business",
+        "name": "Business name",
+        "number": "Business number",
+        "phone": "Contact phone",
+        "edit": "Edit business details",
+        "edit-title": "Business details",
+        "save": "Save details",
+        "saved": "Business details saved.",
+        "name-required": "Enter the business name.",
+        "phone-invalid": "Enter a phone number with digits only."
+      },
+      "second-factor": {
+        "title": "Two-step sign-in",
+        "on": "On. Signing in needs a code from your authenticator app.",
+        "off": "Off. Add a code from an authenticator app to your sign-in.",
+        "required": "This Market requires two-step sign-in. Set it up to continue.",
+        "set-up": "Set up two-step sign-in",
+        "qr": "QR code for your authenticator app",
+        "scan": "Scan this with your authenticator app.",
+        "manual": "Cannot scan it? Type the key, or copy the setup link below.",
+        "key": "Key",
+        "link": "Setup link",
+        "confirm": "Confirm code",
+        "turn-off": "Turn off two-step sign-in",
+        "remove": "Turn off",
+        "codes-title": "Save your recovery codes",
+        "codes-body": "Each code works once if you lose your phone. They are shown only now.",
+        "codes-done": "I saved them"
+      }
+    },
+    "secret": {
+      "copy": "Copy",
+      "copied": "Copied",
+      "done": "Done"
+    },
+    "developers": {
+      "title": "Developers",
+      "tabs": {
+        "label": "Developer tools",
+        "keys": "API keys",
+        "webhooks": "Webhooks",
+        "plugins": "Store plugins"
+      },
+      "keys": {
+        "intro": "A key lets your systems quote and book deliveries. Send it as a bearer token.",
+        "new": "New API key",
+        "new-title": "New API key",
+        "create": "Create key",
+        "label": "Name",
+        "label-help": "So you know where it is used.",
+        "label-required": "Enter a name for the key.",
+        "issued-title": "Your new API key",
+        "issued-body": "Copy it now. It cannot be shown again.",
+        "issued-label": "API key",
+        "empty": "No active keys.",
+        "created": "Created {when}",
+        "expires": "Expires {when}",
+        "revoke": "Revoke",
+        "revoke-of": "Revoke {label}",
+        "revoke-body": "Systems using this key stop working at once.",
+        "revoked": "{label} was revoked."
+      },
+      "webhooks": {
+        "intro": "We call your address when a delivery is booked or changes.",
+        "new": "Add webhook",
+        "new-title": "Add a webhook",
+        "create": "Add webhook",
+        "url": "Address",
+        "url-help": "A public HTTPS address.",
+        "url-https": "Enter an address starting with https://.",
+        "events": "Events",
+        "events-required": "Choose at least one event.",
+        "event": {
+          "delivery-booked": "Booked",
+          "delivery-status-changed": "Status changed",
+          "delivery-cancelled": "Cancelled"
+        },
+        "status": {
+          "active": "Active",
+          "disabled": "Disabled"
+        },
+        "empty": "No webhooks yet.",
+        "edit": "Events",
+        "edit-of": "Events for {url}",
+        "save": "Save events",
+        "saved": "Events saved.",
+        "rotate": "New secret",
+        "rotate-of": "New signing secret for {url}",
+        "rotate-body": "The old secret keeps signing for a short while so you can switch over.",
+        "disable": "Disable",
+        "disable-of": "Disable {url}",
+        "disable-body": "We stop calling this address. This cannot be undone; add it again if needed.",
+        "disabled": "The webhook was disabled.",
+        "secret-title": "Signing secret",
+        "secret-body": "Copy it now and set it in your receiver. It cannot be shown again.",
+        "secret-label": "Signing secret"
+      },
+      "plugins": {
+        "shopify": {
+          "title": "Shopify",
+          "intro": "A small app that shows the Drive price at checkout and books when an order is fulfilled. Your developer runs it from the integrations/shopify folder.",
+          "one": "In Shopify, create a custom app with the shipping, orders and fulfilment scopes.",
+          "two": "Create an API key here and a webhook for https://your-app-host/webhooks/drive with all three events.",
+          "three": "Set the environment variables listed in the plugin README and run it behind HTTPS.",
+          "four": "Register the carrier service and the order webhooks, then add the carrier to a shipping zone."
+        },
+        "woocommerce": {
+          "title": "WooCommerce",
+          "intro": "A plugin that shows the live Drive price at checkout and books when an order reaches your chosen status.",
+          "one": "Zip the mondapac-drive-shipping folder and upload it under Plugins, Add New.",
+          "two": "Create an API key here and enter it with your pickup address in WooCommerce, Settings, Shipping.",
+          "three": "Add a webhook here for the address the plugin shows, with all three events, and paste the secret into the plugin.",
+          "four": "Add Mondapac Drive to a shipping zone."
+        }
+      }
+    },
+    "error": {
+      "unknown": "Something went wrong. Try again.",
+      "network": "The portal could not reach the server. Check your connection and try again.",
+      "access": {
+        "denied": "Your role does not allow this.",
+        "unavailable": "The service is not available right now. Try again shortly."
+      },
+      "request": {
+        "csrf": "Your session changed. Reload the page and try again.",
+        "throttled": "Too many attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+        "too-large": "That is too large to send.",
+        "busy": "The service is busy. Try again in a moment."
+      },
+      "credentials": {
+        "invalid": "Email or password is incorrect."
+      },
+      "second-factor": {
+        "code-rejected": "That code did not work. Enter the newest code from your app.",
+        "challenge-ended": "Too many wrong codes. Sign in again.",
+        "locked": "Too many wrong codes. Two-step sign-in is paused; reset your password to try sooner.",
+        "invalid": "That code did not work.",
+        "unavailable": "Two-step sign-in is not available here.",
+        "already-active": "Two-step sign-in is already on."
+      },
+      "link": {
+        "rejected": "This link is not valid any more. Ask for a new one."
+      },
+      "password": {
+        "rejected": "Choose a stronger password.",
+        "length": "The password is too short or too long.",
+        "common": "That password is too common. Choose another.",
+        "contains-identity": "Do not use your name or email address as the password."
+      },
+      "sign-up": {
+        "closed": "Merchant sign-up is closed."
+      },
+      "business-number": {
+        "invalid": "That business number is not valid.",
+        "required": "Enter the business number."
+      },
+      "validation": {
+        "failed": "Check the fields and try again."
+      },
+      "quote": {
+        "price-changed": "The price changed. Get a new price and confirm it.",
+        "no-vehicle": "No vehicle can carry this parcel."
+      },
+      "service-area": {
+        "not-served": "We do not deliver between these places yet.",
+        "crosses-areas": "Pickup and drop-off are in different service areas."
+      },
+      "schedule": {
+        "too-soon": "Choose a later time window.",
+        "closed": "We do not deliver at that time.",
+        "too-far": "That time is too far ahead.",
+        "window-too-short": "Choose a longer time window.",
+        "window-required": "Choose a time window."
+      },
+      "address": {
+        "geocoding-unavailable": "We cannot check addresses right now. Try again shortly.",
+        "not-found": "We could not find that address."
+      },
+      "delivery": {
+        "not-found": "This delivery was not found.",
+        "conflict": "The delivery changed in the meantime. Reload and try again.",
+        "invalid-transition": "The delivery changed in the meantime. Reload and try again.",
+        "event-not-allowed": "This is no longer possible for this delivery."
+      },
+      "team": {
+        "full": "Your team is full.",
+        "already-member": "This address is already in a team.",
+        "last-owner": "The last owner cannot be removed or changed.",
+        "member-unknown": "This person is no longer in the team. Reload the page."
+      },
+      "invitation": {
+        "already-pending": "This address already has a pending invitation.",
+        "rejected": "This invitation is not valid any more. Ask for a new one.",
+        "unknown": "This invitation is no longer pending. Reload the page."
+      },
+      "account": {
+        "exists": "There is already an account with this address.",
+        "disabled": "This account has been turned off."
+      },
+      "webhook": {
+        "host-not-allowed": "That address is not allowed."
+      },
+      "webhook-subscription": {
+        "limit": "You have reached the limit of webhooks.",
+        "not-found": "This webhook was not found.",
+        "page-limit": "You have reached the limit of webhooks.",
+        "no-event-types": "Choose at least one event."
+      },
+      "webhook-url": {
+        "private-host": "That address is not allowed.",
+        "invalid": "Enter a valid web address.",
+        "not-https": "The address must start with https://.",
+        "port": "Use port 443 or 8443.",
+        "credentials": "Leave the user name and password out of the address."
+      },
+      "invites": {
+        "closed": "Invitations are switched off."
+      },
+      "session": {
+        "invalid": "Your session ended. Sign in again."
+      },
+      "feature": {
+        "disabled": "This feature is switched off."
+      },
+      "api-key": {
+        "limit": "You have the most keys allowed. Revoke one first.",
+        "unknown": "This key was not found or is already revoked."
+      },
+      "merchant": {
+        "unknown": "This business was not found.",
+        "state-invalid": "The account changed in the meantime. Reload the page."
+      },
+      "csv": {
+        "quotes": "A quote is out of place in the file.",
+        "empty": "The file has no rows.",
+        "unknown-column": "The file has a column that is not in the template.",
+        "duplicate-column": "A column appears twice.",
+        "missing-column": "The column {column} is missing.",
+        "cell-count": "Row {row} has a different number of values from the first line.",
+        "too-many-rows": "The file has more than {max} rows.",
+        "too-large": "That file is larger than 512 KB."
+      },
+      "reference": {
+        "repeated": "This reference appears more than once in the file."
+      },
+      "parcel": {
+        "invalid-weight": "Check the weight.",
+        "invalid-volume": "Check the volume."
+      }
     }
   }
 }

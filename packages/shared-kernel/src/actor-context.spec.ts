@@ -77,6 +77,15 @@ describe.each(MARKETS)('actors of market %s (identity design 4; foundations 3.4)
     );
   });
 
+  it('binds a portal actor to one merchant, as a merchant actor', () => {
+    const portal = { ...courier(), population: 'merchant-user' as const, merchantId: MERCHANT };
+
+    expect(mintAuthenticatedActor(context, portal).merchantId).toBe(MERCHANT);
+    expect(() => mintAuthenticatedActor(context, { ...portal, merchantId: null })).toThrow(
+      TypeError,
+    );
+  });
+
   it.each(['courier', 'admin'] as const)(
     'refuses a %s actor that carries a merchant id',
     (population) => {
@@ -115,8 +124,8 @@ describe.each(MARKETS)('actors of market %s (identity design 4; foundations 3.4)
 });
 
 describe('ActorContext', () => {
-  it('names the four populations of Drive', () => {
-    expect(POPULATIONS).toEqual(['admin', 'merchant', 'courier', 'agent']);
+  it('names the five populations of Drive', () => {
+    expect(POPULATIONS).toEqual(['admin', 'merchant', 'courier', 'agent', 'merchant-user']);
   });
 
   it('is a closed union on kind: a switch over it is exhaustive', () => {

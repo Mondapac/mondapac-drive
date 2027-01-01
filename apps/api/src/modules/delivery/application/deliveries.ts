@@ -35,10 +35,11 @@ export const ACCESS_DENIED: DeliveryFailure = Object.freeze({
   message: 'Not allowed',
 });
 
-/** The merchant of an API-key actor, or null for any other actor. */
+/** The merchant of an API-key or portal actor, or null for any other actor. */
 export function merchantOf(context: CallContext): Id<'Merchant'> | null {
   const { actor } = context;
-  return actor.kind === 'authenticated' && actor.population === 'merchant'
+  return actor.kind === 'authenticated' &&
+    (actor.population === 'merchant' || actor.population === 'merchant-user')
     ? actor.merchantId
     : null;
 }

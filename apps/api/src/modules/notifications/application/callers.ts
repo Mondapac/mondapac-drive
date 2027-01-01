@@ -8,12 +8,13 @@ export const ACCESS_DENIED: NotificationsFailure = {
 };
 
 /**
- * The merchant of a merchant actor (its API key), or null for any other actor. A merchant's id
- * comes from the key, never from a path or a body.
+ * The merchant of a merchant actor (its API key or a portal session), or null for any other
+ * actor. A merchant's id comes from the credential, never from a path or a body.
  */
 export function merchantOf(context: CallContext): string | null {
   const { actor } = context;
-  return actor.kind === 'authenticated' && actor.population === 'merchant'
+  return actor.kind === 'authenticated' &&
+    (actor.population === 'merchant' || actor.population === 'merchant-user')
     ? actor.merchantId
     : null;
 }

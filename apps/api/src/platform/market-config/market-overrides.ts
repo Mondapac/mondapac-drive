@@ -38,6 +38,7 @@ export const SETTING_SECTIONS = [
   'payouts-instant',
   'communications',
   'merchant-api',
+  'merchant-portal',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -454,6 +455,22 @@ export function leavesOf(
         { path: 'merchantApi.plugins.shopify', kind: 'boolean' },
         { path: 'merchantApi.plugins.woocommerce', kind: 'boolean' },
         { path: 'merchantApi.webhookHosts', kind: 'list' },
+      ];
+    case 'merchant-portal':
+      return [
+        { path: 'merchantPortal.signUpMode', kind: 'text' },
+        { path: 'merchantPortal.secondFactor', kind: 'text' },
+        { path: 'merchantPortal.businessNumberRequired', kind: 'boolean' },
+        { path: 'merchantPortal.features.bulkImport', kind: 'boolean' },
+        { path: 'merchantPortal.features.scheduledOrders', kind: 'boolean' },
+        { path: 'merchantPortal.features.apiKeys', kind: 'boolean' },
+        { path: 'merchantPortal.features.webhooks', kind: 'boolean' },
+        { path: 'merchantPortal.features.plugins', kind: 'boolean' },
+        { path: 'merchantPortal.features.billing', kind: 'boolean' },
+        integer('merchantPortal.maxImportRows'),
+        integer('merchantPortal.verifyLinkHours'),
+        integer('merchantPortal.inviteLinkHours'),
+        integer('merchantPortal.maxTeamMembers'),
       ];
     case 'service-areas':
       return areas.flatMap((area) => [

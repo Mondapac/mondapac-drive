@@ -35,7 +35,7 @@ import type { FieldProblem } from '../field-problem';
 
 export interface ResetPasswordInput {
   /** The population of the route: a link of the other population is refused (AC 19). */
-  readonly population: 'admin' | 'courier';
+  readonly population: 'admin' | 'courier' | 'merchant-user';
   /** The token from the link's fragment, posted in the JSON body (identity design 6.6, I15). */
   readonly token: string;
   /** The new password. */

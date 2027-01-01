@@ -18,7 +18,8 @@
     "admin": ["https://dispatch.zz.test"],
     "merchant": [],
     "courier": [],
-    "agent": ["https://dispatch.zz.test"]
+    "agent": ["https://dispatch.zz.test"],
+    "merchant-user": ["https://dispatch.zz.test"]
   },
   "identity": {
     "password": {
@@ -35,6 +36,10 @@
         "absoluteLifetimeMinutes": 20160
       },
       "agent": {
+        "idleTimeoutMinutes": 30,
+        "absoluteLifetimeMinutes": 720
+      },
+      "merchant-user": {
         "idleTimeoutMinutes": 30,
         "absoluteLifetimeMinutes": 720
       }
@@ -88,6 +93,12 @@
           "sign-in": "https://courier.zz.test/anmelden",
           "accept-invitation": "https://courier.zz.test/einladung",
           "reset-password": "https://courier.zz.test/passwort?ref=mail"
+        },
+        "merchant-user": {
+          "sign-in": "https://dispatch.zz.test/merchant/sign-in",
+          "accept-invitation": "https://dispatch.zz.test/merchant/accept-invitation",
+          "reset-password": "https://dispatch.zz.test/merchant/reset-password",
+          "verify-email": "https://dispatch.zz.test/merchant/verify"
         }
       }
     },
@@ -316,7 +327,11 @@
       "unassignedAssumeMinutes": 5,
       "maxDeliveries": 300,
       "etaSource": "straight",
-      "notify": { "recipient": "on", "merchant": "on", "minDelayMinutes": 10 },
+      "notify": {
+        "recipient": "on",
+        "merchant": "on",
+        "minDelayMinutes": 10
+      },
       "autoRescue": {
         "state": "on",
         "minGainMinutes": 5,
@@ -515,9 +530,14 @@
       "dailyCap": 50000,
       "perDay": 2,
       "settleMinutes": 30,
-      "hours": { "from": "22:00", "to": "06:00" }
+      "hours": {
+        "from": "22:00",
+        "to": "06:00"
+      }
     },
-    "statements": { "taxYearStartMonth": 4 },
+    "statements": {
+      "taxYearStartMonth": 4
+    },
     "provider": {
       "accountCountry": "JP",
       "onboardingReturnUrl": "https://drive.example.test/zz/payouts/return",
@@ -565,11 +585,20 @@
     }
   },
   "ai": {
-    "routing": { "dataResidency": "in-market-region", "regions": ["zz-test-1"] },
+    "routing": {
+      "dataResidency": "in-market-region",
+      "regions": ["zz-test-1"]
+    },
     "stopped": false,
     "capabilities": {},
-    "caps": { "marketDayMicroUsd": 0, "marketMonthMicroUsd": 0, "capabilityDayMicroUsd": {} },
-    "models": { "write": [] },
+    "caps": {
+      "marketDayMicroUsd": 0,
+      "marketMonthMicroUsd": 0,
+      "capabilityDayMicroUsd": {}
+    },
+    "models": {
+      "write": []
+    },
     "outsideRegion": [],
     "routes": {}
   },
@@ -589,8 +618,16 @@
       "maxPerCourierPerDay": 3,
       "maxPerPlace": 50
     },
-    "learnedPin": { "enabled": true, "minSamples": 3, "maxSamples": 15, "maxShiftMetres": 300 },
-    "lowConfidence": { "warn": true, "pinGapMetres": 150 }
+    "learnedPin": {
+      "enabled": true,
+      "minSamples": 3,
+      "maxSamples": 15,
+      "maxShiftMetres": 300
+    },
+    "lowConfidence": {
+      "warn": true,
+      "pinGapMetres": 150
+    }
   },
   "forecasting": {
     "state": "on",
@@ -602,8 +639,18 @@
     "deliveriesPerCourierHour": 2.5,
     "bufferPercent": 15,
     "minCouriers": 1,
-    "events": [{ "date": "2027-01-26", "label": "Test promotion", "percent": 150 }],
-    "openShifts": { "minMinutes": 120, "maxPerCourierPerDay": 1, "claimCutoffMinutes": 30 },
+    "events": [
+      {
+        "date": "2027-01-26",
+        "label": "Test promotion",
+        "percent": 150
+      }
+    ],
+    "openShifts": {
+      "minMinutes": 120,
+      "maxPerCourierPerDay": 1,
+      "claimCutoffMinutes": 30
+    },
     "accuracyDays": 28
   },
   "merchantApi": {
@@ -619,7 +666,10 @@
       "enabled": true,
       "courierAccountId": "01990000-0000-7000-8000-00000000c104"
     },
-    "plugins": { "shopify": true, "woocommerce": true },
+    "plugins": {
+      "shopify": true,
+      "woocommerce": true
+    },
     "webhookHosts": []
   },
   "events": {
@@ -664,5 +714,26 @@
       }
     },
     "transcriptRetentionDays": 30
+  },
+  "merchantPortal": {
+    "signUpMode": "open",
+    "secondFactor": "off",
+    "businessNumberRequired": false,
+    "features": {
+      "bulkImport": true,
+      "scheduledOrders": true,
+      "apiKeys": true,
+      "webhooks": true,
+      "plugins": true,
+      "billing": false
+    },
+    "maxImportRows": 50,
+    "verifyLinkHours": 12,
+    "inviteLinkHours": 48,
+    "maxTeamMembers": 5,
+    "businessNumber": {
+      "kind": "none",
+      "label": "merchantPortal.businessNumber.none"
+    }
   }
 }

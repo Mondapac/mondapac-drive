@@ -41,7 +41,10 @@ export class IssueMerchantTrackingLink extends UseCase<
     input: DeliveryRef,
   ): Promise<Result<OperatorTrackingLink, TrackingFailure>> {
     const { actor, market } = context;
-    if (actor.kind !== 'authenticated' || actor.population !== 'merchant') {
+    if (
+      actor.kind !== 'authenticated' ||
+      (actor.population !== 'merchant' && actor.population !== 'merchant-user')
+    ) {
       return Promise.resolve(err(ACCESS_DENIED));
     }
     const { tracking, settings, tokens, unitOfWork, clock } = this.deps;

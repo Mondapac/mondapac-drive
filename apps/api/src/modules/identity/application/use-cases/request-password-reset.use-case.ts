@@ -23,8 +23,8 @@ import { countMailAttempt } from '../sign-up/mail-attempt';
 import type { FieldProblem } from '../field-problem';
 
 export interface RequestPasswordResetInput {
-  /** The population of the route (the admin panel's or the courier app's "Forgot password?"). */
-  readonly population: 'admin' | 'courier';
+  /** The population of the route (the admin panel's, the courier app's or the portal's). */
+  readonly population: 'admin' | 'courier' | 'merchant-user';
   readonly email: string;
   /** The IPv4 address or the IPv6 /64 of the client (ADR-0037 resolver): the `mail.origin` key. */
   readonly origin: string;

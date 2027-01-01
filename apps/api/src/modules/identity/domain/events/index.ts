@@ -13,8 +13,16 @@ export const inV1Events = (population: Population): population is EventPopulatio
   (EVENT_POPULATIONS_V1 as readonly string[]).includes(population);
 import type { EventDefinition } from '@mondapac-drive/shared-kernel';
 
+/**
+ * The purposes and invitation kinds the v1 link and invitation events name. The merchant portal
+ * (package 106) came later and publishes its own types, so these field lists stay as their
+ * consumers know them.
+ */
+export const EVENT_LINK_PURPOSES_V1 = ['reset-password', 'enrol-second-factor'] as const;
+export const EVENT_INVITATION_KINDS_V1 = ['admin', 'courier'] as const;
+
 /** The purposes of a one-time link (identity design 3.7; data design 3.7). */
-export const LINK_PURPOSES = ['reset-password', 'enrol-second-factor'] as const;
+export const LINK_PURPOSES = ['reset-password', 'enrol-second-factor', 'verify-email'] as const;
 
 /**
  * A one-time link was requested (identity design 3.7 and 6.6): the row exists without a token;
@@ -28,8 +36,15 @@ export const OneTimeLinkRequested = defineEvent({
   payload: {
     linkId: eventField.id(),
     accountId: eventField.id(),
-    purpose: eventField.enumOf(LINK_PURPOSES),
+    purpose: eventField.enumOf(EVENT_LINK_PURPOSES_V1),
   },
+});
+
+/** A store's sign-up asked to verify its email address (package 106). Ids only. */
+export const EmailVerificationRequested = defineEvent({
+  type: 'identity.email-verification-requested.v1',
+  aggregateType: 'one-time-link',
+  payload: { linkId: eventField.id(), accountId: eventField.id() },
 });
 
 /** Why an account's password was replaced (identity design 3.5, 3.7, 8.2; slice 4). */
@@ -75,8 +90,8 @@ export const AccountOtherSessionsSignedOut = defineEvent({
   payload: { accountId: eventField.id() },
 });
 
-/** The kinds of an invitation: an admin (operator or dispatcher), or a courier. */
-export const INVITATION_KINDS = ['admin', 'courier'] as const;
+/** The kinds of an invitation: an admin, a courier, or a person of a store (package 106). */
+export const INVITATION_KINDS = ['admin', 'courier', 'merchant-user'] as const;
 
 /**
  * An invitation was issued (identity design 3.4, 8.2; slice 7b: the first-admin routine; a re-send
@@ -89,7 +104,7 @@ export const InvitationIssued = defineEvent({
   aggregateType: 'invitation',
   payload: {
     invitationId: eventField.id(),
-    kind: eventField.enumOf(INVITATION_KINDS),
+    kind: eventField.enumOf(EVENT_INVITATION_KINDS_V1),
   },
 });
 
@@ -102,8 +117,52 @@ export const InvitationAccepted = defineEvent({
   aggregateType: 'invitation',
   payload: {
     invitationId: eventField.id(),
-    kind: eventField.enumOf(INVITATION_KINDS),
+    kind: eventField.enumOf(EVENT_INVITATION_KINDS_V1),
     accountId: eventField.id(),
+  },
+});
+
+/** An invitation to a person of a store was issued or re-sent (package 106). Ids only. */
+export const PortalInvitationIssued = defineEvent({
+  type: 'identity.portal-invitation-issued.v1',
+  aggregateType: 'invitation',
+  payload: { invitationId: eventField.id() },
+});
+
+/** A person of a store accepted an invitation: the account named here was created. */
+export const PortalInvitationAccepted = defineEvent({
+  type: 'identity.portal-invitation-accepted.v1',
+  aggregateType: 'invitation',
+  payload: { invitationId: eventField.id(), accountId: eventField.id() },
+});
+
+/** A pending invitation to a person of a store was revoked or replaced. */
+export const PortalInvitationRevoked = defineEvent({
+  type: 'identity.portal-invitation-revoked.v1',
+  aggregateType: 'invitation',
+  payload: { invitationId: eventField.id() },
+});
+
+/** What a store's portal person is told by mail, outside the password flows (package 106). */
+export const MERCHANT_NOTICES = [
+  'sign-up-attempted',
+  'approved',
+  'declined',
+  'suspended',
+  'reinstated',
+] as const;
+export type MerchantNotice = (typeof MERCHANT_NOTICES)[number];
+
+/**
+ * A portal person is to be told something about the store. Its own aggregate, one per notice: an
+ * id and a code only, never a name, an address or a reason.
+ */
+export const MerchantNoticeRequested = defineEvent({
+  type: 'identity.merchant-notice-requested.v1',
+  aggregateType: 'merchant-notice',
+  payload: {
+    accountId: eventField.id(),
+    notice: eventField.enumOf(MERCHANT_NOTICES),
   },
 });
 
@@ -220,7 +279,7 @@ export const InvitationRevoked = defineEvent({
   aggregateType: 'invitation',
   payload: {
     invitationId: eventField.id(),
-    kind: eventField.enumOf(INVITATION_KINDS),
+    kind: eventField.enumOf(EVENT_INVITATION_KINDS_V1),
   },
 });
 
@@ -244,4 +303,9 @@ export const IDENTITY_EVENTS: readonly EventDefinition[] = [
   RoleUpdated,
   RoleDeleted,
   InvitationRevoked,
+  MerchantNoticeRequested,
+  EmailVerificationRequested,
+  PortalInvitationIssued,
+  PortalInvitationAccepted,
+  PortalInvitationRevoked,
 ];

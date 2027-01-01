@@ -196,13 +196,22 @@ model IdentityMerchant {
   tenantId       String                       @map("tenant_id")
   /// The business name an operator entered. Not personal data.
   name           String
-  /// active | suspended.
+  /// pending-verification | pending-approval | active | suspended | declined.
   state          String
   stateChangedAt DateTime                     @map("state_changed_at") @db.Timestamptz(6)
   version        Int
   createdAt      DateTime                     @map("created_at") @db.Timestamptz(6)
+  /// The number the business registered with (ABN in AU); checked by the Market's kind.
+  businessNumber String?                      @map("business_number")
+  /// Personal.
+  contactPhone   String?                      @map("contact_phone")
+  /// admin | self.
+  signupSource   String                       @default("admin") @map("signup_source")
+  /// Why an admin declined the sign-up.
+  declineReason  String?                      @map("decline_reason")
   memberships    IdentityMerchantMembership[]
   sessions       IdentitySession[]
+  invitations    IdentityInvitation[]
 
   @@unique([marketId, id])
   @@map("merchants")
@@ -346,13 +355,16 @@ model IdentitySignInChallenge {
   @@schema("identity")
 }
 
-/// An invitation to an admin or courier account. The address is held only while it is pending.
+/// An invitation to an admin, courier or merchant-portal account. The address is held only while
+/// it is pending.
 model IdentityInvitation {
   id                 String    @id @db.Uuid
   marketId           String    @map("market_id") @db.VarChar(8)
   tenantId           String    @map("tenant_id")
-  /// admin | courier.
+  /// admin | courier | merchant-user.
   kind               String
+  /// Set if and only if the kind is merchant-user.
+  merchantId         String?   @map("merchant_id") @db.Uuid
   email              String?
   emailNormalized    String?   @map("email_normalized")
   roleId             String    @map("role_id") @db.Uuid
@@ -364,6 +376,7 @@ model IdentityInvitation {
   acceptedAccountId  String?   @map("accepted_account_id") @db.Uuid
   version            Int
   createdAt          DateTime  @map("created_at") @db.Timestamptz(6)
+  merchant           IdentityMerchant? @relation(fields: [marketId, merchantId], references: [marketId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([marketId, tokenHash])
   @@map("invitations")

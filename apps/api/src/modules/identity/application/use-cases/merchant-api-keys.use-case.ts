@@ -11,6 +11,7 @@ import {
   type MerchantAdminDependencies,
   type MerchantAdminRefusal,
 } from '../merchants/merchant-admin';
+import { integrationAccountOf } from '../merchants/integration-account';
 import type { FieldProblem } from '../field-problem';
 
 export interface IssueMerchantApiKeyInput {
@@ -84,8 +85,8 @@ export class IssueMerchantApiKey extends UseCase<
         const merchant = await this.deps.merchants.findById(market, input.merchantId);
         if (merchant === null) return err({ code: 'merchant.unknown' });
         if (!merchant.isActive) return err({ code: 'merchant.suspended' });
-        const [accountId] = await this.deps.memberships.activeMembersOf(market, input.merchantId);
-        if (accountId === undefined) return err({ code: 'access.unavailable' });
+        const accountId = await integrationAccountOf(this.deps, market, input.merchantId);
+        if (accountId === null) return err({ code: 'access.unavailable' });
         merchant.touch();
         await this.deps.merchants.save(market, merchant);
         const issued = this.deps.sessionTokens.issue('api-key');

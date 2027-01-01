@@ -31,6 +31,8 @@ export interface LinkPages {
   readonly merchant: never;
   /** No mail links an agent anywhere yet: the portal's password reset is a follow-up. */
   readonly agent: never;
+  /** The outside store's portal (package 106). */
+  readonly 'merchant-user': 'sign-in' | 'accept-invitation' | 'reset-password' | 'verify-email';
 }
 
 /** A page of {@link LinkPages}: of one population, or of any when none is named. */

@@ -21,7 +21,7 @@ export interface Session {
   readonly marketId: MarketId;
   readonly accountId: Id<'Account'>;
   readonly population: Population;
-  /** Set if and only if the population is `merchant` (`sessions_merchant_id_check`). */
+  /** Set if and only if the population is `merchant` or `merchant-user`. */
   readonly merchantId: Id<'Merchant'> | null;
   readonly transport: SessionTransport;
   /** The name of a merchant API key; set if and only if the transport is `api-key`. */
@@ -59,7 +59,7 @@ export function openSession(input: {
   readonly marketId: MarketId;
   readonly accountId: Id<'Account'>;
   readonly population: Population;
-  /** Required for, and only for, the merchant population (`sessions_merchant_id_check`). */
+  /** Required for, and only for, the merchant populations (`sessions_merchant_id_check`). */
   readonly merchantId?: Id<'Merchant'> | null;
   readonly transport: SessionTransport;
   /** Required for, and only for, an API key (`sessions_label_check`). */
@@ -79,7 +79,8 @@ export function openSession(input: {
     throw new SessionLifetimeError();
   }
   const merchantId = input.merchantId ?? null;
-  if ((input.population === 'merchant') !== (merchantId !== null)) {
+  const ofMerchant = input.population === 'merchant' || input.population === 'merchant-user';
+  if (ofMerchant !== (merchantId !== null)) {
     // A merchant session carries its merchant, and only a merchant session has one.
     throw new TypeError('openSession: a merchant id is required for, and only for, a merchant');
   }
@@ -145,5 +146,9 @@ export type SessionRevokedReason =
   | 'api-key-revoked'
   /** Every API key of the merchant: the merchant was suspended. */
   | 'merchant-suspended'
+  /** A store's owner removed this person from the team. */
+  | 'team-removed'
+  /** An admin declined the store's sign-up. */
+  | 'merchant-declined'
   /** The holder signed out of every other device from the profile (profile package 4). */
   | 'signed-out-elsewhere';

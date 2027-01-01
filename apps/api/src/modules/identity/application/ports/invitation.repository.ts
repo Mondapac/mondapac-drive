@@ -49,6 +49,13 @@ export interface InvitationRepository {
     limit: number,
   ): Promise<PendingInvitation[]>;
 
+  /** Up to `limit` pending invitations of one merchant's team, expired ones included, by id. */
+  pendingForMerchant(
+    market: MarketContext,
+    merchantId: Id<'Merchant'>,
+    limit: number,
+  ): Promise<Invitation[]>;
+
   /**
    * Stores a new invitation. A pending invitation of the same kind for the same address (the
    * partial unique index of data design 3.10) throws {@link InvitationAlreadyPendingError}.

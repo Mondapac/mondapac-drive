@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { err, ok } from '@mondapac-drive/shared-kernel';
-import type { CallContext, Id, Result } from '@mondapac-drive/shared-kernel';
+import type { CallContext, Id, Result, Temporal } from '@mondapac-drive/shared-kernel';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
 import { BOOKING_UPDATE, BOOKING_VIEW, SANDBOX_SIMULATE } from '../../contracts/permissions';
 import { changedFields, editDropoff, type DropoffChanges } from '../../domain/admin-operations';
@@ -34,6 +34,11 @@ export interface ListBookingsInput {
   readonly statuses?: readonly DeliveryStatus[];
   /** The merchant's own reference, exactly. */
   readonly externalReference?: string;
+  /** Free text over the reference, drop-off and number (the portal's search). */
+  readonly search?: string;
+  /** Booked at or after `bookedFrom` and before `bookedTo`. */
+  readonly bookedFrom?: Temporal.Instant;
+  readonly bookedTo?: Temporal.Instant;
 }
 
 /** One row of the merchant's list: no courier, no seller, no points, no exception flag. */
@@ -108,8 +113,7 @@ export class ListBookings extends UseCase<ListBookingsInput, BookingPage, Delive
     // The reference narrows through the free-text search, then exactly here: the search is a
     // substring match over other fields too.
     const reference = input.externalReference;
-    const text =
-      reference === undefined ? undefined : reference.toLowerCase().replace(/[%_\\]/gu, '');
+    const text = (reference ?? input.search)?.toLowerCase().replace(/[%_\\]/gu, '');
     return this.deps.unitOfWork.run(
       market,
       async () => {
@@ -117,6 +121,8 @@ export class ListBookings extends UseCase<ListBookingsInput, BookingPage, Delive
           merchantId,
           ...(text === undefined || text === '' ? {} : { text }),
           ...(input.statuses === undefined ? {} : { statuses: input.statuses }),
+          ...(input.bookedFrom === undefined ? {} : { bookedFrom: input.bookedFrom }),
+          ...(input.bookedTo === undefined ? {} : { bookedTo: input.bookedTo }),
           ...(input.before === undefined ? {} : { before: input.before }),
           limit: limit + 1,
         });

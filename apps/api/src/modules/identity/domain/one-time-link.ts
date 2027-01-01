@@ -1,6 +1,6 @@
 import { err, ok, Temporal } from '@mondapac-drive/shared-kernel';
 import type { Id, MarketId, PendingEvent, Result } from '@mondapac-drive/shared-kernel';
-import { LINK_PURPOSES, OneTimeLinkRequested } from './events';
+import { EmailVerificationRequested, LINK_PURPOSES, OneTimeLinkRequested } from './events';
 
 export type LinkPurpose = (typeof LINK_PURPOSES)[number];
 export { LINK_PURPOSES };
@@ -156,13 +156,14 @@ export class OneTimeLink {
 
   private recordRequested(now: Temporal.Instant): void {
     const { id, accountId, purpose, version } = this.#state;
+    const envelope = { aggregateId: id, aggregateVersion: version, occurredAt: now };
     this.#events.push(
-      OneTimeLinkRequested.record({
-        aggregateId: id,
-        aggregateVersion: version,
-        occurredAt: now,
-        payload: { linkId: id, accountId, purpose },
-      }),
+      purpose === 'verify-email'
+        ? EmailVerificationRequested.record({ ...envelope, payload: { linkId: id, accountId } })
+        : OneTimeLinkRequested.record({
+            ...envelope,
+            payload: { linkId: id, accountId, purpose },
+          }),
     );
   }
 }

@@ -322,6 +322,12 @@ export class IdentityFakes {
           .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : 1))
           .map((state) => Merchant.restore(state)),
       ),
+    listByState: (market, wanted) =>
+      Promise.resolve(
+        [...this.merchants.values()]
+          .filter((m) => m.marketId === market.marketId && (wanted === null || m.state === wanted))
+          .map((state) => Merchant.restore(state)),
+      ),
     add: (_market, merchant) => {
       this.merchants.set(merchant.state.id, merchant.state);
       return Promise.resolve();
@@ -355,6 +361,10 @@ export class IdentityFakes {
           .map((m) => m.accountId)
           .sort(),
       ),
+    save: (_market, membership) => {
+      this.memberships.set(membership.id, membership);
+      return Promise.resolve();
+    },
     add: (_market, membership) => {
       const active = [...this.memberships.values()].some(
         (m) =>
@@ -1055,6 +1065,18 @@ export class IdentityFakes {
             expiresAt: state.expiresAt,
             createdAt: state.createdAt,
           })),
+      ),
+    pendingForMerchant: (market, merchantId, limit) =>
+      Promise.resolve(
+        [...this.invitations.values()]
+          .filter(
+            (candidate) =>
+              candidate.marketId === market.marketId &&
+              candidate.merchantId === merchantId &&
+              candidate.state === 'pending',
+          )
+          .slice(0, limit)
+          .map((state) => Invitation.restore(state)),
       ),
     findPendingFor: (market, kind, emailNormalized) => {
       const state = [...this.invitations.values()].find(

@@ -20,6 +20,7 @@ const SAME_SITE: Readonly<Record<Population, 'Lax' | 'Strict'>> = Object.freeze(
   merchant: 'Strict',
   courier: 'Strict',
   agent: 'Strict',
+  'merchant-user': 'Strict',
 });
 
 /** The attributes every session cookie carries, set or cleared. */

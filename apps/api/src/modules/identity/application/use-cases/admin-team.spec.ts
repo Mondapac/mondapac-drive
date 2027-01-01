@@ -1,3 +1,4 @@
+import { MERCHANT_PORTAL_CLOSED } from '../../../../platform/market-config/merchant-portal-config';
 import { parseId, Temporal } from '@mondapac-drive/shared-kernel';
 import type { Id, MarketContext, Result } from '@mondapac-drive/shared-kernel';
 import {
@@ -250,6 +251,8 @@ describe.each(TEST_MARKETS)('admin team use cases in market %s (slices 8a-2, 8b)
         merchants: fakes.merchantRepository,
         grants: fakes.grantReader,
         effectiveKeys,
+        policy: { merchantPortal: () => MERCHANT_PORTAL_CLOSED },
+        factors: fakes.factorRepository,
       }),
     );
     const common = {
@@ -399,6 +402,7 @@ describe.each(TEST_MARKETS)('admin team use cases in market %s (slices 8a-2, 8b)
       id: invitationId,
       marketId,
       kind: 'admin',
+      merchantId: null,
       email: email.value,
       roleId: roleOf('viewer'),
       invitedByAccountId: ROOT,
@@ -779,6 +783,7 @@ describe.each(TEST_MARKETS)('admin team use cases in market %s (slices 8a-2, 8b)
       if (!result.ok) throw new Error('refused');
       expect(fakes.invitations.get(result.value.invitationId)).toMatchObject({
         kind: 'admin',
+        merchantId: null,
         roleId: roleOf('viewer'),
         invitedByAccountId: ROOT,
         tokenHash: null,

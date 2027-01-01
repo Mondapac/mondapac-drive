@@ -35,6 +35,21 @@ export const ADMIN_STATUS: Readonly<Record<string, number>> = Object.freeze({
   'second-factor.locked': 429,
   'request.busy': 503,
   'access.unavailable': 503,
+  // The merchant portal (package 106).
+  'sign-up.closed': 403,
+  'invites.closed': 403,
+  'feature.disabled': 403,
+  'second-factor.already-active': 409,
+  'team.already-member': 409,
+  'team.full': 409,
+  'team.last-owner': 409,
+  'team.member-unknown': 404,
+  'invitation.unknown': 404,
+  'invitation.already-pending': 409,
+  'api-key.unknown': 404,
+  'api-key.limit': 409,
+  'merchant.unknown': 404,
+  'merchant.state-invalid': 409,
 });
 
 /** A refusal of a use case, as the routes map it. */

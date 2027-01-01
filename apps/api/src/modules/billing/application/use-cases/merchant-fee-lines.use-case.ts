@@ -19,7 +19,8 @@ export const MAX_MERCHANT_LINE_PAGE = 200;
 /** The merchant's own actor: its merchant id, or null for any other actor. */
 function merchantOf(context: CallContext): string | null {
   const { actor } = context;
-  return actor.kind === 'authenticated' && actor.population === 'merchant'
+  return actor.kind === 'authenticated' &&
+    (actor.population === 'merchant' || actor.population === 'merchant-user')
     ? actor.merchantId
     : null;
 }

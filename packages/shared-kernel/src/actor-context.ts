@@ -35,7 +35,7 @@ export interface SystemActor extends Minted<'SystemActor'> {
  * operators and dispatchers, `merchant` a business that books deliveries (today through its API
  * keys), `courier` a person who carries them.
  */
-export const POPULATIONS = ['admin', 'merchant', 'courier', 'agent'] as const;
+export const POPULATIONS = ['admin', 'merchant', 'courier', 'agent', 'merchant-user'] as const;
 export type Population = (typeof POPULATIONS)[number];
 
 /**
@@ -50,7 +50,7 @@ export interface AuthenticatedActor extends Minted<'AuthenticatedActor'> {
   readonly accountId: Id<'Account'>;
   /** An id, never the token. A merchant API key is a session too. */
   readonly sessionId: Id<'Session'>;
-  /** Set if and only if `population` is `merchant`: the merchant of the active membership. */
+  /** Set if and only if `population` is `merchant` or `merchant-user`: its merchant. */
   readonly merchantId: Id<'Merchant'> | null;
 }
 
@@ -96,10 +96,10 @@ export function mintAuthenticatedActor(
   if (!parseId(accountId).ok || !parseId(sessionId).ok) {
     throw new TypeError('authenticatedActor: the account id and session id must be parsed ids');
   }
-  const isMerchant = population === 'merchant';
+  const isMerchant = population === 'merchant' || population === 'merchant-user';
   if (isMerchant ? merchantId === null || !parseId(merchantId).ok : merchantId !== null) {
     throw new TypeError(
-      'authenticatedActor: a merchant id is set if and only if the population is merchant',
+      'authenticatedActor: a merchant id is set if and only if the population has a merchant',
     );
   }
   return mint<AuthenticatedActor>({

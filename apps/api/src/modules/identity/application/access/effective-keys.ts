@@ -71,6 +71,7 @@ const SCOPE_OF: Readonly<Record<Population, PermissionScopeOfRole>> = Object.fre
   merchant: 'merchant',
   courier: 'courier',
   agent: 'agent',
+  'merchant-user': 'merchant',
 });
 
 /**

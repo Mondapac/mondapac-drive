@@ -1,5 +1,5 @@
 import type { Id, MarketContext } from '@mondapac-drive/shared-kernel';
-import type { Merchant, MerchantMembership } from '../../domain/merchant';
+import type { Merchant, MerchantMembership, MerchantStateCode } from '../../domain/merchant';
 
 /**
  * The merchants of `identity` and their memberships. Every method runs in the caller's open unit
@@ -10,6 +10,9 @@ export interface MerchantRepository {
 
   /** The merchants of the Market by name, then id (the operator's list). */
   list(market: MarketContext): Promise<Merchant[]>;
+
+  /** At most 500 merchants, newest first, of one state or all (the review list). */
+  listByState(market: MarketContext, state: MerchantStateCode | null): Promise<Merchant[]>;
 
   add(market: MarketContext, merchant: Merchant): Promise<void>;
 
@@ -28,6 +31,9 @@ export interface MerchantMembershipRepository {
   activeMembersOf(market: MarketContext, merchantId: Id<'Merchant'>): Promise<Id<'Account'>[]>;
 
   add(market: MarketContext, membership: MerchantMembership): Promise<void>;
+
+  /** Stores a changed membership at the version before it; otherwise `StaleAggregateError`. */
+  save(market: MarketContext, membership: MerchantMembership): Promise<void>;
 }
 
 /** Nest tokens. */

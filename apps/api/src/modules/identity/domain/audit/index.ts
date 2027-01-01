@@ -403,6 +403,70 @@ export const ApiKeyRevokedAudit = defineAuditAction({
   after: { merchantId: auditField.id() },
 });
 
+/**
+ * A store signed itself up (package 106). Target: the merchant. `ANONYMOUS`: the request is bound
+ * to the merchant it created. Never the name, the address or the number.
+ */
+export const MerchantSignedUpAudit = defineAuditAction({
+  action: 'identity.merchant.signed-up',
+  targetType: 'identity.merchant',
+  actors: ['anonymous'],
+  after: {
+    state: auditField.enumOf(MERCHANT_STATES),
+    accountId: auditField.id(),
+    boundSubjectId: auditField.id(),
+  },
+});
+
+/** The owner's address was verified with the mailed link, which binds the request. */
+export const MerchantVerifiedAudit = defineAuditAction({
+  action: 'identity.merchant.email-verified',
+  targetType: 'identity.merchant',
+  actors: ['anonymous'],
+  after: {
+    state: auditField.enumOf(MERCHANT_STATES),
+    accountId: auditField.id(),
+    boundSubjectId: auditField.id(),
+  },
+});
+
+/** An admin approved or declined a store. Never the reason. */
+export const MerchantReviewedAudit = defineAuditAction({
+  action: 'identity.merchant.reviewed',
+  targetType: 'identity.merchant',
+  actors: ['authenticated'],
+  before: { state: auditField.enumOf(MERCHANT_STATES) },
+  after: { state: auditField.enumOf(MERCHANT_STATES) },
+});
+
+/** The owner changed the store's name or phone. Never the values. */
+export const MerchantProfileUpdatedAudit = defineAuditAction({
+  action: 'identity.merchant.profile-updated',
+  targetType: 'identity.merchant',
+  actors: ['authenticated'],
+  after: { accountId: auditField.id() },
+});
+
+/** An owner changed a team member's role, or removed the member (`removed`). */
+export const MerchantTeamChangedAudit = defineAuditAction({
+  action: 'identity.merchant-team.changed',
+  targetType: 'identity.account',
+  actors: ['authenticated'],
+  after: {
+    merchantId: auditField.id(),
+    roleId: auditField.id(),
+    removed: auditField.boolean(),
+  },
+});
+
+/** A signed-in portal person turned the second factor on or off. Target: the account. */
+export const PortalSecondFactorAudit = defineAuditAction({
+  action: 'identity.merchant-user.second-factor',
+  targetType: 'identity.account',
+  actors: ['authenticated'],
+  after: { active: auditField.boolean() },
+});
+
 /** Every audited action of identity, for its module's registration. */
 export const IDENTITY_AUDIT_ACTIONS: readonly AuditActionDefinition[] = Object.freeze([
   RoleSeeded,
@@ -429,4 +493,10 @@ export const IDENTITY_AUDIT_ACTIONS: readonly AuditActionDefinition[] = Object.f
   MerchantReinstatedAudit,
   ApiKeyIssuedAudit,
   ApiKeyRevokedAudit,
+  MerchantSignedUpAudit,
+  MerchantVerifiedAudit,
+  MerchantReviewedAudit,
+  MerchantProfileUpdatedAudit,
+  MerchantTeamChangedAudit,
+  PortalSecondFactorAudit,
 ]);

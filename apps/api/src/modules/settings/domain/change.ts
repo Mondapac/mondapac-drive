@@ -33,6 +33,7 @@ export const SETTING_SECTIONS = [
   'payouts-instant',
   'communications',
   'merchant-api',
+  'merchant-portal',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 

@@ -157,6 +157,9 @@ export function scopeOfPopulation(population: Population): RoleScope {
       return 'courier';
     case 'agent':
       return 'agent';
+    // A store's people hold merchant-scope roles, so the merchant use cases serve them.
+    case 'merchant-user':
+      return 'merchant';
   }
 }
 
@@ -522,6 +525,35 @@ export class RoleAssignment {
     const { id, account, role, now } = input;
     RoleAssignment.checkFits(account, role);
     if (!role.isSystem) {
+      throw new RoleInvariantError('founding-role');
+    }
+    return new RoleAssignment(
+      {
+        id,
+        marketId: account.marketId,
+        accountId: account.id,
+        roleId: role.state.id,
+        assignedByAccountId: null,
+        assignedAt: now,
+        version: 1,
+      },
+      null,
+    );
+  }
+
+  /**
+   * The founding assignment of a store's first portal person (package 106): a seeded default role
+   * of the merchant scope, given by the sign-up or the admin's invitation, with no assigner.
+   */
+  static foundPortal(input: {
+    readonly id: Id<'RoleAssignment'>;
+    readonly account: AssignedAccount;
+    readonly role: Role;
+    readonly now: Temporal.Instant;
+  }): RoleAssignment {
+    const { id, account, role, now } = input;
+    RoleAssignment.checkFits(account, role);
+    if (account.population !== 'merchant-user' || role.state.kind !== 'default') {
       throw new RoleInvariantError('founding-role');
     }
     return new RoleAssignment(

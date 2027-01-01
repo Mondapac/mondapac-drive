@@ -6,4 +6,5 @@
 export { IDENTITY_EVENTS } from '../domain/events';
 export { IDENTITY_AUDIT_ACTIONS } from '../domain/audit';
 export * from './permissions';
+export * from './portal-keys';
 export { IDENTITY_FACADE, type ActorDescription, type IdentityFacade } from './identity.facade';

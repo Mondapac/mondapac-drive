@@ -1,3 +1,4 @@
+import { MERCHANT_PORTAL_CLOSED } from '../../../../platform/market-config/merchant-portal-config';
 import { createHash } from 'node:crypto';
 import { parseId, Temporal } from '@mondapac-drive/shared-kernel';
 import type { Id } from '@mondapac-drive/shared-kernel';
@@ -119,6 +120,8 @@ describe.each(TEST_MARKETS)('merchants and API keys in market %s', (code) => {
         merchants: fakes.merchantRepository,
         grants: fakes.grantReader,
         effectiveKeys,
+        policy: { merchantPortal: () => MERCHANT_PORTAL_CLOSED },
+        factors: fakes.factorRepository,
       }),
     );
     const base = new MarketConfigIdentityPolicy(markets);
@@ -150,8 +153,18 @@ describe.each(TEST_MARKETS)('merchants and API keys in market %s', (code) => {
         hasher: fakes.hasher,
       }),
       list: new ListMerchants(gate, deps),
-      suspend: new SuspendMerchant(gate, deps),
-      reinstate: new ReinstateMerchant(gate, deps),
+      suspend: new SuspendMerchant(gate, {
+        ...deps,
+        roles: fakes.roleRepository,
+        assignments: fakes.assignmentRepository,
+        outbox: fakes.outbox,
+      }),
+      reinstate: new ReinstateMerchant(gate, {
+        ...deps,
+        roles: fakes.roleRepository,
+        assignments: fakes.assignmentRepository,
+        outbox: fakes.outbox,
+      }),
       issue: new IssueMerchantApiKey(gate, deps),
       revoke: new RevokeMerchantApiKey(gate, deps),
       keys: new ListMerchantApiKeys(gate, deps),

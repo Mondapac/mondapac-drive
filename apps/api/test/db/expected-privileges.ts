@@ -164,7 +164,15 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     'identity.merchants': {
       table: ['INSERT', 'SELECT'],
-      columnUpdate: ['state', 'state_changed_at', 'version'],
+      columnUpdate: [
+        'business_number',
+        'contact_phone',
+        'decline_reason',
+        'name',
+        'state',
+        'state_changed_at',
+        'version',
+      ],
     },
     'identity.merchant_memberships': {
       table: ['INSERT', 'SELECT'],

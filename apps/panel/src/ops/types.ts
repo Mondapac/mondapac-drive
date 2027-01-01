@@ -9,7 +9,8 @@ export interface MoneyBody {
 export interface Merchant {
   readonly merchantId: string;
   readonly name: string;
-  readonly state: 'active' | 'suspended';
+  /** The portal's sign-up adds the waiting and declined states (package 106). */
+  readonly state: 'pending-verification' | 'pending-approval' | 'active' | 'suspended' | 'declined';
   readonly stateChangedAt: string;
   readonly createdAt: string;
 }
@@ -182,6 +183,7 @@ export const PERMISSION = {
   merchantCreate: 'identity.merchant.create',
   merchantSuspend: 'identity.merchant.suspend',
   apiKeyIssue: 'identity.merchant-api-key.issue',
+  merchantReview: 'merchant-portal.merchant.review',
   courierView: 'identity.courier-account.view',
   courierInvite: 'identity.courier-account.invite',
   courierDisable: 'identity.courier-account.disable',

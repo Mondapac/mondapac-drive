@@ -67,8 +67,10 @@ export class AdminMerchantView {
   @ApiProperty()
   name!: string;
 
-  @ApiProperty({ enum: ['active', 'suspended'] })
-  state!: 'active' | 'suspended';
+  @ApiProperty({
+    enum: ['pending-verification', 'pending-approval', 'active', 'suspended', 'declined'],
+  })
+  state!: 'pending-verification' | 'pending-approval' | 'active' | 'suspended' | 'declined';
 
   @ApiProperty({ format: 'date-time' })
   stateChangedAt!: string;

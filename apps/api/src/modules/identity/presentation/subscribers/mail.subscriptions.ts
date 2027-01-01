@@ -3,6 +3,7 @@ import {
   type RegisteredSubscription,
 } from '../../../../platform/events/event-subscriptions';
 import type { SendInvitationMail } from '../../application/use-cases/send-invitation-mail.use-case';
+import type { SendMerchantNoticeMail } from '../../application/use-cases/send-merchant-notice-mail.use-case';
 import type { SendLinkMail } from '../../application/use-cases/send-link-mail.use-case';
 import type { SendOtherSessionsSignedOutMail } from '../../application/use-cases/send-other-sessions-signed-out-mail.use-case';
 import type { SendPasswordChangedMail } from '../../application/use-cases/send-password-changed-mail.use-case';
@@ -10,7 +11,10 @@ import type { SendSecondFactorMail } from '../../application/use-cases/send-seco
 import {
   AccountOtherSessionsSignedOut,
   AccountPasswordChanged,
+  EmailVerificationRequested,
   InvitationIssued,
+  PortalInvitationIssued,
+  MerchantNoticeRequested,
   OneTimeLinkRequested,
   SecondFactorChanged,
 } from '../../domain/events';
@@ -23,6 +27,10 @@ export const OTHER_SESSIONS_SIGNED_OUT_MAIL_SUBSCRIBER = 'identity.other-session
 /** Slice 7b: the invitation mail and the second-factor notice. */
 export const INVITATION_MAIL_SUBSCRIBER = 'identity.invitation-mail';
 export const SECOND_FACTOR_MAIL_SUBSCRIBER = 'identity.second-factor-mail';
+/** Package 106: the notices of the merchant portal. */
+export const MERCHANT_NOTICE_MAIL_SUBSCRIBER = 'identity.merchant-notice-mail';
+export const VERIFY_EMAIL_MAIL_SUBSCRIBER = 'identity.verify-email-mail';
+export const PORTAL_INVITATION_MAIL_SUBSCRIBER = 'identity.portal-invitation-mail';
 
 /**
  * Identity's subscriptions to its own events for mail (identity design 8, 9; decided by Ali,
@@ -37,8 +45,54 @@ export function identityMailSubscriptions(
   sendInvitationMail: SendInvitationMail,
   sendSecondFactorMail: SendSecondFactorMail,
   sendOtherSessionsSignedOutMail: SendOtherSessionsSignedOutMail,
+  sendMerchantNoticeMail: SendMerchantNoticeMail,
 ): RegisteredSubscription[] {
   return [
+    subscription({
+      name: MERCHANT_NOTICE_MAIL_SUBSCRIBER,
+      event: MerchantNoticeRequested,
+      async handle(event, delivery, context) {
+        const result = await sendMerchantNoticeMail.execute(context, {
+          delivery,
+          accountId: event.payload.accountId,
+          notice: event.payload.notice,
+          occurredAt: event.occurredAt,
+        });
+        if (!result.ok) {
+          throw new Error(`${MERCHANT_NOTICE_MAIL_SUBSCRIBER} refused: ${result.error.code}`);
+        }
+      },
+    }),
+    subscription({
+      name: VERIFY_EMAIL_MAIL_SUBSCRIBER,
+      event: EmailVerificationRequested,
+      async handle(event, delivery, context) {
+        const result = await sendLinkMail.execute(context, {
+          delivery,
+          linkId: event.payload.linkId,
+          accountId: event.payload.accountId,
+          purpose: 'verify-email',
+          aggregateVersion: event.aggregateVersion,
+        });
+        if (!result.ok) {
+          throw new Error(`${VERIFY_EMAIL_MAIL_SUBSCRIBER} refused: ${result.error.code}`);
+        }
+      },
+    }),
+    subscription({
+      name: PORTAL_INVITATION_MAIL_SUBSCRIBER,
+      event: PortalInvitationIssued,
+      async handle(event, delivery, context) {
+        const result = await sendInvitationMail.execute(context, {
+          delivery,
+          invitationId: event.payload.invitationId,
+          aggregateVersion: event.aggregateVersion,
+        });
+        if (!result.ok) {
+          throw new Error(`${PORTAL_INVITATION_MAIL_SUBSCRIBER} refused: ${result.error.code}`);
+        }
+      },
+    }),
     subscription({
       name: LINK_MAIL_SUBSCRIBER,
       event: OneTimeLinkRequested,
