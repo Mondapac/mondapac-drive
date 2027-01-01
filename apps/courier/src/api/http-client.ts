@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import { createHttpOpenShiftsApi } from '../open-shifts/api';
 import { createHttpPlacesApi } from '../place-notes/api';
+import { createHttpVerifyApi } from '../verify/api';
 import {
   ApiError,
   type ActiveJobMemory,
@@ -298,6 +299,7 @@ export function createHttpCourierApi(options: Options): CourierApi {
       call('POST', () => ROUTES.scans(deliveryId), scanResult, input),
     ...createHttpPlacesApi(call, segment),
     ...createHttpOpenShiftsApi(call, segment),
+    ...createHttpVerifyApi(call, segment),
   };
 }
 

@@ -608,5 +608,61 @@
       "dayLimit": "You have reached the number of open shifts you can take that day.",
       "started": "This shift has started, so it can no longer be given back."
     }
+  },
+  "verify": {
+    "returnChip": "Return pickup",
+    "returnChipType": "Return pickup: {{type}}",
+    "orderChip": "Pickup {{position}} of {{pickups}}",
+    "orderNote": "One order from {{pickups}} shops: pick up every part before the drop-off.",
+    "needsId": "Check the recipient's ID before the hand-over ({{categories}}).",
+    "needsAge": "Check the recipient's ID and age, {{age}} or older, before the hand-over ({{categories}}).",
+    "passed": "ID checked. You can hand over.",
+    "title": "ID check",
+    "methodLabel": "How you checked",
+    "methods": {
+      "id-photo": "Looked at photo ID",
+      "id-scan": "Scanned the ID",
+      "visual": "Visual check"
+    },
+    "documentLabel": "ID shown",
+    "documents": {
+      "driver-licence": "Driver licence",
+      "passport": "Passport",
+      "proof-of-age": "Proof of age card",
+      "other": "Other ID"
+    },
+    "expiry": "Expiry date on the ID (YYYY-MM-DD)",
+    "birthDate": "Birth date on the ID (YYYY-MM-DD, not kept)",
+    "last4": "Last 4 letters or digits of the ID number (optional)",
+    "photoLabel": "Photo of the ID (optional)",
+    "pass": "ID OK, hand over",
+    "startRefusal": "Can't hand over",
+    "reasonLabel": "Why not",
+    "reasons": {
+      "no-id": "No ID shown",
+      "underage": "Under age",
+      "id-expired": "ID expired",
+      "id-mismatch": "ID does not match the person",
+      "recipient-absent": "Recipient not there",
+      "recipient-refused": "Recipient refused",
+      "other": "Other"
+    },
+    "refuseNote": "The delivery fails and the items go back to the pickup.",
+    "refuse": "Don't hand over",
+    "errors": {
+      "required": "Check the recipient's ID before the hand-over.",
+      "underage": "The recipient is under age. Record a refusal instead.",
+      "expired": "The ID has expired. Record a refusal instead.",
+      "birthDate": "Enter the birth date shown on the ID.",
+      "expiry": "Enter the expiry date shown on the ID.",
+      "document": "Choose which ID was shown.",
+      "last4": "Enter exactly 4 letters or digits, or leave it empty.",
+      "date": "Enter dates as YYYY-MM-DD.",
+      "reason": "Choose why you can't hand over.",
+      "methodOff": "That way of checking is switched off here. Choose another.",
+      "imageOff": "The ID photo could not be used. Check again without it.",
+      "wrongStage": "Check the ID at the drop-off, before the hand-over.",
+      "notNeeded": "This delivery needs no ID check."
+    }
   }
 }

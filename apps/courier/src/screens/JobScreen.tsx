@@ -21,6 +21,8 @@ import { TemperatureEntry } from '../components/TemperatureEntry';
 import { discardPhoto } from '../pod/photo';
 import { ScanPanel } from '../scan/ScanPanel';
 import { useCustody } from '../scan/use-custody';
+import { JobChecks } from '../verify/JobChecks';
+import { useJobChecks } from '../verify/use-checks';
 import {
   alreadyApplied,
   outOfOrder,
@@ -270,6 +272,7 @@ function JobSteps({
   });
 
   const custody = useCustody(job.id, status);
+  const checks = useJobChecks(job.id, status);
   const [scanning, setScanning] = useState(false);
 
   const step = nextStep(status);
@@ -354,7 +357,7 @@ function JobSteps({
             label={t('job.deliver')}
             busy={busy}
             testID="job-deliver"
-            disabled={!readingOk || !proofReady(proof) || custody.blocked}
+            disabled={!readingOk || !proofReady(proof) || custody.blocked || checks.held}
             onPress={() => deliver.mutate(temperatureCelsius)}
           />
         )}
@@ -437,6 +440,7 @@ function JobSteps({
         />
       ) : (
         <>
+          <JobChecks checks={checks} />
           <ScanPanel custody={custody} error={error} onCameraChange={setScanning} />
           {(step === 'pick_up' || step === 'deliver') && (
             <TemperatureEntry
@@ -454,7 +458,7 @@ function JobSteps({
               onPress={() => void Linking.openURL(`tel:${settings.supportPhone}`)}
             />
           )}
-          {step === 'deliver' && check.kind !== 'breach' && !scanning && (
+          {step === 'deliver' && check.kind !== 'breach' && !scanning && !checks.held && (
             <ProofOfDelivery draft={proof} onChange={changeProof} pinLocked={pinLocked} />
           )}
           {deliver.isPending && proof.kind === 'photo' && <Notice text={t('proof.uploading')} />}

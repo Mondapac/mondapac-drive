@@ -33,6 +33,7 @@ const MESSAGES: Readonly<Record<string, TranslationKey>> = {
   'parcel.invalid-code': 'scan.unreadable',
   'parcel.wrong-stage': 'scan.wrongStage',
   'parcel.too-many-scans': 'scan.tooMany',
+  'verification.required': 'verify.errors.required',
   'forecasting.courier-not-eligible': 'openShifts.errors.notEligible',
   'forecasting.open-shift.full': 'openShifts.errors.full',
   'forecasting.open-shift.closed': 'openShifts.errors.closed',
