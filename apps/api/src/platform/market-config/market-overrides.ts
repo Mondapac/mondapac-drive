@@ -37,6 +37,7 @@ export const SETTING_SECTIONS = [
   'quote-terms',
   'payouts-instant',
   'communications',
+  'incentives',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -50,6 +51,8 @@ export const PRICE_SECTIONS: ReadonlySet<SettingSection> = new Set([
   'surcharges',
   'dispatch-pay-boost',
   'payouts-instant',
+  // Courier incentives (handoff 98): campaign bounds, budgets and tiers are courier pay.
+  'incentives',
 ]);
 
 /**
@@ -212,6 +215,59 @@ const SELLER_SLA_INTEGERS = [
 ] as const;
 
 /** Cash out now (handoff 97): the fee, the limits and the settling time. */
+/** Courier incentives' switches (handoff 98). */
+const INCENTIVE_BOOLEANS = [
+  'kinds.peak',
+  'kinds.challenge',
+  'kinds.streak',
+  'kinds.guarantee',
+  'kinds.referral',
+  'tiers.enabled',
+  'demandMap.enabled',
+] as const;
+/** Courier incentives' whole numbers (handoff 98): amounts are minor units. */
+const INCENTIVE_INTEGERS = [
+  'limits.maxCampaignBudget',
+  'limits.monthlyBudget',
+  'limits.maxPerCourierPerDay',
+  'limits.maxCampaignDays',
+  'limits.maxOpenCampaigns',
+  'limits.settleMinutes',
+  'peak.perDelivery.default',
+  'peak.perDelivery.max',
+  'challenge.deliveries.default',
+  'challenge.deliveries.min',
+  'challenge.deliveries.max',
+  'challenge.reward.default',
+  'challenge.reward.max',
+  'streak.days.default',
+  'streak.days.min',
+  'streak.days.max',
+  'streak.minPerDay.default',
+  'streak.minPerDay.min',
+  'streak.minPerDay.max',
+  'streak.reward.default',
+  'streak.reward.max',
+  'guarantee.hourly.default',
+  'guarantee.hourly.max',
+  'guarantee.minDeliveries.default',
+  'guarantee.minDeliveries.min',
+  'guarantee.minDeliveries.max',
+  'referral.deliveries.default',
+  'referral.deliveries.min',
+  'referral.deliveries.max',
+  'referral.withinDays.default',
+  'referral.withinDays.min',
+  'referral.withinDays.max',
+  'referral.reward.default',
+  'referral.reward.max',
+  'tiers.windowDays',
+  'demandMap.recentMinutes',
+  'demandMap.busyAt',
+  'demandMap.quietBelow',
+  'demandMap.busyGap',
+  'demandMap.refreshSeconds',
+] as const;
 const INSTANT_INTEGERS = [
   'feeFixed',
   'feeBps',
@@ -429,6 +485,17 @@ export function leavesOf(
         integer('delivery.quoteTerms.pickupEtaMinutes'),
         integer('delivery.quoteTerms.averageSpeedKmh'),
         integer('delivery.quoteTerms.dropoffStopMinutes'),
+      ];
+    // Courier incentives (handoff 98): state, kinds, limits, campaign bounds, tiers, demand map.
+    case 'incentives':
+      return [
+        { path: 'incentives.state', kind: 'text' },
+        ...INCENTIVE_BOOLEANS.map((leaf) => ({
+          path: `incentives.${leaf}`,
+          kind: 'boolean' as const,
+        })),
+        ...INCENTIVE_INTEGERS.map((leaf) => integer(`incentives.${leaf}`)),
+        { path: 'incentives.tiers.levels', kind: 'list' },
       ];
     // Cash out now (handoff 97): money, so a second admin approves.
     case 'payouts-instant':

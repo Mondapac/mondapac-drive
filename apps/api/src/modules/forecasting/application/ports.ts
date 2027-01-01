@@ -101,6 +101,11 @@ export interface ForecastingConfiguration {
   readonly settings: ForecastSettings;
   /** The Market's service area codes. */
   readonly serviceAreaCodes: readonly string[];
+  /**
+   * Each tier's head start in minutes for new open shifts (incentives' tiers, handoff 98); empty
+   * unless incentives is on with tiers switched on.
+   */
+  readonly earlyBookingMinutes: readonly number[];
 }
 
 export interface ForecastingSettingsProvider {
@@ -137,5 +142,27 @@ export interface FleetCoverage {
     to: Temporal.PlainDate,
   ): Promise<readonly PlannedSpan[]>;
   mayTakeOpenShift(context: CallContext, accountId: string): Promise<boolean>;
+  /** The active contractors of an area, to tell of a new open shift (at most `limit`). */
+  openShiftCandidates(
+    context: CallContext,
+    serviceAreaCode: string,
+    limit: number,
+  ): Promise<readonly string[]>;
 }
+
+/**
+ * Couriers' tiers as incentives published them (handoff 98), for earlier open-shift booking. A
+ * courier incentives never told of is at the first tier (rank 0).
+ */
+export interface CourierTierStore {
+  rankOf(market: MarketContext, accountId: string): Promise<number>;
+  /** Keeps the rank of a tier change (a later change wins; a replay changes nothing). */
+  set(
+    market: MarketContext,
+    accountId: string,
+    rank: number,
+    changedAt: Temporal.Instant,
+  ): Promise<void>;
+}
+export const COURIER_TIER_STORE = Symbol('CourierTierStore');
 export const FLEET_COVERAGE = Symbol('FleetCoverage');

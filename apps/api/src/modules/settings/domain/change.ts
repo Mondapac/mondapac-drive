@@ -32,6 +32,7 @@ export const SETTING_SECTIONS = [
   'quote-terms',
   'payouts-instant',
   'communications',
+  'incentives',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 
@@ -48,7 +49,9 @@ export function categoryOf(section: SettingSection): SettingCategory {
     section === 'courier-pay' ||
     section === 'surcharges' ||
     section === 'dispatch-pay-boost' ||
-    section === 'payouts-instant'
+    section === 'payouts-instant' ||
+    // Courier incentives (handoff 98): what couriers earn, a second admin approves.
+    section === 'incentives'
   ) {
     return 'pricing';
   }
@@ -97,7 +100,8 @@ export function needsApproval(section: SettingSection): boolean {
     section === 'cold-chain-dispatch' ||
     // Automatic arrival starts the merchant's waiting fee (package 94, owner rule 3).
     section === 'places' ||
-    section === 'payouts-instant'
+    section === 'payouts-instant' ||
+    section === 'incentives'
   );
 }
 

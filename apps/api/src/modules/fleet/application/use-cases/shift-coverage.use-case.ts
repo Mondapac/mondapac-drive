@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ok, Temporal, type CallContext } from '@mondapac-drive/shared-kernel';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../../../platform/unit-of-work/unit-of-work';
+import type { CourierState } from '../../domain/courier';
 import { mondayOf } from '../../domain/shift-plan';
 import {
   COURIER_REPOSITORY,
@@ -91,5 +92,41 @@ export class ShiftCoverage {
       courier.status === 'active' &&
       courier.employmentType === 'contractor'
     );
+  }
+
+  /**
+   * The identity account ids of the active contractors of a service area, at most `limit`: who
+   * is told of a new open shift there (handoff 98 follow-up of 100). Ids only.
+   */
+  async openShiftCandidates(
+    context: CallContext,
+    serviceAreaCode: string,
+    limit: number,
+  ): Promise<readonly string[]> {
+    const read = await this.unitOfWork.run(
+      context.market,
+      async () => {
+        const found: string[] = [];
+        let after: CourierState['id'] | undefined;
+        for (let page = 0; page < 20 && found.length < limit; page += 1) {
+          const couriers = await this.couriers.list(context.market, {
+            status: 'active',
+            serviceArea: serviceAreaCode,
+            ...(after === undefined ? {} : { after }),
+            limit: 200,
+          });
+          for (const courier of couriers) {
+            if (courier.employmentType === 'contractor' && found.length < limit) {
+              found.push(courier.actorId);
+            }
+          }
+          if (couriers.length < 200) break;
+          after = couriers[couriers.length - 1]?.id;
+        }
+        return ok(found);
+      },
+      { readOnly: true },
+    );
+    return read.ok ? read.value : [];
   }
 }

@@ -176,6 +176,15 @@ export const adminNav: NavConfig = {
       group: 'couriers',
       anyOf: ['fleet.courier.view'],
     },
+    // Courier incentives (handoff 98): campaigns, tiers and their cost, under Couriers.
+    {
+      id: 'incentives',
+      icon: 'wallet',
+      labelKey: 'nav.incentives',
+      href: '/incentives',
+      group: 'couriers',
+      anyOf: ['incentives.campaign.view'],
+    },
     {
       id: 'payouts',
       icon: 'wallet',

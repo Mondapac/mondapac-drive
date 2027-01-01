@@ -28,7 +28,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'operator',
-    seedVersion: 15,
+    seedVersion: 16,
     nameKey: 'identity.role.operator',
     permissionKeys: [
       'identity.admin-account.view',
@@ -73,6 +73,9 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       // Package 90: chat transcripts and reported messages.
       'communications.transcript.view',
       'communications.report.manage',
+      // Handoff 98: incentive campaigns, their awards, the cost report and tiers (read only;
+      // creating and approving a campaign are protected keys).
+      'incentives.campaign.view',
     ],
   },
   {

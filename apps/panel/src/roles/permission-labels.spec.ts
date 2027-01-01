@@ -67,6 +67,9 @@ const ADMIN_KEYS = [
   'settings.operations.manage',
   'tracking.map.view',
   'tracking.link.issue',
+  'incentives.campaign.view',
+  'incentives.campaign.manage',
+  'incentives.campaign.approve',
 ] as const;
 
 describe('permission labels', () => {

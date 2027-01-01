@@ -46,6 +46,14 @@ export class FleetShiftCoverage implements FleetCoverage {
   mayTakeOpenShift(context: CallContext, accountId: string): Promise<boolean> {
     return this.coverage.mayTakeOpenShift(context, accountId);
   }
+
+  openShiftCandidates(
+    context: CallContext,
+    serviceAreaCode: string,
+    limit: number,
+  ): Promise<readonly string[]> {
+    return this.coverage.openShiftCandidates(context, serviceAreaCode, limit);
+  }
 }
 
 /** {@link ForecastingSettingsProvider} over the Market configuration (with its settings). */
@@ -57,8 +65,14 @@ export class ConfigForecastingSettings implements ForecastingSettingsProvider {
 
   get(marketId: MarketId): ForecastingConfiguration {
     const market = this.markets.get(marketId);
+    // Incentives' tiers (handoff 98) give earlier open-shift booking only while it is on.
+    const { incentives } = market;
+    const tiersOn = incentives.state === 'on' && incentives.tiers.enabled;
     return {
       timeZone: market.timezone,
+      earlyBookingMinutes: tiersOn
+        ? incentives.tiers.levels.map((level) => level.earlyBookingMinutes)
+        : [],
       settings: market.forecasting,
       serviceAreaCodes: this.areas.areasOf(marketId).map((area) => area.code),
     };

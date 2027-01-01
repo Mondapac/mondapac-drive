@@ -164,6 +164,32 @@ export interface ClaimingCourier {
   readonly accountId: string;
   /** Only active contractors take open shifts; employees are planned (handoff 66). */
   readonly eligible: boolean;
+  /** When this courier may take the shift (earlier booking by tier, handoff 98); absent: now. */
+  readonly opensAt?: Temporal.Instant;
+}
+
+/**
+ * When a courier of tier `rank` may take a new open shift (handoff 98: higher tiers book
+ * earlier). `earlyMinutesByRank` is each tier's head start over the first (empty: no tiers, the
+ * shift is open to all at once). The first tier waits the largest head start, but never past
+ * half of the time from the shift's creation to its start, so a late gap still fills. Tiers come
+ * from completed deliveries only (incentives), never from acceptance.
+ */
+export function opensFor(
+  shift: OpenShiftState,
+  rank: number,
+  earlyMinutesByRank: readonly number[],
+  timeZone: string,
+): Temporal.Instant {
+  if (earlyMinutesByRank.length === 0) return shift.createdAt;
+  const hold = Math.max(...earlyMinutesByRank);
+  const mine = earlyMinutesByRank[Math.min(Math.max(rank, 0), earlyMinutesByRank.length - 1)] ?? 0;
+  const opens = shift.createdAt.add({ minutes: Math.max(hold - mine, 0) });
+  const start = startOf(shift, timeZone);
+  const halfway = shift.createdAt.add({
+    milliseconds: Math.max(Math.floor(shift.createdAt.until(start).total('milliseconds') / 2), 0),
+  });
+  return Temporal.Instant.compare(opens, halfway) < 0 ? opens : halfway;
 }
 
 /**
@@ -183,6 +209,12 @@ export function claimOpenShift(
   }
   if (shift.status !== 'open') {
     return refuse('forecasting.open-shift.cancelled', 'The open shift is cancelled');
+  }
+  if (courier.opensAt !== undefined && Temporal.Instant.compare(now, courier.opensAt) < 0) {
+    return refuse(
+      'forecasting.open-shift.not-yet',
+      'Couriers of a higher tier take this open shift first; try again later',
+    );
   }
   const cutoff = startOf(shift, timeZone).subtract({
     minutes: settings.openShifts.claimCutoffMinutes,

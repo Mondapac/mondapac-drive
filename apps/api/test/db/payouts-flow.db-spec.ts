@@ -42,6 +42,7 @@ import {
 import { ListPayoutLines } from '../../src/modules/payouts/application/use-cases/list-payout-lines.use-case';
 import { EarningsQuote } from '../../src/modules/payouts/application/use-cases/quote-offer-earning.use-case';
 import { RecordAdjustment } from '../../src/modules/payouts/application/use-cases/record-adjustment.use-case';
+import { RecordIncentiveAward } from '../../src/modules/payouts/application/use-cases/record-incentive-award.use-case';
 import {
   RecordDeliveryEarning,
   type DeliveredInput,
@@ -1128,6 +1129,35 @@ describe('courier pay and payouts (database integration)', () => {
       );
     });
 
+    it('credits an incentive award once, and refuses another amount under its reference (package 98)', async () => {
+      const w = world(code, index + 23);
+      const courierId = w.courier();
+      const awardId = randomUUID();
+      const award = (amountMinor: number) =>
+        use(RecordIncentiveAward).execute(w.system(), {
+          awardId,
+          courierId,
+          amountMinor,
+          grantedAt: clock.now(),
+          event: issueDelivery(
+            {
+              eventId: randomUUID() as Id<'event'>,
+              subscriber: 'payouts.incentive-award',
+              attempt: 1,
+            },
+            w.market,
+            () => clock.now(),
+          ),
+        });
+      expect(await award(700)).toEqual(ok(undefined));
+      expect(await award(700)).toEqual(ok(undefined));
+      expect(await award(900)).toEqual(
+        err(expect.objectContaining({ code: 'payouts.key-reused' })),
+      );
+      const tax = (700n * BigInt(w.settings.tax.rateBps)) / 10_000n;
+      expect(await w.balanceOf(courierId)).toEqual(w.m(700n + tax));
+    });
+
     it('reverses what a delivery credited, once, and records an audited adjustment once', async () => {
       const w = world(code, index + 17);
       const courierId = w.courier();
@@ -1159,6 +1189,10 @@ describe('courier pay and payouts (database integration)', () => {
       );
       expect(await use(RecordAdjustment).execute(w.person('courier', courierId), bonus)).toEqual(
         err(expect.objectContaining({ code: 'access.denied' })),
+      );
+      // An award's reference is never an operator's (package 98; Hassan M1).
+      expect(await adjust({ ...bonus, key: `incentive:${randomUUID()}` })).toEqual(
+        err(expect.objectContaining({ code: 'payouts.invalid-key' })),
       );
       const tax = (1000n * BigInt(w.settings.tax.rateBps)) / 10_000n;
       expect(await w.balanceOf(courierId)).toEqual(w.m(1000n + tax));

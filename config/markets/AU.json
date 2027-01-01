@@ -624,6 +624,113 @@
     "openShifts": { "minMinutes": 120, "maxPerCourierPerDay": 1, "claimCutoffMinutes": 30 },
     "accuracyDays": 28
   },
+  "incentives": {
+    "state": "shadow",
+    "kinds": {
+      "peak": true,
+      "challenge": true,
+      "streak": true,
+      "guarantee": true,
+      "referral": true
+    },
+    "limits": {
+      "maxCampaignBudget": 500000,
+      "monthlyBudget": 2000000,
+      "maxPerCourierPerDay": 10000,
+      "maxCampaignDays": 31,
+      "maxOpenCampaigns": 20,
+      "settleMinutes": 60
+    },
+    "peak": {
+      "perDelivery": {
+        "default": 200,
+        "max": 2000
+      }
+    },
+    "challenge": {
+      "deliveries": {
+        "default": 20,
+        "min": 3,
+        "max": 200
+      },
+      "reward": {
+        "default": 3000,
+        "max": 20000
+      }
+    },
+    "streak": {
+      "days": {
+        "default": 5,
+        "min": 2,
+        "max": 14
+      },
+      "minPerDay": {
+        "default": 3,
+        "min": 1,
+        "max": 20
+      },
+      "reward": {
+        "default": 3000,
+        "max": 20000
+      }
+    },
+    "guarantee": {
+      "hourly": {
+        "default": 2500,
+        "max": 6000
+      },
+      "minDeliveries": {
+        "default": 1,
+        "min": 1,
+        "max": 10
+      }
+    },
+    "referral": {
+      "deliveries": {
+        "default": 20,
+        "min": 1,
+        "max": 200
+      },
+      "withinDays": {
+        "default": 30,
+        "min": 7,
+        "max": 90
+      },
+      "reward": {
+        "default": 10000,
+        "max": 50000
+      }
+    },
+    "tiers": {
+      "enabled": true,
+      "windowDays": 28,
+      "levels": [
+        {
+          "code": "base",
+          "minDeliveries": 0,
+          "earlyBookingMinutes": 0
+        },
+        {
+          "code": "silver",
+          "minDeliveries": 60,
+          "earlyBookingMinutes": 60
+        },
+        {
+          "code": "gold",
+          "minDeliveries": 150,
+          "earlyBookingMinutes": 180
+        }
+      ]
+    },
+    "demandMap": {
+      "enabled": true,
+      "recentMinutes": 30,
+      "busyAt": 6,
+      "quietBelow": 2,
+      "busyGap": 1,
+      "refreshSeconds": 60
+    }
+  },
   "events": {
     "inboxRetentionDays": 30
   },

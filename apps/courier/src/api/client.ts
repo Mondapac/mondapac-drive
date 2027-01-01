@@ -35,6 +35,7 @@ import type {
 } from './schemas';
 import type { OpenShiftsApi } from '../open-shifts/api';
 import type { PlacesApi } from '../place-notes/api';
+import type { IncentivesApi } from '../incentives/api';
 
 /** Proof the courier collected at the door. The server checks the PIN, never the app. */
 export type ProofInput = { kind: 'pin'; pin: string } | { kind: 'photo'; photoRef: string };
@@ -68,7 +69,7 @@ export class ApiError extends Error {
  * Everything the app asks of the backend. Two adapters implement it: HTTP for the real API and
  * a mock that runs the app and its tests before the backend routes exist.
  */
-export interface CourierApi extends ChatApi, PlacesApi, OpenShiftsApi {
+export interface CourierApi extends ChatApi, PlacesApi, OpenShiftsApi, IncentivesApi {
   signIn(input: SignInInput): Promise<CourierSession>;
   signOut(): Promise<void>;
   settings(): Promise<CourierSettings>;

@@ -284,6 +284,14 @@
     }
   },
   {
+    "type": "forecasting.open-shift-offered.v1",
+    "aggregateType": "open-shift-offer",
+    "fields": {
+      "openShiftId": "id",
+      "courierId": "id"
+    }
+  },
+  {
     "type": "identity.account-disabled.v1",
     "aggregateType": "account",
     "fields": {
@@ -402,6 +410,24 @@
     "fields": {
       "accountId": "id",
       "change": "enumOf(activated|replaced|recovery-codes-regenerated|reset|locked)"
+    }
+  },
+  {
+    "type": "incentives.award-granted.v1",
+    "aggregateType": "incentive-award",
+    "fields": {
+      "awardId": "id",
+      "campaignId": "id",
+      "courierId": "id",
+      "amount": "integer"
+    }
+  },
+  {
+    "type": "incentives.courier-tier-changed.v1",
+    "aggregateType": "courier-tier",
+    "fields": {
+      "courierId": "id",
+      "rank": "integer"
     }
   },
   {

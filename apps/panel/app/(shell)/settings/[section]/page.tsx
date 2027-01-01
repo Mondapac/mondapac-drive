@@ -119,6 +119,7 @@ export default async function SettingsSectionPage({
   const labelOf = (path: string) => {
     if (path === 'delivery.operatingHours') return t('settings.field.hours');
     if (path === TRANSLATIONS_PATH) return t('settings.sms-translations.title');
+    if (path === 'incentives.tiers.levels') return t('settings.incentive-tiers.title');
     if (path === 'forecasting.events') return t('settings.forecast-events.title');
     const aiId = AI_LABELS[path];
     if (aiId !== undefined) return t(`settings.ai.label.${aiId}`);

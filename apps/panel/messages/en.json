@@ -85,7 +85,8 @@
     "reports": "Reports",
     "places": "Places",
     "forecast": "Demand forecast",
-    "communications": "Calls and chat"
+    "communications": "Calls and chat",
+    "incentives": "Incentives"
   },
   "home": {
     "title": "Dashboard",
@@ -1877,6 +1878,9 @@
         "chat": "Dispatch chat",
         "report": "Reported messages",
         "relay": "Relay requests"
+      },
+      "incentives": {
+        "campaign": "Incentive campaigns"
       }
     },
     "delivery": {
@@ -2159,6 +2163,19 @@
       "relay": {
         "manage": {
           "label": "See and close relay requests"
+        }
+      }
+    },
+    "incentives": {
+      "campaign": {
+        "view": {
+          "label": "View incentive campaigns, tiers and their cost"
+        },
+        "manage": {
+          "label": "Create and cancel incentive campaigns"
+        },
+        "approve": {
+          "label": "Approve or reject incentive campaigns created by another admin"
         }
       }
     }
@@ -2962,6 +2979,27 @@
             "href": "/settings/forecasting"
           }
         ]
+      },
+      "incentives": {
+        "title": "Incentives",
+        "about": "Campaigns that pay couriers extra, the tiers they reach, and what it all costs.",
+        "good": [
+          "In shadow, awards are worked out and shown here but nobody is paid and couriers see nothing. Use it to check the cost before turning incentives on.",
+          "A new campaign waits until a second admin approves it: the creator cannot. Changing the incentive settings needs a second admin too.",
+          "Fair Work: tiers count completed deliveries only. Declined offers and acceptance rates are never counted, and nobody loses pay or a level for declining.",
+          "A campaign stops paying once its budget, or the monthly budget, is spent.",
+          "Dates and times are in the Market's time zone ({zone})."
+        ],
+        "related": [
+          {
+            "label": "Incentive settings",
+            "href": "/settings/incentives"
+          },
+          {
+            "label": "Courier payouts",
+            "href": "/payouts"
+          }
+        ]
       }
     },
     "tabbed": {}
@@ -3017,7 +3055,8 @@
         "forecasting": "Demand forecast",
         "quote-terms": "Quote ETA and validity",
         "payouts-instant": "Cash out now",
-        "communications": "Calls and chat"
+        "communications": "Calls and chat",
+        "incentives": "Incentives"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -3045,7 +3084,8 @@
         "forecasting": "Expected deliveries, suggested couriers, open shifts for gig couriers, and holidays and promotions",
         "quote-terms": "How long a merchant’s quote stays valid and the pickup and drop-off times it shows",
         "payouts-instant": "Couriers move settled earnings to a debit card in minutes, for a fee, with daily limits (needs a second admin)",
-        "communications": "Masked calling, delivery chat, quick replies and how long transcripts are kept"
+        "communications": "Masked calling, delivery chat, quick replies and how long transcripts are kept",
+        "incentives": "Courier campaigns, budgets, tiers and the demand map (needs a second admin)"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -3073,7 +3113,8 @@
         "forecasting": "forecast demand shifts gaps couriers promotion holiday accuracy mape",
         "quote-terms": "quote, eta, expiry, valid, merchant, marketplace, arrival",
         "payouts-instant": "instant payout cash out debit card fee daily cap minimum hours stripe earnings",
-        "communications": "phone, masking, messages, chat, quick replies, sms, blocked words, retention"
+        "communications": "phone, masking, messages, chat, quick replies, sms, blocked words, retention",
+        "incentives": "bonus, peak, challenge, streak, guarantee, referral, tier, budget, demand map, campaign"
       }
     },
     "optional": "optional",
@@ -3258,7 +3299,17 @@
       "instant-hours": "Hours",
       "comms-masking": "Masked calling",
       "comms-chat": "Delivery chat",
-      "comms-retention": "Keeping transcripts"
+      "comms-retention": "Keeping transcripts",
+      "incentive-state": "Incentives",
+      "incentive-kinds": "Campaign kinds",
+      "incentive-limits": "Limits",
+      "incentive-peak": "Peak bonus",
+      "incentive-challenge": "Delivery challenge",
+      "incentive-streak": "Streak",
+      "incentive-guarantee": "Hourly guarantee",
+      "incentive-referral": "Referral bonus",
+      "incentive-demand": "Demand map",
+      "incentive-tiers": "Tiers"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3433,7 +3484,55 @@
       "comms-rate": "Messages one person may send in 10 minutes",
       "comms-redact": "Hide contact details in messages",
       "comms-retention": "Keep transcripts and call logs for",
-      "comms-wrong-codes": "Wrong call codes allowed per Drive number each minute"
+      "comms-wrong-codes": "Wrong call codes allowed per Drive number each minute",
+      "incentive-state": "State",
+      "incentive-kind-peak": "Peak bonus",
+      "incentive-kind-challenge": "Delivery challenge",
+      "incentive-kind-streak": "Streak",
+      "incentive-kind-guarantee": "Hourly guarantee",
+      "incentive-kind-referral": "Referral bonus",
+      "incentive-max-budget": "Largest budget of one campaign",
+      "incentive-monthly-budget": "Monthly budget",
+      "incentive-per-courier-day": "Most for one courier a day",
+      "incentive-max-days": "Longest campaign",
+      "incentive-max-open": "Open campaigns at once",
+      "incentive-settle": "Wait after a guarantee window",
+      "incentive-peak-amount-default": "Extra per delivery: prefilled",
+      "incentive-peak-amount-max": "Extra per delivery: highest",
+      "incentive-challenge-deliveries-default": "Deliveries to make: prefilled",
+      "incentive-challenge-deliveries-min": "Deliveries to make: lowest",
+      "incentive-challenge-deliveries-max": "Deliveries to make: highest",
+      "incentive-challenge-reward-default": "Reward: prefilled",
+      "incentive-challenge-reward-max": "Reward: highest",
+      "incentive-streak-days-default": "Days in a row: prefilled",
+      "incentive-streak-days-min": "Days in a row: lowest",
+      "incentive-streak-days-max": "Days in a row: highest",
+      "incentive-streak-per-day-default": "Deliveries each day: prefilled",
+      "incentive-streak-per-day-min": "Deliveries each day: lowest",
+      "incentive-streak-per-day-max": "Deliveries each day: highest",
+      "incentive-streak-reward-default": "Reward: prefilled",
+      "incentive-streak-reward-max": "Reward: highest",
+      "incentive-guarantee-hourly-default": "Minimum per hour: prefilled",
+      "incentive-guarantee-hourly-max": "Minimum per hour: highest",
+      "incentive-guarantee-deliveries-default": "Deliveries needed that day: prefilled",
+      "incentive-guarantee-deliveries-min": "Deliveries needed that day: lowest",
+      "incentive-guarantee-deliveries-max": "Deliveries needed that day: highest",
+      "incentive-referral-deliveries-default": "Deliveries to make: prefilled",
+      "incentive-referral-deliveries-min": "Deliveries to make: lowest",
+      "incentive-referral-deliveries-max": "Deliveries to make: highest",
+      "incentive-referral-within-default": "Days to make them: prefilled",
+      "incentive-referral-within-min": "Days to make them: lowest",
+      "incentive-referral-within-max": "Days to make them: highest",
+      "incentive-referral-reward-default": "Reward: prefilled",
+      "incentive-referral-reward-max": "Reward: highest",
+      "incentive-tiers-enabled": "Courier tiers",
+      "incentive-tiers-window": "Days counted",
+      "incentive-demand-enabled": "Demand map in the courier app",
+      "incentive-demand-recent": "Bookings counted",
+      "incentive-demand-busy": "Busy from",
+      "incentive-demand-quiet": "Quiet below",
+      "incentive-demand-gap": "Busy from a gap of",
+      "incentive-demand-refresh": "App refresh"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3600,7 +3699,55 @@
       "comms-sms-relay": "Sent from the Drive number.",
       "comms-recipient-chat": "The recipient uses the tracking page.",
       "comms-redact": "Phone numbers and email addresses are removed.",
-      "comms-wrong-codes": "After this many, the line hangs up."
+      "comms-wrong-codes": "After this many, the line hangs up.",
+      "incentive-state": "Shadow works out awards and shows them here only. On shows campaigns to couriers and pays them.",
+      "incentive-kind-peak": "Admins may create this kind of campaign.",
+      "incentive-kind-challenge": "Admins may create this kind of campaign.",
+      "incentive-kind-streak": "Admins may create this kind of campaign.",
+      "incentive-kind-guarantee": "Admins may create this kind of campaign.",
+      "incentive-kind-referral": "Admins may create this kind of campaign.",
+      "incentive-max-budget": "No campaign may be created above it.",
+      "incentive-monthly-budget": "All campaigns together pay at most this in a month. 0 means no cap.",
+      "incentive-per-courier-day": "Across all campaigns. 0 means no cap.",
+      "incentive-max-days": "In days, at most 92.",
+      "incentive-max-open": "Pending, scheduled and active together.",
+      "incentive-settle": "Top-ups are worked out this long after the window ends.",
+      "incentive-peak-amount-default": "The new campaign form starts with it.",
+      "incentive-peak-amount-max": "A campaign cannot set more.",
+      "incentive-challenge-deliveries-default": "The new campaign form starts with it.",
+      "incentive-challenge-deliveries-min": "A campaign cannot set less.",
+      "incentive-challenge-deliveries-max": "A campaign cannot set more.",
+      "incentive-challenge-reward-default": "The new campaign form starts with it.",
+      "incentive-challenge-reward-max": "A campaign cannot set more.",
+      "incentive-streak-days-default": "The new campaign form starts with it.",
+      "incentive-streak-days-min": "A campaign cannot set less.",
+      "incentive-streak-days-max": "A campaign cannot set more.",
+      "incentive-streak-per-day-default": "The new campaign form starts with it.",
+      "incentive-streak-per-day-min": "A campaign cannot set less.",
+      "incentive-streak-per-day-max": "A campaign cannot set more.",
+      "incentive-streak-reward-default": "The new campaign form starts with it.",
+      "incentive-streak-reward-max": "A campaign cannot set more.",
+      "incentive-guarantee-hourly-default": "The new campaign form starts with it.",
+      "incentive-guarantee-hourly-max": "A campaign cannot set more.",
+      "incentive-guarantee-deliveries-default": "The new campaign form starts with it.",
+      "incentive-guarantee-deliveries-min": "A campaign cannot set less.",
+      "incentive-guarantee-deliveries-max": "A campaign cannot set more.",
+      "incentive-referral-deliveries-default": "The new campaign form starts with it.",
+      "incentive-referral-deliveries-min": "A campaign cannot set less.",
+      "incentive-referral-deliveries-max": "A campaign cannot set more.",
+      "incentive-referral-within-default": "The new campaign form starts with it.",
+      "incentive-referral-within-min": "A campaign cannot set less.",
+      "incentive-referral-within-max": "A campaign cannot set more.",
+      "incentive-referral-reward-default": "The new campaign form starts with it.",
+      "incentive-referral-reward-max": "A campaign cannot set more.",
+      "incentive-tiers-enabled": "Higher levels can take new open shifts earlier.",
+      "incentive-tiers-window": "Completed deliveries over this many days decide the level.",
+      "incentive-demand-enabled": "Shows which areas are busy.",
+      "incentive-demand-recent": "Without the forecast, the bookings of the last this many minutes.",
+      "incentive-demand-busy": "Recent bookings in an area at or above this show busy.",
+      "incentive-demand-quiet": "Recent bookings under this show quiet. Not more than the busy number.",
+      "incentive-demand-gap": "With the forecast: this many couriers short shows busy.",
+      "incentive-demand-refresh": "How often the courier app asks again."
     },
     "day": {
       "mon": "Monday",
@@ -3739,6 +3886,11 @@
       "comms-callback": {
         "dispatcher": "Put them through to dispatch",
         "message": "Play a message"
+      },
+      "incentive-state": {
+        "off": "Off",
+        "shadow": "Shadow (work out, do not pay)",
+        "on": "On"
       }
     },
     "windows": {
@@ -4053,6 +4205,18 @@
         "label": "Prefixes, one per line",
         "help": "A recipient's number must start with one of these before Drive calls or texts it. Each starts with + and the country code."
       }
+    },
+    "incentive-tiers": {
+      "title": "Tier levels",
+      "help": "Up to 6 levels. Everyone starts at the first (0 deliveries, 0 minutes). Each next level needs more deliveries and never gets fewer minutes. A code is short lower-case text, like silver.",
+      "level": "Level {number}",
+      "code": "Code",
+      "min": "Deliveries needed",
+      "early": "Earlier shift booking (minutes)",
+      "remove": "Remove",
+      "remove-level": "Remove level {number}",
+      "add": "Add level",
+      "error": "Check the levels: codes are unique, the first is 0 and 0, deliveries rise and minutes never fall."
     }
   },
   "security": {
@@ -5890,6 +6054,254 @@
       },
       "validation": {
         "failed": "Check the text: it may be too long."
+      }
+    }
+  },
+  "incentives": {
+    "title": "Incentives",
+    "intro": "Campaigns that pay couriers extra, and the tiers they reach by completed deliveries.",
+    "new": "New campaign",
+    "older": "Older campaigns",
+    "load-error": "Incentives could not be loaded.",
+    "no-access": {
+      "title": "No access to incentives",
+      "body": "Your role cannot do this with incentives. Ask an administrator if you need it."
+    },
+    "state": {
+      "off": "Incentives are off: nothing is worked out and couriers see nothing.",
+      "shadow": "Shadow: awards are worked out but not paid; couriers see nothing.",
+      "on": "Incentives are on: couriers see campaigns and awards are paid into their balance.",
+      "settings": "Open incentive settings"
+    },
+    "tabs": {
+      "label": "Campaigns by status",
+      "pending": "Waiting for approval",
+      "running": "Active and scheduled",
+      "finished": "Ended and spent",
+      "closed": "Rejected and cancelled"
+    },
+    "empty": {
+      "pending": {
+        "title": "Nothing waits for approval",
+        "body": "A new campaign shows here until a second admin approves it."
+      },
+      "running": {
+        "title": "No active or scheduled campaign",
+        "body": "Create a campaign, then ask another admin to approve it."
+      },
+      "finished": {
+        "title": "No finished campaign yet",
+        "body": "Campaigns show here after their last day or once their budget is spent."
+      },
+      "closed": {
+        "title": "No rejected or cancelled campaign",
+        "body": "Campaigns that were turned down or stopped show here."
+      }
+    },
+    "column": {
+      "name": "Campaign",
+      "kind": "Kind",
+      "areas": "Areas",
+      "schedule": "Dates and times",
+      "budget": "Spent of budget",
+      "awards": "Awards",
+      "couriers": "Couriers",
+      "status": "Status"
+    },
+    "status": {
+      "pending": "Waiting for approval",
+      "scheduled": "Scheduled",
+      "active": "Active",
+      "ended": "Ended",
+      "exhausted": "Budget spent",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    },
+    "kind": {
+      "peak": "Peak bonus",
+      "challenge": "Delivery challenge",
+      "streak": "Streak",
+      "guarantee": "Hourly guarantee",
+      "referral": "Referral bonus"
+    },
+    "kind-help": {
+      "peak": "A fixed amount for every delivery inside the areas and times.",
+      "challenge": "One reward once a courier makes the number of deliveries during the campaign.",
+      "streak": "One reward for enough deliveries on consecutive days. Declined offers are never counted.",
+      "guarantee": "Tops a courier up to an hourly minimum for time online inside the daily window. Tips are not counted.",
+      "referral": "One reward to a driver recruited by an agent, after enough deliveries."
+    },
+    "rule": {
+      "peak": "{amount} extra for every delivery.",
+      "challenge": "{amount} for making {deliveries, plural, one {# delivery} other {# deliveries}} during the campaign.",
+      "streak": "{amount} for at least {minPerDay, plural, one {# delivery} other {# deliveries}} a day on {days} days in a row.",
+      "guarantee": "At least {amount} for each hour online, after {minDeliveries, plural, one {# delivery} other {# deliveries}} in the areas that day.",
+      "referral": "{amount} to a referred driver who makes {deliveries, plural, one {# delivery} other {# deliveries}} within {withinDays} days of the referral."
+    },
+    "spent-of": "{spent} of {budget}",
+    "budget-used": "Share of the budget used",
+    "all-areas": "All areas",
+    "dates": "{from} to {to}",
+    "all-day": "All day",
+    "daily": "{from} to {to} each day",
+    "every-day": "every day",
+    "form": {
+      "title": "New campaign",
+      "what": "What it pays",
+      "when": "When it counts",
+      "where": "Where it counts",
+      "budget-title": "Budget",
+      "name": "Name",
+      "name-help": "Couriers see it. 3 to 60 characters, no personal details.",
+      "kind": "Kind",
+      "money-label": "{label} ({currency})",
+      "up-to": "Up to {max}.",
+      "between": "From {min} to {max}.",
+      "field": {
+        "perDelivery": "Extra per delivery",
+        "deliveries": "Deliveries to make",
+        "reward": "Reward",
+        "days": "Days in a row",
+        "minPerDay": "Deliveries each day",
+        "hourly": "Minimum per hour",
+        "minDeliveries": "Deliveries needed that day",
+        "withinDays": "Within how many days"
+      },
+      "from": "From",
+      "to": "To",
+      "daily-from": "Daily from",
+      "daily-to": "Daily until",
+      "daily-help": "Leave both times empty for the whole day. A window cannot cross midnight. Times are in the Market time zone.",
+      "weekdays": "Weekdays",
+      "weekdays-help": "None selected means every day.",
+      "areas-help": "None selected means every area.",
+      "no-areas": "No area list is available: the campaign covers every area.",
+      "budget": "Most it may pay in total",
+      "budget-help": "Awards stop once this is spent.",
+      "second-admin": "Another admin approves it before it can run.",
+      "back": "Back to campaigns",
+      "submit": "Send for approval",
+      "rule-refused": "The campaign breaks a rule. Change it and send it again.",
+      "no-settings": "Your role cannot read the incentive settings, so limits and defaults are not shown. The server still applies them.",
+      "no-kinds": "No campaign kind is switched on in Settings > Incentives.",
+      "problem": {
+        "name": "Enter a name of 3 to 60 characters.",
+        "amount": "Enter an amount above zero, in this currency.",
+        "amount-max": "At most {max}.",
+        "count": "Enter a whole number from {min} to {max}.",
+        "date": "Choose a date.",
+        "date-order": "The last day cannot be before the first.",
+        "days-max": "A campaign may run at most {max} days.",
+        "daily": "Give both times, the start before the end, or neither."
+      }
+    },
+    "detail": {
+      "title": "Campaign",
+      "about": "Details",
+      "created": "Created",
+      "decided": "Decided",
+      "cancelled": "Cancelled",
+      "by": "By {who}, {when}",
+      "totals": "{awards, plural, one {# award} other {# awards}} to {couriers, plural, one {# courier} other {# couriers}}",
+      "own": "You created this campaign, so another admin has to approve or reject it.",
+      "second-admin": "It runs only after an admin other than its creator approves it."
+    },
+    "action": {
+      "note": "Note (optional)",
+      "keep": "Go back",
+      "approve": {
+        "button": "Approve campaign",
+        "title": "Approve this campaign?",
+        "body": "It runs on its dates. While incentives are on, its awards are paid.",
+        "done": "Campaign approved."
+      },
+      "reject": {
+        "button": "Reject campaign",
+        "title": "Reject this campaign?",
+        "body": "It will never run.",
+        "done": "Campaign rejected."
+      },
+      "cancel": {
+        "button": "Cancel campaign",
+        "title": "Cancel this campaign?",
+        "body": "It stops now. Awards already made stay.",
+        "done": "Campaign cancelled."
+      }
+    },
+    "awards": {
+      "title": "Awards",
+      "none": "Nothing has been awarded yet.",
+      "older": "Older awards",
+      "date": "Day",
+      "courier": "Courier",
+      "reason-heading": "Earned by",
+      "amount": "Amount",
+      "mode": "Payment",
+      "granted": "Paid to balance",
+      "shadow": "Shadow, not paid",
+      "reason": {
+        "delivery": "Delivery {id}",
+        "day": "Hours on {date}",
+        "challenge": "Challenge completed",
+        "streak": "Streak completed",
+        "referral": "Referral completed",
+        "other": "Campaign award"
+      }
+    },
+    "tiers": {
+      "title": "Courier tiers",
+      "intro": "Reached by completed deliveries in the last {days} days, never by acceptance rate.",
+      "off": "Tiers are switched off in Settings > Incentives.",
+      "level": "Level",
+      "min": "Deliveries needed",
+      "early": "Books shifts earlier by",
+      "couriers": "Couriers now",
+      "minutes": "{count, plural, one {# minute} other {# minutes}}",
+      "load-error": "Tiers could not be loaded."
+    },
+    "tier": {
+      "base": "Base",
+      "silver": "Silver",
+      "gold": "Gold"
+    },
+    "report": {
+      "link": "Cost report",
+      "title": "Incentive costs",
+      "intro": "What campaigns paid, and what they would have paid in shadow.",
+      "show": "Show",
+      "load-error": "The report could not be loaded. Choose at most 366 days.",
+      "totals": "Totals",
+      "granted": "Paid",
+      "shadow": "Shadow",
+      "period": "in this period",
+      "shadow-scope": "worked out, not paid",
+      "month-used": "Used this month",
+      "month-percent": "{percent}% of the monthly budget",
+      "no-cap": "no monthly cap",
+      "month-title": "Monthly budget",
+      "empty": {
+        "title": "No awards in this period",
+        "body": "Choose other dates, or wait for an approved campaign to earn its first award."
+      },
+      "by-day": "Cost by day",
+      "other": "Other",
+      "total": "Total",
+      "by-campaign": "Cost by campaign",
+      "campaign": "Campaign",
+      "kind": "Kind",
+      "awards": "Awards",
+      "couriers": "Couriers"
+    },
+    "error": {
+      "incentives": {
+        "off": "Incentives are off. Turn them on or to shadow in Settings > Incentives.",
+        "campaign": {
+          "not-found": "This campaign was not found.",
+          "conflict": "Someone changed this campaign at the same time. Reload and try again.",
+          "not-pending": "This campaign has already been decided.",
+          "ended": "This campaign has already ended.",
+          "same-admin": "You created this campaign, so another admin has to approve it."
+        }
       }
     }
   }

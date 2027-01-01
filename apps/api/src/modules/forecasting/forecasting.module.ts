@@ -5,6 +5,8 @@ import { AUDIT_WRITER, type AuditWriter } from '../../platform/audit/audit-write
 import { registerPermissions, USE_CASE_GATE, type UseCaseGate } from '../../platform/authz';
 import { CLOCK } from '../../platform/clock/clock.module';
 import { registerSubscriptionsFrom } from '../../platform/events/event-subscriptions';
+import { registerEvents } from '../../platform/events/event-catalogue';
+import { OUTBOX_WRITER, type OutboxWriter } from '../../platform/events/outbox-writer';
 import { ID_GENERATOR } from '../../platform/ids/ids.module';
 import { PersistenceModule } from '../../platform/persistence/persistence.module';
 import { registerJobsFrom } from '../../platform/scheduler/job-registry';
@@ -13,12 +15,14 @@ import { DeliveryModule } from '../delivery';
 import { FleetModule } from '../fleet';
 import { type ForecastingDependencies } from './application/planner';
 import {
+  COURIER_TIER_STORE,
   DELIVERY_DEMAND_READS,
   DEMAND_STORE,
   FLEET_COVERAGE,
   FORECASTING_SETTINGS,
   OPEN_SHIFT_REPOSITORY,
   SNAPSHOT_STORE,
+  type CourierTierStore,
   type DeliveryDemandReads,
   type DemandStore,
   type FleetCoverage,
@@ -38,7 +42,10 @@ import { RecordBooking, RecordCancellation } from './application/use-cases/recor
 import { SnapshotForecast } from './application/use-cases/snapshot-forecast.use-case';
 import { ViewForecast, ViewForecastAccuracy } from './application/use-cases/view-forecast.use-case';
 import { FORECASTING_PERMISSIONS } from './contracts/permissions';
+import { RecordCourierTier } from './application/use-cases/record-courier-tier.use-case';
 import { FORECASTING_AUDIT_ACTIONS } from './domain/audit-actions';
+import { FORECASTING_EVENTS } from './domain/events';
+import { courierTierSubscriptions } from './presentation/subscribers/courier-tier.subscriptions';
 import { forecastingProviders } from './infrastructure/forecasting-providers';
 import {
   AdminForecastingController,
@@ -74,6 +81,8 @@ function forecastingUseCase<U>(
   providers: [
     registerPermissions('forecasting', FORECASTING_PERMISSIONS),
     registerAuditActions('forecasting', FORECASTING_AUDIT_ACTIONS),
+    registerEvents('forecasting', FORECASTING_EVENTS),
+    PersistenceModule.outboxWriterFor('forecasting'),
     PersistenceModule.auditWriterFor('forecasting'),
     ...forecastingProviders,
     {
@@ -84,7 +93,9 @@ function forecastingUseCase<U>(
         OPEN_SHIFT_REPOSITORY,
         FORECASTING_SETTINGS,
         FLEET_COVERAGE,
+        COURIER_TIER_STORE,
         UNIT_OF_WORK,
+        OUTBOX_WRITER,
         AUDIT_WRITER,
         ID_GENERATOR,
         CLOCK,
@@ -95,7 +106,9 @@ function forecastingUseCase<U>(
         openShifts: OpenShiftRepository,
         settings: ForecastingSettingsProvider,
         fleet: FleetCoverage,
+        tiers: CourierTierStore,
         unitOfWork: UnitOfWork,
+        outbox: OutboxWriter,
         audit: AuditWriter,
         ids: IdGenerator,
         clock: Clock,
@@ -105,7 +118,9 @@ function forecastingUseCase<U>(
         openShifts,
         settings,
         fleet,
+        tiers,
         unitOfWork,
+        outbox,
         audit,
         ids,
         clock,
@@ -149,6 +164,16 @@ function forecastingUseCase<U>(
       [RecordBooking, RecordCancellation],
       (booking: RecordBooking, cancellation: RecordCancellation) =>
         demandSubscriptions(booking, cancellation),
+    ),
+    // Incentives' tiers (handoff 98): higher tiers take new open shifts earlier.
+    {
+      provide: RecordCourierTier,
+      inject: [USE_CASE_GATE, COURIER_TIER_STORE, UNIT_OF_WORK],
+      useFactory: (gate: UseCaseGate, tiers: CourierTierStore, unitOfWork: UnitOfWork) =>
+        new RecordCourierTier(gate, { tiers, unitOfWork }),
+    },
+    registerSubscriptionsFrom('forecasting', [RecordCourierTier], (record: RecordCourierTier) =>
+      courierTierSubscriptions(record),
     ),
     registerJobsFrom('forecasting', [SnapshotForecast], (snapshot: SnapshotForecast) => [
       snapshotForecastJob(snapshot),

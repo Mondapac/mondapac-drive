@@ -18,6 +18,7 @@ const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'forecasting.open-shift.taken': 409,
   'forecasting.open-shift.full': 409,
   'forecasting.open-shift.day-limit': 409,
+  'forecasting.open-shift.not-yet': 409,
   'forecasting.open-shift.not-taken': 409,
   'forecasting.courier-not-eligible': 403,
   ...ACCESS_DENIED_STATUS,

@@ -32,6 +32,8 @@ export interface AdjustmentInput {
 }
 
 const KEY = /^[A-Za-z0-9._:-]{8,100}$/;
+/** Key prefixes the platform's own adjustments use. */
+export const RESERVED_KEY_PREFIXES: readonly string[] = ['incentive:'];
 
 /** The largest adjustment, either way, in minor units: a bound against a typo, not a policy. */
 export const MAX_ADJUSTMENT_MINOR = 100_000_000n;
@@ -72,6 +74,14 @@ export class RecordAdjustment extends UseCase<AdjustmentInput, RecordedEntry, Pa
         throw new PayoutsDomainError(
           'payouts.invalid-key',
           'An idempotency key is 8 to 100 letters, digits or ._:-',
+        );
+      }
+      // `incentive:` keys are the incentive awards' (package 98; Hassan M1): an operator's key
+      // never takes an award's ledger reference.
+      if (RESERVED_KEY_PREFIXES.some((prefix) => adjustment.key.startsWith(prefix))) {
+        throw new PayoutsDomainError(
+          'payouts.invalid-key',
+          'This idempotency key prefix is reserved for the platform',
         );
       }
       if (adjustment.amount.currency !== settings.currency) {

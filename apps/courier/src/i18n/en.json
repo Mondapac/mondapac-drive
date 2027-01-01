@@ -678,5 +678,80 @@
       "gone": "This delivery is no longer yours.",
       "throttled": "Too many messages. Wait a few minutes and try again."
     }
+  },
+  "incentives": {
+    "title": "Incentives",
+    "tabs": {
+      "rewards": "Rewards",
+      "demand": "Busy areas"
+    },
+    "refresh": "Refresh",
+    "notOffered": "Incentives are not offered in your area yet.",
+    "earnedThisWeek": "Bonuses paid this week",
+    "campaigns": "Bonuses",
+    "none": "No bonuses right now. New ones appear here.",
+    "liveNow": "On now",
+    "upcoming": "Coming up",
+    "completed": "Done",
+    "earned": "Earned {{amount}}",
+    "today": "today",
+    "range": "{{from}} – {{to}}",
+    "tiers": {
+      "base": "Base",
+      "silver": "Silver",
+      "gold": "Gold"
+    },
+    "tier": {
+      "level": "{{level}} level",
+      "deliveries": "{{count}} deliveries completed in the last {{days}} days",
+      "progress": "Progress to {{level}}",
+      "toNext": "{{count}} more to reach {{level}}",
+      "top": "You are at the highest level.",
+      "early": "You can take new open shifts {{minutes}} minutes earlier.",
+      "fair": "Only completed deliveries count. Declining an offer never does."
+    },
+    "rule": {
+      "peak": "{{amount}} extra per delivery",
+      "challenge": "Make {{count}} deliveries by {{date}}: {{reward}}",
+      "streak": "{{days}} days in a row with {{min}}+ deliveries: {{reward}}",
+      "streakOne": "{{days}} days in a row with a delivery: {{reward}}",
+      "guarantee": "At least {{amount}} an hour online",
+      "referral": "New driver bonus: {{count}} deliveries within {{days}} days: {{reward}}",
+      "inAreas": "{{rule}} in {{areas}}",
+      "atTimes": "{{rule}}, {{time}}"
+    },
+    "condition": {
+      "minDeliveries": "Deliveries needed that day: {{count}}",
+      "areas": "Areas: {{areas}}",
+      "times": "Counts {{time}}",
+      "weekdays": "Only on {{days}}"
+    },
+    "progress": {
+      "deliveries": "{{count}} of {{target}} deliveries",
+      "days": "{{count}} of {{target}} days in a row",
+      "paid": "Deliveries with this bonus: {{count}}",
+      "guaranteeDays": "Days topped up: {{count}}"
+    },
+    "entry": {
+      "liveOne": "1 bonus on now",
+      "live": "{{count}} bonuses on now",
+      "week": "{{amount}} in bonuses this week"
+    },
+    "demand": {
+      "forecast": "From the demand forecast",
+      "recent": "Bookings in the last 30 minutes",
+      "updated": "Updated {{time}}",
+      "mapLabel": "Map of busy areas",
+      "levels": {
+        "busy": "Busy",
+        "steady": "Steady",
+        "quiet": "Quiet"
+      },
+      "bonus": "Bonus now",
+      "bonusIn": "Bonus now: {{area}}",
+      "row": "{{area}}: {{level}}",
+      "rowBonus": "{{area}}: {{level}}, bonus now",
+      "none": "No areas to show yet."
+    }
   }
 }

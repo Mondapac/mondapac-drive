@@ -976,6 +976,49 @@
     }
   },
   {
+    "action": "incentives.campaign.approved",
+    "targetType": "incentives.campaign",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "budget": "money"
+    }
+  },
+  {
+    "action": "incentives.campaign.cancelled",
+    "targetType": "incentives.campaign",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "spent": "money"
+    }
+  },
+  {
+    "action": "incentives.campaign.created",
+    "targetType": "incentives.campaign",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "budget": "money",
+      "endsAt": "instant",
+      "kind": "enumOf(peak|challenge|streak|guarantee|referral)",
+      "startsAt": "instant"
+    }
+  },
+  {
+    "action": "incentives.campaign.rejected",
+    "targetType": "incentives.campaign",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "noted": "boolean"
+    }
+  },
+  {
     "action": "notifications.recipient-sms.resent",
     "targetType": "notifications.sms",
     "targetId": "id",
@@ -1097,7 +1140,7 @@
     "after": {
       "effectiveFrom": "instant",
       "proposedBy": "id",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|forecasting|quote-terms|payouts-instant|communications)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|forecasting|quote-terms|payouts-instant|communications|incentives)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valuesDigest": "listOf(integer, max 8)"
     }
@@ -1111,7 +1154,7 @@
     "after": {
       "effectiveFrom": "instant",
       "resetToDefaults": "boolean",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|forecasting|quote-terms|payouts-instant|communications)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|eta-watch|seller-sla|places|forecasting|quote-terms|payouts-instant|communications|incentives)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valueCount": "integer",
       "valuesDigest": "listOf(integer, max 8)"

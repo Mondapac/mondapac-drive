@@ -25,7 +25,8 @@ export type SettingSection =
   | 'forecasting'
   | 'quote-terms'
   | 'payouts-instant'
-  | 'communications';
+  | 'communications'
+  | 'incentives';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
 

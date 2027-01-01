@@ -12,6 +12,7 @@ import { aiSchema } from './ai-config';
 import { placesSchema } from './places-config';
 import { FORECASTING_DEFAULTS, forecastingSchema } from './forecasting-config';
 import { communicationsSchema } from './communications-config';
+import { INCENTIVES_DEFAULTS, incentivesSchema } from './incentives-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 const TIME_ZONES = new Set(Intl.supportedValuesOf('timeZone'));
@@ -1326,6 +1327,8 @@ const marketSchema = z
     places: placesSchema,
     /** Demand forecast and shift suggestions (handoff 100, forecasting-config.ts). Absent: off. */
     forecasting: forecastingSchema.default(FORECASTING_DEFAULTS),
+    /** Courier incentives (handoff 98, incentives-config.ts). Absent: off. */
+    incentives: incentivesSchema.default(INCENTIVES_DEFAULTS),
     events: eventsSchema,
     /** Number masking and chat (communications-config.ts). */
     communications: communicationsSchema,
