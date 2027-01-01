@@ -35,6 +35,7 @@ import type {
   StatementPeriod,
 } from '../../earnings/schemas';
 import fixture from './mock-market.json';
+import { createMockOpenShifts } from '../../open-shifts/mock';
 import { createMockPlaces } from '../../place-notes/mock';
 
 type FixtureOffer = (typeof fixture.offers)[number];
@@ -375,8 +376,15 @@ export function createMockCourierApi(options: MockOptions) {
     samplePlaces: options.samplePlaces,
   });
 
+  const openShifts = createMockOpenShifts({
+    clock,
+    requireSession,
+    isEmployee: () => profile?.employmentType === 'employee',
+  });
+
   const api: CourierApi = {
     ...places.api,
+    ...openShifts.api,
     signIn(input) {
       const parsed = signInInput.safeParse(input);
       if (!parsed.success) return Promise.reject(new ApiError(400, 'validation.failed'));
@@ -860,6 +868,7 @@ export function createMockCourierApi(options: MockOptions) {
   const inspect = {
     pings: (): readonly LocationPing[] => pings,
     places: places.inspect,
+    openShifts: openShifts.inspect,
     events: () => events,
     pushDevice: (): PushDevice | null => device,
     /** Dispatch publishes the courier's weeks, as the operator's planner would. */
