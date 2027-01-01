@@ -81,6 +81,11 @@ export interface ChargeRow {
   readonly nextAttemptAt: string | null;
   /** The gateway's code of the last failure (`stripe.card_declined`), or null. */
   readonly failureCode: string | null;
+  /**
+   * Paid a second time (`failureCode` payments.paid-twice or payments.paid-after-end): refund the
+   * extra payment at the gateway. The gateway's id of it is never sent to the panel.
+   */
+  readonly overpaid: boolean;
   readonly refunded: Minor;
   /** An admin's account id, or `system`. */
   readonly requestedBy: string;
@@ -196,7 +201,7 @@ export interface TermsRequestBody {
   readonly reason: string;
 }
 
-// `GET /charges?merchantId=&status=` (view) 200 `{ charges: ChargeRow[] }`, newest first, at most 200.
+// `GET /charges?merchantId=&status=&overpaid=true` (view) 200 `{ charges: ChargeRow[] }`, newest first, at most 200.
 
 /**
  * `POST /statements/:statementId/charge` (charge, protected) 200 ChargeRow: tried at once.

@@ -173,6 +173,7 @@ describe.each([AU, ZZ])('payments in market %s', (marketId) => {
       attempts: 0,
       nextAttemptAt: at,
       chargeRef: null,
+      extraChargeRef: null,
       failureCode: null,
       refunded: 0n,
       requestedBy: 'system',
@@ -278,6 +279,7 @@ describe.each([AU, ZZ])('payments in market %s', (marketId) => {
       expect(paidByEarlierTry(retried, 'pi_1', true, later)).toMatchObject({
         status: 'scheduled',
         failureCode: 'payments.paid-after-end',
+        extraChargeRef: 'pi_1',
       });
       expect(paidByEarlierTry(cancelled(retried, at), 'pi_1', false, later)).toMatchObject({
         status: 'cancelled',
@@ -294,8 +296,12 @@ describe.each([AU, ZZ])('payments in market %s', (marketId) => {
         status: 'succeeded',
         chargeRef: 'pi_2',
         failureCode: 'payments.paid-twice',
+        extraChargeRef: 'pi_1',
       });
       expect(paidByEarlierTry(paid, 'pi_2', false, later)).toBeUndefined();
+      // The same extra payment reported again changes nothing.
+      const flagged = paidByEarlierTry(paid, 'pi_1', false, later)!;
+      expect(paidByEarlierTry(flagged, 'pi_1', false, later)).toBeUndefined();
     });
 
     it('follows the Market retry days, then fails for good', () => {

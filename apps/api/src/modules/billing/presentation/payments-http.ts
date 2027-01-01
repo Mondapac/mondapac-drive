@@ -87,6 +87,7 @@ export function chargeBody(charge: Charge): ChargeRow {
     attempts: charge.attempts,
     nextAttemptAt: at(charge.nextAttemptAt),
     failureCode: charge.failureCode,
+    overpaid: charge.extraChargeRef !== null,
     refunded: minor(charge.refunded),
     requestedBy: charge.requestedBy,
     reference: charge.reference,

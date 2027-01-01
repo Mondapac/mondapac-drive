@@ -74,7 +74,12 @@ the account) without charging or stopping bookings.
 - The credit hold is checked before the booking unit and not on an admin rebook (manual always
   wins).
 
-Open follow-ups: store the extra payment's provider reference of a `paid-twice` / `paid-after-end` charge and raise it in an admin queue (needed before automatic charging leaves shadow), a way out for a charge stuck `sending` for hours, a job to re-send refunds left `sending`, a row lock for two refund decisions at
+A second payment (`paid-twice` / `paid-after-end`) keeps the provider's id of it
+(`extra_charge_ref`, never sent to the panel), publishes `billing.overpayment-detected.v1`, and
+shows as a red "Paid twice" badge; `GET /billing/admin/payments/charges?overpaid=true` lists them.
+The extra payment is refunded at the provider's dashboard.
+
+Open follow-ups: a way out for a charge stuck `sending` for hours, a job to re-send refunds left `sending`, a row lock for two refund decisions at
 once (the provider refuses the overrun today), the fake gateway's webhook key from the
 environment, and a trigger that keeps a decided request decided.
 

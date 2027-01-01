@@ -6228,6 +6228,7 @@
       "submit": "Charge and top up"
     },
     "charge": {
+      "overpaid": "Paid twice: refund the extra payment at the gateway",
       "title": "Charges",
       "caption": "Charges, newest first",
       "none": "No charges yet.",

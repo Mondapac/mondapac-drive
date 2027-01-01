@@ -64,6 +64,8 @@ export interface ChargeRow {
   readonly attempts: number;
   readonly nextAttemptAt: string | null;
   readonly failureCode: string | null;
+  /** Paid a second time: refund the extra payment at the gateway. */
+  readonly overpaid: boolean;
   readonly refunded: string;
   readonly requestedBy: string;
   readonly reference: string | null;

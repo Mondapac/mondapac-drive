@@ -597,6 +597,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
       columnUpdate: [
         'attempts',
         'charge_ref',
+        'extra_charge_ref',
         'failure_code',
         'next_attempt_at',
         'refunded',

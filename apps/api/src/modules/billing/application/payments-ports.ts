@@ -20,6 +20,7 @@ import type { FeeLineRepository, StatementRepository } from './ports';
 export interface ChargeFilter {
   readonly merchantId?: string;
   readonly status?: ChargeStatus;
+  readonly overpaid?: boolean;
   readonly limit: number;
 }
 

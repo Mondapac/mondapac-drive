@@ -94,6 +94,7 @@ const charge: ChargeRow = {
   attempts: 1,
   nextAttemptAt: null,
   failureCode: null,
+  overpaid: false,
   refunded: '345',
   requestedBy: 'system',
   reference: null,

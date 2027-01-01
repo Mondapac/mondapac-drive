@@ -66,6 +66,7 @@ CREATE TABLE "billing"."charges" (
     "next_attempt_at" TIMESTAMPTZ(6),
     "charge_ref" VARCHAR(128),
     "failure_code" VARCHAR(64),
+    "extra_charge_ref" VARCHAR(128),
     "refunded" BIGINT NOT NULL,
     "requested_by" VARCHAR(64) NOT NULL,
     "reference" VARCHAR(120),
@@ -236,7 +237,7 @@ GRANT UPDATE ("gateway", "customer_ref", "terms", "terms_days", "credit_limit", 
 GRANT SELECT, INSERT ON TABLE "billing"."payment_methods" TO "drive_app";
 GRANT UPDATE ("brand", "last4", "exp_month", "exp_year", "removed_at") ON TABLE "billing"."payment_methods" TO "drive_app";
 GRANT SELECT, INSERT ON TABLE "billing"."charges" TO "drive_app";
-GRANT UPDATE ("status", "attempts", "next_attempt_at", "charge_ref", "failure_code", "refunded", "updated_at", "settled_at", "version") ON TABLE "billing"."charges" TO "drive_app";
+GRANT UPDATE ("status", "attempts", "next_attempt_at", "charge_ref", "failure_code", "extra_charge_ref", "refunded", "updated_at", "settled_at", "version") ON TABLE "billing"."charges" TO "drive_app";
 GRANT SELECT, INSERT ON TABLE "billing"."refunds" TO "drive_app";
 GRANT UPDATE ("status", "refund_ref", "failure_code", "updated_at", "version") ON TABLE "billing"."refunds" TO "drive_app";
 GRANT SELECT, INSERT ON TABLE "billing"."wallet_entries" TO "drive_app";

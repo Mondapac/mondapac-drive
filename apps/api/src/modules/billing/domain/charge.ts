@@ -47,6 +47,11 @@ export interface Charge {
   readonly nextAttemptAt: Temporal.Instant | null;
   readonly chargeRef: string | null;
   readonly failureCode: string | null;
+  /**
+   * The provider's id of a second payment for this charge (an earlier try paid after all, once
+   * the charge was paid or replaced): money to refund at the provider. Null otherwise.
+   */
+  readonly extraChargeRef: string | null;
   /** Refunded so far (succeeded refunds). */
   readonly refunded: bigint;
   /** The admin who asked, or `system`. */
@@ -220,19 +225,26 @@ export function reportsCurrentTry(
  * paid or replaced (`replaced`), in which case it keeps its state and is flagged for a refund.
  * Undefined when the report is the charge's own recorded success.
  */
+/** Codes of a charge paid a second time: the extra payment is refunded at the provider. */
+export const OVERPAID_CODES = ['payments.paid-twice', 'payments.paid-after-end'] as const;
+
 export function paidByEarlierTry(
   charge: Charge,
   chargeRef: string,
   replaced: boolean,
   now: Temporal.Instant,
 ): Charge | undefined {
+  if (charge.extraChargeRef === chargeRef) return undefined;
   if (charge.status === 'succeeded') {
     if (charge.chargeRef === chargeRef) return undefined;
-    return changed(charge, now, { failureCode: 'payments.paid-twice' });
+    return changed(charge, now, { failureCode: 'payments.paid-twice', extraChargeRef: chargeRef });
   }
   if (charge.via !== 'gateway' || charge.status === 'shadow') return undefined;
   if (replaced || charge.status === 'cancelled') {
-    return changed(charge, now, { failureCode: 'payments.paid-after-end' });
+    return changed(charge, now, {
+      failureCode: 'payments.paid-after-end',
+      extraChargeRef: chargeRef,
+    });
   }
   return changed(charge, now, {
     status: 'succeeded',

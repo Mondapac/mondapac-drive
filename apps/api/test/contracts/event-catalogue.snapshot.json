@@ -109,6 +109,15 @@
     }
   },
   {
+    "type": "billing.overpayment-detected.v1",
+    "aggregateType": "charge",
+    "fields": {
+      "chargeId": "id",
+      "merchantId": "id",
+      "reason": "enumOf(payments.paid-twice|payments.paid-after-end)"
+    }
+  },
+  {
     "type": "billing.statement-issued.v1",
     "aggregateType": "statement",
     "fields": {

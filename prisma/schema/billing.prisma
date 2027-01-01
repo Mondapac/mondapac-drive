@@ -208,6 +208,8 @@ model BillingCharge {
   nextAttemptAt DateTime? @map("next_attempt_at") @db.Timestamptz(6)
   chargeRef     String?   @map("charge_ref") @db.VarChar(128)
   failureCode   String?   @map("failure_code") @db.VarChar(64)
+  /// The provider's id of a second payment (paid twice, or paid after the charge ended).
+  extraChargeRef String?  @map("extra_charge_ref") @db.VarChar(128)
   refunded      BigInt
   requestedBy   String    @map("requested_by") @db.VarChar(64)
   reference     String?   @db.VarChar(120)

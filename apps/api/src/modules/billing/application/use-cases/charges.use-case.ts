@@ -34,7 +34,7 @@ import {
   type ChargeStatus,
   type Refund,
 } from '../../domain/charge';
-import { oneOffPaymentEvent } from '../../domain/payment-events';
+import { oneOffPaymentEvent, overpaymentDetectedEvent } from '../../domain/payment-events';
 import {
   PAYMENT_TERMS,
   withTerms,
@@ -106,6 +106,8 @@ const NOTHING_DUE = refused('payments.nothing-due', 'The statement has nothing t
 export interface ChargeListInput {
   readonly merchantId?: string;
   readonly status?: ChargeStatus;
+  /** Only charges paid a second time (the extra payment to refund at the provider). */
+  readonly overpaid?: boolean;
 }
 
 /** Charges of the Market, newest first (at most 200). Rule `[billing.payment.view]`. */
@@ -132,6 +134,7 @@ export class ListCharges extends UseCase<ChargeListInput, readonly Charge[], Bil
           await this.deps.payments.charges(market, {
             ...(input.merchantId === undefined ? {} : { merchantId: input.merchantId }),
             ...(input.status === undefined ? {} : { status: input.status }),
+            ...(input.overpaid === true ? { overpaid: true } : {}),
             limit: MAX_CHARGE_ROWS,
           }),
         ),
@@ -214,6 +217,7 @@ function newGatewayCharge(
     nextAttemptAt: input.status === 'scheduled' ? input.at : null,
     chargeRef: null,
     failureCode: null,
+    extraChargeRef: null,
     refunded: 0n,
     requestedBy: input.requestedBy,
     reference: null,
@@ -874,6 +878,7 @@ export class DecidePaymentApproval extends UseCase<
       nextAttemptAt: null,
       chargeRef: null,
       failureCode: null,
+      extraChargeRef: null,
       refunded: 0n,
       requestedBy: approval.requestedBy,
       reference: String(approval.payload.reference).slice(0, 120),
@@ -1502,9 +1507,13 @@ export class HandlePaymentWebhook extends UseCase<
         // A failure of an earlier try says nothing of the current one.
         if (next === undefined) return 'ignored';
         await this.deps.payments.saveCharge(market, next);
-        // A flag on a charge that keeps its state (paid twice, paid after its end) settles nothing again.
+        // A flag on a charge that keeps its state (paid twice, paid after its end) settles nothing
+        // again: it is published for the admins, who refund the extra payment at the provider.
         if (next.status !== charge.status)
           await afterSettled(this.deps, context, next, settings, now);
+        if (next.extraChargeRef !== null && next.extraChargeRef !== charge.extraChargeRef) {
+          await this.deps.outbox.append(context, [overpaymentDetectedEvent(next, now)]);
+        }
         return 'applied';
       }
       case 'refund-settled': {

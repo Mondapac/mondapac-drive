@@ -100,6 +100,11 @@ export async function ChargesTable({
                   <Badge tone={CHARGE_TONE[charge.status]}>
                     {t(`charge.status.${charge.status}`)}
                   </Badge>
+                  {charge.overpaid ? (
+                    <div>
+                      <Badge tone="critical">{t('charge.overpaid')}</Badge>
+                    </div>
+                  ) : null}
                   {charge.failureCode === null ? null : (
                     <div className="text-xs text-fg-muted">
                       <code dir="ltr">{charge.failureCode}</code>

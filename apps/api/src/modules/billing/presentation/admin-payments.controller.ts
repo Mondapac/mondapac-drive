@@ -309,6 +309,7 @@ export class AdminPaymentsController {
       await this.listCharges.execute(context, {
         ...(input.merchantId === undefined ? {} : { merchantId: input.merchantId }),
         ...(input.status === undefined ? {} : { status: input.status }),
+        ...(input.overpaid === true ? { overpaid: true } : {}),
       }),
     );
     res.setHeader('Cache-Control', 'no-store');

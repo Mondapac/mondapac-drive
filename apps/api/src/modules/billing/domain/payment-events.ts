@@ -5,7 +5,7 @@ import {
   type PendingEvent,
   type Temporal,
 } from '@mondapac-drive/shared-kernel';
-import { CHARGE_PURPOSES, type Charge } from './charge';
+import { CHARGE_PURPOSES, OVERPAID_CODES, type Charge } from './charge';
 import { HOLD_REASONS, type PaymentAccount } from './payment-account';
 
 // What billing publishes about payments (package 105): ids and codes only, never an amount.
@@ -20,6 +20,20 @@ export const CHARGE_SETTLED = defineEvent({
     purpose: eventField.enumOf(CHARGE_PURPOSES),
     outcome: eventField.enumOf(['succeeded', 'failed'] as const),
     statementId: eventField.optional(eventField.id()),
+  },
+});
+
+/**
+ * A merchant paid a charge a second time (an earlier try went through after the charge was paid
+ * or replaced): the admins refund the extra payment at the provider (Hassan, package 105).
+ */
+export const OVERPAYMENT_DETECTED = defineEvent({
+  type: 'billing.overpayment-detected.v1',
+  aggregateType: 'charge',
+  payload: {
+    chargeId: eventField.id(),
+    merchantId: eventField.id(),
+    reason: eventField.enumOf(OVERPAID_CODES),
   },
 });
 
@@ -52,9 +66,26 @@ export const ONE_OFF_PAYMENT_COMPLETED = defineEvent({
 
 export const PAYMENT_EVENTS = [
   CHARGE_SETTLED,
+  OVERPAYMENT_DETECTED,
   CREDIT_HOLD_CHANGED,
   ONE_OFF_PAYMENT_COMPLETED,
 ] as const;
+
+export function overpaymentDetectedEvent(charge: Charge, at: Temporal.Instant): PendingEvent {
+  return OVERPAYMENT_DETECTED.record({
+    aggregateId: charge.id as Id,
+    aggregateVersion: charge.version,
+    occurredAt: at,
+    payload: {
+      chargeId: charge.id as Id,
+      merchantId: charge.merchantId as Id,
+      reason:
+        charge.failureCode === 'payments.paid-twice'
+          ? 'payments.paid-twice'
+          : 'payments.paid-after-end',
+    },
+  });
+}
 
 export function chargeSettledEvent(charge: Charge, at: Temporal.Instant): PendingEvent {
   return CHARGE_SETTLED.record({

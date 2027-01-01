@@ -59,6 +59,10 @@ export const termsRequestBody = z.strictObject({
 export const chargeListQuery = z.strictObject({
   merchantId: uuid.optional(),
   status: z.enum(CHARGE_STATUSES).optional(),
+  overpaid: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional(),
 });
 
 export const markPaidBody = z.strictObject({

@@ -487,6 +487,49 @@ describe('payment gateways (database integration)', () => {
       expect((await account()).charges.find((row) => row.id === charge.id)).toMatchObject({
         status: 'succeeded',
       });
+      // Another payment of the same try arrives (paid twice): kept, flagged, never credited twice.
+      const twice = JSON.stringify({
+        id: `evt_${randomUUID().replaceAll('-', '')}`,
+        type: 'payment.updated',
+        kind: 'charge-succeeded',
+        chargeRef: 'fpay_late_2',
+        chargeId: charge.id,
+        attempt: 1,
+      });
+      const flagged = await request(app.getHttpServer())
+        .post(`/payments/${code}/webhooks/fake`)
+        .set('content-type', 'application/json')
+        .set('x-fake-signature', signFakeWebhook(twice))
+        .send(twice);
+      expect(flagged.status).toBe(200);
+      const listed = await send(
+        'get',
+        `${base}/charges?merchantId=${merchant.merchantId}&overpaid=true`,
+        admin.headers,
+      );
+      expect(listed.status).toBe(200);
+      expect((listed.body as { charges: (ChargeBody & { overpaid: boolean })[] }).charges).toEqual([
+        expect.objectContaining({
+          id: charge.id,
+          status: 'succeeded',
+          overpaid: true,
+          failureCode: 'payments.paid-twice',
+        }),
+      ]);
+      expect(BigInt((await account()).walletBalance)).toBe(
+        before + BigInt(settings.payments.topUp.min),
+      );
+      const stored = await sql.query<{ extra_charge_ref: string }>(
+        'SELECT extra_charge_ref FROM billing.charges WHERE id = $1',
+        [charge.id],
+      );
+      expect(stored.rows[0]!.extra_charge_ref).toBe('fpay_late_2');
+      const published = await sql.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM billing.outbox
+          WHERE type = 'billing.overpayment-detected.v1' AND aggregate_id = $1`,
+        [charge.id],
+      );
+      expect(published.rows[0]!.n).toBe(1);
     });
 
     it('retries a declined card by the Market schedule and never charges one attempt twice', async () => {
