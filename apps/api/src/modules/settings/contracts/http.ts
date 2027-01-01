@@ -23,6 +23,7 @@ export type SettingSection =
   | 'seller-sla'
   | 'places'
   | 'forecasting'
+  | 'quote-terms'
   | 'integrity';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';

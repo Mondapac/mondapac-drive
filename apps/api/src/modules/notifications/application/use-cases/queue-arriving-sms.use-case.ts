@@ -100,7 +100,10 @@ export class QueueArrivingSms extends UseCase<
           deliveryId,
           kind: 'arriving',
           eventId: ids.next<'ArrivingSweep'>(),
-          reference: reference.externalReference.slice(0, MAX_STORED_REFERENCE),
+          reference: (reference.shownReference ?? reference.externalReference).slice(
+            0,
+            MAX_STORED_REFERENCE,
+          ),
           providerMessageId: null,
           createdAt: now,
         };

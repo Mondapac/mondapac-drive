@@ -121,6 +121,7 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'notifications.delivery-delayed',
       'notifications.delivery-status-changed',
       'notifications.disabled-account-sessions',
+      'notifications.fee-line-recorded',
       'notifications.message-push',
       'notifications.offer-push',
       'notifications.password-changed-sessions',
@@ -176,6 +177,10 @@ describe('event catalogue and registries of the booted application (P 5.3, 8)', 
       'notifications.delivery-cancelled',
       'reporting.record-delivery-cancelled',
       'tracking.delivery-cancelled',
+    ]);
+    // Package 109: every recorded fee line is told to the merchant.
+    expect(subscriptions.subscribersOf('billing.fee-line-recorded.v1')).toEqual([
+      'notifications.fee-line-recorded',
     ]);
     expect(subscriptions.subscribersOf('identity.invitation-issued.v1')).toEqual([
       'identity.invitation-mail',

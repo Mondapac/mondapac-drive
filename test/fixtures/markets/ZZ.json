@@ -187,6 +187,12 @@
     "credit": {
       "maxAmount": 4000
     },
+    "quoteTerms": {
+      "validMinutes": 5,
+      "pickupEtaMinutes": 12,
+      "averageSpeedKmh": 25,
+      "dropoffStopMinutes": 4
+    },
     "sellers": {
       "latePickupMinutes": 8,
       "sla": {
