@@ -12,6 +12,7 @@ export default function HomeRoute() {
       onOpenJob={(id) => router.push({ pathname: '/job/[id]', params: { id } })}
       onOpenEarnings={() => router.navigate('/earnings')}
       onOpenShifts={() => router.push('/shifts')}
+      onOpenOpenShifts={() => router.push('/open-shifts')}
       onOpenMessages={() => router.navigate('/messages')}
       onOpenRoute={() => router.push('/route')}
       onNeedLocation={() => router.push('/location-permission')}

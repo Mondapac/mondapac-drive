@@ -34,6 +34,7 @@ export const SETTING_SECTIONS = [
   'seller-sla',
   'places',
   'forecasting',
+  'quote-terms',
   'merchant-api',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
@@ -406,6 +407,14 @@ export function leavesOf(
         ...FORECASTING_INTEGERS.map((leaf) => integer(`forecasting.${leaf}`)),
         { path: 'forecasting.deliveriesPerCourierHour', kind: 'number' },
         { path: 'forecasting.events', kind: 'list' },
+      ];
+    // The quote's ETA and validity (package 109): one admin (operations), audited; no price.
+    case 'quote-terms':
+      return [
+        integer('delivery.quoteTerms.validMinutes'),
+        integer('delivery.quoteTerms.pickupEtaMinutes'),
+        integer('delivery.quoteTerms.averageSpeedKmh'),
+        integer('delivery.quoteTerms.dropoffStopMinutes'),
       ];
     // The public merchant API v1 (package 104): one admin, audited. Whether the Market may be a
     // sandbox, and its sandbox courier, are file only.

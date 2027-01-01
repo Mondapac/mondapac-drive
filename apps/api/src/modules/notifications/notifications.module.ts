@@ -9,12 +9,15 @@ import { ID_GENERATOR } from '../../platform/ids/ids.module';
 import { PersistenceModule } from '../../platform/persistence/persistence.module';
 import { registerJobsFrom } from '../../platform/scheduler/job-registry';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../platform/unit-of-work/unit-of-work';
+import { BillingModule } from '../billing';
 import { DeliveryModule } from '../delivery';
 import { IdentityModule } from '../identity';
 import { TrackingModule } from '../tracking';
 import {
   ARRIVING_DELIVERIES,
   DELIVERY_CONTACTS,
+  FEE_LINE_NOTICES,
+  type FeeLineNotices,
   NOTIFICATION_SETTINGS,
   COURIER_SESSIONS,
   OUTBOUND_REPOSITORY,
@@ -54,6 +57,8 @@ import {
 } from './application/use-cases/push-devices.use-case';
 import { QueueArrivingSms } from './application/use-cases/queue-arriving-sms.use-case';
 import { RecordDeliveryChange } from './application/use-cases/record-delivery-change.use-case';
+import { RecordFeeLineNotice } from './application/use-cases/record-fee-line.use-case';
+import { feeLineSubscriptions } from './presentation/subscribers/fee-line.subscriptions';
 import {
   ListDeadWebhookCalls,
   ResendWebhookCall,
@@ -127,7 +132,7 @@ function subscriptionChange<U>(
  * operator re-sends a dead-lettered call. Webhook changes are audited.
  */
 @Module({
-  imports: [DeliveryModule, TrackingModule, IdentityModule],
+  imports: [DeliveryModule, TrackingModule, IdentityModule, BillingModule],
   controllers: [
     MerchantWebhookController,
     AdminWebhookCallController,
@@ -201,6 +206,28 @@ function subscriptionChange<U>(
           ids,
           clock,
         }),
+    },
+    {
+      provide: RecordFeeLineNotice,
+      inject: [
+        USE_CASE_GATE,
+        FEE_LINE_NOTICES,
+        WEBHOOK_SUBSCRIPTIONS,
+        OUTBOUND_REPOSITORY,
+        UNIT_OF_WORK,
+        ID_GENERATOR,
+        CLOCK,
+      ],
+      useFactory: (
+        gate: UseCaseGate,
+        notices: FeeLineNotices,
+        subscriptions: WebhookSubscriptionRepository,
+        outbound: OutboundRepository,
+        unitOfWork: UnitOfWork,
+        ids: IdGenerator,
+        clock: Clock,
+      ) =>
+        new RecordFeeLineNotice(gate, { notices, subscriptions, outbound, unitOfWork, ids, clock }),
     },
     {
       provide: DispatchWebhooks,
@@ -401,16 +428,24 @@ function subscriptionChange<U>(
     },
     registerSubscriptionsFrom(
       'notifications',
-      [RecordDeliveryChange, SendOfferPush, ForgetPushDevices, SendMessagePush],
+      [
+        RecordDeliveryChange,
+        SendOfferPush,
+        ForgetPushDevices,
+        SendMessagePush,
+        RecordFeeLineNotice,
+      ],
       (
         record: RecordDeliveryChange,
         push: SendOfferPush,
         forget: ForgetPushDevices,
         message: SendMessagePush,
+        feeLine: RecordFeeLineNotice,
       ) => [
         ...deliveryChangeSubscriptions(record),
         ...pushSubscriptions(push, forget),
         ...messagePushSubscriptions(message),
+        ...feeLineSubscriptions(feeLine),
       ],
     ),
     registerJobsFrom(

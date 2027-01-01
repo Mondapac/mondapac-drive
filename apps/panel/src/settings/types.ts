@@ -22,6 +22,7 @@ export type SettingSection =
   | 'seller-sla'
   | 'places'
   | 'forecasting'
+  | 'quote-terms'
   | 'merchant-api';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';

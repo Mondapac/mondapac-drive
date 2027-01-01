@@ -59,6 +59,9 @@ export { RecordAutoArrival, UndoAutoArrival } from '../application/use-cases/aut
 export { ViewAssignment } from '../application/use-cases/courier-deliveries.use-case';
 export { ViewDelivery } from '../application/use-cases/admin-deliveries.use-case';
 export type { DeliveryState } from '../domain/delivery';
+// Package 109: the proof summary the merchant may know of a delivered delivery.
+export { proofSummaryBody } from '../domain/proof-summary';
+export type { ProofSummary } from '../domain/proof-summary';
 // The merchant's use cases, for the public merchant API v1 (package 104).
 export { QuoteDelivery } from '../application/use-cases/quote-delivery.use-case';
 export type { DeliveryFailure } from '../application/use-cases/quote-delivery.use-case';

@@ -26,9 +26,20 @@ export const STATEMENT_ISSUE = definePermission('billing', {
   protected: true,
 });
 
+/**
+ * A merchant reads its own fee lines and each delivery's total (package 109): Drive computes
+ * every delivery cost and the merchant learns them from here and from the fee-line webhook.
+ */
+export const FEE_LINE_VIEW = definePermission('billing', {
+  key: 'billing.fee-line.view',
+  scope: 'merchant',
+  protected: false,
+});
+
 /** Every permission billing declares, for its module's registration. */
 export const BILLING_PERMISSIONS = declarePermissions('billing', [
   STATEMENT_VIEW,
   STATEMENT_PREPARE,
   STATEMENT_ISSUE,
+  FEE_LINE_VIEW,
 ]);

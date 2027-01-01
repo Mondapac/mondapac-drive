@@ -12,6 +12,7 @@ import type { DeliveryState } from '../../domain/delivery';
 import { isFinal, type DeliveryStatus } from '../../domain/delivery-status';
 import { FAILURE_REASONS, type FailureReason } from '../../domain/admin-operations';
 import type { Temperature } from '../../domain/parcel';
+import { proofSummaryOf, type ProofSummary } from '../../domain/proof-summary';
 import { offerNotBefore } from '../../domain/sellers-sla';
 import type { ReadySignalRepository } from '../ready-ports';
 import { waitingCharge } from '../../domain/pricing';
@@ -69,6 +70,13 @@ export interface DeliveryReference {
   readonly merchantId: string;
   /** The merchant's own reference (the marketplace's sub-order id). */
   readonly externalReference: string;
+  /**
+   * What the recipient is shown (SMS, tracking page): the booking's `displayReference`, else
+   * `externalReference` (package 109).
+   */
+  readonly shownReference: string;
+  /** How the delivery was proved, once delivered (package 109); null before. */
+  readonly proof: ProofSummary | null;
 }
 
 /** What notifications needs to tell the recipient and the merchant. */
@@ -299,7 +307,12 @@ export class DeliveryReferences extends UseCase<
     if (context.actor.kind !== 'system') return err(SYSTEM_ONLY);
     const delivery = await find(this.deps, context, input.deliveryId);
     if (delivery === undefined) return ok(undefined);
-    return ok({ merchantId: delivery.merchantId, externalReference: delivery.externalReference });
+    return ok({
+      merchantId: delivery.merchantId,
+      externalReference: delivery.externalReference,
+      shownReference: delivery.displayReference ?? delivery.externalReference,
+      proof: proofSummaryOf(delivery),
+    });
   }
 }
 

@@ -29,6 +29,7 @@ export const SETTING_SECTIONS = [
   'seller-sla',
   'places',
   'forecasting',
+  'quote-terms',
   'merchant-api',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
