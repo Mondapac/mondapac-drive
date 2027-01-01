@@ -1,7 +1,7 @@
 -- Safety: a blocked statement fails instead of queueing.
 SET lock_timeout = '5s';
 
--- Reverses 20270101092100_settings_incidents_section. Fails while a change of the section
+-- Reverses 20270102092100_settings_incidents_section. Fails while a change of the section
 -- exists: changes are never deleted, so the down migration does not drop them. Removes only
 -- 'incidents' from the list in force, keeping sections other packages added.
 DO $remove$

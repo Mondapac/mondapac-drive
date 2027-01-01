@@ -1,7 +1,7 @@
 -- Safety: a blocked statement fails instead of queueing.
 SET lock_timeout = '5s';
 
--- Reverses 20270101092200_notifications_incident_webhooks. Fails while a subscription names an
+-- Reverses 20270102092200_notifications_incident_webhooks. Fails while a subscription names an
 -- incident type (subscriptions are never deleted). Keeps types other packages added.
 DO $remove$
 DECLARE

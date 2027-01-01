@@ -137,11 +137,7 @@ const activity = (
  * Takes an incident: the admin (or the named admin) becomes its owner, and an open incident
  * moves to investigating. Rule `permissions [incidents.incident.manage]`.
  */
-export class AssignIncident extends UseCase<
-  IncidentStep & { readonly ownerId?: string },
-  Incident,
-  IncidentsFailure
-> {
+export class AssignIncident extends UseCase<IncidentStep, Incident, IncidentsFailure> {
   static override readonly access: AccessDeclaration = {
     name: 'incidents.assign-incident',
     rule: { kind: 'permissions', allOf: [INCIDENT_MANAGE.key] },
@@ -154,9 +150,9 @@ export class AssignIncident extends UseCase<
     super(gate);
   }
 
-  protected handle(context: CallContext, input: IncidentStep & { readonly ownerId?: string }) {
+  protected handle(context: CallContext, input: IncidentStep) {
     return step(this.deps, context, input, (incident, admin) => {
-      const owner = input.ownerId ?? admin;
+      const owner = admin;
       const next = assign(incident, owner, this.deps.clock.now());
       return {
         incident: next,

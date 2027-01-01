@@ -491,6 +491,13 @@ describe('incidents and claims (database integration)', () => {
         (await send('get', `/incidents/courier/incidents/${id}`, otherCourier.headers)).status,
       ).toBe(404);
       const own = await send('get', '/incidents/courier/incidents', courier.headers);
+      // A courier reads no money and no outcome of a credit (Hassan L2, L6).
+      const mineRow = (own.body as { incidents: Record<string, unknown>[] }).incidents.find(
+        (row) => row['id'] === id,
+      )!;
+      expect(mineRow).not.toHaveProperty('creditAmount');
+      expect(mineRow).not.toHaveProperty('currency');
+      expect(mineRow['resolution']).toBeNull();
       expect((own.body as { incidents: Row[] }).incidents.map((row) => row.id)).toEqual(
         expect.arrayContaining([id, (accident.body as Row).id]),
       );
@@ -501,6 +508,13 @@ describe('incidents and claims (database integration)', () => {
       expect([assigned.status, assigned.body]).toEqual([200, expect.anything()]);
       const taken = assigned.body as Detail;
       const limit = BigInt(taken.adjustmentMax);
+      // The operator works incidents but holds no payouts key: refused, nothing booked (L6).
+      const refused = await act(operator, id, 'courier-adjustment', {
+        expectedVersion: taken.version,
+        amount: '500',
+        note: 'Not mine to pay',
+      });
+      expect(refused.status).toBe(403);
       const over = await act(admin, id, 'courier-adjustment', {
         expectedVersion: taken.version,
         amount: (limit + 1n).toString(),

@@ -115,7 +115,8 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       // Package 65: plan scheduled deliveries into routes, name their couriers, release them.
       'dispatch.route.view',
       'dispatch.route.plan',
-      // Handoff 92: incidents on the road and at the door (no money).
+      // Handoff 92: incidents on the road and at the door (they read credit amounts, never
+      // propose or approve one, and never adjust pay).
       'incidents.incident.view',
       'incidents.incident.manage',
     ],

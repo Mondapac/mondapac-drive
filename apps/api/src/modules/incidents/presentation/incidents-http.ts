@@ -187,7 +187,8 @@ export function reporterBody(incident: Incident, withCredit: boolean): ReporterI
     deliveryId: incident.delivery?.deliveryId ?? null,
     reportedAt: incident.reportedAt.toString(),
     dueAt: incident.dueAt.toString(),
-    resolution: incident.resolution,
+    // A courier never learns whether the merchant was credited (Hassan L2).
+    resolution: withCredit ? incident.resolution : null,
     ...(withCredit
       ? {
           creditAmount: approved === null ? null : minor(approved.amount),

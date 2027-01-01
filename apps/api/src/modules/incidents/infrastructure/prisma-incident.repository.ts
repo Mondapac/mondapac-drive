@@ -27,6 +27,15 @@ const maybeInstant = (date: Date | null): Temporal.Instant | null =>
 
 type Row = Prisma.IncidentsIncidentGetPayload<object>;
 
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code: unknown }).code === 'P2002'
+  );
+}
+
 function incidentOf(row: Row): Incident {
   return {
     id: row.id as Id<'Incident'>,
@@ -160,11 +169,18 @@ export class PrismaIncidentRepository implements IncidentRepository {
   }
 
   async update(market: MarketContext, incident: Incident, expectedVersion: number) {
-    const updated = await this.prisma.tx(market).incidentsIncident.updateMany({
-      where: { ...this.scope(market), id: incident.id, version: expectedVersion },
-      data: mutable(incident),
-    });
-    return updated.count === 1;
+    try {
+      const updated = await this.prisma.tx(market).incidentsIncident.updateMany({
+        where: { ...this.scope(market), id: incident.id, version: expectedVersion },
+        data: mutable(incident),
+      });
+      return updated.count === 1;
+    } catch (error) {
+      // Two incidents of one delivery credited at once: the one-live-credit index refuses the
+      // second, which answers as a conflict (Hassan L3), never a 500.
+      if (isUniqueViolation(error)) return false;
+      throw error;
+    }
   }
 
   private where(market: MarketContext, filter: IncidentFilter): Prisma.IncidentsIncidentWhereInput {

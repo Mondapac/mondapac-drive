@@ -56,7 +56,8 @@ export const outsideReportBody = reportBody.extend({
   idempotencyKey: z.string().regex(IDEMPOTENCY_KEY),
 });
 
-export const assignBody = z.strictObject({ expectedVersion: version, ownerId: ID.optional() });
+/** Taking an incident makes the caller its owner (Hassan L5: no account id from the body). */
+export const assignBody = z.strictObject({ expectedVersion: version });
 export const noteBody = z.strictObject({ expectedVersion: version, note: text(MAX_TEXT) });
 export const evidenceBody = z.strictObject({
   expectedVersion: version,
