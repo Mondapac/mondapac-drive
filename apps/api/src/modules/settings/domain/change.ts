@@ -31,6 +31,7 @@ export const SETTING_SECTIONS = [
   'forecasting',
   'quote-terms',
   'payouts-instant',
+  'communications',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 

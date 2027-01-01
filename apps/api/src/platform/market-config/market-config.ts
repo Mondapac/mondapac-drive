@@ -11,6 +11,7 @@ import { billingSchema } from './billing-config';
 import { aiSchema } from './ai-config';
 import { placesSchema } from './places-config';
 import { FORECASTING_DEFAULTS, forecastingSchema } from './forecasting-config';
+import { communicationsSchema } from './communications-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 const TIME_ZONES = new Set(Intl.supportedValuesOf('timeZone'));
@@ -1326,6 +1327,8 @@ const marketSchema = z
     /** Demand forecast and shift suggestions (handoff 100, forecasting-config.ts). Absent: off. */
     forecasting: forecastingSchema.default(FORECASTING_DEFAULTS),
     events: eventsSchema,
+    /** Number masking and chat (communications-config.ts). */
+    communications: communicationsSchema,
   })
   .refine((market) => market.supportedLocales.includes(market.defaultLocale), {
     message: 'supportedLocales must include defaultLocale',
@@ -1339,6 +1342,16 @@ const marketSchema = z
     {
       message: 'fleet.vehicleTypes may list only vehicle types of the rate card',
       path: ['fleet', 'vehicleTypes'],
+    },
+  )
+  .refine(
+    (market) =>
+      market.communications.masking.poolNumbers.every((number) =>
+        market.notifications.sms.allowedCallingCodes.some((code) => number.startsWith(`+${code}`)),
+      ),
+    {
+      message: 'pool numbers must start with an allowed calling code of the Market',
+      path: ['communications', 'masking', 'poolNumbers'],
     },
   )
   .superRefine(checkOriginsAgainstLinkTargets);

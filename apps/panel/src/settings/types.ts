@@ -23,7 +23,8 @@ export type SettingSection =
   | 'places'
   | 'forecasting'
   | 'quote-terms'
-  | 'payouts-instant';
+  | 'payouts-instant'
+  | 'communications';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';

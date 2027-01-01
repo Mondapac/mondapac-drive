@@ -19,3 +19,4 @@ export type { StopPresence } from './application/use-cases/stop-presence.use-cas
 export { PositionAtTime } from './application/use-cases/position-at-time.use-case';
 export type { PastPosition } from './application/use-cases/position-at-time.use-case';
 export { OwnLivePosition } from './application/use-cases/own-live-position.use-case';
+export { ResolveTrackingLink } from './application/use-cases/resolve-tracking-link.use-case';

@@ -69,6 +69,7 @@ const ZZ_FILE = JSON.parse(
   billing: unknown;
   ai: unknown;
   places: unknown;
+  communications: unknown;
 };
 const DISPATCH = {
   offerTimeoutSeconds: 30,
@@ -202,6 +203,14 @@ const VALID = {
   billing: ZZ_FILE.billing,
   ai: ZZ_FILE.ai,
   places: ZZ_FILE.places,
+  // Pool numbers belong to the Market's own calling codes.
+  communications: {
+    ...(ZZ_FILE.communications as { masking: object }),
+    masking: {
+      ...(ZZ_FILE.communications as { masking: object }).masking,
+      poolNumbers: ['+6400000001'],
+    },
+  },
   events: { inboxRetentionDays: 30 },
 };
 

@@ -1,3 +1,4 @@
+import { createMockChat } from '../../chat/mock-chat';
 import type { Clock } from '../../platform/clock/clock';
 import { checkReading } from '../../domain/cold-chain';
 import { ApiError, type CourierApi, type JobEvent } from '../client';
@@ -369,6 +370,13 @@ export function createMockCourierApi(options: MockOptions) {
     return BigInt(source?.earnings ?? '0');
   }
 
+  const chat = createMockChat(clock, (deliveryId) => {
+    requireSession();
+    if (!jobs.has(deliveryId)) {
+      throw new ApiError(404, 'communications.delivery-not-found');
+    }
+  });
+
   const places = createMockPlaces({
     clock,
     jobs,
@@ -383,6 +391,7 @@ export function createMockCourierApi(options: MockOptions) {
   });
 
   const api: CourierApi = {
+    ...chat.api,
     ...places.api,
     ...openShifts.api,
     signIn(input) {
@@ -866,6 +875,7 @@ export function createMockCourierApi(options: MockOptions) {
 
   /** What tests read back. */
   const inspect = {
+    ...chat.inspect,
     pings: (): readonly LocationPing[] => pings,
     places: places.inspect,
     openShifts: openShifts.inspect,
