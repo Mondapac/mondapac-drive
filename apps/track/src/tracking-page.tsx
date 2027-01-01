@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { format, type Messages } from './i18n/messages.ts';
 import { etaWindow, isFinal, isStale, readView, timeline, type TrackingView } from './model.ts';
 import { CourierMap } from './courier-map.tsx';
@@ -17,6 +17,8 @@ export interface TrackingPageProps {
   /** Injected by tests; the browser's EventSource otherwise. */
   readonly openStream?: (url: string) => EventSource;
   readonly now?: () => number;
+  /** What the recipient can do (package 95), shown above the footer. */
+  readonly children?: ReactNode;
 }
 
 /** How long the page waits before opening the live channel again after it dropped. */
@@ -36,6 +38,7 @@ export function TrackingPage({
   map,
   openStream = (url) => new EventSource(url),
   now = Date.now,
+  children,
 }: TrackingPageProps) {
   const [view, setView] = useState(initial);
   const [gone, setGone] = useState(false);
@@ -205,6 +208,8 @@ export function TrackingPage({
           ))}
         </ol>
       ) : null}
+
+      {children}
 
       <footer className="mt-auto flex flex-col gap-1 border-t border-line pt-4 text-sm">
         <p>{t.help}</p>

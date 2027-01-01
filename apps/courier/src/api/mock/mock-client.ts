@@ -38,6 +38,7 @@ import type {
 import fixture from './mock-market.json';
 import { createMockOpenShifts } from '../../open-shifts/mock';
 import { createMockPlaces } from '../../place-notes/mock';
+import { createMockFeedback } from '../../feedback/mock';
 
 type FixtureOffer = (typeof fixture.offers)[number];
 
@@ -60,6 +61,8 @@ interface MockOptions {
   readonly sampleRoute?: boolean;
   /** Every stop already has place notes (the demo build). */
   readonly samplePlaces?: boolean;
+  /** Every recipient left instructions (the demo build). */
+  readonly sampleRecipient?: boolean;
 }
 
 /** Which event may follow which status, as the delivery API enforces it. */
@@ -390,7 +393,15 @@ export function createMockCourierApi(options: MockOptions) {
     isEmployee: () => profile?.employmentType === 'employee',
   });
 
+  const feedback = createMockFeedback({
+    clock,
+    jobs,
+    requireSession,
+    sampleRecipient: options.sampleRecipient,
+  });
+
   const api: CourierApi = {
+    ...feedback.api,
     ...chat.api,
     ...places.api,
     ...openShifts.api,
@@ -878,6 +889,7 @@ export function createMockCourierApi(options: MockOptions) {
     ...chat.inspect,
     pings: (): readonly LocationPing[] => pings,
     places: places.inspect,
+    feedback: feedback.inspect,
     openShifts: openShifts.inspect,
     events: () => events,
     pushDevice: (): PushDevice | null => device,

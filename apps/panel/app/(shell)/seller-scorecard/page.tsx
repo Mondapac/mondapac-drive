@@ -1,6 +1,7 @@
 import { LinkButton, LoadError, Tabs } from '@mondapac-drive/ui';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { scorecardWithRatings } from '../../../src/feedback/pickup-rating-read.ts';
 import { NoAccess } from '../../../src/ops/no-access.tsx';
 import {
   parseScorecardQuery,
@@ -47,6 +48,10 @@ export default async function SellerScorecardPage({
   const query = parseScorecardQuery(await searchParams);
   const result = await serverGet<Scorecard>(scorecardApiPath(query));
   if (result.kind === 'signed-out') redirect('/session-ended');
+  const rated =
+    result.kind === 'ok'
+      ? await scorecardWithRatings(result.body, query.period, new Set(session.permissionKeys))
+      : null;
   return (
     <AdminShell session={session} activeId="seller-scorecard" title={title}>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
@@ -101,7 +106,10 @@ export default async function SellerScorecardPage({
               {t('sellers.scorecard.truncated')}
             </p>
           ) : null}
-          <ScorecardTable scores={result.body.scores} searching={query.seller !== null} />
+          <ScorecardTable
+            scores={(rated ?? result.body).scores}
+            searching={query.seller !== null}
+          />
         </>
       ) : (
         <LoadError message={t('identity.error.unknown')} retryLabel={t('load.retry')} />

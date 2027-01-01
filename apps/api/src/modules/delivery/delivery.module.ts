@@ -136,6 +136,7 @@ import {
   AdminSellerSlaController,
   MerchantSellerSlaController,
 } from './presentation/seller-sla.controller';
+import { DeliveryFeedbackFacts } from './contracts/delivery-feedback-facts.contract';
 
 const pricingProvider: FactoryProvider<DeliveryPricing> = {
   provide: DeliveryPricing,
@@ -522,6 +523,17 @@ function scorecardUseCase<U>(
     deliveryUseCase(DeliveryBillingView),
     deliveryUseCase(DeliveryReferences),
     deliveryUseCase(DeliveryReportView),
+    // Handoff 95: feedback's ungated read (contracts/delivery-feedback-facts.contract.ts).
+    {
+      provide: DeliveryFeedbackFacts,
+      inject: [DELIVERY_REPOSITORY, PROOF_PHOTOS, OBJECT_STORE, UNIT_OF_WORK],
+      useFactory: (
+        deliveries: DeliveryRepository,
+        photos: ProofPhotoRepository,
+        files: ObjectStore,
+        unitOfWork: UnitOfWork,
+      ) => new DeliveryFeedbackFacts({ deliveries, photos, files, unitOfWork }),
+    },
     // Package 94: places' read, and the automatic arrival and its undo.
     deliveryUseCase(DeliveryPlacesView),
     deliveryUseCase(ViewStopsOfDeliveries),
@@ -572,6 +584,7 @@ function scorecardUseCase<U>(
     UndoAutoArrival,
     ViewAssignment,
     ViewDelivery,
+    DeliveryFeedbackFacts,
     DeliveryContacts,
     // The merchant's use cases, for the public merchant API v1 (package 104).
     QuoteDelivery,

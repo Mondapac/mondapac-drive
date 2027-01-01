@@ -1,0 +1,22 @@
+{
+  "commentMaxLength": 300,
+  "tags": {
+    "pickup": [
+      { "code": "ready-on-time", "label": "Ready on time" },
+      { "code": "long-wait", "label": "Long wait" },
+      { "code": "well-packed", "label": "Well packed" },
+      { "code": "hard-to-find", "label": "Hard to find" }
+    ],
+    "dropoff": [
+      { "code": "easy-to-find", "label": "Easy to find" },
+      { "code": "hard-to-park", "label": "Hard to park" },
+      { "code": "no-answer", "label": "No answer at the door" },
+      { "code": "friendly", "label": "Friendly" }
+    ]
+  },
+  "sampleRecipient": {
+    "dropPreference": "leave_at_door",
+    "safePlace": "Behind the planter, left of the front door",
+    "instructions": "Please do not ring, the baby is asleep."
+  }
+}

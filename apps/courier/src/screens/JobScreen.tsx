@@ -14,6 +14,7 @@ import { canDeclineDirect, canReportFailure, currentStop, nextStep } from '../do
 import { directionsUrlFor, webDirectionsUrl } from '../domain/navigation';
 import { ContactActions } from '../chat/ContactActions';
 import { ColdStrip } from '../components/ColdStrip';
+import { JobFeedback } from '../feedback/JobFeedback';
 import { PlaceNotes } from '../place-notes/PlaceNotes';
 import { DeclineDirectForm } from '../components/DeclineDirectForm';
 import { FailureForm } from '../components/FailureForm';
@@ -293,6 +294,9 @@ function JobSteps({
       </>
     ) : null;
 
+  // Feedback (handoff 95): shown on the running job and on the finished one.
+  const feedback = <JobFeedback job={job} shown={status} />;
+
   if (step === 'finished' || step === 'waiting') {
     return (
       <Screen
@@ -308,6 +312,7 @@ function JobSteps({
         ) : (
           <Notice tone={status === 'DELIVERED' ? 'success' : 'info'} text={t('job.finished')} />
         )}
+        {feedback}
       </Screen>
     );
   }
@@ -413,6 +418,7 @@ function JobSteps({
     >
       <StepBar step={STEP_NUMBER[step]} total={STEPS} />
       {stop && stopKind && <StopCard stop={stop} kind={stopKind} />}
+      {feedback}
       {stopKind && <PlaceNotes key={stopKind} deliveryId={job.id} stop={stopKind} />}
       {stop && (
         <ContactActions

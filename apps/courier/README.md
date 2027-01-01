@@ -108,6 +108,13 @@ cold-chain strip of direction C).
 - Other wave 6 packages add their own parts (chat 90, safety 91, scan 93, place notes 94,
   earnings 97, incentives 98); each adds one call in `JobScreen.tsx` or the home sheet.
 
+## Feedback (`src/feedback`, handoff 95)
+
+The job screen shows the recipient's instructions while the job runs, and asks the courier to rate
+the pickup (once picked up) and the drop-off (once the delivery ended). A rating cannot be changed,
+so a star opens the optional tags and comment and only "Send rating" sends it. Ratings are not
+queued offline: without signal the choice stays on screen to send again.
+
 ## Languages
 
 The app speaks the device's language when it has it, and English otherwise (`src/i18n`). The

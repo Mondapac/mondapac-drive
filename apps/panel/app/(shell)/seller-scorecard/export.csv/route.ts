@@ -1,3 +1,4 @@
+import { scorecardWithRatings } from '../../../../src/feedback/pickup-rating-read.ts';
 import {
   parseScorecardQuery,
   scorecardApiPath,
@@ -38,7 +39,12 @@ export async function GET(request: Request): Promise<Response> {
   const result = await serverGet<Scorecard>(scorecardApiPath(query));
   if (result.kind === 'signed-out') return plain(401, 'Sign in again to export the scorecard.');
   if (result.kind !== 'ok') return plain(503, 'The scorecard could not be exported. Try again.');
-  return new Response(scorecardCsv(result.body.scores), {
+  const rated = await scorecardWithRatings(
+    result.body,
+    query.period,
+    new Set(read.session.permissionKeys),
+  );
+  return new Response(scorecardCsv(rated.scores), {
     status: 200,
     headers: {
       'content-type': 'text/csv; charset=utf-8',

@@ -85,6 +85,7 @@
     "reports": "Reports",
     "places": "Places",
     "forecast": "Demand forecast",
+    "feedback": "Feedback",
     "communications": "Calls and chat",
     "api-clients": "API clients"
   },
@@ -104,7 +105,8 @@
     "agent-inbox": "Conversations with agents and the issues they flag.",
     "shifts": "Plan the week for employed couriers, check coverage against expected deliveries and publish it.",
     "dispatch-board": "Run the day: queues of deliveries by urgency, couriers on the map, one-click assign and redispatch.",
-    "planner": "Plan scheduled deliveries into routes, choose couriers and release them."
+    "planner": "Plan scheduled deliveries into routes, choose couriers and release them.",
+    "feedback": "Low ratings to review, problems recipients report, new delivery windows they ask for, and tips."
   },
   "home-now": {
     "title": "Needs you now",
@@ -1873,6 +1875,7 @@
         "dispatch": "Dispatch settings",
         "operations": "Operations settings"
       },
+      "feedback": "Ratings and feedback",
       "communications": {
         "transcript": "Chat transcripts and calls",
         "chat": "Dispatch chat",
@@ -2138,6 +2141,16 @@
       "operations": {
         "manage": {
           "label": "Change service areas, operating hours and recipient messages"
+        }
+      }
+    },
+    "feedback": {
+      "feedback": {
+        "view": {
+          "label": "See ratings, problem reports, requests and tips"
+        },
+        "manage": {
+          "label": "Close reviews, problem reports and requests"
         }
       }
     },
@@ -2991,6 +3004,7 @@
         "couriers": "Couriers",
         "ai": "AI assistant",
         "places": "Places",
+        "tracking-page": "Tracking page",
         "integrations": "Integrations"
       },
       "link": {
@@ -3017,6 +3031,7 @@
         "eta-watch": "Delay alerts and rescue",
         "places": "Places and arrival",
         "forecasting": "Demand forecast",
+        "tracking-page": "Tracking page and ratings",
         "quote-terms": "Quote ETA and validity",
         "payouts-instant": "Cash out now",
         "communications": "Calls and chat",
@@ -3046,6 +3061,7 @@
         "eta-watch": "When a delivery counts as at risk or late, who is told, and whether it can move to another courier by itself",
         "places": "Automatic arrival at a stop, courier notes and access codes, learned pins and address warnings (needs a second admin)",
         "forecasting": "Expected deliveries, suggested couriers, open shifts for gig couriers, and holidays and promotions",
+        "tracking-page": "What recipients can do on the tracking page, ratings both ways, tips, languages and how long feedback is kept (needs a second admin)",
         "quote-terms": "How long a merchant’s quote stays valid and the pickup and drop-off times it shows",
         "payouts-instant": "Couriers move settled earnings to a debit card in minutes, for a fee, with daily limits (needs a second admin)",
         "communications": "Masked calling, delivery chat, quick replies and how long transcripts are kept",
@@ -3075,6 +3091,7 @@
         "eta-watch": "eta watch delay late at risk alert rescue reassign automatic shadow sms webhook cold chain",
         "places": "places address geofence arrival radius notes gate door access code retention pin entrance parking warning",
         "forecasting": "forecast demand shifts gaps couriers promotion holiday accuracy mape",
+        "tracking-page": "tracking page recipient instructions safe place reschedule redelivery proof photo problem rating stars tags tip languages retention feedback",
         "quote-terms": "quote, eta, expiry, valid, merchant, marketplace, arrival",
         "payouts-instant": "instant payout cash out debit card fee daily cap minimum hours stripe earnings",
         "communications": "phone, masking, messages, chat, quick replies, sms, blocked words, retention",
@@ -3181,6 +3198,7 @@
       "choice": "choice",
       "metres": "m",
       "usd": "US$",
+      "hours": "hours",
       "hosts": "host names"
     },
     "unit-error": {
@@ -3199,6 +3217,7 @@
       "choice": "Choose one.",
       "metres": "Enter a whole number of metres, like 500.",
       "usd": "Enter an amount in US dollars, like 2.50.",
+      "hours": "Enter a whole number of hours.",
       "hosts": "Enter host names like shop.example.com, one per line, at most 50."
     },
     "card": {
@@ -3259,6 +3278,13 @@
       "forecast-model": "How the forecast learns",
       "forecast-couriers": "Couriers it suggests",
       "open-shifts": "Open shifts for gig couriers",
+      "track-actions": "What the recipient can do",
+      "track-preferences": "Instructions and safe place",
+      "track-reschedule": "Reschedule and redelivery",
+      "track-ratings": "Ratings",
+      "track-problems": "Problem reports",
+      "track-tips": "Tips",
+      "track-retention": "How long things are kept",
       "instant-switch": "Cash out now",
       "instant-fee": "Fee to the courier",
       "instant-limits": "Limits",
@@ -3422,6 +3448,31 @@
       "open-shift-min": "Shortest open shift",
       "open-shift-per-day": "Open shifts one courier may take a day",
       "open-shift-cutoff": "Taking closes before the start",
+      "track-instructions": "Delivery instructions",
+      "track-drop-preference": "Leave at door or hand to me",
+      "track-reschedule": "Reschedule",
+      "track-redelivery": "Redelivery",
+      "track-proof-photo": "Proof photo",
+      "track-report-problem": "Report a problem",
+      "track-text-length": "Longest text (characters)",
+      "track-changes": "Changes per delivery",
+      "track-lead": "Earliest new window, from now",
+      "track-days-ahead": "Furthest new window",
+      "track-window": "Window length",
+      "track-requests": "Requests per delivery",
+      "track-rate-recipient": "Recipients rate deliveries",
+      "track-rate-courier": "Couriers rate pickup and drop-off",
+      "track-rate-days": "Time to rate",
+      "track-review-at": "Review at this score or lower",
+      "track-rate-comment": "Longest rating comment (characters)",
+      "track-problems-max": "Reports per delivery",
+      "track-problem-comment": "Longest report comment (characters)",
+      "track-tips-enabled": "Tips",
+      "track-tip-max": "Largest tip",
+      "track-tip-window": "Time to tip",
+      "track-keep-instructions": "Keep instructions and safe place",
+      "track-keep-feedback": "Keep ratings, reports and requests",
+      "track-keep-photo": "Show the proof photo for",
       "instant-state": "Cash out now",
       "instant-fee-fixed": "Fixed fee",
       "instant-fee-share": "Fee share",
@@ -3607,6 +3658,25 @@
       "open-shift-min": "A short gap is stretched to this length so the shift is worth taking (60 to 720 minutes).",
       "open-shift-per-day": "How many open shifts one gig courier may take on one day.",
       "open-shift-cutoff": "Couriers can take an open shift until this many minutes before it starts. They can let one go until it starts.",
+      "track-instructions": "Recipients can add instructions and a safe place.",
+      "track-drop-preference": "Recipients choose how the delivery is handed over.",
+      "track-reschedule": "Ask for another time before the delivery is made.",
+      "track-redelivery": "Ask again after a delivery that did not succeed.",
+      "track-proof-photo": "Show the proof photo after delivery.",
+      "track-report-problem": "Recipients can send a problem report.",
+      "track-text-length": "For instructions and the safe place, each.",
+      "track-changes": "How often a recipient may change them.",
+      "track-lead": "A new window starts at least this long after the request.",
+      "track-days-ahead": "How many days ahead a window may start.",
+      "track-requests": "Reschedule and redelivery together.",
+      "track-rate-days": "Days after the delivery ended.",
+      "track-review-at": "1 to 5 stars. Goes to the review list only; nothing happens to a courier.",
+      "track-rate-comment": "0 turns comments off.",
+      "track-problem-comment": "0 turns comments off.",
+      "track-tips-enabled": "Paid to the courier in full. Needs the payment gateway of package 105.",
+      "track-tip-window": "Hours after delivery.",
+      "track-keep-instructions": "Days after the last change.",
+      "track-keep-photo": "Days after delivery.",
       "instant-state": "Off: couriers wait for the scheduled payout. Shadow: the app shows what a cash-out would pay, but none is made. On: a contractor with a payout account can cash out settled earnings to a debit card. The scheduled payout always pays the rest.",
       "instant-fee-fixed": "Charged on every cash-out, on top of the share.",
       "instant-fee-share": "Share of the amount cashed out, added to the fixed fee.",
@@ -4047,6 +4117,77 @@
       "percent": "Of a usual day (%)",
       "add": "Add a day",
       "error": "Each day needs a date, a name of up to 60 characters and a whole percent from 0 to 1000, each date once."
+    },
+    "tracking": {
+      "label": {
+        "dayStart": "Earliest hour of new windows",
+        "dayEnd": "Latest hour of new windows",
+        "deliveryTags": "Recipient tags",
+        "pickupTags": "Courier pickup tags",
+        "dropoffTags": "Courier drop-off tags",
+        "problemTypes": "Problem types",
+        "presets": "Tip amounts offered",
+        "languages": "Page languages"
+      },
+      "error": {
+        "dayStart": "Enter a time.",
+        "dayEnd": "Enter a time after the earliest hour.",
+        "deliveryTags": "Each tag needs a label and a unique code: lower-case letters, digits and hyphens.",
+        "pickupTags": "Each tag needs a label and a unique code: lower-case letters, digits and hyphens.",
+        "dropoffTags": "Each tag needs a label and a unique code: lower-case letters, digits and hyphens.",
+        "problemTypes": "Choose at least one problem type.",
+        "presets": "Enter 1 to 5 amounts above zero.",
+        "languages": "Choose at least one language."
+      },
+      "remove": "Remove",
+      "hours": {
+        "title": "Hours new windows fall in",
+        "dayStart": "From",
+        "dayEnd": "To"
+      },
+      "tags": {
+        "title": "Rating tags",
+        "help": "The label shows where the page has no translation of the code. The code is what is stored and counted, so keep it once in use.",
+        "deliveryTags": "Recipient, on the delivery",
+        "pickupTags": "Courier, on the pickup",
+        "dropoffTags": "Courier, on the drop-off",
+        "label": "{group}: label {position}",
+        "code": "{group}: code {position}",
+        "remove-name": "Remove {group} tag {position}",
+        "add": "Add a tag",
+        "add-name": "Add a tag: {group}"
+      },
+      "problems": {
+        "title": "Problem types recipients can choose",
+        "type": {
+          "not-received": "Not received",
+          "damaged": "Damaged",
+          "wrong-item": "Wrong item",
+          "missing-item": "Missing item",
+          "late": "Late",
+          "courier-conduct": "Courier conduct",
+          "other": "Other"
+        }
+      },
+      "presets": {
+        "title": "Tip amounts offered",
+        "help": "Up to 5, none above the largest tip.",
+        "amount": "Amount {position} ({currency})",
+        "remove-name": "Remove amount {position}",
+        "add": "Add an amount"
+      },
+      "languages": {
+        "title": "Page languages",
+        "help": "The first one chosen is used when the recipient’s language is not offered.",
+        "first": "Now: {language}.",
+        "name": {
+          "en": "English",
+          "fa": "Persian",
+          "ar": "Arabic",
+          "ur": "Urdu",
+          "tr": "Turkish"
+        }
+      }
     },
     "comms": {
       "label": {
@@ -5140,7 +5281,7 @@
         "wait-before-ready": "Wait before ready",
         "cold": "Cold chain over limit at pickup",
         "seller-fault": "Waiting charged, seller’s fault",
-        "rating": "Courier pickup rating"
+        "rating": "Pickup rating (couriers)"
       },
       "target": {
         "meets": "{value}, on target",
@@ -5777,6 +5918,218 @@
           "cancelled": "That shift was cancelled.",
           "closed": "That shift is closed."
         }
+      }
+    }
+  },
+  "feedback": {
+    "title": "Ratings & feedback",
+    "intro": "What recipients and couriers said about deliveries, and what recipients ask for.",
+    "fair-work": "A low score never restricts a courier. Nothing here acts on anyone by itself: a person reads it and decides (Fair Work).",
+    "no-access": {
+      "title": "Ratings & feedback",
+      "body": "Your role does not include ratings and feedback. Ask an admin to change your role."
+    },
+    "tabs-label": "Feedback lists",
+    "tab": {
+      "review": "Review list",
+      "ratings": "All ratings",
+      "problems": "Problems",
+      "requests": "Requests",
+      "tips": "Tips",
+      "summary": "Summary"
+    },
+    "filter": {
+      "target": "Kind of rating",
+      "review": "Review",
+      "maxScore": "Score",
+      "courier": "Courier",
+      "days": "Period",
+      "status": "Status",
+      "all": "All",
+      "any-time": "Any time",
+      "at-most": "{score} stars or fewer",
+      "last": "Last {days} days",
+      "apply": "Show"
+    },
+    "pages": {
+      "label": "Pages",
+      "range": "{first} to {last} of {total}",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "empty": {
+      "review": {
+        "title": "Nothing to review",
+        "body": "A low rating appears here until someone closes its review."
+      },
+      "ratings": {
+        "title": "No ratings match",
+        "body": "Ratings appear after deliveries. Try other filters or a longer period."
+      },
+      "problems": {
+        "title": "No problem reports here",
+        "body": "Reports that recipients send from the tracking page appear here."
+      },
+      "requests": {
+        "title": "No requests here",
+        "body": "Requests for a new delivery window appear here."
+      },
+      "tips": {
+        "title": "No tips yet",
+        "body": "Tips appear here once they are switched on and a payment gateway is connected."
+      }
+    },
+    "score": "{score} of 5",
+    "courier": "Courier",
+    "seller": "Seller",
+    "delivery-link": "Delivery {id}",
+    "tags": "Tags",
+    "from": {
+      "delivery": "Recipient, on the delivery",
+      "pickup": "Courier, on the pickup",
+      "dropoff": "Courier, on the drop-off"
+    },
+    "review": {
+      "none": "No review needed",
+      "open": "To review",
+      "closed": "Reviewed"
+    },
+    "closed-note": "Closing note: {note}",
+    "note": "Note (optional)",
+    "cancel": "Cancel",
+    "close-review": {
+      "label": "Close review",
+      "name": "Close review of the rating from {when}",
+      "title": "Close this review?",
+      "body": "The rating stays as it is. The note is kept with it for other admins.",
+      "done": "Review closed."
+    },
+    "close-problem": {
+      "label": "Close report",
+      "name": "Close report: {type}, {when}",
+      "title": "Close this problem report?",
+      "body": "Close it once it has been dealt with. The note is kept with the report.",
+      "done": "Report closed."
+    },
+    "problem-status": {
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "problem-type": {
+      "not-received": "Not received",
+      "damaged": "Damaged",
+      "wrong-item": "Wrong item",
+      "missing-item": "Missing item",
+      "late": "Late",
+      "courier-conduct": "Courier conduct",
+      "other": "Other"
+    },
+    "tag": {
+      "on-time": "On time",
+      "friendly": "Friendly",
+      "careful": "Handled with care",
+      "late": "Late",
+      "damaged": "Damaged",
+      "wrong-place": "Left in the wrong place",
+      "ready": "Order was ready",
+      "not-ready": "Order not ready",
+      "hard-to-find": "Hard to find",
+      "packed-well": "Packed well",
+      "poorly-packed": "Poorly packed",
+      "easy": "Easy drop-off",
+      "no-answer": "No answer",
+      "unsafe": "Felt unsafe"
+    },
+    "request-kind": {
+      "reschedule": "New delivery time",
+      "redelivery": "Redelivery"
+    },
+    "request-status": {
+      "sent": "Waiting",
+      "done": "Done",
+      "declined": "Declined"
+    },
+    "window": "Wanted: {start} to {end}",
+    "asked": "Asked {when}",
+    "outcome": {
+      "done": {
+        "label": "Mark done",
+        "name": "Mark done: window from {when}",
+        "title": "Mark this request done?",
+        "body": "Use this once the delivery has been moved to the window. This records the outcome; it does not move the delivery.",
+        "done": "Request marked done."
+      },
+      "declined": {
+        "label": "Decline",
+        "name": "Decline: window from {when}",
+        "title": "Decline this request?",
+        "body": "This records that the window will not be offered. Tell the recipient or merchant if they need to know.",
+        "done": "Request declined."
+      }
+    },
+    "tips-note": "Tips go to the courier in full. Taking them needs the payment gateway of package 105; until it is connected no tip can be paid. This list is read-only.",
+    "tips-caption": "Tips for couriers, newest first",
+    "col": {
+      "courier": "Courier",
+      "amount": "Amount",
+      "status": "Status",
+      "delivery": "Delivery",
+      "given": "Given"
+    },
+    "tip-status": {
+      "pending": "Waiting for payment",
+      "paid": "Paid",
+      "failed": "Failed",
+      "expired": "Expired"
+    },
+    "summary": {
+      "target": {
+        "delivery": "Deliveries, by recipients",
+        "pickup": "Pickups, by couriers",
+        "dropoff": "Drop-offs, by couriers"
+      },
+      "no-average": "None",
+      "ratings": "{count, plural, one {# rating} other {# ratings}}",
+      "distribution": "Ratings by stars",
+      "stars": "{stars, plural, one {# star} other {# stars}}",
+      "top-tags": "Most chosen: {tags}",
+      "average": "Average",
+      "count": "Ratings",
+      "capped": "This period has more ratings than the summary reads, so some are left out. Pick a shorter period for exact figures.",
+      "couriers": {
+        "title": "Couriers, fewest stars first",
+        "about": "From recipients. For a person to look at; it never restricts a courier.",
+        "column": "Courier",
+        "empty": "No courier has a rating in this period."
+      },
+      "sellers": {
+        "title": "Seller pickup ratings, fewest stars first",
+        "about": "From couriers, about how ready the order was. Also shown on the seller scorecard.",
+        "column": "Seller",
+        "empty": "No seller has a pickup rating in this period."
+      }
+    },
+    "card": {
+      "title": "Ratings and feedback",
+      "unavailable": "Feedback cannot be read now.",
+      "nothing": "No wishes, ratings, reports, requests or tips for this delivery.",
+      "wishes": "Recipient's wishes",
+      "ratings": "Ratings",
+      "problems": "Problem reports",
+      "requests": "Requests",
+      "tips": "Tips",
+      "to-review": "Open the review list",
+      "drop": {
+        "leave_at_door": "Leave at the door",
+        "hand_to_me": "Hand it to me"
+      },
+      "instructions": "Instructions:",
+      "safe-place": "Safe place:",
+      "tip": {
+        "pending": "{amount}, waiting for payment",
+        "paid": "{amount}, paid",
+        "failed": "{amount}, failed",
+        "expired": "{amount}, expired"
       }
     }
   },

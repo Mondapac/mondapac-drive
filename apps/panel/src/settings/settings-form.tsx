@@ -75,6 +75,14 @@ import {
   type CommsState,
 } from '../communications/settings-state.ts';
 import { cardsOf, type FieldSpec } from './pages.ts';
+import { TrackingEditor } from '../feedback/settings-editor.tsx';
+import {
+  TRACKING_IDS,
+  trackingFrom,
+  trackingLeaves,
+  trackingValue,
+  type TrackingState,
+} from '../feedback/settings-state.ts';
 import { QuotePreview } from './quote-preview.tsx';
 import type { SectionPage, SettingChange } from './types.ts';
 import { displayOf, valueOf } from './units.ts';
@@ -172,6 +180,9 @@ export function SettingsForm({
   const commsOf = (pick: 'value' | 'defaultValue'): CommsState =>
     commsFrom((path) => leafOf(path)?.[pick]);
   const areaCodes = page.context.areas.map((area) => area.code);
+  const trackLeaves = trackingLeaves(page.leaves);
+  const trackOf = (pick: 'value' | 'defaultValue'): TrackingState =>
+    trackingFrom((path) => leafOf(path)?.[pick], currency);
   const boundariesOf = (pick: 'value' | 'defaultValue'): Boundaries =>
     Object.fromEntries(
       boundaryLeaves.map((leaf) => [
@@ -214,6 +225,7 @@ export function SettingsForm({
   const [rules, setRules] = useState<CourierRules>(() => rulesOf('value'));
   const [smart, setSmart] = useState<SmartState>(() => smartOf('value'));
   const [ai, setAi] = useState<AiState>(() => aiOf('value'));
+  const [track, setTrack] = useState<TrackingState>(() => trackOf('value'));
   const [comms, setComms] = useState<CommsState>(() => commsOf('value'));
   const [when, setWhen] = useState<When>('now');
   const [picked, setPicked] = useState(tomorrowLocal);
@@ -244,9 +256,17 @@ export function SettingsForm({
   const aiDirty = aiLeaves.some(
     (leaf) => !same(aiValue(ai, leaf.path), aiValue(aiOf('value'), leaf.path)),
   );
+  const trackDirty = trackLeaves.some(
+    (leaf) =>
+      !same(
+        trackingValue(track, leaf.path, currency),
+        trackingValue(trackOf('value'), leaf.path, currency),
+      ),
+  );
   const commsDirty = !same(comms, commsOf('value'));
   const dirty =
     commsDirty ||
+    trackDirty ||
     smartDirty ||
     aiDirty ||
     specs.some((spec) => shown[spec.path] !== initial[spec.path]) ||
@@ -265,6 +285,7 @@ export function SettingsForm({
     setRules(rulesOf('value'));
     setSmart(smartOf('value'));
     setAi(aiOf('value'));
+    setTrack(trackOf('value'));
     setComms(commsOf('value'));
     setPeak(peakWindowsFrom(peakLeaf?.value));
     setHolidays(holidaysFrom(holidaysLeaf?.value));
@@ -291,6 +312,7 @@ export function SettingsForm({
     setRules(rulesOf('defaultValue'));
     setSmart(smartOf('defaultValue'));
     setAi(aiOf('defaultValue'));
+    setTrack(trackOf('defaultValue'));
     setComms(commsOf('defaultValue'));
     setPeak(peakWindowsFrom(peakLeaf?.defaultValue));
     setHolidays(holidaysFrom(holidaysLeaf?.defaultValue));
@@ -390,6 +412,13 @@ export function SettingsForm({
                 : 'cap'
           }`,
         );
+      else if (!same(value, fallback)) values[leaf.path] = value;
+    }
+    for (const leaf of trackLeaves) {
+      const value = trackingValue(track, leaf.path, currency);
+      const fallback = trackingValue(trackOf('defaultValue'), leaf.path, currency);
+      if (value === undefined)
+        bad[leaf.path] = t(`settings.tracking.error.${TRACKING_IDS[leaf.path]}`);
       else if (!same(value, fallback)) values[leaf.path] = value;
     }
     setWrong(bad);
@@ -675,6 +704,15 @@ export function SettingsForm({
               areas={areaCodes}
             />
           ) : null}
+          {trackLeaves.length === 0 ? null : (
+            <TrackingEditor
+              value={track}
+              onChange={setTrack}
+              disabled={locked}
+              errors={wrong}
+              currency={currency}
+            />
+          )}
           {commsLeaves.length === 0 ? null : (
             <CommunicationsEditor
               value={comms}

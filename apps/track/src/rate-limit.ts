@@ -35,3 +35,6 @@ export function fixedWindowLimiter(
 
 /** Page loads and live channels per address per minute. */
 export const pageLimiter = fixedWindowLimiter(60);
+
+/** Feedback writes per address per minute (package 95): a person needs a handful. */
+export const feedbackLimiter = fixedWindowLimiter(20);

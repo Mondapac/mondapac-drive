@@ -606,6 +606,52 @@
     "openShifts": { "minMinutes": 120, "maxPerCourierPerDay": 1, "claimCutoffMinutes": 30 },
     "accuracyDays": 28
   },
+  "trackingPage": {
+    "actions": {
+      "instructions": true,
+      "dropPreference": true,
+      "reschedule": true,
+      "redelivery": true,
+      "proofPhoto": true,
+      "reportProblem": true
+    },
+    "preferences": { "maxLength": 120, "maxChanges": 3 },
+    "reschedule": {
+      "minLeadMinutes": 60,
+      "maxDaysAhead": 3,
+      "windowMinutes": 60,
+      "dayStart": "09:00",
+      "dayEnd": "18:00",
+      "maxRequests": 1
+    },
+    "ratings": {
+      "recipientEnabled": true,
+      "courierEnabled": true,
+      "windowDays": 3,
+      "reviewAtOrBelow": 3,
+      "commentMaxLength": 200,
+      "tags": {
+        "delivery": [
+          { "code": "on-time", "label": "On time" },
+          { "code": "late", "label": "Late" },
+          { "code": "zz-special", "label": "ZZ special" }
+        ],
+        "pickup": [
+          { "code": "ready", "label": "Ready" },
+          { "code": "not-ready", "label": "Not ready" }
+        ],
+        "dropoff": [{ "code": "no-answer", "label": "No answer" }]
+      }
+    },
+    "problems": {
+      "types": ["not-received", "damaged", "courier-conduct", "other"],
+      "maxPerDelivery": 1,
+      "commentMaxLength": 200
+    },
+    "tips": { "enabled": true, "presetsMinor": [100, 250], "maxMinor": 2000, "windowHours": 24 },
+    "languages": ["tr", "en", "ar"],
+    "retention": { "instructionsDays": 3, "feedbackDays": 365, "proofPhotoDays": 2 }
+  },
   "merchantApi": {
     "enabled": true,
     "openSignUp": false,

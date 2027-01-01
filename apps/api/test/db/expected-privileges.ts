@@ -53,6 +53,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     communications: ['USAGE'],
     settings: ['USAGE'],
     forecasting: ['USAGE'],
+    feedback: ['USAGE'],
     merchant_api: ['USAGE'],
   },
   tables: {
@@ -699,6 +700,36 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
       table: ['DELETE', 'INSERT', 'SELECT'],
       columnUpdate: [],
     },
+    // Package 95: recipient choices, ratings both ways, problems, new-window requests, tips.
+    'feedback.preferences': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: [
+        'changes',
+        'drop_preference',
+        'instructions',
+        'safe_place',
+        'updated_at',
+        'version',
+      ],
+    },
+    'feedback.ratings': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['review_note', 'review_status', 'reviewed_at', 'reviewed_by', 'version'],
+    },
+    'feedback.problems': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['close_note', 'closed_at', 'closed_by', 'status', 'version'],
+    },
+    'feedback.requests': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['closed_at', 'closed_by', 'status', 'version'],
+    },
+    // Tips are money: never deleted by the application.
+    'feedback.tips': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: ['paid_at', 'provider', 'provider_ref', 'status', 'version'],
+    },
+    'feedback.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
     // Prisma's own bookkeeping, owned by the migration role; nothing for the application.
     'public._prisma_migrations': { table: [], columnUpdate: [] },
   },

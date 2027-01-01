@@ -19,6 +19,7 @@ export function createCourierApi(appEnv: AppEnv, session: SessionSource, clock: 
     sampleHistory: appEnv.demo,
     sampleRoute: appEnv.demo,
     samplePlaces: appEnv.demo,
+    sampleRecipient: appEnv.demo,
   }).api;
 }
 

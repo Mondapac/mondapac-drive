@@ -23,6 +23,7 @@ export type SettingSection =
   | 'seller-sla'
   | 'places'
   | 'forecasting'
+  | 'tracking-page'
   | 'quote-terms'
   | 'payouts-instant'
   | 'communications'

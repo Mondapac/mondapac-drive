@@ -830,3 +830,36 @@ describe.each([
     }
   });
 });
+
+// Tracking page actions, ratings and tips (package 95), on both Markets.
+describe.each([
+  ['AU', AU],
+  ['ZZ', ZZ],
+])('the tracking-page section in %s', (_code, market) => {
+  it('takes new values within range', () => {
+    const { registry, overrides } = setup();
+    overrides.set(market, [
+      entry('tracking-page', {
+        'trackingPage.actions.reschedule': true,
+        'trackingPage.ratings.reviewAtOrBelow': 3,
+        'trackingPage.reschedule.dayStart': '09:00',
+      }),
+    ]);
+    const page = registry.get(market).trackingPage;
+    expect(page.actions.reschedule).toBe(true);
+    expect(page.ratings.reviewAtOrBelow).toBe(3);
+    expect(page.reschedule.dayStart).toBe('09:00');
+  });
+
+  it('refuses a score out of range, a bad time and a start after the end', () => {
+    const { registry, overrides } = setup();
+    const defaults = registry.defaults(market);
+    for (const values of [
+      { 'trackingPage.ratings.reviewAtOrBelow': 7 },
+      { 'trackingPage.reschedule.dayStart': '9am' },
+      { 'trackingPage.reschedule.dayStart': '22:00', 'trackingPage.reschedule.dayEnd': '08:00' },
+    ]) {
+      expect(overrides.preview(market, defaults, 'tracking-page', values, [])).not.toEqual([]);
+    }
+  });
+});

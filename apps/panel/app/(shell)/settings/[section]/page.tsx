@@ -16,6 +16,7 @@ import { requireSession } from '../../../../src/server/session.ts';
 import { AiStatusCard, type AiStatus } from '../../../../src/settings/ai-status.tsx';
 import { ChangeAction } from '../../../../src/settings/change-actions.tsx';
 import { changedPaths, whoKey } from '../../../../src/settings/history.ts';
+import { TRACKING_IDS } from '../../../../src/feedback/settings-state.ts';
 import { fieldOf, isSettingPage } from '../../../../src/settings/pages.ts';
 import { SMART_IDS } from '../../../../src/settings/smart-state.ts';
 import { TRANSLATIONS_PATH } from '../../../../src/settings/sms-translations.ts';
@@ -122,6 +123,8 @@ export default async function SettingsSectionPage({
     if (path === 'forecasting.events') return t('settings.forecast-events.title');
     const aiId = AI_LABELS[path];
     if (aiId !== undefined) return t(`settings.ai.label.${aiId}`);
+    const trackId = TRACKING_IDS[path];
+    if (trackId !== undefined) return t(`settings.tracking.label.${trackId}`);
     const commsId = COMMS_IDS[path];
     if (commsId !== undefined) return t(`settings.comms.label.${commsId}`);
     const smartId = SMART_IDS[path];

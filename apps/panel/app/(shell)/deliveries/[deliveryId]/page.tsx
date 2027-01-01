@@ -14,6 +14,7 @@ import {
   ProofPhotoButton,
   ResendRecipientSms,
 } from '../../../../src/deliveries/detail-commands.tsx';
+import { DeliveryFeedbackCard } from '../../../../src/feedback/delivery-card-server.tsx';
 import { DeliveryStatusBadge } from '../../../../src/deliveries/status-badge.tsx';
 import { Timeline } from '../../../../src/deliveries/timeline.tsx';
 import {
@@ -220,6 +221,12 @@ export default async function DeliveryPage({
               csrfToken={session.csrfToken}
             />
             <AddressCheckCard deliveryId={delivery.id} keys={keys} zone={zone} />
+            <DeliveryFeedbackCard
+              deliveryId={delivery.id}
+              keys={keys}
+              courierNames={Object.fromEntries(names.couriers)}
+              zone={zone}
+            />
             {aiExplain ? (
               <AiSuggestion
                 kind="delay-explanation"

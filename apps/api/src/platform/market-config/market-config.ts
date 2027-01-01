@@ -11,6 +11,7 @@ import { billingSchema } from './billing-config';
 import { aiSchema } from './ai-config';
 import { placesSchema } from './places-config';
 import { FORECASTING_DEFAULTS, forecastingSchema } from './forecasting-config';
+import { TRACKING_PAGE_DEFAULTS, trackingPageSchema } from './tracking-page-config';
 import { communicationsSchema } from './communications-config';
 import { merchantApiSchema } from './merchant-api-config';
 
@@ -1327,6 +1328,8 @@ const marketSchema = z
     places: placesSchema,
     /** Demand forecast and shift suggestions (handoff 100, forecasting-config.ts). Absent: off. */
     forecasting: forecastingSchema.default(FORECASTING_DEFAULTS),
+    /** The recipient's tracking page actions, ratings and tips (handoff 95). Absent: defaults. */
+    trackingPage: trackingPageSchema.default(TRACKING_PAGE_DEFAULTS),
     /** The public merchant API v1 and store plugins (package 104, merchant-api-config.ts). */
     merchantApi: merchantApiSchema.optional(),
     events: eventsSchema,

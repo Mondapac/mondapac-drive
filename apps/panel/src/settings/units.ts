@@ -9,6 +9,7 @@ export type Unit =
   | 'seconds'
   | 'minutes'
   | 'days'
+  | 'hours'
   | 'count'
   | 'km'
   | 'metres'

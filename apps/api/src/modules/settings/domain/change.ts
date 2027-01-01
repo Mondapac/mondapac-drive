@@ -29,6 +29,7 @@ export const SETTING_SECTIONS = [
   'seller-sla',
   'places',
   'forecasting',
+  'tracking-page',
   'quote-terms',
   'payouts-instant',
   'communications',
@@ -98,7 +99,9 @@ export function needsApproval(section: SettingSection): boolean {
     section === 'cold-chain-dispatch' ||
     // Automatic arrival starts the merchant's waiting fee (package 94, owner rule 3).
     section === 'places' ||
-    section === 'payouts-instant'
+    section === 'payouts-instant' ||
+    // Tips move money to couriers (handoff 95, owner rule 3).
+    section === 'tracking-page'
   );
 }
 
