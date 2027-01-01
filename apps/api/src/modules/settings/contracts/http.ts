@@ -22,6 +22,7 @@ export type SettingSection =
   | 'eta-watch'
   | 'seller-sla'
   | 'places'
+  | 'forecasting'
   | 'safety';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';

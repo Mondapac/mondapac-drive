@@ -81,6 +81,9 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     // AI gateway lite (handoff 84): the report's AI summary on a click (reporting.report.view,
     // admins). A labelled suggestion: never stored, changes nothing.
     'reporting/admin/report/ai-summary',
+    // Demand forecast (handoff 100): open a shift for gig couriers from a gap
+    // (forecasting.open-shift.manage, audited; only while the forecast is on).
+    'forecasting/admin/open-shifts',
     // Courier safety (package 91, safety.zone.manage): mark an area unsafe.
     'safety/admin/zones',
   ]),
@@ -196,6 +199,8 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'dispatch/admin/planner/routes/:id/lock',
     // Address memory (package 94, places.place.manage, audited): hide a courier's note.
     'places/admin/places/:id/notes/:id/hide',
+    // Demand forecast (handoff 100): cancel an open shift before it starts (audited).
+    'forecasting/admin/open-shifts/:id/cancel',
     // Courier safety (package 91): acknowledge and resolve an alert, review a courier's report
     // (safety.alert.respond), and end an unsafe zone (safety.zone.manage).
     'safety/admin/alerts/:id/acknowledge',
