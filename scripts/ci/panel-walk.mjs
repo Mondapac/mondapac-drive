@@ -52,6 +52,9 @@ export const EXTRA_PAGES = [
   '/reports/areas?range=30d',
   '/reports/sellers?range=30d',
   '/reports/money?range=30d',
+  // Package 90: the second queue and the calls and chat settings.
+  '/communications?tab=relays',
+  '/settings/communications',
 ];
 
 /**

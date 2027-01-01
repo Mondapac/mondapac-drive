@@ -11,6 +11,7 @@ import { billingSchema } from './billing-config';
 import { aiSchema } from './ai-config';
 import { placesSchema } from './places-config';
 import { FORECASTING_DEFAULTS, forecastingSchema } from './forecasting-config';
+import { communicationsSchema } from './communications-config';
 import { INCENTIVES_DEFAULTS, incentivesSchema } from './incentives-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
@@ -772,6 +773,26 @@ const deliverySchema = z.strictObject({
     .default({}),
   /** Peak, bad-weather and holiday surcharges; absent is none. */
   surcharges: surchargesSchema.default(() => structuredClone(NO_SURCHARGES)),
+  /**
+   * What a quote tells the merchant beside its price (package 109, settings section
+   * `quote-terms`): `expiresAt` is `validMinutes` after the quote (quote again after it; Drive
+   * holds no price, `expectedTotal` guards the booking); an on-demand quote's pickup ETA is
+   * `pickupEtaMinutes`, its drop-off ETA that plus the quoted distance at `averageSpeedKmh` plus
+   * `dropoffStopMinutes`. A scheduled quote has no ETA: its window is the promise.
+   */
+  quoteTerms: z
+    .strictObject({
+      validMinutes: z.number().int().min(1).max(1440),
+      pickupEtaMinutes: z.number().int().min(1).max(240),
+      averageSpeedKmh: z.number().int().min(5).max(120),
+      dropoffStopMinutes: z.number().int().min(0).max(60),
+    })
+    .default({
+      validMinutes: 10,
+      pickupEtaMinutes: 15,
+      averageSpeedKmh: 30,
+      dropoffStopMinutes: 5,
+    }),
 });
 
 /**
@@ -1309,6 +1330,8 @@ const marketSchema = z
     /** Courier incentives (handoff 98, incentives-config.ts). Absent: off. */
     incentives: incentivesSchema.default(INCENTIVES_DEFAULTS),
     events: eventsSchema,
+    /** Number masking and chat (communications-config.ts). */
+    communications: communicationsSchema,
   })
   .refine((market) => market.supportedLocales.includes(market.defaultLocale), {
     message: 'supportedLocales must include defaultLocale',
@@ -1322,6 +1345,16 @@ const marketSchema = z
     {
       message: 'fleet.vehicleTypes may list only vehicle types of the rate card',
       path: ['fleet', 'vehicleTypes'],
+    },
+  )
+  .refine(
+    (market) =>
+      market.communications.masking.poolNumbers.every((number) =>
+        market.notifications.sms.allowedCallingCodes.some((code) => number.startsWith(`+${code}`)),
+      ),
+    {
+      message: 'pool numbers must start with an allowed calling code of the Market',
+      path: ['communications', 'masking', 'poolNumbers'],
     },
   )
   .superRefine(checkOriginsAgainstLinkTargets);

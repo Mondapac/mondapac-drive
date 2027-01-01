@@ -85,6 +85,7 @@
     "reports": "Reports",
     "places": "Places",
     "forecast": "Demand forecast",
+    "communications": "Calls and chat",
     "incentives": "Incentives"
   },
   "home": {
@@ -1872,6 +1873,12 @@
         "dispatch": "Dispatch settings",
         "operations": "Operations settings"
       },
+      "communications": {
+        "transcript": "Chat transcripts and calls",
+        "chat": "Dispatch chat",
+        "report": "Reported messages",
+        "relay": "Relay requests"
+      },
       "incentives": {
         "campaign": "Incentive campaigns"
       }
@@ -2134,6 +2141,28 @@
       "operations": {
         "manage": {
           "label": "Change service areas, operating hours and recipient messages"
+        }
+      }
+    },
+    "communications": {
+      "transcript": {
+        "view": {
+          "label": "Read a delivery's chat and call log"
+        }
+      },
+      "chat": {
+        "dispatch": {
+          "label": "Write to couriers in the dispatch chat"
+        }
+      },
+      "report": {
+        "manage": {
+          "label": "See and resolve reported messages"
+        }
+      },
+      "relay": {
+        "manage": {
+          "label": "See and close relay requests"
         }
       }
     },
@@ -3024,7 +3053,9 @@
         "eta-watch": "Delay alerts and rescue",
         "places": "Places and arrival",
         "forecasting": "Demand forecast",
+        "quote-terms": "Quote ETA and validity",
         "payouts-instant": "Cash out now",
+        "communications": "Calls and chat",
         "incentives": "Incentives"
       },
       "about": {
@@ -3051,7 +3082,9 @@
         "eta-watch": "When a delivery counts as at risk or late, who is told, and whether it can move to another courier by itself",
         "places": "Automatic arrival at a stop, courier notes and access codes, learned pins and address warnings (needs a second admin)",
         "forecasting": "Expected deliveries, suggested couriers, open shifts for gig couriers, and holidays and promotions",
+        "quote-terms": "How long a merchant’s quote stays valid and the pickup and drop-off times it shows",
         "payouts-instant": "Couriers move settled earnings to a debit card in minutes, for a fee, with daily limits (needs a second admin)",
+        "communications": "Masked calling, delivery chat, quick replies and how long transcripts are kept",
         "incentives": "Courier campaigns, budgets, tiers and the demand map (needs a second admin)"
       },
       "words": {
@@ -3078,7 +3111,9 @@
         "eta-watch": "eta watch delay late at risk alert rescue reassign automatic shadow sms webhook cold chain",
         "places": "places address geofence arrival radius notes gate door access code retention pin entrance parking warning",
         "forecasting": "forecast demand shifts gaps couriers promotion holiday accuracy mape",
+        "quote-terms": "quote, eta, expiry, valid, merchant, marketplace, arrival",
         "payouts-instant": "instant payout cash out debit card fee daily cap minimum hours stripe earnings",
+        "communications": "phone, masking, messages, chat, quick replies, sms, blocked words, retention",
         "incentives": "bonus, peak, challenge, streak, guarantee, referral, tier, budget, demand map, campaign"
       }
     },
@@ -3245,6 +3280,8 @@
       "ai-residency": "Where data is processed",
       "seller-ready": "Order ready signal",
       "seller-targets": "Scorecard targets",
+      "quote-validity": "Quote validity",
+      "quote-eta": "Estimated times on a quote",
       "eta-watch": "Watch",
       "eta-watch-who": "Who is told",
       "eta-watch-rescue": "Automatic rescue",
@@ -3260,6 +3297,9 @@
       "instant-fee": "Fee to the courier",
       "instant-limits": "Limits",
       "instant-hours": "Hours",
+      "comms-masking": "Masked calling",
+      "comms-chat": "Delivery chat",
+      "comms-retention": "Keeping transcripts",
       "incentive-state": "Incentives",
       "incentive-kinds": "Campaign kinds",
       "incentive-limits": "Limits",
@@ -3369,6 +3409,10 @@
       "seller-prep-target": "Prepared on time, target %",
       "seller-not-ready-max": "Not ready, most %",
       "seller-wait-target": "Average courier wait, target",
+      "quote-valid": "Quote valid for",
+      "quote-pickup-eta": "Pickup ETA",
+      "quote-average-speed": "Average speed",
+      "quote-dropoff-stop": "Time at the drop-off",
       "eta-watch-state": "Delay watch",
       "eta-watch-interval": "Check every",
       "eta-watch-risk-minutes": "At risk within",
@@ -3428,6 +3472,19 @@
       "instant-settle": "Settling time",
       "instant-hours-from": "Open from",
       "instant-hours-to": "Open until",
+      "comms-masking": "Mask phone numbers on calls",
+      "comms-provider": "Call provider",
+      "comms-session": "Keep calls and chat open after the delivery ends",
+      "comms-code": "How long a call code works",
+      "comms-sms-relay": "Send courier messages to the recipient by SMS",
+      "comms-callback": "When a recipient calls the Drive number",
+      "comms-recipient-chat": "Chat between courier and recipient",
+      "comms-dispatcher-chat": "Chat between courier and dispatch",
+      "comms-max-length": "Longest message, in characters",
+      "comms-rate": "Messages one person may send in 10 minutes",
+      "comms-redact": "Hide contact details in messages",
+      "comms-retention": "Keep transcripts and call logs for",
+      "comms-wrong-codes": "Wrong call codes allowed per Drive number each minute",
       "incentive-state": "State",
       "incentive-kind-peak": "Peak bonus",
       "incentive-kind-challenge": "Delivery challenge",
@@ -3574,6 +3631,10 @@
       "seller-prep-target": "The share of orders a seller should prepare on time. Below it, the scorecard marks the seller.",
       "seller-not-ready-max": "The largest share of pickups where the order may not be ready. Above it, the scorecard marks the seller.",
       "seller-wait-target": "The longest average wait at a seller’s pickup. Above it, the scorecard marks the seller.",
+      "quote-valid": "A quote tells the merchant to quote again after this many minutes. Drive does not hold prices: a booking with the quoted total is refused if the price has changed.",
+      "quote-pickup-eta": "The minutes to the pickup an on-demand quote shows.",
+      "quote-average-speed": "The speed the drop-off estimate takes over the quoted distance.",
+      "quote-dropoff-stop": "Minutes at the drop-off added to the estimate. The drop-off ETA is the pickup ETA, plus the drive, plus this.",
       "eta-watch-state": "Compares each open delivery's expected arrival with its due time.",
       "eta-watch-interval": "From 30 to 600 seconds.",
       "eta-watch-risk-minutes": "A delivery is at risk when its expected arrival is within this many minutes of the due time. From 0 to 120.",
@@ -3633,6 +3694,12 @@
       "instant-settle": "Earnings younger than this wait, so a delivery reversed soon after is not paid out already.",
       "instant-hours-from": "Local time, HH:MM. A cash-out can be asked from this time.",
       "instant-hours-to": "Local time, HH:MM. Before the opening time means the hours run past midnight; the same time means all day.",
+      "comms-masking": "Courier and recipient see only a Drive number.",
+      "comms-provider": "With no provider, a dispatcher passes calls on.",
+      "comms-sms-relay": "Sent from the Drive number.",
+      "comms-recipient-chat": "The recipient uses the tracking page.",
+      "comms-redact": "Phone numbers and email addresses are removed.",
+      "comms-wrong-codes": "After this many, the line hangs up.",
       "incentive-state": "Shadow works out awards and shows them here only. On shows campaigns to couriers and pays them.",
       "incentive-kind-peak": "Admins may create this kind of campaign.",
       "incentive-kind-challenge": "Admins may create this kind of campaign.",
@@ -3811,6 +3878,14 @@
         "off": "Off",
         "shadow": "Shadow (show only)",
         "on": "On"
+      },
+      "comms-provider": {
+        "twilio": "Twilio",
+        "none": "No provider"
+      },
+      "comms-callback": {
+        "dispatcher": "Put them through to dispatch",
+        "message": "Play a message"
       },
       "incentive-state": {
         "off": "Off",
@@ -4090,6 +4165,46 @@
       "percent": "Of a usual day (%)",
       "add": "Add a day",
       "error": "Each day needs a date, a name of up to 60 characters and a whole percent from 0 to 1000, each date once."
+    },
+    "comms": {
+      "label": {
+        "pool-numbers": "Drive pool numbers",
+        "blocked-words": "Blocked words",
+        "quick-replies": "Quick replies",
+        "dialable-prefixes": "Allowed number prefixes"
+      },
+      "pool": {
+        "label": "Numbers, one per line",
+        "help": "Drive's own numbers in international form, starting with +. Never a courier's or recipient's number."
+      },
+      "blocked": {
+        "label": "Words, one per line",
+        "help": "These words are replaced with stars in chat messages."
+      },
+      "quick": {
+        "help": "Ready-made messages couriers and recipients can send with one tap, in each language.",
+        "courier": "For couriers",
+        "recipient": "For recipients",
+        "none": "No quick replies yet.",
+        "language": "Language tag",
+        "language-help": "For example en or fa.",
+        "replies": "Replies in {language}",
+        "replies-help": "One reply per line, shown in this order.",
+        "add": "Add a language",
+        "add-name": "Add a language: {audience}",
+        "remove": "Remove language",
+        "remove-name": "Remove language {language}: {audience}"
+      },
+      "error": {
+        "pool-numbers": "Each number needs + and the country code, and may appear once.",
+        "blocked-words": "Check the blocked words.",
+        "quick-replies": "Each language needs a valid tag used once, and at least one reply.",
+        "dialable-prefixes": "Each prefix is + followed by digits, and may appear once."
+      },
+      "prefixes": {
+        "label": "Prefixes, one per line",
+        "help": "A recipient's number must start with one of these before Drive calls or texts it. Each starts with + and the country code."
+      }
     },
     "incentive-tiers": {
       "title": "Tier levels",
@@ -5792,6 +5907,153 @@
           "cancelled": "That shift was cancelled.",
           "closed": "That shift is closed."
         }
+      }
+    }
+  },
+  "communications": {
+    "title": "Calls and chat",
+    "intro": "Messages people reported, and calls a dispatcher has to pass on.",
+    "no-access": {
+      "title": "You don't have access to calls and chat",
+      "body": "Your role doesn't include it."
+    },
+    "tabs": {
+      "label": "Calls and chat lists",
+      "reports": "Reported messages",
+      "relays": "Relay requests"
+    },
+    "show": {
+      "label": "Which items to show",
+      "open": "Open",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "more": "Next page",
+    "delivery": "Delivery",
+    "delivery-link": "Delivery {id}",
+    "actions": "Actions",
+    "cancel": "Cancel",
+    "note": "Note (optional)",
+    "note-line": "Note: {note}",
+    "filtered": "Filtered",
+    "channel": {
+      "recipient": "Recipient chat",
+      "dispatch": "Dispatch chat"
+    },
+    "author": {
+      "courier": "Courier",
+      "recipient": "Recipient",
+      "dispatcher": "Dispatcher",
+      "system": "System"
+    },
+    "via": {
+      "app": "Courier app",
+      "web": "Tracking page",
+      "sms": "SMS",
+      "panel": "Panel"
+    },
+    "card": {
+      "title": "Conversation",
+      "unavailable": "The conversation could not be loaded. Reload the page to try again.",
+      "messages": "Messages",
+      "no-messages": "No messages on this delivery.",
+      "pool-number": "Drive number for this delivery:",
+      "no-pool-number": "No Drive number is set for this delivery.",
+      "session-open": "Calls through it are open.",
+      "session-closed": "Calls through it are closed."
+    },
+    "compose": {
+      "label": "Write to the courier",
+      "send": "Send to courier",
+      "required": "Write a message first."
+    },
+    "calls": {
+      "title": "Calls",
+      "empty": "No calls on this delivery.",
+      "direction": "Call",
+      "status": "Status",
+      "time": "Time",
+      "duration": "Duration",
+      "length": "{minutes} min {seconds} s",
+      "to": {
+        "courier-to-recipient": "Courier to recipient",
+        "recipient-callback": "Recipient calling back"
+      },
+      "state": {
+        "requested": "Code issued",
+        "connected": "Connected",
+        "completed": "Completed",
+        "missed": "Missed",
+        "failed": "Failed",
+        "forwarded": "Sent to dispatch",
+        "expired": "Code not used"
+      }
+    },
+    "reports": {
+      "message": "Message",
+      "why": "Reason",
+      "when": "Reported",
+      "outcome": "Resolved",
+      "written-by": "Written by: {author}",
+      "by": "Reported by: {who}",
+      "empty": {
+        "open": {
+          "title": "No reported messages",
+          "body": "A message reported by a courier or recipient shows here."
+        },
+        "resolved": {
+          "title": "Nothing resolved yet",
+          "body": "Reports you resolve show here."
+        }
+      }
+    },
+    "relays": {
+      "title": "Relay requests",
+      "all": "Open relay requests",
+      "why": "Reason",
+      "asked": "Asked",
+      "outcome": "Closed",
+      "status": {
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "reason": {
+        "provider-unavailable": "The call provider was not available",
+        "masking-off": "Masked calling is off",
+        "callback-forwarded": "The recipient called back"
+      },
+      "empty": {
+        "open": {
+          "title": "No calls waiting",
+          "body": "When a courier cannot reach a recipient through the Drive number, the request shows here."
+        },
+        "closed": {
+          "title": "Nothing closed yet",
+          "body": "Requests you close show here."
+        }
+      }
+    },
+    "resolve": {
+      "button": "Resolve",
+      "name": "Resolve report {id}",
+      "title": "Resolve this report",
+      "intro": "Mark the report as dealt with. The message stays in the transcript.",
+      "done": "Report resolved."
+    },
+    "close": {
+      "button": "Close",
+      "name": "Close relay request {id}",
+      "title": "Close this relay request",
+      "intro": "Close it once you have contacted the recipient.",
+      "done": "Relay request closed."
+    },
+    "error": {
+      "communications": {
+        "chat-closed": "Chat is closed for this delivery, or dispatch chat is turned off.",
+        "delivery-not-found": "This delivery was not found."
+      },
+      "validation": {
+        "failed": "Check the text: it may be too long."
       }
     }
   },

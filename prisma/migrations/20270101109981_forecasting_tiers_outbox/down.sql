@@ -1,7 +1,7 @@
 -- Safety: a blocked statement fails instead of queueing.
 SET lock_timeout = '5s';
 
--- Reverses 20270101109810_forecasting_tiers_outbox. Fails while a row exists: data is never
+-- Reverses 20270101109981_forecasting_tiers_outbox. Fails while a row exists: data is never
 -- dropped by a down migration.
 DO $refuse$
 BEGIN

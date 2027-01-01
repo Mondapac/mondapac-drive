@@ -10,6 +10,7 @@ import {
   type FeeKind,
   type FeeLine,
 } from '../../domain/fee-lines';
+import { feeLineRecordedEvent } from '../../domain/events';
 import { isSystem } from '../callers';
 import type { BillingDependencies } from '../dependencies';
 import {
@@ -107,13 +108,18 @@ async function recordOnce(
         if (line === undefined) return ok({ recorded: false });
         // The dedup keys refuse a second fee or cancellation of a delivery, and a repeated source.
         if (!(await deps.lines.insert(market, line))) return ok({ recorded: false });
+        const recorded = [line];
         for (const extra of extras(delivery, line)) {
           // A refused extra line (a waiting fee) would be lost revenue with no trace: fail the
           // unit instead, so the fee line rolls back too and the event is retried and seen.
           if (!(await deps.lines.insert(market, extra))) {
             throw new Error(`billing: the ${extra.kind} line of a recorded fee was refused`);
           }
+          recorded.push(extra);
         }
+        // Package 109: every line is announced in the unit that records it, so the merchant
+        // learns each cost from Drive (it computes none itself) and none is ever missed.
+        await deps.outbox.append(context, recorded.map(feeLineRecordedEvent));
         return ok({ recorded: true, line });
       },
     );

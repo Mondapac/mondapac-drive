@@ -34,7 +34,9 @@ export const SETTING_SECTIONS = [
   'seller-sla',
   'places',
   'forecasting',
+  'quote-terms',
   'payouts-instant',
+  'communications',
   'incentives',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
@@ -476,7 +478,14 @@ export function leavesOf(
         { path: 'forecasting.deliveriesPerCourierHour', kind: 'number' },
         { path: 'forecasting.events', kind: 'list' },
       ];
-    // Cash out now (handoff 97): money, so a second admin approves.
+    // The quote's ETA and validity (package 109): one admin (operations), audited; no price.
+    case 'quote-terms':
+      return [
+        integer('delivery.quoteTerms.validMinutes'),
+        integer('delivery.quoteTerms.pickupEtaMinutes'),
+        integer('delivery.quoteTerms.averageSpeedKmh'),
+        integer('delivery.quoteTerms.dropoffStopMinutes'),
+      ];
     // Courier incentives (handoff 98): state, kinds, limits, campaign bounds, tiers, demand map.
     case 'incentives':
       return [
@@ -488,6 +497,7 @@ export function leavesOf(
         ...INCENTIVE_INTEGERS.map((leaf) => integer(`incentives.${leaf}`)),
         { path: 'incentives.tiers.levels', kind: 'list' },
       ];
+    // Cash out now (handoff 97): money, so a second admin approves.
     case 'payouts-instant':
       return [
         { path: 'payouts.instant.state', kind: 'text' },
@@ -500,6 +510,26 @@ export function leavesOf(
         { path: `areas.${area.code}.deliveryEnabled`, kind: 'boolean' as const },
         { path: `areas.${area.code}.boundary`, kind: 'polygon' as const },
       ]);
+    case 'communications':
+      return [
+        { path: 'communications.masking.enabled', kind: 'boolean' },
+        { path: 'communications.masking.provider', kind: 'text' },
+        { path: 'communications.masking.poolNumbers', kind: 'list' },
+        integer('communications.masking.sessionMinutesAfterEnd'),
+        integer('communications.masking.callCodeSeconds'),
+        { path: 'communications.masking.dialablePrefixes', kind: 'list' },
+        integer('communications.masking.wrongCodesPerMinute'),
+        { path: 'communications.masking.smsRelay', kind: 'boolean' },
+        { path: 'communications.masking.recipientCallback', kind: 'text' },
+        { path: 'communications.chat.recipientEnabled', kind: 'boolean' },
+        { path: 'communications.chat.dispatcherEnabled', kind: 'boolean' },
+        integer('communications.chat.maxLength'),
+        integer('communications.chat.messagesPer10Minutes'),
+        { path: 'communications.chat.redactContactDetails', kind: 'boolean' },
+        { path: 'communications.chat.blockedWords', kind: 'list' },
+        { path: 'communications.chat.quickReplies', kind: 'json' },
+        integer('communications.transcriptRetentionDays'),
+      ];
   }
 }
 

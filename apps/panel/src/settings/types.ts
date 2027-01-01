@@ -22,7 +22,9 @@ export type SettingSection =
   | 'seller-sla'
   | 'places'
   | 'forecasting'
+  | 'quote-terms'
   | 'payouts-instant'
+  | 'communications'
   | 'incentives';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';

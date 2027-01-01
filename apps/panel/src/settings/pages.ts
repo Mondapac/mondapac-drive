@@ -30,6 +30,8 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'operating-hours',
   'recipient-texts',
   'seller-sla',
+  'quote-terms',
+  'communications',
   'rate-card',
   'surcharges',
   'dispatch-rules',
@@ -199,6 +201,11 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('delivery.sellers.sla.prepOnTimeTargetPercent', 'count', 'seller-prep-target'),
     field('delivery.sellers.sla.notReadyMaxPercent', 'count', 'seller-not-ready-max'),
     field('delivery.sellers.sla.waitTargetMinutes', 'minutes', 'seller-wait-target'),
+    // What a quote tells the merchant beside its price (package 109).
+    field('delivery.quoteTerms.validMinutes', 'minutes', 'quote-valid'),
+    field('delivery.quoteTerms.pickupEtaMinutes', 'minutes', 'quote-pickup-eta'),
+    field('delivery.quoteTerms.averageSpeedKmh', 'kmh', 'quote-average-speed'),
+    field('delivery.quoteTerms.dropoffStopMinutes', 'minutes', 'quote-dropoff-stop'),
     // Delay alerts and rescue (package 96).
     { ...field('dispatch.etaWatch.state', 'choice', 'eta-watch-state'), choices: ['off', 'on'] },
     field('dispatch.etaWatch.intervalSeconds', 'seconds', 'eta-watch-interval'),
@@ -325,6 +332,26 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('incentives.demandMap.quietBelow', 'count', 'incentive-demand-quiet'),
     field('incentives.demandMap.busyGap', 'count', 'incentive-demand-gap'),
     field('incentives.demandMap.refreshSeconds', 'seconds', 'incentive-demand-refresh'),
+    // Calls and chat (handoff 90); the lists and quick replies are the editor's.
+    field('communications.masking.enabled', 'toggle', 'comms-masking'),
+    {
+      ...field('communications.masking.provider', 'choice', 'comms-provider'),
+      choices: ['twilio', 'none'],
+    },
+    field('communications.masking.sessionMinutesAfterEnd', 'minutes', 'comms-session'),
+    field('communications.masking.callCodeSeconds', 'seconds', 'comms-code'),
+    field('communications.masking.smsRelay', 'toggle', 'comms-sms-relay'),
+    field('communications.masking.wrongCodesPerMinute', 'count', 'comms-wrong-codes'),
+    {
+      ...field('communications.masking.recipientCallback', 'choice', 'comms-callback'),
+      choices: ['dispatcher', 'message'],
+    },
+    field('communications.chat.recipientEnabled', 'toggle', 'comms-recipient-chat'),
+    field('communications.chat.dispatcherEnabled', 'toggle', 'comms-dispatcher-chat'),
+    field('communications.chat.maxLength', 'count', 'comms-max-length'),
+    field('communications.chat.messagesPer10Minutes', 'count', 'comms-rate'),
+    field('communications.chat.redactContactDetails', 'toggle', 'comms-redact'),
+    field('communications.transcriptRetentionDays', 'days', 'comms-retention'),
   ].map((spec) => [spec.path, spec]),
 );
 
@@ -423,6 +450,13 @@ export function cardsOf(
       ];
     case 'weather':
       return card('weather-switch', fields);
+    // Pool numbers, blocked words and quick replies are the editor's (settings-form).
+    case 'communications':
+      return [
+        ...card('comms-masking', having('communications.masking.')),
+        ...card('comms-chat', having('communications.chat.')),
+        ...card('comms-retention', named('communications.transcriptRetentionDays')),
+      ];
     case 'sign-in':
       return card('sessions', fields);
     // The capabilities, their caps and the models are the AI editor's (settings-form).
@@ -532,6 +566,18 @@ export function cardsOf(
             'delivery.sellers.sla.prepOnTimeTargetPercent',
             'delivery.sellers.sla.notReadyMaxPercent',
             'delivery.sellers.sla.waitTargetMinutes',
+          ),
+        ),
+      ];
+    case 'quote-terms':
+      return [
+        ...card('quote-validity', named('delivery.quoteTerms.validMinutes')),
+        ...card(
+          'quote-eta',
+          named(
+            'delivery.quoteTerms.pickupEtaMinutes',
+            'delivery.quoteTerms.averageSpeedKmh',
+            'delivery.quoteTerms.dropoffStopMinutes',
           ),
         ),
       ];

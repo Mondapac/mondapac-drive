@@ -194,8 +194,8 @@ describe('incentives (database integration)', () => {
       ]);
       const events = await sql.query<{ type: string }>(
         `SELECT type FROM incentives.outbox WHERE market_id = $1 AND type = $2
-            AND payload->>'campaignId' = $3`,
-        [code, 'incentives.award-granted.v1', campaignId],
+            AND payload->>'campaignId' = $3 AND payload->>'courierId' = $4`,
+        [code, 'incentives.award-granted.v1', campaignId, courier.accountId],
       );
       expect(events.rows).toHaveLength(on ? 1 : 0);
 

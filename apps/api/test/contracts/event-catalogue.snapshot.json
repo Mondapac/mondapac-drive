@@ -69,6 +69,16 @@
     }
   },
   {
+    "type": "billing.fee-line-recorded.v1",
+    "aggregateType": "fee-line",
+    "fields": {
+      "feeLineId": "id",
+      "deliveryId": "id",
+      "merchantId": "id",
+      "kind": "enumOf(delivery-fee|cancellation-fee|credit|waiting-fee)"
+    }
+  },
+  {
     "type": "billing.statement-issued.v1",
     "aggregateType": "statement",
     "fields": {
