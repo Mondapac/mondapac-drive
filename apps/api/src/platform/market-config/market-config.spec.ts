@@ -67,9 +67,11 @@ const ZZ_FILE = JSON.parse(
   identity: unknown;
   agents: unknown;
   billing: unknown;
+  incidents: { credit: { maxAmount: number } };
   ai: unknown;
   places: unknown;
   integrity: unknown;
+  communications: unknown;
 };
 const DISPATCH = {
   offerTimeoutSeconds: 30,
@@ -160,6 +162,19 @@ const PAYOUTS = {
   schedule: { cadence: 'weekly', weekday: 1, time: '03:00' },
   minimumPayout: 1000,
   tax: { rateBps: 1500, onTips: false, businessIdRequired: false },
+  instant: {
+    state: 'off',
+    feeFixed: 0,
+    feeBps: 150,
+    feeMinimum: 50,
+    minimum: 1000,
+    maximum: 50000,
+    dailyCap: 100000,
+    perDay: 3,
+    settleMinutes: 60,
+    hours: { from: '06:00', to: '22:00' },
+  },
+  statements: { taxYearStartMonth: 7 },
   provider: {
     accountCountry: 'NZ',
     onboardingReturnUrl: 'https://drive.example.test/return',
@@ -188,9 +203,18 @@ const VALID = {
   payouts: PAYOUTS,
   agents: ZZ_FILE.agents,
   billing: ZZ_FILE.billing,
+  incidents: ZZ_FILE.incidents,
   ai: ZZ_FILE.ai,
   places: ZZ_FILE.places,
   integrity: ZZ_FILE.integrity,
+  // Pool numbers belong to the Market's own calling codes.
+  communications: {
+    ...(ZZ_FILE.communications as { masking: object }),
+    masking: {
+      ...(ZZ_FILE.communications as { masking: object }).masking,
+      poolNumbers: ['+6400000001'],
+    },
+  },
   events: { inboxRetentionDays: 30 },
 };
 
@@ -269,6 +293,17 @@ describe('loadMarketConfigs', () => {
       },
       surcharges: NO_SURCHARGES,
       areaHours: {},
+      // No parcel scanning (package 93).
+      scanning: {
+        pickup: 'off',
+        dropoff: 'off',
+        allowManualEntry: true,
+        labelFormat: 'qr',
+        maxParcels: 20,
+        pointRetentionDays: 30,
+        areas: {},
+        merchants: {},
+      },
       // Package 109: the quote's ETA and validity.
       quoteTerms: {
         validMinutes: 10,
@@ -441,6 +476,17 @@ describe('loadMarketConfigs', () => {
       'a cancellation share for a status that cannot be cancelled',
       { billing: { taxLabel: 'VAT', cancellationFeeBps: { 'picked-up': 100 } } },
       /billing\.cancellationFeeBps/,
+    ],
+    ['no incidents section', { incidents: undefined }, /incidents/],
+    [
+      'an incident approval threshold above the credit cap',
+      {
+        incidents: {
+          ...ZZ_FILE.incidents,
+          credit: { maxAmount: 100, approvalThreshold: 101 },
+        },
+      },
+      /incidents\.credit\.approvalThreshold/,
     ],
     ['no fleet section', { fleet: undefined }, /fleet/],
     [

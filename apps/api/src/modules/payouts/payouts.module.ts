@@ -18,12 +18,14 @@ import {
   DELIVERY_FACTS,
   LEDGER_REPOSITORY,
   PAYEE_DIRECTORY,
+  INSTANT_PAYOUT_REPOSITORY,
   PAYOUT_ACCOUNT_REPOSITORY,
   PAYOUT_GATEWAY,
   PAYOUT_RUN_REPOSITORY,
   PAYOUT_SETTINGS,
   PROVIDER_WEBHOOK_VERIFIER,
   type DeliveryFactsReader,
+  type InstantPayoutRepository,
   type LedgerRepository,
   type PayeeDirectory,
   type PayoutAccountRepository,
@@ -56,7 +58,16 @@ import { PAYOUTS_EVENTS } from './domain/events';
 import { payoutsProviders } from './infrastructure/payouts-providers';
 import { AdminPayoutsController } from './presentation/admin-payouts.controller';
 import { CourierPayoutsController } from './presentation/courier-payouts.controller';
-import { payoutJob } from './presentation/jobs/payout-jobs';
+import { instantPayoutJob, payoutJob } from './presentation/jobs/payout-jobs';
+import {
+  QuoteInstantPayout,
+  RequestInstantPayout,
+  SendInstantPayouts,
+} from './application/use-cases/instant-payouts.use-case';
+import {
+  GetCourierStatement,
+  GetDeliveryPay,
+} from './application/use-cases/courier-statements.use-case';
 import { ProviderWebhookController } from './presentation/provider-webhook.controller';
 import { assignmentBoostSubscriptions } from './presentation/subscribers/assignment-boost.subscriptions';
 import { RecordAssignmentBoost } from './application/use-cases/record-assignment-boost.use-case';
@@ -67,6 +78,7 @@ const DEPENDENCY_TOKENS = [
   LEDGER_REPOSITORY,
   PAYOUT_RUN_REPOSITORY,
   PAYOUT_ACCOUNT_REPOSITORY,
+  INSTANT_PAYOUT_REPOSITORY,
   PAYEE_DIRECTORY,
   DELIVERY_FACTS,
   PAYOUT_GATEWAY,
@@ -91,6 +103,7 @@ function useCase<U>(
       ledger: LedgerRepository,
       runs: PayoutRunRepository,
       accounts: PayoutAccountRepository,
+      instants: InstantPayoutRepository,
       payees: PayeeDirectory,
       deliveries: DeliveryFactsReader,
       gateway: PayoutGateway,
@@ -106,6 +119,7 @@ function useCase<U>(
         ledger,
         runs,
         accounts,
+        instants,
         payees,
         deliveries,
         gateway,
@@ -156,7 +170,15 @@ function useCase<U>(
     useCase(HandleProviderWebhook),
     useCase(EarningsQuote),
     useCase(DeliveryCourierCost),
+    useCase(QuoteInstantPayout),
+    useCase(RequestInstantPayout),
+    useCase(SendInstantPayouts),
+    useCase(GetCourierStatement),
+    useCase(GetDeliveryPay),
     registerJobsFrom('payouts', [RunPayouts], (run: RunPayouts) => [payoutJob(run)]),
+    registerJobsFrom('payouts', [SendInstantPayouts], (send: SendInstantPayouts) => [
+      instantPayoutJob(send),
+    ]),
     registerSubscriptionsFrom(
       'payouts',
       [RecordDeliveryEarning, AcknowledgeDeliveryStatus],
@@ -169,6 +191,6 @@ function useCase<U>(
       (recordBoost: RecordAssignmentBoost) => assignmentBoostSubscriptions(recordBoost),
     ),
   ],
-  exports: [EarningsQuote, DeliveryCourierCost, DriverEarnings],
+  exports: [EarningsQuote, DeliveryCourierCost, DriverEarnings, RecordAdjustment],
 })
 export class PayoutsModule {}

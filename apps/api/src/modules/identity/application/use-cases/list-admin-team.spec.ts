@@ -87,6 +87,10 @@ const PARTIAL_ROLE = id<'Role'>('01990000-0000-7000-8000-00000000c0dd');
 
 /** A platform custom role with protected keys but not the system role (as in 8a-2's spec). */
 const LEAD_KEYS = [
+  'communications.chat.dispatch',
+  'communications.relay.manage',
+  'communications.report.manage',
+  'communications.transcript.view',
   'delivery.delivery.cancel',
   'delivery.delivery.dispatch',
   'delivery.delivery.manage',
@@ -113,6 +117,8 @@ const LEAD_KEYS = [
   'identity.courier-account.disable',
   'identity.courier-account.invite',
   'identity.courier-account.view',
+  'incidents.incident.manage',
+  'incidents.incident.view',
   'identity.platform-role.assign',
   'identity.platform-role.view',
   'notifications.recipient-sms.resend',
@@ -121,6 +127,9 @@ const LEAD_KEYS = [
   'reporting.report.export',
   'reporting.money.view',
   'reporting.report.view',
+  'safety.alert.respond',
+  'safety.alert.view',
+  'safety.zone.manage',
   'settings.dispatch.manage',
   'settings.market.view',
   'tracking.link.issue',

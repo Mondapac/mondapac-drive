@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LEDGER_ENTRY_KINDS, type LedgerEntry, type LedgerEntryKind } from '../api/schemas';
 import { formatDateTime, formatMoney, isZero, withTax } from '../domain/format';
 import { t } from '../i18n';
@@ -9,6 +9,7 @@ import { errorMessage } from '../ui/errors';
 import { Notice } from '../ui/Notice';
 import { Screen } from '../ui/Screen';
 import { Card } from '../ui/Card';
+import { InstantCashOut } from '../earnings/InstantCashOut';
 import { makeStyles, radius, space, text } from '../ui/theme';
 
 /** How many ledger entries the screen lists. */
@@ -21,7 +22,17 @@ function kindLabel(kind: string): string {
 }
 
 /** Today and this week (payouts summary), what is owed and the latest ledger entries. */
-export function EarningsScreen({ onBack }: { readonly onBack?: () => void }) {
+export function EarningsScreen({
+  onBack,
+  onStatements,
+  onDelivery,
+}: {
+  readonly onBack?: () => void;
+  /** Opens the weekly and yearly statements (handoff 97). */
+  readonly onStatements?: () => void;
+  /** Opens one delivery's pay, part by part (handoff 97). */
+  readonly onDelivery?: (deliveryId: string) => void;
+}) {
   const { api } = useServices();
   const settings = useSettings();
   const earnings = useQuery({ queryKey: queryKeys.earnings, queryFn: () => api.earnings() });
@@ -89,6 +100,16 @@ export function EarningsScreen({ onBack }: { readonly onBack?: () => void }) {
               />
             )}
           </View>
+          <InstantCashOut locale={locale} />
+          {onStatements && (
+            <Button
+              label={t('statements.open')}
+              variant="secondary"
+              size="small"
+              testID="earnings-statements"
+              onPress={onStatements}
+            />
+          )}
         </>
       ) : (
         !earnings.isError && <Notice text={t('common.loading')} />
@@ -104,7 +125,17 @@ export function EarningsScreen({ onBack }: { readonly onBack?: () => void }) {
           ) : (
             <Card>
               {balance.data.entries.map((entry, index) => (
-                <EntryRow key={entry.id} entry={entry} locale={locale} first={index === 0} />
+                <EntryRow
+                  key={entry.id}
+                  entry={entry}
+                  locale={locale}
+                  first={index === 0}
+                  onOpen={
+                    onDelivery && entry.kind === 'earning' && entry.deliveryId
+                      ? () => onDelivery(entry.deliveryId as string)
+                      : undefined
+                  }
+                />
               ))}
             </Card>
           )}
@@ -137,27 +168,32 @@ function EntryRow({
   entry,
   locale,
   first,
+  onOpen,
 }: {
   readonly entry: LedgerEntry;
   readonly locale: string;
   readonly first: boolean;
+  readonly onOpen?: (() => void) | undefined;
 }) {
   const styles = useStyles();
   const label = kindLabel(entry.kind);
   const amount = formatMoney(withTax(entry.amount, entry.tax), locale);
   const when = formatDateTime(entry.occurredAt, locale);
   return (
-    <View
+    <Pressable
       style={[styles.entryRow, !first && styles.divider]}
       accessible
+      accessibilityRole={onOpen ? 'button' : undefined}
       accessibilityLabel={`${label}, ${when}, ${amount}`}
+      disabled={!onOpen}
+      onPress={onOpen}
     >
       <View style={styles.entryText}>
         <Text style={styles.entry}>{label}</Text>
         <Text style={styles.note}>{when}</Text>
       </View>
       <Text style={styles.entryAmount}>{amount}</Text>
-    </View>
+    </Pressable>
   );
 }
 

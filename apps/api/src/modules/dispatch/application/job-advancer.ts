@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
   ok,
   type CallContext,
@@ -39,6 +39,13 @@ import {
   type ScoredCandidate,
   type Suggestion,
 } from '../domain/smart-dispatch';
+import {
+  COURIER_SAFETY_RULES,
+  NO_SAFETY,
+  withAvoiders,
+  type CourierSafetyRules,
+  type JobSafety,
+} from './courier-safety';
 import { stopsOf } from './offer-stops';
 import {
   DELIVERY_FACTS,
@@ -165,7 +172,31 @@ export class JobAdvancer {
     @Inject(CLOCK) private readonly clock: Clock,
     private readonly ranking: SmartRanking,
     @Inject(SMART_DISPATCH_METRICS) private readonly metrics: SmartDispatchMetrics,
+    // Package 91: unsafe zones hold jobs; avoided places move couriers last. Absent: no rule.
+    @Optional()
+    @Inject(COURIER_SAFETY_RULES)
+    private readonly safety?: CourierSafetyRules,
   ) {}
+
+  private readonly logger = new Logger('JobAdvancer');
+
+  /** Safety's read of a job; a failed read holds nothing and moves nobody (logged). */
+  private async safetyOf(context: CallContext, job: DispatchJob): Promise<JobSafety> {
+    if (this.safety === undefined) return NO_SAFETY;
+    const points = [
+      job.requirements.pickup,
+      ...(job.stops === undefined ? [] : [job.stops.dropoff]),
+    ];
+    try {
+      return await this.safety.forJob(context, {
+        serviceAreaCode: job.requirements.serviceAreaCode,
+        points,
+      });
+    } catch (error) {
+      this.logger.warn({ msg: 'dispatch.safety-read-failed', jobId: job.id, error: String(error) });
+      return NO_SAFETY;
+    }
+  }
 
   /**
    * `pauses`: the Market's active pauses when the caller read them already (the sweep).
@@ -208,7 +239,10 @@ export class JobAdvancer {
     if (!read.ok || read.value.job === undefined) return 'unchanged';
     const found = read.value.job;
     const { pauses } = read.value;
-    const { mode } = modeOf(found, settings, pauses, now);
+    const effective = modeOf(found, settings, pauses, now).mode;
+    // An unsafe zone over the job's stops holds it for a dispatcher (package 91).
+    const safety = effective === 'manual' ? NO_SAFETY : await this.safetyOf(context, found);
+    const mode = safety.held ? 'manual' : effective;
     // A parked job stays parked without a write (Hassan M3): in manual, and in assisted once it
     // holds its suggestion.
     if (isParked(found)) {
@@ -226,11 +260,25 @@ export class JobAdvancer {
       waveWanted && preview.job.stops === undefined
         ? await this.stopsFor(context, preview.job)
         : undefined;
-    const ranking = waveWanted
+    const ranked = waveWanted
       ? await this.ranking.rank(context, preview.job, settings, stops, {
           smart: smartWanted(settings) || mode === 'assisted',
         })
       : undefined;
+    // Couriers who asked not to be sent to a stop go last, or are left out (package 91); the
+    // drop-off may only be known now.
+    const jobSafety =
+      ranked === undefined || stops === undefined || preview.job.stops !== undefined
+        ? safety
+        : await this.safetyOf(context, { ...preview.job, stops });
+    const ranking =
+      ranked === undefined || jobSafety.avoiders.length === 0
+        ? ranked
+        : {
+            ...ranked,
+            classic: withAvoiders(ranked.classic, jobSafety),
+            ...(ranked.smart === undefined ? {} : { smart: withAvoiders(ranked.smart, jobSafety) }),
+          };
     return {
       jobId,
       mode,

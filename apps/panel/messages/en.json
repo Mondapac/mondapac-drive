@@ -85,6 +85,10 @@
     "reports": "Reports",
     "places": "Places",
     "forecast": "Demand forecast",
+    "communications": "Calls and chat",
+    "api-clients": "API clients",
+    "safety": "Safety",
+    "incidents": "Incidents",
     "integrity": "Fraud review"
   },
   "home": {
@@ -136,6 +140,10 @@
     "dead-webhooks": {
       "label": "Dead webhook calls",
       "scope": "Gave up after every retry; send again or fix"
+    },
+    "safety-alerts": {
+      "label": "Courier safety alerts",
+      "scope": "Open or acknowledged alerts"
     }
   },
   "showcase": {
@@ -1872,6 +1880,23 @@
         "dispatch": "Dispatch settings",
         "operations": "Operations settings"
       },
+      "communications": {
+        "transcript": "Chat transcripts and calls",
+        "chat": "Dispatch chat",
+        "report": "Reported messages",
+        "relay": "Relay requests"
+      },
+      "safety": {
+        "alert": "Courier safety alerts and reports",
+        "zone": "Unsafe zones"
+      },
+      "incidents": {
+        "incident": "Incidents",
+        "credit": "Incident credits",
+        "report": "Incident rates",
+        "courier-report": "Courier incident reports",
+        "merchant-report": "Merchant claims"
+      },
       "integrity": {
         "case": "Fraud review cases"
       }
@@ -2134,6 +2159,66 @@
       "operations": {
         "manage": {
           "label": "Change service areas, operating hours and recipient messages"
+        }
+      }
+    },
+    "communications": {
+      "transcript": {
+        "view": {
+          "label": "Read a delivery's chat and call log"
+        }
+      },
+      "chat": {
+        "dispatch": {
+          "label": "Write to couriers in the dispatch chat"
+        }
+      },
+      "report": {
+        "manage": {
+          "label": "See and resolve reported messages"
+        }
+      },
+      "relay": {
+        "manage": {
+          "label": "See and close relay requests"
+        }
+      }
+    },
+    "safety": {
+      "alert": {
+        "view": {
+          "label": "View safety alerts, reports and unsafe zones"
+        },
+        "respond": {
+          "label": "Respond to safety alerts and review reports, including emergency contacts"
+        }
+      },
+      "zone": {
+        "manage": {
+          "label": "Create and end unsafe zones"
+        }
+      }
+    },
+    "incidents": {
+      "incident": {
+        "view": {
+          "label": "View incidents"
+        },
+        "manage": {
+          "label": "Work on incidents: take, note, evidence, resolve, close"
+        }
+      },
+      "credit": {
+        "propose": {
+          "label": "Resolve an incident with a credit to the merchant"
+        },
+        "approve": {
+          "label": "Approve or refuse a credit above the threshold"
+        }
+      },
+      "report": {
+        "view": {
+          "label": "View incident rates"
         }
       }
     },
@@ -2947,6 +3032,25 @@
             "href": "/settings/forecasting"
           }
         ]
+      },
+      "safety": {
+        "title": "Courier safety",
+        "about": "Alerts from couriers, the safety problems they report and the places marked unsafe. An open emergency comes first: call the courier's emergency contact if you cannot reach them, and 000 or the local emergency number if they may be in danger.",
+        "good": [
+          "A courier's choice not to be sent to a place never affects their ranking or pay.",
+          "Shadow alerts are recorded only: nobody was asked or told.",
+          "The last shared position is removed once an alert is closed."
+        ],
+        "related": [
+          {
+            "label": "Courier safety settings",
+            "href": "/settings/safety"
+          },
+          {
+            "label": "Dispatch board",
+            "href": "/dispatch"
+          }
+        ]
       }
     },
     "tabbed": {}
@@ -2975,6 +3079,7 @@
         "couriers": "Couriers",
         "ai": "AI assistant",
         "places": "Places",
+        "integrations": "Integrations",
         "integrity": "Fraud and integrity"
       },
       "link": {
@@ -3002,6 +3107,12 @@
         "places": "Places and arrival",
         "forecasting": "Demand forecast",
         "quote-terms": "Quote ETA and validity",
+        "payouts-instant": "Cash out now",
+        "communications": "Calls and chat",
+        "merchant-api": "Merchant API",
+        "scanning": "Parcel scanning",
+        "safety": "Courier safety",
+        "incidents": "Incidents",
         "integrity": "Fraud signals"
       },
       "about": {
@@ -3029,6 +3140,12 @@
         "places": "Automatic arrival at a stop, courier notes and access codes, learned pins and address warnings (needs a second admin)",
         "forecasting": "Expected deliveries, suggested couriers, open shifts for gig couriers, and holidays and promotions",
         "quote-terms": "How long a merchant’s quote stays valid and the pickup and drop-off times it shows",
+        "payouts-instant": "Couriers move settled earnings to a debit card in minutes, for a fee, with daily limits (needs a second admin)",
+        "communications": "Masked calling, delivery chat, quick replies and how long transcripts are kept",
+        "merchant-api": "The public API for other store systems: access, limits, sandbox and plugins",
+        "scanning": "When couriers scan parcels, typed codes, labels and per-area or per-merchant rules",
+        "safety": "The emergency button, check-ins, safety reports, unsafe zones and long-stop checks for couriers",
+        "incidents": "Incident types and due times, who may report, credit and pay limits",
         "integrity": "Which fraud signals run (off, shadow or on), their scores and thresholds, and how long the data is kept"
       },
       "words": {
@@ -3056,6 +3173,12 @@
         "places": "places address geofence arrival radius notes gate door access code retention pin entrance parking warning",
         "forecasting": "forecast demand shifts gaps couriers promotion holiday accuracy mape",
         "quote-terms": "quote, eta, expiry, valid, merchant, marketplace, arrival",
+        "payouts-instant": "instant payout cash out debit card fee daily cap minimum hours stripe earnings",
+        "communications": "phone, masking, messages, chat, quick replies, sms, blocked words, retention",
+        "merchant-api": "api, developer, shopify, woocommerce, webhook, sandbox, rate limit, integration",
+        "scanning": "barcode, qr, label, parcel, custody, scan",
+        "safety": "safety, emergency, sos, check-in, unsafe, zone, long stop, night, on-call",
+        "incidents": "incident, claim, damage, refund, credit, SLA, due time, accident",
         "integrity": "fraud, cheating, mock location, gps, fake, device, shared, account, boost, tip, review, integrity"
       }
     },
@@ -3158,7 +3281,11 @@
       "factor": "times",
       "choice": "choice",
       "metres": "m",
-      "usd": "US$"
+      "usd": "US$",
+      "hosts": "host names",
+      "hours": "hours",
+      "time": "24 h",
+      "emails": "email addresses"
     },
     "unit-error": {
       "money": "Enter an amount, like 12.50.",
@@ -3175,7 +3302,11 @@
       "factor": "Enter a number like 1.3.",
       "choice": "Choose one.",
       "metres": "Enter a whole number of metres, like 500.",
-      "usd": "Enter an amount in US dollars, like 2.50."
+      "usd": "Enter an amount in US dollars, like 2.50.",
+      "hosts": "Enter host names like shop.example.com, one per line, at most 50.",
+      "hours": "Enter a whole number of hours.",
+      "time": "Enter a time, like 20:00.",
+      "emails": "Enter email addresses like ops@example.com, separated by commas."
     },
     "card": {
       "vehicle": "Vehicle: {vehicle}",
@@ -3235,6 +3366,39 @@
       "forecast-model": "How the forecast learns",
       "forecast-couriers": "Couriers it suggests",
       "open-shifts": "Open shifts for gig couriers",
+      "instant-switch": "Cash out now",
+      "instant-fee": "Fee to the courier",
+      "instant-limits": "Limits",
+      "instant-hours": "Hours",
+      "comms-masking": "Masked calling",
+      "comms-chat": "Delivery chat",
+      "comms-retention": "Keeping transcripts",
+      "api-access": "Access",
+      "api-limits": "Limits",
+      "api-sandbox": "Sandbox",
+      "api-plugins": "Store plugins",
+      "api-hosts": "Webhook hosts",
+      "scan-checks": "Scanning checks",
+      "scan-labels": "Parcels and labels",
+      "safety-emergency": "Emergency button",
+      "safety-check-in": "Check-ins",
+      "safety-reports": "Couriers' safety reports",
+      "safety-zones": "Unsafe zones",
+      "safety-long-stop": "Long stop checks",
+      "safety-night-drop": "Night drop-offs",
+      "safety-data": "Position data",
+      "sms-night-drop": "Night drop-off reminder",
+      "incident-sources": "Who may report",
+      "incident-money": "Credits and courier pay",
+      "incident-type-damaged": "Damaged goods",
+      "incident-type-missing-item": "Missing item",
+      "incident-type-not-received": "Not received",
+      "incident-type-late": "Late delivery",
+      "incident-type-cold-chain-breach": "Cold-chain breach",
+      "incident-type-courier-conduct": "Courier conduct",
+      "incident-type-recipient-conduct": "Recipient conduct",
+      "incident-type-vehicle-accident": "Vehicle accident",
+      "incident-type-safety": "Safety",
       "integrity-review": "Review",
       "integrity-trips": "Trip checks",
       "integrity-accounts": "Devices, accounts and pay",
@@ -3399,6 +3563,81 @@
       "open-shift-min": "Shortest open shift",
       "open-shift-per-day": "Open shifts one courier may take a day",
       "open-shift-cutoff": "Taking closes before the start",
+      "instant-state": "Cash out now",
+      "instant-fee-fixed": "Fixed fee",
+      "instant-fee-share": "Fee share",
+      "instant-fee-minimum": "Lowest fee",
+      "instant-minimum": "Smallest cash-out",
+      "instant-maximum": "Largest cash-out",
+      "instant-daily-cap": "Daily cap",
+      "instant-per-day": "Cash-outs a day",
+      "instant-settle": "Settling time",
+      "instant-hours-from": "Open from",
+      "instant-hours-to": "Open until",
+      "comms-masking": "Mask phone numbers on calls",
+      "comms-provider": "Call provider",
+      "comms-session": "Keep calls and chat open after the delivery ends",
+      "comms-code": "How long a call code works",
+      "comms-sms-relay": "Send courier messages to the recipient by SMS",
+      "comms-callback": "When a recipient calls the Drive number",
+      "comms-recipient-chat": "Chat between courier and recipient",
+      "comms-dispatcher-chat": "Chat between courier and dispatch",
+      "comms-max-length": "Longest message, in characters",
+      "comms-rate": "Messages one person may send in 10 minutes",
+      "comms-redact": "Hide contact details in messages",
+      "comms-retention": "Keep transcripts and call logs for",
+      "comms-wrong-codes": "Wrong call codes allowed per Drive number each minute",
+      "api-enabled": "Public API",
+      "api-open-sign-up": "Open sign-up",
+      "api-default-limit": "Default requests per minute",
+      "api-max-limit": "Highest requests per minute",
+      "api-idempotency-hours": "Hours an idempotency key is kept",
+      "api-default-page": "Default page size",
+      "api-max-page": "Largest page size",
+      "api-sandbox": "Sandbox",
+      "api-shopify": "Shopify plugin",
+      "api-woocommerce": "WooCommerce plugin",
+      "api-webhook-hosts": "Allowed webhook hosts",
+      "scan-pickup": "Scan at pickup",
+      "scan-dropoff": "Scan at drop-off",
+      "scan-manual": "Couriers may type a code",
+      "scan-label-format": "Label format",
+      "scan-max-parcels": "Most parcels per delivery",
+      "scan-point-retention": "Keep the courier's position at a scan for",
+      "safety-emergency-enabled": "Emergency button",
+      "safety-heartbeat": "Position sharing interval",
+      "safety-on-call": "On-call email addresses",
+      "safety-check-in-state": "Check-in timer",
+      "safety-night-start": "Night starts",
+      "safety-night-end": "Night ends",
+      "safety-check-in-interval": "Time between check-ins",
+      "safety-check-in-grace": "Grace time",
+      "safety-check-in-flagged": "Check in at flagged addresses",
+      "safety-reports-enabled": "Safety reports",
+      "safety-avoid-days": "\"Don't send me there\" lasts",
+      "safety-avoid-radius": "\"Don't send me there\" radius",
+      "safety-avoid-mode": "How dispatch treats an avoided place",
+      "safety-flag-days": "Flagged place lasts",
+      "safety-flag-radius": "Flagged place radius",
+      "safety-zones-enabled": "Unsafe zones",
+      "safety-zones-max-hours": "Longest zone",
+      "safety-zones-notice-radius": "Notice distance",
+      "safety-long-stop-state": "Long stop check",
+      "safety-still-minutes": "No movement for",
+      "safety-still-radius": "Movement ignored below",
+      "safety-stop-radius": "Distance that counts as at a stop",
+      "safety-answer-minutes": "Time to answer",
+      "safety-night-drop-enabled": "Outside light reminder",
+      "safety-night-drop-text": "Night drop-off reminder",
+      "safety-retention": "Keep shared positions for",
+      "incident-source-courier": "Couriers report from the app",
+      "incident-source-merchant": "Merchants report through the API",
+      "incident-source-tracking": "Recipients report on the tracking page",
+      "incident-credit-max": "Largest credit per incident",
+      "incident-credit-threshold": "Credits above this need a second admin",
+      "incident-adjustment-max": "Largest courier pay adjustment",
+      "incident-type-on": "Can be reported",
+      "incident-type-sla": "Due within",
       "integrity-mode": "Mode",
       "integrity-score": "Score",
       "integrity-high-score": "High score",
@@ -3570,6 +3809,74 @@
       "open-shift-min": "A short gap is stretched to this length so the shift is worth taking (60 to 720 minutes).",
       "open-shift-per-day": "How many open shifts one gig courier may take on one day.",
       "open-shift-cutoff": "Couriers can take an open shift until this many minutes before it starts. They can let one go until it starts.",
+      "instant-state": "Off: couriers wait for the scheduled payout. Shadow: the app shows what a cash-out would pay, but none is made. On: a contractor with a payout account can cash out settled earnings to a debit card. The scheduled payout always pays the rest.",
+      "instant-fee-fixed": "Charged on every cash-out, on top of the share.",
+      "instant-fee-share": "Share of the amount cashed out, added to the fixed fee.",
+      "instant-fee-minimum": "A cash-out never costs less than this.",
+      "instant-minimum": "The smallest amount a courier can cash out, fee included.",
+      "instant-maximum": "The most one cash-out can take, fee included. Not above the daily cap.",
+      "instant-daily-cap": "The most one courier can cash out in a local day, fees included.",
+      "instant-per-day": "How many times one courier can cash out in a local day.",
+      "instant-settle": "Earnings younger than this wait, so a delivery reversed soon after is not paid out already.",
+      "instant-hours-from": "Local time, HH:MM. A cash-out can be asked from this time.",
+      "instant-hours-to": "Local time, HH:MM. Before the opening time means the hours run past midnight; the same time means all day.",
+      "comms-masking": "Courier and recipient see only a Drive number.",
+      "comms-provider": "With no provider, a dispatcher passes calls on.",
+      "comms-sms-relay": "Sent from the Drive number.",
+      "comms-recipient-chat": "The recipient uses the tracking page.",
+      "comms-redact": "Phone numbers and email addresses are removed.",
+      "comms-wrong-codes": "After this many, the line hangs up.",
+      "api-enabled": "Off: every API call from a client is refused.",
+      "api-open-sign-up": "Outside stores may sign themselves up.",
+      "api-default-limit": "For keys without their own limit.",
+      "api-max-limit": "No key may be given more than this.",
+      "api-idempotency-hours": "A repeated request with the same key gets the same answer in this time.",
+      "api-default-page": "Rows of a list when the request names none.",
+      "api-max-page": "The most rows one request may ask for.",
+      "api-sandbox": "Test keys and a simulated courier. Works only where the Market file allows a sandbox.",
+      "api-shopify": "Offered in the panel and the docs.",
+      "api-woocommerce": "Offered in the panel and the docs.",
+      "api-webhook-hosts": "One host per line; its sub-domains are included. Empty: any public host.",
+      "scan-pickup": "Required stops the pickup until every parcel is scanned.",
+      "scan-dropoff": "Required stops the delivery until every parcel is scanned.",
+      "scan-manual": "For a code the camera cannot read. The courier gives a reason, which is kept in the custody log.",
+      "scan-label-format": "The kind of code on the labels Drive prints.",
+      "scan-max-parcels": "Bookings with more parcels are refused. From 1 to 50.",
+      "scan-point-retention": "After this many days the position is cleared from the custody log (privacy). The scan itself is kept. From 1 to 365.",
+      "safety-emergency-enabled": "Shows the emergency button in the courier app. Pressing it dials the emergency number and shares the position with the team.",
+      "safety-heartbeat": "How often the app sends the position during a job or an emergency. 0 stops the sending.",
+      "safety-on-call": "Who is mailed when an alert opens. Separate addresses with commas. Empty: nobody is mailed.",
+      "safety-check-in-state": "Asks a courier to confirm they are OK at night or at a flagged address.",
+      "safety-night-start": "Market local time. Night drop-off reminders and night check-ins use it.",
+      "safety-night-end": "Market local time, usually the next morning.",
+      "safety-check-in-interval": "Minutes until the courier must tap \"I'm OK\".",
+      "safety-check-in-grace": "Minutes after a missed check-in before an alert opens.",
+      "safety-check-in-flagged": "Also runs the timer at places the team flagged after a report, by day or night.",
+      "safety-reports-enabled": "Lets couriers report a safety problem at a stop.",
+      "safety-avoid-days": "Days the courier's choice holds. It never affects their ranking or pay.",
+      "safety-avoid-radius": "Metres around the reported stop that the choice covers.",
+      "safety-avoid-mode": "Offer it to this courier only when nobody else can take it, or never. Ranking and pay are unaffected either way.",
+      "safety-flag-days": "Days a place flagged by the team keeps needing a check-in.",
+      "safety-flag-radius": "Metres around a flagged stop.",
+      "safety-zones-enabled": "Stops new offers inside zones the team marks unsafe and shows couriers a notice.",
+      "safety-zones-max-hours": "The furthest ahead a zone may run, in hours.",
+      "safety-zones-notice-radius": "Couriers within this many metres of a zone see the notice.",
+      "safety-long-stop-state": "Notices a courier who has not moved while away from any stop, asks if they are OK, then alerts the team.",
+      "safety-still-minutes": "Minutes without movement before the courier is asked.",
+      "safety-still-radius": "Moving less than this many metres counts as standing still.",
+      "safety-stop-radius": "Within this many metres of a pickup or drop-off, standing still is expected.",
+      "safety-answer-minutes": "Minutes the courier has to answer before the team is alerted.",
+      "safety-night-drop-enabled": "Adds a reminder to the recipient SMS for night drop-offs. The wording is under Recipient messages.",
+      "safety-night-drop-text": "Added to the recipient SMS for drop-offs at night (night hours are set under Courier safety).",
+      "safety-retention": "Hours a position shared for safety is kept before it is deleted.",
+      "incident-source-courier": "Couriers can report damage, accidents and safety issues on the road.",
+      "incident-source-merchant": "Merchants can open claims on their own deliveries.",
+      "incident-source-tracking": "Recipients can report a problem from the tracking link (when the tracking page offers it).",
+      "incident-credit-max": "Never more than the delivery fee billed.",
+      "incident-credit-threshold": "At or below it, the admin who resolves applies the credit at once.",
+      "incident-adjustment-max": "Either way, per incident. Never automatic.",
+      "incident-type-on": "Off: no new incidents of this type.",
+      "incident-type-sla": "Hours from the report until it should be resolved.",
       "integrity-mode": "Off: not checked. Shadow: recorded for tuning only. On: adds to a review case. A person always decides.",
       "integrity-score": "Points this signal adds to the courier's case (0 to 100).",
       "integrity-high-score": "A case at or above this score is marked high in the review queue.",
@@ -3716,6 +4023,47 @@
         "off": "Off",
         "shadow": "Shadow (panel only)",
         "on": "On"
+      },
+      "instant-state": {
+        "off": "Off",
+        "shadow": "Shadow (show only)",
+        "on": "On"
+      },
+      "comms-provider": {
+        "twilio": "Twilio",
+        "none": "No provider"
+      },
+      "comms-callback": {
+        "dispatcher": "Put them through to dispatch",
+        "message": "Play a message"
+      },
+      "scan-pickup": {
+        "off": "Off",
+        "optional": "Optional",
+        "required": "Required"
+      },
+      "scan-dropoff": {
+        "off": "Off",
+        "optional": "Optional",
+        "required": "Required"
+      },
+      "scan-label-format": {
+        "qr": "QR code",
+        "code128": "Code 128 barcode"
+      },
+      "safety-check-in-state": {
+        "off": "Off",
+        "shadow": "Shadow (record only, couriers are not asked)",
+        "on": "On"
+      },
+      "safety-long-stop-state": {
+        "off": "Off",
+        "shadow": "Shadow (record only, couriers are not asked)",
+        "on": "On"
+      },
+      "safety-avoid-mode": {
+        "last": "Offer it last",
+        "exclude": "Never offer it"
       },
       "integrity-mode": {
         "off": "Off",
@@ -3995,6 +4343,73 @@
       "percent": "Of a usual day (%)",
       "add": "Add a day",
       "error": "Each day needs a date, a name of up to 60 characters and a whole percent from 0 to 1000, each date once."
+    },
+    "comms": {
+      "label": {
+        "pool-numbers": "Drive pool numbers",
+        "blocked-words": "Blocked words",
+        "quick-replies": "Quick replies",
+        "dialable-prefixes": "Allowed number prefixes"
+      },
+      "pool": {
+        "label": "Numbers, one per line",
+        "help": "Drive's own numbers in international form, starting with +. Never a courier's or recipient's number."
+      },
+      "blocked": {
+        "label": "Words, one per line",
+        "help": "These words are replaced with stars in chat messages."
+      },
+      "quick": {
+        "help": "Ready-made messages couriers and recipients can send with one tap, in each language.",
+        "courier": "For couriers",
+        "recipient": "For recipients",
+        "none": "No quick replies yet.",
+        "language": "Language tag",
+        "language-help": "For example en or fa.",
+        "replies": "Replies in {language}",
+        "replies-help": "One reply per line, shown in this order.",
+        "add": "Add a language",
+        "add-name": "Add a language: {audience}",
+        "remove": "Remove language",
+        "remove-name": "Remove language {language}: {audience}"
+      },
+      "error": {
+        "pool-numbers": "Each number needs + and the country code, and may appear once.",
+        "blocked-words": "Check the blocked words.",
+        "quick-replies": "Each language needs a valid tag used once, and at least one reply.",
+        "dialable-prefixes": "Each prefix is + followed by digits, and may appear once."
+      },
+      "prefixes": {
+        "label": "Prefixes, one per line",
+        "help": "A recipient's number must start with one of these before Drive calls or texts it. Each starts with + and the country code."
+      }
+    },
+    "scanning": {
+      "follow": "Follow the wider rule",
+      "mode": {
+        "off": "Off",
+        "optional": "Optional",
+        "required": "Required"
+      },
+      "pickup-for": "Pickup, {name}",
+      "dropoff-for": "Drop-off, {name}",
+      "areas": {
+        "title": "Rules by service area",
+        "help": "An area rule replaces the Market rule for deliveries in that area.",
+        "none": "This Market has no service areas.",
+        "name": "Area {area}"
+      },
+      "merchants": {
+        "title": "Rules by merchant",
+        "help": "A merchant rule replaces both the area rule and the Market rule.",
+        "none": "No merchant has its own rule.",
+        "add-label": "Merchant",
+        "choose": "Choose a merchant",
+        "id-label": "Merchant id",
+        "add": "Add merchant rule",
+        "pick-error": "Choose a merchant first.",
+        "id-error": "Enter the merchant id in full."
+      }
     }
   },
   "security": {
@@ -5685,6 +6100,783 @@
           "cancelled": "That shift was cancelled.",
           "closed": "That shift is closed."
         }
+      }
+    }
+  },
+  "communications": {
+    "title": "Calls and chat",
+    "intro": "Messages people reported, and calls a dispatcher has to pass on.",
+    "no-access": {
+      "title": "You don't have access to calls and chat",
+      "body": "Your role doesn't include it."
+    },
+    "tabs": {
+      "label": "Calls and chat lists",
+      "reports": "Reported messages",
+      "relays": "Relay requests"
+    },
+    "show": {
+      "label": "Which items to show",
+      "open": "Open",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "more": "Next page",
+    "delivery": "Delivery",
+    "delivery-link": "Delivery {id}",
+    "actions": "Actions",
+    "cancel": "Cancel",
+    "note": "Note (optional)",
+    "note-line": "Note: {note}",
+    "filtered": "Filtered",
+    "channel": {
+      "recipient": "Recipient chat",
+      "dispatch": "Dispatch chat"
+    },
+    "author": {
+      "courier": "Courier",
+      "recipient": "Recipient",
+      "dispatcher": "Dispatcher",
+      "system": "System"
+    },
+    "via": {
+      "app": "Courier app",
+      "web": "Tracking page",
+      "sms": "SMS",
+      "panel": "Panel"
+    },
+    "card": {
+      "title": "Conversation",
+      "unavailable": "The conversation could not be loaded. Reload the page to try again.",
+      "messages": "Messages",
+      "no-messages": "No messages on this delivery.",
+      "pool-number": "Drive number for this delivery:",
+      "no-pool-number": "No Drive number is set for this delivery.",
+      "session-open": "Calls through it are open.",
+      "session-closed": "Calls through it are closed."
+    },
+    "compose": {
+      "label": "Write to the courier",
+      "send": "Send to courier",
+      "required": "Write a message first."
+    },
+    "calls": {
+      "title": "Calls",
+      "empty": "No calls on this delivery.",
+      "direction": "Call",
+      "status": "Status",
+      "time": "Time",
+      "duration": "Duration",
+      "length": "{minutes} min {seconds} s",
+      "to": {
+        "courier-to-recipient": "Courier to recipient",
+        "recipient-callback": "Recipient calling back"
+      },
+      "state": {
+        "requested": "Code issued",
+        "connected": "Connected",
+        "completed": "Completed",
+        "missed": "Missed",
+        "failed": "Failed",
+        "forwarded": "Sent to dispatch",
+        "expired": "Code not used"
+      }
+    },
+    "reports": {
+      "message": "Message",
+      "why": "Reason",
+      "when": "Reported",
+      "outcome": "Resolved",
+      "written-by": "Written by: {author}",
+      "by": "Reported by: {who}",
+      "empty": {
+        "open": {
+          "title": "No reported messages",
+          "body": "A message reported by a courier or recipient shows here."
+        },
+        "resolved": {
+          "title": "Nothing resolved yet",
+          "body": "Reports you resolve show here."
+        }
+      }
+    },
+    "relays": {
+      "title": "Relay requests",
+      "all": "Open relay requests",
+      "why": "Reason",
+      "asked": "Asked",
+      "outcome": "Closed",
+      "status": {
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "reason": {
+        "provider-unavailable": "The call provider was not available",
+        "masking-off": "Masked calling is off",
+        "callback-forwarded": "The recipient called back"
+      },
+      "empty": {
+        "open": {
+          "title": "No calls waiting",
+          "body": "When a courier cannot reach a recipient through the Drive number, the request shows here."
+        },
+        "closed": {
+          "title": "Nothing closed yet",
+          "body": "Requests you close show here."
+        }
+      }
+    },
+    "resolve": {
+      "button": "Resolve",
+      "name": "Resolve report {id}",
+      "title": "Resolve this report",
+      "intro": "Mark the report as dealt with. The message stays in the transcript.",
+      "done": "Report resolved."
+    },
+    "close": {
+      "button": "Close",
+      "name": "Close relay request {id}",
+      "title": "Close this relay request",
+      "intro": "Close it once you have contacted the recipient.",
+      "done": "Relay request closed."
+    },
+    "error": {
+      "communications": {
+        "chat-closed": "Chat is closed for this delivery, or dispatch chat is turned off.",
+        "delivery-not-found": "This delivery was not found."
+      },
+      "validation": {
+        "failed": "Check the text: it may be too long."
+      }
+    }
+  },
+  "api-clients": {
+    "title": "API clients",
+    "intro": "The merchants that use the API: their keys, access and webhooks.",
+    "table-caption": "API clients of the Market",
+    "unknown": "Unknown",
+    "separator": ", ",
+    "label": {
+      "client": "Client",
+      "status": "Status",
+      "keys": "Active keys",
+      "endpoints": "Webhook endpoints",
+      "added": "Added",
+      "access": "Access"
+    },
+    "search": {
+      "label": "Search by name",
+      "submit": "Search"
+    },
+    "sort": {
+      "label": "Sort by",
+      "name": "Name",
+      "keys": "Most keys",
+      "endpoints": "Most webhook endpoints",
+      "recent": "Newest first"
+    },
+    "empty": {
+      "title": "No API clients yet",
+      "body": "Add a merchant under Merchants, then issue it an API key.",
+      "search-title": "No client matches",
+      "search-body": "Try a shorter part of the name."
+    },
+    "no-access": {
+      "title": "You don't have access to API clients",
+      "body": "Your role doesn't include it."
+    },
+    "off": {
+      "title": "The public API is switched off",
+      "body": "Every call from a client is refused until it is switched on.",
+      "action": "Open Settings > Merchant API"
+    },
+    "tabs": {
+      "label": "Client sections",
+      "keys": "Keys",
+      "webhooks": "Webhook endpoints",
+      "status": "Status",
+      "integration": "Integration"
+    },
+    "scope": {
+      "quotes-write": "Request quotes",
+      "deliveries-read": "Read deliveries",
+      "deliveries-write": "Book and change deliveries",
+      "webhooks-read": "Read webhooks",
+      "webhooks-write": "Manage webhooks"
+    },
+    "access": {
+      "button": "Edit access",
+      "button-name": "Edit access of {label}",
+      "title": "Access of the key “{label}”",
+      "save": "Save access",
+      "done": "Access of the key “{label}” was saved.",
+      "scopes": "What this key may do",
+      "scopes-error": "Choose at least one.",
+      "limit": "Requests per minute",
+      "limit-help": "Leave empty to use the Market default.",
+      "limit-error": "Enter a whole number of at least 1, or leave it empty.",
+      "limit-error-max": "Enter a whole number from 1 to {max}, or leave it empty.",
+      "all-scopes": "All scopes",
+      "default-limit": "default limit",
+      "per-minute": "{count} requests a minute",
+      "unavailable": "Not available",
+      "load-error": "The access of these keys could not be read, so it cannot be changed now. Reload the page."
+    },
+    "status": {
+      "title": "Client status",
+      "active": "Suspending stops the client at once: every API key is revoked. Deliveries already booked stay as they are.",
+      "suspended": "This client is suspended. Reinstating it does not restore the old keys: issue new ones.",
+      "view-only": "Your role cannot change the status."
+    },
+    "integration": {
+      "title": "Integration",
+      "base-url": "API base path",
+      "docs": "Documentation",
+      "on": "Enabled",
+      "off": "Disabled",
+      "unknown": "Unknown"
+    }
+  },
+  "custody": {
+    "title": "Chain of custody",
+    "unavailable": "The custody record could not be loaded. Reload the page to try again.",
+    "labels": "Download labels (PDF)",
+    "manual-on": "Couriers may type a code the camera cannot read.",
+    "manual-off": "Codes can only be scanned with the camera.",
+    "stage": {
+      "pickup": "Pickup",
+      "dropoff": "Drop-off"
+    },
+    "mode": {
+      "off": "Scanning is off.",
+      "optional": "Scanning is optional.",
+      "required": "Every parcel must be scanned."
+    },
+    "guard": {
+      "clear": "Clear",
+      "blocked": "Blocked",
+      "off": "Not checked"
+    },
+    "why": {
+      "scan-required": "Parcels have not been scanned.",
+      "wrong-parcel": "The last scan was a parcel of another delivery."
+    },
+    "missing": "Missing:",
+    "no-parcels": "No parcels are recorded for this delivery.",
+    "parcels-caption": "Parcels of this delivery",
+    "parcel": "Parcel",
+    "code": "Code",
+    "source": "Code from",
+    "from": {
+      "merchant": "Merchant",
+      "drive": "Drive"
+    },
+    "parcel-n": "Parcel {n}:",
+    "all-parcels": "All parcels",
+    "log": "Custody log",
+    "log-empty": "Nothing has been recorded yet.",
+    "step": {
+      "labelled": "Parcel registered",
+      "scanned": "Scanned",
+      "wrong_parcel": "Wrong parcel scanned",
+      "override": "Guard overridden",
+      "handed_to_courier": "Handed to courier",
+      "handed_to_recipient": "Handed to recipient",
+      "returned_to_sender": "Returned to sender"
+    },
+    "method": {
+      "camera": "Camera scan",
+      "manual": "Typed by hand: {reason}"
+    },
+    "reason": "Reason: {reason}",
+    "actor": {
+      "courier": "Courier {name}",
+      "admin": "Admin {name}",
+      "merchant": "Merchant {name}",
+      "system": "System"
+    },
+    "no-location": "no location",
+    "attempt": "attempt {n}",
+    "override": {
+      "button": {
+        "pickup": "Override pickup scan",
+        "dropoff": "Override drop-off scan"
+      },
+      "body": {
+        "pickup": "The courier can then complete the pickup without the missing scans.",
+        "dropoff": "The courier can then complete the delivery despite the scan problem."
+      },
+      "reason": "Reason",
+      "help": "Kept in the custody log and the audit record.",
+      "action": "Override",
+      "done": {
+        "pickup": "Pickup scan overridden.",
+        "dropoff": "Drop-off scan overridden."
+      },
+      "no-permission": "A dispatcher can override this."
+    },
+    "error": {
+      "parcel": {
+        "override-not-needed": "This stage is no longer blocked.",
+        "reason-required": "Enter a reason."
+      },
+      "delivery": {
+        "not-found": "This delivery was not found."
+      }
+    }
+  },
+  "safety": {
+    "title": "Safety",
+    "intro": "Alerts and reports from couriers, and places marked unsafe.",
+    "no-access": {
+      "title": "You don't have access to courier safety",
+      "body": "Your role doesn't include courier safety."
+    },
+    "emergencies": "{count, plural, one {# open emergency} other {# open emergencies}}",
+    "show-emergencies": "Show emergencies",
+    "cancel": "Cancel",
+    "tabs": {
+      "label": "Courier safety",
+      "alerts": "Alerts",
+      "reports": "Reports",
+      "zones": "Unsafe zones",
+      "with-count": "{label} ({count})"
+    },
+    "kind": {
+      "emergency": "Emergency",
+      "missed-check-in": "Missed check-in",
+      "long-stop": "Long stop"
+    },
+    "status": {
+      "checking": "Asking the courier",
+      "open": "Open",
+      "acknowledged": "Acknowledged",
+      "resolved": "Resolved",
+      "cancelled": "Courier answered"
+    },
+    "shadow": "Shadow",
+    "says-safe": "Courier says they are safe",
+    "open-alert": "Open alert",
+    "no-delivery": "No delivery",
+    "label": {
+      "alert": "Alert",
+      "kind": "Kind",
+      "courier": "Courier",
+      "delivery": "Delivery",
+      "raised": "Raised",
+      "status": "Status",
+      "notified": "On-call mail",
+      "where": "Where",
+      "reason": "Reason",
+      "from": "From",
+      "until": "Until",
+      "by": "Created by",
+      "actions": "Actions"
+    },
+    "notified": {
+      "shadow": "Not sent (shadow)",
+      "no": "Not sent"
+    },
+    "alerts": {
+      "caption": "Safety alerts, emergencies first",
+      "filter": "Alert filter",
+      "active": "Active",
+      "shadow": "Shadow",
+      "closed": "Closed",
+      "every-kind": "Every kind",
+      "apply": "Show",
+      "shadow-about": "Recorded while a feature is in shadow: the courier was not asked and nobody was told.",
+      "empty": {
+        "active": "No active alerts",
+        "active-body": "New alerts appear here on their own.",
+        "shadow": "No shadow alerts",
+        "shadow-body": "Features set to shadow record their alerts here.",
+        "closed": "No closed alerts",
+        "closed-body": "Resolved and answered alerts are kept here."
+      }
+    },
+    "detail": {
+      "page-title": "Safety alert",
+      "title": "{kind}: {courier}",
+      "back": "All alerts",
+      "safe-at": "The courier said they are safe at {when}. Close the alert once you have confirmed it.",
+      "shadow": "A shadow alert: recorded only, nothing to act on.",
+      "contact": "Emergency contact",
+      "no-contact": "The courier has not added an emergency contact.",
+      "record": "Alert record",
+      "position": "Last shared position",
+      "no-position": "The courier has not shared a position yet.",
+      "position-closed": "The position is removed once an alert is closed.",
+      "position-at": "Shared at {when}.",
+      "position-accuracy": "Shared at {when}, accurate to about {metres} m.",
+      "map-label": "Map of the courier's last shared position",
+      "acknowledged": "Acknowledged",
+      "resolved": "Resolved",
+      "note": "What happened",
+      "by": "{when} by {who}"
+    },
+    "acknowledge": {
+      "button": "Acknowledge",
+      "done": "You acknowledged the alert."
+    },
+    "resolve": {
+      "button": "Resolve",
+      "title": "Resolve this alert",
+      "note": "What happened",
+      "help": "Kept with the alert. Up to 500 characters.",
+      "required": "Write what happened before resolving.",
+      "action": "Resolve alert",
+      "done": "The alert was resolved."
+    },
+    "report-kind": {
+      "aggressive-person": "Aggressive person",
+      "harassment": "Harassment",
+      "dangerous-animal": "Dangerous animal",
+      "unsafe-access": "Unsafe access",
+      "unsafe-area": "Unsafe area",
+      "other": "Other safety problem"
+    },
+    "stop": {
+      "pickup": "at the pickup",
+      "dropoff": "at the drop-off"
+    },
+    "report-status": {
+      "new": "New",
+      "reviewed": "Reviewed",
+      "dismissed": "Dismissed",
+      "all": "All"
+    },
+    "reports": {
+      "about": "\"Don't send me there\" is the courier's own choice. It never affects their ranking or pay, and reviewing a report does not change it.",
+      "filter": "Report status",
+      "by": "{courier}, {when}",
+      "note": "Courier wrote: {note}",
+      "avoid": "The courier asked not to be sent here again. This never affects their ranking or pay.",
+      "avoid-until": "The courier asked not to be sent here again until {until}. This never affects their ranking or pay.",
+      "flagged": "Place flagged: later jobs there need a check-in.",
+      "flagged-until": "Place flagged until {until}: jobs there need a check-in.",
+      "decided": "Decided by {who}, {when}.",
+      "delivery": "Delivery {id}",
+      "empty": "No reports here",
+      "empty-body": "Reports couriers send from a stop appear here."
+    },
+    "review": {
+      "button": "Review",
+      "title": "Review this report",
+      "decision": "Decision",
+      "reviewed": "Reviewed: a real concern",
+      "dismissed": "Dismissed: no action needed",
+      "flag": "Flag this place",
+      "flag-help": "Later jobs at this place need a check-in timer, for the days set in settings.",
+      "note": "Note",
+      "optional": "optional",
+      "action": "Save review",
+      "done": "The report was reviewed.",
+      "no-effect": "Neither decision affects the courier's ranking or pay."
+    },
+    "zones": {
+      "about": "No new offers go out inside an active zone, and couriers in or near it see a notice.",
+      "filter": "Zone filter",
+      "active": "Active",
+      "ended": "Ended",
+      "caption": "Unsafe zones",
+      "area": "Service area {code}",
+      "circle": "{radius} m around {point}",
+      "over": "Ended",
+      "ended-at": "Ended {when} by {who}",
+      "empty-active": "No unsafe zones",
+      "empty-active-body": "Mark an area unsafe to stop offers there for a while.",
+      "empty-ended": "No ended zones",
+      "empty-ended-body": "Zones that are over are listed here."
+    },
+    "zone-form": {
+      "button": "Mark area unsafe",
+      "title": "Mark an area unsafe",
+      "body": "Offers stop there until the time you set. Couriers inside get a notice.",
+      "shape": "Area type",
+      "shape-area": "A service area",
+      "shape-circle": "A circle on the map",
+      "area": "Service area",
+      "lat": "Latitude",
+      "lng": "Longitude",
+      "radius": "Radius in metres",
+      "point-help": "Decimal degrees, such as the numbers a map shows for a point.",
+      "reason": "Reason",
+      "reason-help": "Couriers see this in the notice.",
+      "until": "Until",
+      "until-help": "Time in {zone}.",
+      "action": "Create zone",
+      "done": "The zone is active.",
+      "error": {
+        "area": "Choose a service area.",
+        "lat": "Enter a latitude from -90 to 90.",
+        "lng": "Enter a longitude from -180 to 180.",
+        "radius": "Enter a whole number of metres.",
+        "reason": "Enter a reason.",
+        "until": "Choose a time later than now."
+      }
+    },
+    "end": {
+      "button": "End",
+      "plain": "End",
+      "title": "End this zone?",
+      "body": "Offers start again in {where} at once.",
+      "action": "End zone",
+      "keep": "Keep zone",
+      "done": "The zone was ended."
+    }
+  },
+  "safety-detail": {
+    "no-access": {
+      "title": "You don't have access to this alert",
+      "body": "Opening an alert shows the courier's emergency contact, which needs the right to respond to safety alerts."
+    }
+  },
+  "incidents": {
+    "title": "Incidents",
+    "intro": "Damage, missing items, late or failed deliveries, conduct, accidents and safety reports, with who owns each and when it is due.",
+    "counts": "{open} open · {overdue} overdue",
+    "no-access": {
+      "title": "You don't have access to incidents",
+      "body": "Your role doesn't include incidents and claims."
+    },
+    "back": "All incidents",
+    "mine": "Only mine",
+    "everyone": "Everyone’s",
+    "tabs": {
+      "label": "Incidents",
+      "open": "Open",
+      "investigating": "Investigating",
+      "overdue": "Overdue",
+      "resolved": "Resolved",
+      "closed": "Closed",
+      "all": "All",
+      "with-count": "{label} ({count})"
+    },
+    "empty": {
+      "title": "No incidents",
+      "body": "Nothing here. Incidents reported by couriers, merchants or your team show here."
+    },
+    "table-caption": "Incidents, newest first",
+    "label": {
+      "incident": "Incident",
+      "status": "Status",
+      "delivery": "Delivery",
+      "owner": "Owner",
+      "due": "Due",
+      "seller": "Seller",
+      "merchant": "Merchant"
+    },
+    "status": {
+      "open": "Open",
+      "investigating": "Investigating",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "source": {
+      "panel": "Reported by the team",
+      "courier": "Reported by the courier",
+      "merchant": "Reported by the merchant",
+      "tracking": "Reported by the recipient"
+    },
+    "type": {
+      "damaged": "Damaged goods",
+      "missing-item": "Missing item",
+      "not-received": "Not received",
+      "late": "Late delivery",
+      "cold-chain-breach": "Cold-chain breach",
+      "courier-conduct": "Courier conduct",
+      "recipient-conduct": "Recipient conduct",
+      "vehicle-accident": "Vehicle accident",
+      "safety": "Safety"
+    },
+    "evidence": {
+      "photo": "Photo",
+      "document": "Document",
+      "note": "Note",
+      "proof-photo": "Proof of delivery photos",
+      "temperature-log": "Temperature log",
+      "gps-trail": "GPS trail",
+      "chat": "Chat with the courier"
+    },
+    "activity": {
+      "reported": "Reported",
+      "investigating": "Taken for investigation",
+      "owner-changed": "Owner changed",
+      "note": "Note",
+      "evidence-added": "Evidence added",
+      "resolved": "Resolved",
+      "credit-proposed": "Credit proposed, waiting for a second admin",
+      "credit-approved": "Credit approved",
+      "credit-rejected": "Credit refused",
+      "courier-adjusted": "Courier pay adjusted",
+      "reopened": "Reopened",
+      "closed": "Closed"
+    },
+    "overdue": "Overdue",
+    "credit-waiting": "Credit waiting",
+    "credited": "Credited {amount}",
+    "no-delivery": "No delivery",
+    "unowned": "Nobody has taken it yet",
+    "you": "You",
+    "pages": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "page-of": "Page {page} of {pages}",
+    "detail": {
+      "title": "Incident",
+      "reported": "{source}, {when}",
+      "due": "due {when}",
+      "owner": "Owner: {name}",
+      "what": "What happened",
+      "evidence": "Evidence",
+      "no-evidence": "No evidence yet.",
+      "on-delivery-page": "Open it on the delivery page",
+      "timeline": "Timeline",
+      "delivery": "Delivery",
+      "redeliver": "Open delivery to book again",
+      "redeliver-help": "Book a redelivery from the delivery page (Book again)."
+    },
+    "new": {
+      "button": "Report incident",
+      "title": "Report an incident",
+      "type": "Type",
+      "delivery": "Delivery id",
+      "delivery-help": "Copy it from the delivery page. Not needed for an accident or a safety report.",
+      "delivery-required": "This type needs a delivery.",
+      "delivery-bad": "Paste the delivery id from the delivery page.",
+      "summary": "What happened",
+      "summary-required": "Say what happened.",
+      "summary-long": "Keep it to 1,000 characters.",
+      "save": "Report",
+      "done": "Incident reported."
+    },
+    "action": {
+      "cancel": "Cancel",
+      "take": "Take it",
+      "take-title": "Take this incident",
+      "take-body": "You become its owner and it moves to investigating.",
+      "take-done": "You own this incident now.",
+      "note": "Note",
+      "note-title": "Add a note",
+      "note-done": "Note added.",
+      "evidence": "Add evidence",
+      "evidence-title": "Add evidence",
+      "evidence-done": "Evidence added.",
+      "evidence-kind": "Kind",
+      "evidence-reference": "Link (https)",
+      "evidence-reference-help": "A link to the photo or file where it is stored. Or write a note below.",
+      "evidence-empty": "Give a link or a note.",
+      "evidence-link": "Give a full https:// link.",
+      "note-optional": "Note (optional)",
+      "note-required": "Write a note.",
+      "note-long": "Keep it to {max} characters.",
+      "amount": "Amount ({currency})",
+      "amount-help": "At most {max}.",
+      "amount-signed-help": "Positive pays the courier, negative recovers. At most {max} either way.",
+      "amount-bad": "Enter an amount, like 12.50.",
+      "amount-over": "At most {max}.",
+      "add-note": "Add note"
+    },
+    "resolve": {
+      "title": "Resolve",
+      "credit-room": "You can credit the merchant up to {most}. Above {threshold}, a second admin approves.",
+      "no-credit-room": "No credit is possible: this delivery is not billed or is already credited.",
+      "credit": "Resolve with credit",
+      "credit-title": "Credit the merchant",
+      "credit-body": "Billing books it on the next statement. Above {threshold}, a second admin must approve first.",
+      "credit-done": "Credit saved.",
+      "no-credit": "Resolve without credit",
+      "no-credit-title": "Resolve without credit",
+      "no-credit-done": "Incident resolved."
+    },
+    "credit": {
+      "waiting-title": "Credit waiting for approval",
+      "waiting-body": "{name} proposed a credit of {amount}.",
+      "approve": "Approve credit",
+      "approve-title": "Approve this credit",
+      "approve-body": "Billing books {amount} for the merchant and the incident is resolved.",
+      "approve-done": "Credit approved.",
+      "reject": "Refuse credit",
+      "reject-title": "Refuse this credit",
+      "reject-done": "Credit refused. The incident stays under investigation.",
+      "same-admin": "A different admin must decide on a credit you proposed.",
+      "needs-approver": "An admin with credit approval decides on it."
+    },
+    "outcome": {
+      "title": "Outcome",
+      "credit": "Resolved with a credit of {amount} to the merchant.",
+      "no-credit": "Resolved without a credit.",
+      "by": "By {name}, {when}",
+      "close": "Close",
+      "close-title": "Close this incident",
+      "close-body": "A closed incident cannot be changed.",
+      "close-done": "Incident closed.",
+      "reopen": "Reopen",
+      "reopen-title": "Reopen this incident",
+      "reopen-done": "Incident reopened."
+    },
+    "courier": {
+      "title": "Courier",
+      "none": "No courier on this incident.",
+      "fair-work": "Pay is never changed automatically. Adjust it only after you have heard the courier.",
+      "adjusted": "Pay adjusted by {amount} ({name}, {when}).",
+      "adjust": "Adjust courier pay",
+      "adjust-title": "Adjust the courier’s pay",
+      "adjust-body": "Once per incident, recorded on the courier’s balance and audited.",
+      "adjust-done": "Courier pay adjusted."
+    },
+    "report": {
+      "link": "Incident rates",
+      "title": "Incident rates",
+      "intro": "Incidents per 1,000 deliveries booked in the period, in all, by type, seller and courier.",
+      "range": "Period",
+      "days": "Last {days} days",
+      "per-thousand": "Per 1,000 deliveries",
+      "of": "{incidents} incidents in {deliveries} deliveries",
+      "credited": "Credited",
+      "in-time": "Resolved in time",
+      "in-time-help": "Resolved before their due time, of all resolved.",
+      "median": "Median time to resolve",
+      "hours": "{hours} h",
+      "by-type": "By type",
+      "by-seller": "By seller (highest rates)",
+      "by-courier": "By courier (highest rates)",
+      "type": "Type",
+      "seller": "Seller",
+      "courier": "Courier",
+      "incidents": "Incidents",
+      "deliveries": "Deliveries",
+      "none": "No incidents in this period.",
+      "truncated": "There were more incidents than one report reads; the figures cover the newest."
+    },
+    "error": {
+      "incident": {
+        "not-found": "This incident was not found.",
+        "delivery-not-found": "That delivery was not found.",
+        "version-conflict": "Someone changed this incident. Reload and try again.",
+        "delivery-credited": "This delivery already has a credit.",
+        "wrong-status": "This step is not possible in the incident’s current state.",
+        "credit-pending": "A credit is waiting for approval.",
+        "already-adjusted": "The courier’s pay was already adjusted for this incident.",
+        "type-off": "This type is switched off in Settings > Incidents.",
+        "source-off": "Reports from here are switched off.",
+        "delivery-required": "This type needs a delivery.",
+        "type-not-allowed": "This type cannot be reported from here.",
+        "no-pending-credit": "No credit is waiting.",
+        "same-admin": "A different admin must decide on a credit you proposed.",
+        "credited": "A credited incident cannot be reopened.",
+        "no-delivery": "A credit needs a delivery.",
+        "credit-out-of-range": "The credit is above what can be credited on this delivery.",
+        "no-courier": "There is no courier on this incident.",
+        "adjustment-out-of-range": "The adjustment is above the limit in Settings > Incidents."
+      },
+      "payouts": {
+        "unknown-courier": "Payouts does not know this courier yet.",
+        "key-reused": "This adjustment was already recorded differently."
+      },
+      "validation": {
+        "failed": "Check the fields and try again."
       }
     }
   },

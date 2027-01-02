@@ -112,6 +112,16 @@ export const COUNT_READS: readonly CountRead[] = [
       hasMore: false,
     }),
   },
+  // Package 91: alerts ops must act on.
+  {
+    id: 'safety-alerts',
+    icon: 'shield-check',
+    key: 'safety.alert.view',
+    path: () => 'safety/admin/summary',
+    href: '/safety',
+    tone: 'critical',
+    count: (body) => ({ count: (body as { openAlerts?: number }).openAlerts ?? 0, hasMore: false }),
+  },
 ];
 
 /** The reads a session may make, in the order the cards show. */

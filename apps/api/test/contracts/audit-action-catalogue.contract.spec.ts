@@ -51,20 +51,29 @@ const SNAPSHOT = path.join(__dirname, 'audit-action-catalogue.snapshot.json');
  * verification codes, joins, rates, referrals, sales imports and statements; billing (package
  * 67) with an operator's preparing and issuing of a settlement statement.
  * verification codes, joins, rates, referrals, sales imports and statements; settings (handoff
- * 69) with Market setting changes and the second admin's decision on a price change.
+ * 69) with Market setting changes and the second admin's decision on a price change;
+ * incidents (package 92) with resolutions, credit decisions and courier adjustments.
+ * communications (handoff 90) with transcript reads, dispatch messages, resolved reports and
+ * closed relay requests.
+ * merchant-api (package 104) with an admin setting the scopes and limit of an API key.
+ * safety (package 91) with a courier's emergency and ops' actions on alerts, reports and unsafe zones.
  */
 const AUDITING_MODULES: readonly string[] = [
   'AgentsModule',
   'BillingModule',
+  'CommunicationsModule',
   'DeliveryModule',
   'DispatchModule',
   'FleetModule',
   'ForecastingModule',
   'IdentityModule',
   'IntegrityModule',
+  'IncidentsModule',
+  'MerchantApiModule',
   'NotificationsModule',
   'PayoutsModule',
   'PlacesModule',
+  'SafetyModule',
   'SettingsModule',
   'TrackingModule',
 ];
@@ -159,6 +168,14 @@ const MONEY_FIELD_ALLOW_LIST: readonly string[] = [
   // A statement's total: the sum of an agent's own commission lines (handoff 56).
   'agents.statement.created.after.total',
   'agents.statement.settled.after.total',
+  // An incident's merchant credit (refund of the delivery fee) and the courier adjustment an
+  // admin records on it, both within the Market caps (package 92).
+  'incidents.incident.resolved.after.credit',
+  'incidents.credit.decided.after.credit',
+  'incidents.courier.adjusted.after.amount',
+  // A courier's own cash-out of their own balance: its gross and fee (package 97).
+  'payouts.instant.requested.after.gross',
+  'payouts.instant.requested.after.fee',
 ];
 
 /** Every field of every action, as `<action>.<side>.<field>` with its kind. */
@@ -396,15 +413,19 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
     expect(binders.sort()).toEqual([
       ['AgentsModule', 'agents'],
       ['BillingModule', 'billing'],
+      ['CommunicationsModule', 'communications'],
       ['DeliveryModule', 'delivery'],
       ['DispatchModule', 'dispatch'],
       ['FleetModule', 'fleet'],
       ['ForecastingModule', 'forecasting'],
       ['IdentityModule', 'identity'],
       ['IntegrityModule', 'integrity'],
+      ['IncidentsModule', 'incidents'],
+      ['MerchantApiModule', 'merchant-api'],
       ['NotificationsModule', 'notifications'],
       ['PayoutsModule', 'payouts'],
       ['PlacesModule', 'places'],
+      ['SafetyModule', 'safety'],
       ['SettingsModule', 'settings'],
       ['TrackingModule', 'tracking'],
     ]);
@@ -432,6 +453,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       ['AgentsModule', 'writer'],
       ['BillingModule', 'actions'],
       ['BillingModule', 'writer'],
+      ['CommunicationsModule', 'actions'],
+      ['CommunicationsModule', 'writer'],
       ['DeliveryModule', 'actions'],
       ['DeliveryModule', 'writer'],
       ['DispatchModule', 'actions'],
@@ -444,12 +467,18 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       ['IdentityModule', 'writer'],
       ['IntegrityModule', 'actions'],
       ['IntegrityModule', 'writer'],
+      ['IncidentsModule', 'actions'],
+      ['IncidentsModule', 'writer'],
+      ['MerchantApiModule', 'actions'],
+      ['MerchantApiModule', 'writer'],
       ['NotificationsModule', 'actions'],
       ['NotificationsModule', 'writer'],
       ['PayoutsModule', 'actions'],
       ['PayoutsModule', 'writer'],
       ['PlacesModule', 'actions'],
       ['PlacesModule', 'writer'],
+      ['SafetyModule', 'actions'],
+      ['SafetyModule', 'writer'],
       ['SettingsModule', 'actions'],
       ['SettingsModule', 'writer'],
       ['TrackingModule', 'actions'],
@@ -536,6 +565,8 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       `${path.join('modules', 'agents', 'agents.module.ts')}: registerAuditActions('agents')`,
       `${path.join('modules', 'billing', 'billing.module.ts')}: auditWriterFor('billing')`,
       `${path.join('modules', 'billing', 'billing.module.ts')}: registerAuditActions('billing')`,
+      `${path.join('modules', 'communications', 'communications.module.ts')}: auditWriterFor('communications')`,
+      `${path.join('modules', 'communications', 'communications.module.ts')}: registerAuditActions('communications')`,
       `${path.join('modules', 'delivery', 'delivery.module.ts')}: auditWriterFor('delivery')`,
       `${path.join('modules', 'delivery', 'delivery.module.ts')}: registerAuditActions('delivery')`,
       `${path.join('modules', 'dispatch', 'dispatch.module.ts')}: auditWriterFor('dispatch')`,
@@ -548,12 +579,18 @@ describe('only the auditing modules bind an audit writer, each its own (Ali, con
       `${path.join('modules', 'identity', 'identity.module.ts')}: registerAuditActions('identity')`,
       `${path.join('modules', 'integrity', 'integrity.module.ts')}: auditWriterFor('integrity')`,
       `${path.join('modules', 'integrity', 'integrity.module.ts')}: registerAuditActions('integrity')`,
+      `${path.join('modules', 'incidents', 'incidents.module.ts')}: auditWriterFor('incidents')`,
+      `${path.join('modules', 'incidents', 'incidents.module.ts')}: registerAuditActions('incidents')`,
+      `${path.join('modules', 'merchant-api', 'merchant-api.module.ts')}: auditWriterFor('merchant-api')`,
+      `${path.join('modules', 'merchant-api', 'merchant-api.module.ts')}: registerAuditActions('merchant-api')`,
       `${path.join('modules', 'notifications', 'notifications.module.ts')}: auditWriterFor('notifications')`,
       `${path.join('modules', 'notifications', 'notifications.module.ts')}: registerAuditActions('notifications')`,
       `${path.join('modules', 'payouts', 'payouts.module.ts')}: auditWriterFor('payouts')`,
       `${path.join('modules', 'payouts', 'payouts.module.ts')}: registerAuditActions('payouts')`,
       `${path.join('modules', 'places', 'places.module.ts')}: auditWriterFor('places')`,
       `${path.join('modules', 'places', 'places.module.ts')}: registerAuditActions('places')`,
+      `${path.join('modules', 'safety', 'safety.module.ts')}: auditWriterFor('safety')`,
+      `${path.join('modules', 'safety', 'safety.module.ts')}: registerAuditActions('safety')`,
       `${path.join('modules', 'settings', 'settings.module.ts')}: auditWriterFor('settings')`,
       `${path.join('modules', 'settings', 'settings.module.ts')}: registerAuditActions('settings')`,
       `${path.join('modules', 'tracking', 'tracking.module.ts')}: auditWriterFor('tracking')`,

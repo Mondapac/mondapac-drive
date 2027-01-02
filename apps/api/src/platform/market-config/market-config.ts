@@ -8,10 +8,14 @@ import { notificationsSchema } from './notifications-section';
 import { payoutsSchema } from './payouts-config';
 import { agentsSchema } from './agents-config';
 import { billingSchema } from './billing-config';
+import { incidentsSchema } from './incidents-config';
 import { aiSchema } from './ai-config';
 import { placesSchema } from './places-config';
 import { FORECASTING_DEFAULTS, forecastingSchema } from './forecasting-config';
 import { integritySchema } from './integrity-config';
+import { communicationsSchema } from './communications-config';
+import { merchantApiSchema } from './merchant-api-config';
+import { safetySchema } from './safety-config';
 
 const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
 const TIME_ZONES = new Set(Intl.supportedValuesOf('timeZone'));
@@ -629,6 +633,49 @@ export const NO_SURCHARGES = Object.freeze({
  * Market file): the rate card, the cold-chain limits and the scheduling rules. Service areas are
  * the platform's `config/service-areas/<CODE>.json`.
  */
+
+/** How much a stage of a delivery asks for parcel scans (package 93). */
+const scanMode = z.enum(['off', 'optional', 'required']);
+const scanOverride = z.strictObject({ pickup: scanMode.optional(), dropoff: scanMode.optional() });
+
+/**
+ * Parcel barcode scanning and chain of custody (package 93): whether the courier scans the
+ * parcels at pickup and at drop-off (`off`, `optional` warns, `required` blocks the step until
+ * every parcel is scanned or a dispatcher overrides), whether a code may be typed in with a
+ * reason, the format of Drive's own labels and the most parcels one delivery takes. Areas (by
+ * code) and merchants (by id) may set their own modes; a merchant's wins over an area's.
+ */
+const scanningSchema = z.strictObject({
+  pickup: scanMode,
+  dropoff: scanMode,
+  allowManualEntry: z.boolean(),
+  labelFormat: z.enum(['qr', 'code128']),
+  maxParcels: z.number().int().min(1).max(50),
+  /** Days the courier's position at a scan is kept (Privacy Act); then cleared. */
+  pointRetentionDays: z.number().int().min(1).max(365).default(30),
+  areas: z
+    .record(z.string().regex(/^[a-z0-9-]{1,40}$/u, 'must be an area code'), scanOverride)
+    .refine((areas) => Object.keys(areas).length <= 100, { message: 'at most 100 areas' })
+    .default({}),
+  merchants: z
+    .record(z.string().regex(/^[A-Za-z0-9_-]{1,64}$/u, 'must be a merchant id'), scanOverride)
+    .refine((merchants) => Object.keys(merchants).length <= 200, {
+      message: 'at most 200 merchants',
+    })
+    .default({}),
+});
+
+const NO_SCANNING: z.infer<typeof scanningSchema> = {
+  pickup: 'off',
+  dropoff: 'off',
+  allowManualEntry: true,
+  labelFormat: 'qr',
+  maxParcels: 20,
+  pointRetentionDays: 30,
+  areas: {},
+  merchants: {},
+};
+
 const deliverySchema = z.strictObject({
   rateCard: z
     .strictObject({
@@ -772,6 +819,8 @@ const deliverySchema = z.strictObject({
     .default({}),
   /** Peak, bad-weather and holiday surcharges; absent is none. */
   surcharges: surchargesSchema.default(() => structuredClone(NO_SURCHARGES)),
+  /** Parcel barcode scanning and labels (package 93); absent is no scanning. */
+  scanning: scanningSchema.default(() => structuredClone(NO_SCANNING)),
   /**
    * What a quote tells the merchant beside its price (package 109, settings section
    * `quote-terms`): `expiresAt` is `validMinutes` after the quote (quote again after it; Drive
@@ -1316,6 +1365,8 @@ const marketSchema = z
     agents: agentsSchema,
     /** Settlement of delivery fees with the merchant (billing-config.ts). */
     billing: billingSchema,
+    /** Incidents and claims (handoff 92, incidents-config.ts): types, SLA hours, money limits. */
+    incidents: incidentsSchema,
     /**
      * AI as an assistive capability (handoff 84, ai-config.ts): data residency, emergency stop,
      * switches, caps and models. Required, so every Market states where a model may process its
@@ -1331,7 +1382,13 @@ const marketSchema = z
      * score, the detectors' thresholds and the retention of their data.
      */
     integrity: integritySchema,
+    /** The public merchant API v1 and store plugins (package 104, merchant-api-config.ts). */
+    merchantApi: merchantApiSchema.optional(),
+    /** Courier safety (package 91, safety-config.ts); absent: the defaults. */
+    safety: safetySchema,
     events: eventsSchema,
+    /** Number masking and chat (communications-config.ts). */
+    communications: communicationsSchema,
   })
   .refine((market) => market.supportedLocales.includes(market.defaultLocale), {
     message: 'supportedLocales must include defaultLocale',
@@ -1345,6 +1402,16 @@ const marketSchema = z
     {
       message: 'fleet.vehicleTypes may list only vehicle types of the rate card',
       path: ['fleet', 'vehicleTypes'],
+    },
+  )
+  .refine(
+    (market) =>
+      market.communications.masking.poolNumbers.every((number) =>
+        market.notifications.sms.allowedCallingCodes.some((code) => number.startsWith(`+${code}`)),
+      ),
+    {
+      message: 'pool numbers must start with an allowed calling code of the Market',
+      path: ['communications', 'masking', 'poolNumbers'],
     },
   )
   .superRefine(checkOriginsAgainstLinkTargets);

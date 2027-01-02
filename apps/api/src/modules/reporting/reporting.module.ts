@@ -33,6 +33,7 @@ import {
   ReportSummaryAvailability,
   SummariseReport,
 } from './application/use-cases/summarise-report.use-case';
+import { DeliveryVolumes } from './application/use-cases/delivery-volumes.use-case';
 import { REPORTING_PERMISSIONS } from './contracts/permissions';
 import { reportingAiProviders } from './infrastructure/reporting-ai';
 import { reportingProviders } from './infrastructure/reporting-providers';
@@ -49,6 +50,7 @@ import { reportSubscriptions } from './presentation/subscribers/report.subscript
 @Module({
   imports: [DeliveryModule, PayoutsModule],
   controllers: [AdminReportController],
+  exports: [DeliveryVolumes],
   providers: [
     registerPermissions('reporting', REPORTING_PERMISSIONS),
     ...reportingProviders,
@@ -74,6 +76,13 @@ import { reportSubscriptions } from './presentation/subscribers/report.subscript
         clock: Clock,
       ) => new type(gate, { store, settings, unitOfWork, clock }),
     })),
+    // Handoff 92: delivery counts for the incidents report.
+    {
+      provide: DeliveryVolumes,
+      inject: [USE_CASE_GATE, REPORT_FACT_STORE, UNIT_OF_WORK],
+      useFactory: (gate: UseCaseGate, store: ReportFactStore, unitOfWork: UnitOfWork) =>
+        new DeliveryVolumes(gate, { store, unitOfWork }),
+    },
     // Handoff 84: the AI summary of a report (off until an admin turns it on).
     ...reportingAiProviders,
     {

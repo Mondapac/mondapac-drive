@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { Temporal } from '@mondapac-drive/shared-kernel';
 import type { JobDefinition } from '../../../../platform/scheduler/job-registry';
+import type { SendInstantPayouts } from '../../application/use-cases/instant-payouts.use-case';
 import type { RunPayouts } from '../../application/use-cases/run-payouts.use-case';
 
 /**
@@ -31,6 +32,23 @@ export function payoutJob(runPayouts: RunPayouts): JobDefinition {
           `payouts.lines-held-at-sending market=${context.market.marketId} count=${held}`,
         );
       }
+    },
+  };
+}
+
+/**
+ * The cash-out job (handoff 97): every minute, in each hosted Market, finish the cash-outs their
+ * request left (a lost answer, a transient refusal), with the same idempotency keys. Runs as the
+ * Market's system actor; a refused tick is thrown, so the scheduler logs it and retries.
+ */
+export function instantPayoutJob(send: SendInstantPayouts): JobDefinition {
+  return {
+    name: 'payouts.send-instant-payouts',
+    every: Temporal.Duration.from({ minutes: 1 }),
+    maxRunMs: 120_000,
+    run: async (context) => {
+      const result = await send.execute(context, {});
+      if (!result.ok) throw new Error(`payouts.send-instant-payouts refused: ${result.error.code}`);
     },
   };
 }

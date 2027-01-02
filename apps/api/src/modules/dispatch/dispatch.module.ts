@@ -15,6 +15,7 @@ import { DeliveryModule } from '../delivery';
 import { FleetModule } from '../fleet';
 import { IdentityModule } from '../identity';
 import { PayoutsModule } from '../payouts';
+import { SafetyModule } from '../safety';
 import { TrackingModule } from '../tracking';
 import { JobAdvancer } from './application/job-advancer';
 import { SmartRanking } from './application/smart-ranking';
@@ -173,7 +174,14 @@ const plannerUseCases = [
  * events and the sweep run as the system.
  */
 @Module({
-  imports: [DeliveryModule, FleetModule, TrackingModule, IdentityModule, PayoutsModule],
+  imports: [
+    DeliveryModule,
+    FleetModule,
+    TrackingModule,
+    IdentityModule,
+    PayoutsModule,
+    SafetyModule,
+  ],
   controllers: [
     CourierOffersController,
     DispatcherController,

@@ -11,6 +11,7 @@ import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../p
 import type { EventDelivery } from '../../../../platform/events/event-delivery';
 import type { UnitOfWork } from '../../../../platform/unit-of-work/unit-of-work';
 import {
+  type IncidentFacts,
   smsKindFor,
   webhookBody,
   type DeliveryChange,
@@ -40,6 +41,7 @@ export interface DeliveryEventInput {
   readonly status: string;
   readonly previousStatus?: string;
   readonly reason?: string;
+  readonly incident?: IncidentFacts;
   /** A `delivery.delayed` change (handoff 96): the times, and whom the Market tells. */
   readonly delay?: NonNullable<DeliveryChange['delay']> & {
     readonly notifyRecipient: boolean;
@@ -108,6 +110,7 @@ export class RecordDeliveryChange extends UseCase<
       status: input.status,
       ...(input.previousStatus === undefined ? {} : { previousStatus: input.previousStatus }),
       ...(input.reason === undefined ? {} : { reason: input.reason }),
+      ...(input.incident === undefined ? {} : { incident: input.incident }),
       ...(input.delay === undefined
         ? {}
         : {

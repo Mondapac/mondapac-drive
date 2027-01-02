@@ -1,0 +1,601 @@
+{
+  "info": {
+    "name": "Mondapac Drive merchant API v1",
+    "description": "Public merchant API v1. Set `baseUrl`, `apiKey` (mk1_...) and `marketId`. See docs/api/README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{apiKey}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api.example.com"
+    },
+    {
+      "key": "apiKey",
+      "value": "mk1_replace_me"
+    },
+    {
+      "key": "marketId",
+      "value": "AU"
+    },
+    {
+      "key": "deliveryId",
+      "value": ""
+    },
+    {
+      "key": "webhookEndpointId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Account",
+      "item": [
+        {
+          "name": "Who am I",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-market-id",
+                "value": "{{marketId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "me"
+              ]
+            },
+            "description": "The key's merchant, mode (live or test), scopes and request limit. No scope needed."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Quotes",
+      "item": [
+        {
+          "name": "Quote a delivery",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-market-id",
+                "value": "{{marketId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/quotes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "quotes"
+              ]
+            },
+            "description": "Scope quotes:write.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickup\": {\n    \"postcode\": \"4000\",\n    \"address\": \"1 Example St, Brisbane City QLD\"\n  },\n  \"dropoff\": {\n    \"postcode\": \"4101\",\n    \"point\": {\n      \"lat\": -27.48,\n      \"lng\": 153.02\n    }\n  },\n  \"parcel\": {\n    \"weightGrams\": 2000,\n    \"volumeLitres\": 10,\n    \"temperature\": \"ambient\"\n  },\n  \"mode\": \"on_demand\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Deliveries",
+      "item": [
+        {
+          "name": "Book a delivery",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-market-id",
+                "value": "{{marketId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/deliveries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "deliveries"
+              ]
+            },
+            "description": "Scope deliveries:write. 201 booked; 200 when this externalReference is already booked.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalReference\": \"order-1001\",\n  \"pickup\": {\n    \"address\": \"1 Example St, Brisbane City QLD\",\n    \"postcode\": \"4000\",\n    \"contactName\": \"Store\",\n    \"contactPhone\": \"+61 7 0000 0000\"\n  },\n  \"dropoff\": {\n    \"address\": \"2 Sample Rd, South Brisbane QLD\",\n    \"postcode\": \"4101\",\n    \"contactName\": \"A. Customer\",\n    \"contactPhone\": \"+61 400 000 000\",\n    \"notes\": \"Leave at reception\",\n    \"language\": \"en\"\n  },\n  \"parcel\": {\n    \"weightGrams\": 2000,\n    \"volumeLitres\": 10,\n    \"temperature\": \"ambient\"\n  },\n  \"mode\": \"on_demand\",\n  \"expectedTotal\": \"1250\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('booked', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "const body = pm.response.json();",
+                  "if (body && body.id) pm.collectionVariables.set('deliveryId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List deliveries",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-market-id",
+                "value": "{{marketId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/deliveries?limit=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "deliveries"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "25"
+                },
+                {
+                  "key": "status",
+                  "value": "DISPATCHING,PICKED_UP",
+                  "disabled": true
+                },
+                {
+                  "key": "starting_after",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "external_reference",
+                  "value": "order-1001",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Scope deliveries:read. Newest first; answers {object, data, hasMore, nextCursor}."
+          }
+        },
+        {
+          "name": "Get a delivery",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-market-id",
+                "value": "{{marketId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/deliveries/{{deliveryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "deliveries",
+                "{{deliveryId}}"
+              ]
+            },
+            "description": "Scope deliveries:read."
+          }
+        },
+        {
+          "name": "Change instructions",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-market-id",
+                "value": "{{marketId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/deliveries/{{deliveryId}}/instructions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "deliveries",
+                "{{deliveryId}}",
+                "instructions"
+              ]
+            },
+            "description": "Scope deliveries:write. Before pickup only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contactPhone\": \"+61 400 000 001\",\n  \"notes\": \"Call on arrival\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cancel a delivery",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-market-id",
+                "value": "{{marketId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/deliveries/{{deliveryId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "deliveries",
+                "{{deliveryId}}",
+                "cancel"
+              ]
+            },
+            "description": "Scope deliveries:write. Before pickup only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Customer cancelled the order\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Proof of delivery",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-market-id",
+                "value": "{{marketId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/deliveries/{{deliveryId}}/proof",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "deliveries",
+                "{{deliveryId}}",
+                "proof"
+              ]
+            },
+            "description": "Scope deliveries:read. 404 proof.not-delivered until delivered."
+          }
+        },
+        {
+          "name": "Issue a tracking link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-market-id",
+                "value": "{{marketId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/deliveries/{{deliveryId}}/tracking-link",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "deliveries",
+                "{{deliveryId}}",
+                "tracking-link"
+              ]
+            },
+            "description": "Scope deliveries:read."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sandbox",
+      "item": [
+        {
+          "name": "Advance a delivery (sandbox)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-market-id",
+                "value": "{{marketId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/sandbox/deliveries/{{deliveryId}}/advance",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "sandbox",
+                "deliveries",
+                "{{deliveryId}}",
+                "advance"
+              ]
+            },
+            "description": "Scope deliveries:write. Sandbox Market only; step next or fail.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"step\": \"next\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Webhooks",
+      "item": [
+        {
+          "name": "List event types",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-market-id",
+                "value": "{{marketId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/webhook-events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "webhook-events"
+              ]
+            },
+            "description": "Scope webhooks:read."
+          }
+        },
+        {
+          "name": "List webhook endpoints",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-market-id",
+                "value": "{{marketId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/webhook-endpoints",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "webhook-endpoints"
+              ]
+            },
+            "description": "Scope webhooks:read."
+          }
+        },
+        {
+          "name": "Add a webhook endpoint",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-market-id",
+                "value": "{{marketId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/webhook-endpoints",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "webhook-endpoints"
+              ]
+            },
+            "description": "Scope webhooks:write. Answers the signing secret once.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://shop.example.com/drive/webhooks\",\n  \"eventTypes\": [\n    \"delivery.booked\",\n    \"delivery.status-changed\",\n    \"delivery.cancelled\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body && body.id) pm.collectionVariables.set('webhookEndpointId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change event types",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-market-id",
+                "value": "{{marketId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/webhook-endpoints/{{webhookEndpointId}}/event-types",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "webhook-endpoints",
+                "{{webhookEndpointId}}",
+                "event-types"
+              ]
+            },
+            "description": "Scope webhooks:write.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventTypes\": [\n    \"delivery.status-changed\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Rotate secret",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-market-id",
+                "value": "{{marketId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/webhook-endpoints/{{webhookEndpointId}}/rotate-secret",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "webhook-endpoints",
+                "{{webhookEndpointId}}",
+                "rotate-secret"
+              ]
+            },
+            "description": "Scope webhooks:write. Answers the new secret once."
+          }
+        },
+        {
+          "name": "Disable endpoint",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-market-id",
+                "value": "{{marketId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/webhook-endpoints/{{webhookEndpointId}}/disable",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "webhook-endpoints",
+                "{{webhookEndpointId}}",
+                "disable"
+              ]
+            },
+            "description": "Scope webhooks:write."
+          }
+        }
+      ]
+    }
+  ]
+}

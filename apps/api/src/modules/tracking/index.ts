@@ -22,3 +22,5 @@ export { OwnLivePosition } from './application/use-cases/own-live-position.use-c
 // Integrity's read of a delivered delivery's trail (handoff 99, rule `system`).
 export { DeliveryTrailForReview } from './application/use-cases/delivery-trail-for-review.use-case';
 export type { Breadcrumb } from './domain/breadcrumb';
+export { ResolveTrackingLink } from './application/use-cases/resolve-tracking-link.use-case';
+export { IssueMerchantTrackingLink } from './application/use-cases/merchant-tracking-link.use-case';

@@ -256,6 +256,41 @@ describe('marketplace integration gaps (database integration)', () => {
       for (const row of sms.rows) expect(row.reference).toBe('ORD-1090');
     });
 
+    it('issues the merchant a recipient tracking link on the older delivery routes', async () => {
+      clock.set(T0);
+      const booked = await book();
+      const route = `/delivery/deliveries/${booked.id}/tracking-link`;
+      // Tracking learns of the booking from its event: publish and dispatch until it has.
+      const relay = app.get<OutboxRelay>(OUTBOX_RELAY);
+      const dispatcher = app.get<EventDispatcher>(EVENT_DISPATCHER);
+      let issued = await send('post', route, merchant.headers);
+      for (let attempt = 0; attempt < 25 && issued.status === 404; attempt += 1) {
+        while ((await relay.runOnce()).published > 0);
+        while ((await dispatcher.runOnce()).claimed > 0);
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        issued = await send('post', route, merchant.headers);
+      }
+      expect(issued.status).toBe(201);
+      const link = issued.body as { url: string; expiresAt: string };
+      expect(link.url).toMatch(/^https:\/\/track\./);
+      expect(Temporal.Instant.from(link.expiresAt).epochMilliseconds).toBeGreaterThan(
+        T0.epochMilliseconds,
+      );
+      // A new link each call.
+      const again = await send('post', route, merchant.headers);
+      expect((again.body as { url: string }).url).not.toBe(link.url);
+      // Another merchant's delivery, or a malformed id, is a missing one.
+      const foreign = await send('post', route, other.headers);
+      expect(foreign.status).toBe(404);
+      expect((foreign.body as { code: string }).code).toBe('delivery.not-found');
+      const malformed = await send(
+        'post',
+        '/delivery/deliveries/not-an-id/tracking-link',
+        merchant.headers,
+      );
+      expect(malformed.status).toBe(404);
+    });
+
     it('tells the merchant every fee line with the running total, and lists them', async () => {
       clock.set(T0);
       const delivered = await book();
@@ -294,7 +329,6 @@ describe('marketplace integration gaps (database integration)', () => {
       });
 
       // A credit afterwards: a negative line, and the total drops by it.
-      // Recorded later than the fee, as a credit always is (it waits for the fee line).
       clock.advance(Temporal.Duration.from({ minutes: 1 }));
       const credit = await send(
         'post',
@@ -313,10 +347,27 @@ describe('marketplace integration gaps (database integration)', () => {
       };
       expect(creditData.feeLine.kind).toBe('credit');
       expect(BigInt(creditData.feeLine.amount)).toBeLessThan(0n);
-      expect(BigInt(creditData.deliveryTotal.amount)).toBe(
-        BigInt(delivered.quote.total.amount) + BigInt(creditData.feeLine.amount),
+      // The credit's total is the delivery's lines up to and including it, in recorded order
+      // (recordedAt, then id). Other spec files share the database and run their own event
+      // dispatchers on their own fixed clocks, so either line may be recorded by one of them at
+      // another time: work out the expected total from the recorded lines, not from this clock.
+      const recorded = (
+        (await send('get', `/billing/fee-lines?deliveryId=${delivered.id}`, merchant.headers))
+          .body as { lines: FeeLineBody[] }
+      ).lines;
+      const creditLine = recorded.find((line) => line.kind === 'credit')!;
+      const upToCredit = recorded.filter(
+        (line) =>
+          Temporal.Instant.compare(
+            Temporal.Instant.from(line.recordedAt),
+            Temporal.Instant.from(creditLine.recordedAt),
+          ) < 0 ||
+          (line.recordedAt === creditLine.recordedAt && line.id <= creditLine.id),
       );
-      expect(creditData.deliveryTotal.lines).toBe(2);
+      expect(creditData.deliveryTotal).toMatchObject({
+        amount: upToCredit.reduce((sum, line) => sum + BigInt(line.amount), 0n).toString(),
+        lines: upToCredit.length,
+      });
 
       // A cancellation after assignment: its fee is told too.
       const cancelled = await book();
@@ -349,7 +400,13 @@ describe('marketplace integration gaps (database integration)', () => {
       };
       // Recorded order; the fixed clock gives both lines one time, so compare the set.
       expect(page.lines.map((line) => line.kind).sort()).toEqual(['credit', 'delivery-fee']);
-      expect(page.deliveryTotal).toEqual(creditData.deliveryTotal);
+      expect(page.deliveryTotal).toMatchObject({
+        amount: (
+          BigInt(delivered.quote.total.amount) + BigInt(creditData.feeLine.amount)
+        ).toString(),
+        currency: settings.currency,
+        lines: 2,
+      });
       expect(page.next).toBeNull();
       const byReference = await send(
         'get',

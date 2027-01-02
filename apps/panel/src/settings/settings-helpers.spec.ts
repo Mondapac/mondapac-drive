@@ -5,6 +5,7 @@ import { boundaryValue, cornerOf, cornersFrom } from './boundary-editor.tsx';
 import { hoursFrom, hoursValue } from './hours-editor.tsx';
 import { windowsFrom, windowsValue } from './windows-editor.tsx';
 import { cardsOf, fieldOf, SETTING_PAGES } from './pages.ts';
+import { overridesFrom, overridesValue } from './scanning-editor.tsx';
 import { previewQuote } from './quote-preview.ts';
 import { settingsGroups, visibleSettings } from './settings-nav.ts';
 import type { SettingLeaf } from './types.ts';
@@ -358,6 +359,44 @@ describe('smart dispatch and pay boost pages', () => {
     expect(boost[0]!.fields[1]!.unit).toBe('money');
   });
 
+  it('lays out cash out now (package 97): switch, fee, limits and hours, every field named', () => {
+    const paths: [string, unknown][] = [
+      ['payouts.instant.state', 'off'],
+      ['payouts.instant.feeFixed', 0],
+      ['payouts.instant.feeBps', 150],
+      ['payouts.instant.feeMinimum', 50],
+      ['payouts.instant.minimum', 1000],
+      ['payouts.instant.maximum', 50000],
+      ['payouts.instant.dailyCap', 100000],
+      ['payouts.instant.perDay', 3],
+      ['payouts.instant.settleMinutes', 60],
+      ['payouts.instant.hours.from', '06:00'],
+      ['payouts.instant.hours.to', '22:00'],
+    ];
+    const cards = cardsOf(
+      'payouts-instant',
+      paths.map(([path, value]) => leaf(path, value)),
+    );
+    expect(cards.map((card) => card.id)).toEqual([
+      'instant-switch',
+      'instant-fee',
+      'instant-limits',
+      'instant-hours',
+    ]);
+    expect(cards.flatMap((card) => card.fields).map((spec) => spec.path)).toHaveLength(
+      paths.length,
+    );
+    for (const card of cards) {
+      expect(t(card.titleKey)).not.toContain('settings.');
+      for (const spec of card.fields) {
+        expect(t(spec.labelKey)).not.toContain('settings.');
+        expect(t(spec.helpKey!)).not.toContain('settings.');
+      }
+    }
+    expect(cards[0]!.fields[0]!.choices).toEqual(['off', 'shadow', 'on']);
+    expect(t('settings.hub.about.payouts-instant')).toContain('second admin');
+  });
+
   it('gives the cold-chain limit its own page: no cards, the cold-chain editor only', () => {
     expect(SETTING_PAGES).toContain('cold-chain-dispatch');
     expect(cardsOf('cold-chain-dispatch', [leaf('dispatch.smart.coldChain', {})])).toEqual([]);
@@ -461,5 +500,117 @@ describe('settings menu', () => {
       expect(t(group.labelKey)).not.toContain('settings.');
       for (const link of group.links) expect(t(link.labelKey)).not.toContain('settings.');
     }
+  });
+});
+
+describe('parcel scanning (package 93)', () => {
+  it('lays out the checks and the labels; the overrides have their own editor', () => {
+    const cards = cardsOf('scanning', [
+      leaf('delivery.scanning.pickup', 'optional'),
+      leaf('delivery.scanning.dropoff', 'required'),
+      leaf('delivery.scanning.allowManualEntry', true),
+      leaf('delivery.scanning.labelFormat', 'code128'),
+      leaf('delivery.scanning.maxParcels', 10),
+      leaf('delivery.scanning.pointRetentionDays', 7),
+      leaf('delivery.scanning.areas', {}),
+      leaf('delivery.scanning.merchants', {}),
+    ]);
+    expect(cards.map((card) => card.id)).toEqual(['scan-checks', 'scan-labels']);
+    expect(cards.flatMap((card) => card.fields).map((spec) => spec.unit)).toEqual([
+      'choice',
+      'choice',
+      'toggle',
+      'days',
+      'choice',
+      'count',
+    ]);
+    for (const card of cards) {
+      expect(t(card.titleKey)).not.toContain('settings.');
+      for (const spec of card.fields) {
+        expect(t(spec.helpKey as string)).not.toContain('settings.');
+        for (const choice of spec.choices ?? []) {
+          const id = spec.labelKey.slice('settings.field.'.length);
+          expect(t(`settings.choice.${id}.${choice}`)).not.toContain('settings.');
+        }
+      }
+    }
+  });
+
+  it('sends only the overrides that say something, keys in one order', () => {
+    const rows = overridesFrom({ b: { dropoff: 'off', pickup: 'required' }, a: {} });
+    expect(JSON.stringify(overridesValue(rows))).toBe(
+      '{"b":{"pickup":"required","dropoff":"off"}}',
+    );
+    expect(overridesFrom(undefined)).toEqual({});
+  });
+});
+
+describe('courier safety settings (package 91)', () => {
+  const paths = [
+    'safety.emergency.enabled',
+    'safety.emergency.heartbeatSeconds',
+    'safety.emergency.onCallEmails',
+    'safety.checkIn.state',
+    'safety.checkIn.nightStart',
+    'safety.checkIn.nightEnd',
+    'safety.checkIn.intervalMinutes',
+    'safety.checkIn.graceMinutes',
+    'safety.checkIn.flaggedPlaces',
+    'safety.reports.enabled',
+    'safety.reports.avoidDays',
+    'safety.reports.avoidRadiusMetres',
+    'safety.reports.avoidMode',
+    'safety.reports.flagDays',
+    'safety.reports.flagRadiusMetres',
+    'safety.zones.enabled',
+    'safety.zones.maxHours',
+    'safety.zones.noticeRadiusMetres',
+    'safety.longStop.state',
+    'safety.longStop.stillMinutes',
+    'safety.longStop.stillRadiusMetres',
+    'safety.longStop.stopRadiusMetres',
+    'safety.longStop.answerMinutes',
+    'safety.nightDrop.enabled',
+    'safety.positionRetentionHours',
+  ];
+
+  it('lays out every safety leaf once, with a label and a help text', () => {
+    const cards = cardsOf(
+      'safety',
+      paths.map((path) => leaf(path, 1)),
+    );
+    const fields = cards.flatMap((card) => card.fields);
+    expect(fields.map((spec) => spec.path).sort()).toEqual([...paths].sort());
+    for (const card of cards) expect(t(card.titleKey)).not.toContain('settings.');
+    for (const spec of fields) {
+      expect(t(spec.labelKey)).not.toContain('settings.');
+      expect(t(spec.helpKey ?? '')).not.toContain('settings.');
+      expect(t(`settings.unit.${spec.unit}`, { currency: 'AUD' })).not.toContain('settings.');
+      expect(t(`settings.unit-error.${spec.unit}`)).not.toContain('settings.');
+      for (const choice of spec.choices ?? []) {
+        const id = spec.labelKey.slice('settings.field.'.length);
+        expect(t(`settings.choice.${id}.${choice}`)).not.toContain('settings.');
+      }
+    }
+  });
+
+  it('adds the night drop-off reminder to the recipient messages', () => {
+    const cards = cardsOf('recipient-texts', [leaf('safety.nightDrop.text', 'Leave a light on.')]);
+    expect(cards.map((card) => card.id)).toEqual(['sms-night-drop']);
+  });
+
+  it('reads a list of email addresses and a clock time', () => {
+    expect(displayOf('emails', ['a@example.com', 'b@example.com'], 'AUD')).toBe(
+      'a@example.com, b@example.com',
+    );
+    expect(valueOf('emails', ' a@example.com,\n b@example.com ', 'NZD')).toEqual([
+      'a@example.com',
+      'b@example.com',
+    ]);
+    expect(valueOf('emails', '', 'AUD')).toEqual([]);
+    expect(valueOf('emails', 'not-an-address', 'AUD')).toBeNull();
+    expect(valueOf('time', '20:30', 'AUD')).toBe('20:30');
+    expect(valueOf('time', '24:00', 'AUD')).toBeNull();
+    expect(valueOf('hours', '12', 'AUD')).toBe(12);
   });
 });

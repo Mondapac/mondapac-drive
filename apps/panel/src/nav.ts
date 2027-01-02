@@ -79,6 +79,16 @@ export const adminNav: NavConfig = {
       group: 'inbox',
       anyOf: [AGENT_PERMISSION.conversationReply],
     },
+    // Package 91: courier safety alerts, reports and unsafe zones.
+    {
+      id: 'safety',
+      icon: 'shield-check',
+      labelKey: 'nav.safety',
+      href: '/safety',
+      group: 'inbox',
+      anyOf: ['safety.alert.view'],
+      badgeSource: 'safety-alerts',
+    },
     // Dispatch board (handoff 63): first in the Dispatch group, beside the live map.
     {
       id: 'dispatch-board',
@@ -131,6 +141,15 @@ export const adminNav: NavConfig = {
       group: 'deliveries',
       anyOf: ['delivery.seller.view'],
     },
+    // Package 92: incidents and claims (damage, missing items, late, conduct, accidents).
+    {
+      id: 'incidents',
+      icon: 'alert-triangle',
+      labelKey: 'nav.incidents',
+      href: '/incidents',
+      group: 'deliveries',
+      anyOf: ['incidents.incident.view'],
+    },
     // Package 101: the seller scorecard (prep, wait, not ready, cold chain at the pickup).
     {
       id: 'seller-scorecard',
@@ -148,6 +167,15 @@ export const adminNav: NavConfig = {
       href: '/couriers',
       group: 'couriers',
       anyOf: ['identity.courier-account.view', 'fleet.courier.view'],
+    },
+    // Package 90: reported chat messages and relay requests.
+    {
+      id: 'communications',
+      icon: 'mail',
+      labelKey: 'nav.communications',
+      href: '/communications',
+      group: 'dispatch',
+      anyOf: ['communications.report.manage', 'communications.relay.manage'],
     },
     // Package 66: the weekly plan of employed couriers, under Couriers.
     {
@@ -219,6 +247,15 @@ export const adminNav: NavConfig = {
       href: '/places',
       group: 'deliveries',
       anyOf: ['places.place.view'],
+    },
+    // Package 104: the merchants as clients of the public API (keys, access, webhooks).
+    {
+      id: 'api-clients',
+      icon: 'key',
+      labelKey: 'nav.api-clients',
+      href: '/api-clients',
+      group: 'integrations',
+      anyOf: ['identity.merchant.view'],
     },
     {
       id: 'settings',

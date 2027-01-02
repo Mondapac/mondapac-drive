@@ -39,6 +39,7 @@ import {
   IssueOperatorTrackingLink,
   IssueTrackingLink,
 } from './application/use-cases/issue-tracking-link.use-case';
+import { IssueMerchantTrackingLink } from './application/use-cases/merchant-tracking-link.use-case';
 import { PurgeTrackingData } from './application/use-cases/purge-tracking-data.use-case';
 import { RecordLocationPing } from './application/use-cases/record-location-ping.use-case';
 import { TrackDelivery } from './application/use-cases/track-delivery.use-case';
@@ -47,6 +48,7 @@ import {
   ViewNearbyCouriers,
 } from './application/use-cases/view-courier-positions.use-case';
 import { ViewTrackingLink } from './application/use-cases/view-tracking-link.use-case';
+import { ResolveTrackingLink } from './application/use-cases/resolve-tracking-link.use-case';
 import { TRACKING_PERMISSIONS } from './contracts/permissions';
 import { TRACKING_AUDIT_ACTIONS } from './domain/audit-actions';
 import { DeliveryDispatchRoutes } from './infrastructure/delivery-routes.adapter';
@@ -72,6 +74,8 @@ const PUBLIC_USE_CASES = [
   OwnLivePosition,
   // Handoff 99: integrity's read of a delivered delivery's trail (rule `system`).
   DeliveryTrailForReview,
+  ResolveTrackingLink,
+  IssueMerchantTrackingLink,
 ];
 
 /** The provider of a use case over live positions: the gate, the store and the settings. */
@@ -237,6 +241,25 @@ function positionUseCase<U>(
         }),
     },
     {
+      provide: IssueMerchantTrackingLink,
+      inject: [
+        USE_CASE_GATE,
+        TRACKING_REPOSITORY,
+        TRACKING_SETTINGS,
+        TRACKING_TOKENS,
+        UNIT_OF_WORK,
+        CLOCK,
+      ],
+      useFactory: (
+        gate: UseCaseGate,
+        tracking: TrackingRepository,
+        settings: TrackingSettingsProvider,
+        tokens: TrackingTokens,
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+      ) => new IssueMerchantTrackingLink(gate, { tracking, settings, tokens, unitOfWork, clock }),
+    },
+    {
       provide: ViewTrackingLink,
       inject: [
         USE_CASE_GATE,
@@ -267,6 +290,17 @@ function positionUseCase<U>(
           unitOfWork,
           clock,
         }),
+    },
+    {
+      provide: ResolveTrackingLink,
+      inject: [USE_CASE_GATE, TRACKING_REPOSITORY, TRACKING_TOKENS, UNIT_OF_WORK, CLOCK],
+      useFactory: (
+        gate: UseCaseGate,
+        tracking: TrackingRepository,
+        tokens: TrackingTokens,
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+      ) => new ResolveTrackingLink(gate, { tracking, tokens, unitOfWork, clock }),
     },
     {
       provide: PurgeTrackingData,

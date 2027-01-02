@@ -235,6 +235,16 @@
         "amount": 0,
         "dates": []
       }
+    },
+    "scanning": {
+      "pickup": "optional",
+      "dropoff": "optional",
+      "allowManualEntry": true,
+      "labelFormat": "qr",
+      "maxParcels": 20,
+      "pointRetentionDays": 30,
+      "areas": {},
+      "merchants": {}
     }
   },
   "routing": {
@@ -325,7 +335,11 @@
       "unassignedAssumeMinutes": 5,
       "maxDeliveries": 300,
       "etaSource": "osrm",
-      "notify": { "recipient": "off", "merchant": "off", "minDelayMinutes": 10 },
+      "notify": {
+        "recipient": "off",
+        "merchant": "off",
+        "minDelayMinutes": 10
+      },
       "autoRescue": {
         "state": "shadow",
         "minGainMinutes": 5,
@@ -522,6 +536,24 @@
       "onTips": false,
       "businessIdRequired": true
     },
+    "instant": {
+      "state": "off",
+      "feeFixed": 0,
+      "feeBps": 150,
+      "feeMinimum": 50,
+      "minimum": 1000,
+      "maximum": 50000,
+      "dailyCap": 100000,
+      "perDay": 3,
+      "settleMinutes": 60,
+      "hours": {
+        "from": "06:00",
+        "to": "22:00"
+      }
+    },
+    "statements": {
+      "taxYearStartMonth": 7
+    },
     "provider": {
       "accountCountry": "AU",
       "onboardingReturnUrl": "https://drive.mondapac.com/courier/payouts/return",
@@ -569,12 +601,37 @@
       "at-pickup": 5000
     }
   },
+  "incidents": {
+    "types": {
+      "damaged": { "enabled": true, "slaHours": 24 },
+      "missing-item": { "enabled": true, "slaHours": 24 },
+      "not-received": { "enabled": true, "slaHours": 24 },
+      "late": { "enabled": true, "slaHours": 48 },
+      "cold-chain-breach": { "enabled": true, "slaHours": 12 },
+      "courier-conduct": { "enabled": true, "slaHours": 48 },
+      "recipient-conduct": { "enabled": true, "slaHours": 48 },
+      "vehicle-accident": { "enabled": true, "slaHours": 4 },
+      "safety": { "enabled": true, "slaHours": 2 }
+    },
+    "sources": { "courier": true, "merchant": true, "tracking": false },
+    "credit": { "maxAmount": 20000, "approvalThreshold": 5000 },
+    "courierAdjustment": { "maxAmount": 20000 }
+  },
   "ai": {
-    "routing": { "dataResidency": "in-market-region", "regions": ["ap-southeast-2", "au"] },
+    "routing": {
+      "dataResidency": "in-market-region",
+      "regions": ["ap-southeast-2", "au"]
+    },
     "stopped": false,
     "capabilities": {},
-    "caps": { "marketDayMicroUsd": 0, "marketMonthMicroUsd": 0, "capabilityDayMicroUsd": {} },
-    "models": { "write": [] },
+    "caps": {
+      "marketDayMicroUsd": 0,
+      "marketMonthMicroUsd": 0,
+      "capabilityDayMicroUsd": {}
+    },
+    "models": {
+      "write": []
+    },
     "outsideRegion": ["anthropic-api"],
     "routes": {}
   },
@@ -594,8 +651,16 @@
       "maxPerCourierPerDay": 3,
       "maxPerPlace": 50
     },
-    "learnedPin": { "enabled": true, "minSamples": 3, "maxSamples": 15, "maxShiftMetres": 300 },
-    "lowConfidence": { "warn": true, "pinGapMetres": 150 }
+    "learnedPin": {
+      "enabled": true,
+      "minSamples": 3,
+      "maxSamples": 15,
+      "maxShiftMetres": 300
+    },
+    "lowConfidence": {
+      "warn": true,
+      "pinGapMetres": 150
+    }
   },
   "forecasting": {
     "state": "shadow",
@@ -608,8 +673,30 @@
     "bufferPercent": 15,
     "minCouriers": 1,
     "events": [],
-    "openShifts": { "minMinutes": 120, "maxPerCourierPerDay": 1, "claimCutoffMinutes": 30 },
+    "openShifts": {
+      "minMinutes": 120,
+      "maxPerCourierPerDay": 1,
+      "claimCutoffMinutes": 30
+    },
     "accuracyDays": 28
+  },
+  "merchantApi": {
+    "enabled": true,
+    "openSignUp": false,
+    "defaultRequestsPerMinute": 120,
+    "maxRequestsPerMinute": 1200,
+    "idempotencyHours": 24,
+    "defaultPageSize": 25,
+    "maxPageSize": 100,
+    "sandbox": {
+      "allowed": false,
+      "enabled": false
+    },
+    "plugins": {
+      "shopify": true,
+      "woocommerce": true
+    },
+    "webhookHosts": []
   },
   "integrity": {
     "signals": {
@@ -646,5 +733,101 @@
   },
   "events": {
     "inboxRetentionDays": 30
+  },
+  "communications": {
+    "masking": {
+      "enabled": true,
+      "provider": "twilio",
+      "poolNumbers": [],
+      "sessionMinutesAfterEnd": 30,
+      "callCodeSeconds": 120,
+      "smsRelay": true,
+      "recipientCallback": "dispatcher",
+      "dialablePrefixes": ["+614", "+612", "+613", "+617", "+618"],
+      "wrongCodesPerMinute": 20
+    },
+    "chat": {
+      "recipientEnabled": true,
+      "dispatcherEnabled": true,
+      "maxLength": 500,
+      "messagesPer10Minutes": 20,
+      "redactContactDetails": true,
+      "blockedWords": [
+        "asshole",
+        "bastard",
+        "bitch",
+        "bullshit",
+        "cunt",
+        "dickhead",
+        "fuck",
+        "fucker",
+        "fucking",
+        "motherfucker",
+        "shit",
+        "slut",
+        "wanker",
+        "whore"
+      ],
+      "quickReplies": {
+        "courier": {
+          "en": [
+            "I'm outside",
+            "I can't find the address",
+            "I'm running a few minutes late",
+            "Please call me back through the app"
+          ]
+        },
+        "recipient": {
+          "en": [
+            "Please leave it at the door",
+            "I'm coming down now",
+            "Please ring the bell",
+            "Please wait a moment"
+          ]
+        }
+      }
+    },
+    "transcriptRetentionDays": 90
+  },
+  "safety": {
+    "emergency": {
+      "enabled": true,
+      "dialNumber": "000",
+      "heartbeatSeconds": 20,
+      "onCallEmails": []
+    },
+    "checkIn": {
+      "state": "shadow",
+      "nightStart": "20:00",
+      "nightEnd": "06:00",
+      "intervalMinutes": 15,
+      "graceMinutes": 5,
+      "flaggedPlaces": true
+    },
+    "reports": {
+      "enabled": true,
+      "avoidDays": 365,
+      "avoidRadiusMetres": 75,
+      "avoidMode": "last",
+      "flagDays": 180,
+      "flagRadiusMetres": 75
+    },
+    "zones": {
+      "enabled": true,
+      "maxHours": 72,
+      "noticeRadiusMetres": 2000
+    },
+    "longStop": {
+      "state": "shadow",
+      "stillMinutes": 12,
+      "stillRadiusMetres": 60,
+      "stopRadiusMetres": 150,
+      "answerMinutes": 5
+    },
+    "nightDrop": {
+      "enabled": true,
+      "text": "Please turn on an outside light for your courier."
+    },
+    "positionRetentionHours": 24
   }
 }

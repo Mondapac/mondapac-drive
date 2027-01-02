@@ -12,6 +12,7 @@ import type {
 import { checkReading, needsColdChain } from '../domain/cold-chain';
 import { canDeclineDirect, canReportFailure, currentStop, nextStep } from '../domain/job-flow';
 import { directionsUrlFor, webDirectionsUrl } from '../domain/navigation';
+import { ContactActions } from '../chat/ContactActions';
 import { ColdStrip } from '../components/ColdStrip';
 import { PlaceNotes } from '../place-notes/PlaceNotes';
 import { DeclineDirectForm } from '../components/DeclineDirectForm';
@@ -19,6 +20,8 @@ import { FailureForm } from '../components/FailureForm';
 import { ProofOfDelivery, proofReady, type ProofDraft } from '../components/ProofOfDelivery';
 import { TemperatureEntry } from '../components/TemperatureEntry';
 import { discardPhoto } from '../pod/photo';
+import { ScanPanel } from '../scan/ScanPanel';
+import { useCustody } from '../scan/use-custody';
 import {
   alreadyApplied,
   outOfOrder,
@@ -32,6 +35,7 @@ import { Button } from '../ui/Button';
 import { errorMessage } from '../ui/errors';
 import { Notice } from '../ui/Notice';
 import { Screen } from '../ui/Screen';
+import { JobSafetyBar } from '../safety/JobSafetyBar';
 import { Card } from '../ui/Card';
 import { haptics } from '../ui/haptics';
 import { IconButton } from '../ui/IconButton';
@@ -45,9 +49,10 @@ import { makeStyles, radius, space, text } from '../ui/theme';
 interface Props {
   readonly deliveryId: string;
   readonly onDone: () => void;
+  readonly onOpenChat?: (deliveryId: string) => void;
 }
 
-export function JobScreen({ deliveryId, onDone }: Props) {
+export function JobScreen({ deliveryId, onDone, onOpenChat }: Props) {
   const { api } = useServices();
   const settings = useSettings();
   const job = useQuery({
@@ -70,17 +75,19 @@ export function JobScreen({ deliveryId, onDone }: Props) {
       </Screen>
     );
   }
-  return <JobSteps job={job.data} settings={settings} onDone={onDone} />;
+  return <JobSteps job={job.data} settings={settings} onDone={onDone} onOpenChat={onOpenChat} />;
 }
 
 function JobSteps({
   job,
   settings,
   onDone,
+  onOpenChat,
 }: {
   readonly job: Job;
   readonly settings: CourierSettings;
   readonly onDone: () => void;
+  readonly onOpenChat: Props['onOpenChat'];
 }) {
   const { api } = useServices();
   const { outbox, entries, refusals } = useOutbox();
@@ -268,6 +275,9 @@ function JobSteps({
     },
   });
 
+  const custody = useCustody(job.id, status);
+  const [scanning, setScanning] = useState(false);
+
   const step = nextStep(status);
   const stopKind = currentStop(status);
   const stop = stopKind === 'pickup' ? job.pickup : stopKind === 'dropoff' ? job.dropoff : null;
@@ -327,7 +337,7 @@ function JobSteps({
             label={t('job.pickedUp')}
             busy={busy}
             testID={slideId}
-            disabled={!readingOk}
+            disabled={!readingOk || custody.blocked}
             onConfirm={() =>
               record.mutate({
                 type: 'picked_up',
@@ -350,7 +360,7 @@ function JobSteps({
             label={t('job.deliver')}
             busy={busy}
             testID="job-deliver"
-            disabled={!readingOk || !proofReady(proof)}
+            disabled={!readingOk || !proofReady(proof) || custody.blocked}
             onPress={() => deliver.mutate(temperatureCelsius)}
           />
         )}
@@ -409,8 +419,16 @@ function JobSteps({
       footer={footer}
     >
       <StepBar step={STEP_NUMBER[step]} total={STEPS} />
+      <JobSafetyBar deliveryId={job.id} stage={status} />
       {stop && stopKind && <StopCard stop={stop} kind={stopKind} />}
       {stopKind && <PlaceNotes key={stopKind} deliveryId={job.id} stop={stopKind} />}
+      {stop && (
+        <ContactActions
+          deliveryId={job.id}
+          recipientName={stopKind === 'dropoff' ? stop.contactName : null}
+          onOpenChat={onOpenChat}
+        />
+      )}
       {waitingNotice}
       {error && <Notice tone="danger" text={errorMessage(error)} />}
 
@@ -433,6 +451,7 @@ function JobSteps({
         />
       ) : (
         <>
+          <ScanPanel custody={custody} error={error} onCameraChange={setScanning} />
           {(step === 'pick_up' || step === 'deliver') && (
             <TemperatureEntry
               temperature={job.parcel.temperature}
@@ -449,7 +468,7 @@ function JobSteps({
               onPress={() => void Linking.openURL(`tel:${settings.supportPhone}`)}
             />
           )}
-          {step === 'deliver' && check.kind !== 'breach' && (
+          {step === 'deliver' && check.kind !== 'breach' && !scanning && (
             <ProofOfDelivery draft={proof} onChange={changeProof} pinLocked={pinLocked} />
           )}
           {deliver.isPending && proof.kind === 'photo' && <Notice text={t('proof.uploading')} />}
@@ -487,13 +506,6 @@ function StopCard({ stop, kind }: { readonly stop: Stop; readonly kind: 'pickup'
           tone="primary"
           testID="job-navigate"
           onPress={navigate}
-        />
-        <IconButton
-          icon="phone"
-          label={t('job.callContact', { name: stop.contactName })}
-          caption={t('job.call')}
-          testID="job-call"
-          onPress={() => void Linking.openURL(`tel:${stop.contactPhone}`)}
         />
       </View>
     </Card>

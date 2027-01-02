@@ -18,12 +18,18 @@ export type SettingSection =
   | 'cold-chain-dispatch'
   | 'sign-in'
   | 'ai'
+  | 'incidents'
   | 'eta-watch'
   | 'seller-sla'
+  | 'scanning'
   | 'places'
   | 'forecasting'
   | 'quote-terms'
-  | 'integrity';
+  | 'integrity'
+  | 'payouts-instant'
+  | 'communications'
+  | 'merchant-api'
+  | 'safety';
 
 export type SettingCategory = 'pricing' | 'dispatch' | 'operations';
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';

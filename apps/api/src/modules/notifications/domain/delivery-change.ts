@@ -8,6 +8,10 @@ export const WEBHOOK_EVENT_TYPES = [
   'delivery.booked',
   'delivery.status-changed',
   'delivery.cancelled',
+  // Handoff 92: the incidents of the merchant's deliveries (from the incidents module).
+  'delivery.incident.opened',
+  'delivery.incident.resolved',
+  'delivery.incident.closed',
   // The delay watch (handoff 96): the delivery is predicted late, with the new time. Only
   // subscriptions that name it get it.
   'delivery.delayed',
@@ -61,8 +65,17 @@ export interface DeliveryChange {
     readonly predictedAt: Temporal.Instant;
     readonly lateMinutes: number;
   };
+  /** For `delivery.incident.*`: the incident's id, type code and outcome code (handoff 92). */
+  readonly incident?: IncidentFacts;
   /** A change to `DELIVERED` (package 109): how it was proved, as the wire names it. */
   readonly proof?: DeliveredProof;
+}
+
+/** What a `delivery.incident.*` webhook says of the incident: ids and codes, never its text. */
+export interface IncidentFacts {
+  readonly id: string;
+  readonly type: string;
+  readonly resolution?: string;
 }
 
 /** The proof on a `DELIVERED` body (package 109): never the PIN, photo or its reference. */
@@ -102,6 +115,7 @@ export interface WebhookBody {
     readonly status: string;
     readonly previousStatus?: string;
     readonly reason?: string;
+    readonly incident?: IncidentFacts;
     /** A `delivery.delayed` body: the due time, the new expected time and minutes late. */
     readonly dueAt?: string;
     readonly estimatedArrivalAt?: string;
@@ -123,6 +137,7 @@ export function webhookBody(marketId: MarketId, change: DeliveryChange): Webhook
       status: change.status,
       ...(change.previousStatus === undefined ? {} : { previousStatus: change.previousStatus }),
       ...(change.reason === undefined ? {} : { reason: change.reason }),
+      ...(change.incident === undefined ? {} : { incident: change.incident }),
       ...(change.delay === undefined
         ? {}
         : {

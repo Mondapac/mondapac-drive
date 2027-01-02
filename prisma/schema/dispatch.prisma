@@ -76,24 +76,24 @@ model DispatchJob {
 
 /// One offer of a delivery to one courier, in one round of its job.
 model DispatchOffer {
-  id         String    @id @db.Uuid
-  marketId   String    @map("market_id") @db.VarChar(8)
-  tenantId   String    @map("tenant_id")
-  jobId      String    @map("job_id") @db.Uuid
+  id            String    @id @db.Uuid
+  marketId      String    @map("market_id") @db.VarChar(8)
+  tenantId      String    @map("tenant_id")
+  jobId         String    @map("job_id") @db.Uuid
   /// The offer's place in its job, from 1: the order couriers were ranked and asked in.
-  sequence   Int
-  courierId  String    @map("courier_id") @db.Uuid
-  vehicle    String    @db.VarChar(16)
-  round      Int
-  status     String    @db.VarChar(16)
-  sentAt     DateTime  @map("sent_at") @db.Timestamptz(6)
-  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
-  answeredAt DateTime? @map("answered_at") @db.Timestamptz(6)
+  sequence      Int
+  courierId     String    @map("courier_id") @db.Uuid
+  vehicle       String    @db.VarChar(16)
+  round         Int
+  status        String    @db.VarChar(16)
+  sentAt        DateTime  @map("sent_at") @db.Timestamptz(6)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(6)
+  answeredAt    DateTime? @map("answered_at") @db.Timestamptz(6)
   /// The courier's ETA to the pickup when the offer went out (smart dispatch).
-  etaSeconds    Int?   @map("eta_seconds")
+  etaSeconds    Int?      @map("eta_seconds")
   /// A pay boost on the offer: percent of the earning, capped (minor units).
-  boostPercent  Int?   @map("boost_percent")
-  boostCapMinor Int?   @map("boost_cap_minor")
+  boostPercent  Int?      @map("boost_percent")
+  boostCapMinor Int?      @map("boost_cap_minor")
 
   job DispatchJob @relation(fields: [marketId, jobId], references: [marketId, id], onDelete: Restrict, onUpdate: Restrict)
 

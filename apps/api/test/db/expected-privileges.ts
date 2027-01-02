@@ -40,6 +40,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     extensions: [],
     agents: ['USAGE'],
     billing: ['USAGE'],
+    safety: ['USAGE'],
     delivery: ['USAGE'],
     identity: ['USAGE'],
     dispatch: ['USAGE'],
@@ -51,8 +52,11 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     reporting: ['USAGE'],
     places: ['USAGE'],
     integrity: ['USAGE'],
+    communications: ['USAGE'],
     settings: ['USAGE'],
+    incidents: ['USAGE'],
     forecasting: ['USAGE'],
+    merchant_api: ['USAGE'],
   },
   tables: {
     'platform.audit_log': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
@@ -124,6 +128,9 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     // Proof photos are append-only (20261026011000).
     'delivery.proof_photos': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    // Parcels and the custody log are append-only (20270101093000, package 93).
+    'delivery.parcels': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'delivery.custody_events': { table: ['INSERT', 'SELECT'], columnUpdate: ['lat', 'lng'] },
     'delivery.delivery_events': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     'delivery.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
     // 20261027050000 (handoff 35): DELETE for platform.inbox-retention.
@@ -446,6 +453,19 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
       columnUpdate: ['payouts_enabled', 'provider_state_at', 'updated_at'],
     },
     'payouts.provider_events': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    // 20270101097000 (package 97): cash-outs; amounts, destination and courier never change.
+    'payouts.instant_payouts': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: [
+        'attempts',
+        'last_error_code',
+        'provider_payout_id',
+        'status',
+        'transfer_id',
+        'updated_at',
+        'version',
+      ],
+    },
     // 20261216100300: the pay boost an assignment carried, append-only; 20261216120400 records
     // every assignment, with or without a boost, still append-only.
     'payouts.assignment_boosts': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
@@ -549,6 +569,83 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     'billing.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
     'billing.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    // Package 92: an incident changes only in its workflow columns; evidence and activity are
+    // append-only; the inbox is purged by the retention job.
+    'incidents.incidents': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: [
+        'adjusted_at',
+        'adjusted_by',
+        'adjustment_amount',
+        'adjustment_entry_id',
+        'closed_at',
+        'closed_by',
+        'credit_amount',
+        'credit_currency',
+        'credit_decided_at',
+        'credit_decided_by',
+        'credit_id',
+        'credit_proposed_by',
+        'credit_status',
+        'due_at',
+        'owner_id',
+        'resolution',
+        'resolution_note',
+        'resolved_at',
+        'resolved_by',
+        'status',
+        'updated_at',
+        'version',
+      ],
+    },
+    'incidents.evidence': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'incidents.activity': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'incidents.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
+    'incidents.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    // Handoff 90: masking sessions, chat, masked calls, reports and relays.
+    'communications.sessions': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: [
+        'closes_at',
+        'courier_account_id',
+        'pool_number',
+        'recipient_hash',
+        'updated_at',
+      ],
+    },
+    'communications.messages': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    'communications.calls': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['code_used_at', 'duration_seconds', 'ended_at', 'provider_call_id', 'status'],
+    },
+    'communications.reports': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['note', 'resolved_at', 'status'],
+    },
+    'communications.relays': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['closed_at', 'note', 'status'],
+    },
+    'communications.code_failures': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    'communications.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    // Package 104: key profiles are kept and only their scopes and limit change; idempotency
+    // keys get their first answer once and are deleted when expired or freed.
+    'merchant_api.key_profiles': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: ['requests_per_minute', 'scopes', 'updated_at', 'updated_by'],
+    },
+    'merchant_api.idempotency_keys': {
+      table: ['DELETE', 'INSERT', 'SELECT'],
+      columnUpdate: ['answer_body', 'answer_status', 'expires_at'],
+    },
+    // Package 91: courier safety. Alerts, check-ins, reports and zones are never deleted;
+    // contacts and positions are deleted by the courier and the retention sweep.
+    'safety.alerts': { table: ['INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
+    'safety.check_ins': { table: ['INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
+    'safety.reports': { table: ['INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
+    'safety.zones': { table: ['INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
+    'safety.contacts': { table: ['DELETE', 'INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
+    'safety.positions': { table: ['DELETE', 'INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
     // Package 71: reporting's read model; facts change by later events, courier pay is written once.
     'reporting.delivery_facts': {
       table: ['INSERT', 'SELECT'],

@@ -28,7 +28,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'operator',
-    seedVersion: 14,
+    seedVersion: 17,
     nameKey: 'identity.role.operator',
     permissionKeys: [
       'identity.admin-account.view',
@@ -65,11 +65,23 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       'settings.market.view',
       // Package 65: see the scheduled-delivery planner and its routes.
       'dispatch.route.view',
+      // Handoff 92: the incident and claims centre (credits above the threshold are approved by
+      // the Platform Administrator: protected).
+      'incidents.incident.view',
+      'incidents.incident.manage',
+      'incidents.credit.propose',
+      'incidents.report.view',
       // Package 94: address memory and geofence figures; hide notes, remove codes and pins.
       'places.place.view',
       'places.place.manage',
       // Handoff 100: the demand forecast, gaps, open shifts and the forecast's accuracy.
       'forecasting.forecast.view',
+      // Package 90: chat transcripts and reported messages.
+      'communications.transcript.view',
+      'communications.report.manage',
+      // Package 91: courier safety alerts and reports (with the courier's emergency contact).
+      'safety.alert.view',
+      'safety.alert.respond',
     ],
   },
   {
@@ -79,7 +91,7 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
     scope: 'platform',
     kind: 'default',
     seedCode: 'dispatcher',
-    seedVersion: 12,
+    seedVersion: 15,
     nameKey: 'identity.role.dispatcher',
     permissionKeys: [
       'identity.courier-account.view',
@@ -114,11 +126,24 @@ export const PLATFORM_ROLES_SEED: readonly SeededRole[] = [
       // Package 65: plan scheduled deliveries into routes, name their couriers, release them.
       'dispatch.route.view',
       'dispatch.route.plan',
+      // Handoff 92: incidents on the road and at the door (they read credit amounts, never
+      // propose or approve one, and never adjust pay).
+      'incidents.incident.view',
+      'incidents.incident.manage',
       // Package 94: read address memory (a delivery's stops, low-confidence addresses).
       'places.place.view',
       // Handoff 100: the demand forecast, and open shifts for gig couriers from its gaps.
       'forecasting.forecast.view',
       'forecasting.open-shift.manage',
+      // Package 90: chat, its transcript, reports and calls a dispatcher must relay.
+      'communications.transcript.view',
+      'communications.chat.dispatch',
+      'communications.report.manage',
+      'communications.relay.manage',
+      // Package 91: courier safety alerts, reports and unsafe zones.
+      'safety.alert.view',
+      'safety.alert.respond',
+      'safety.zone.manage',
     ],
   },
 ];

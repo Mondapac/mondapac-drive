@@ -405,6 +405,49 @@
     }
   },
   {
+    "type": "incidents.credit-approved.v1",
+    "aggregateType": "incident-credit",
+    "fields": {
+      "creditId": "id",
+      "incidentId": "id",
+      "deliveryId": "id",
+      "merchantId": "id",
+      "amount": "integer"
+    }
+  },
+  {
+    "type": "incidents.incident-closed.v1",
+    "aggregateType": "incident",
+    "fields": {
+      "incidentId": "id",
+      "type": "enumOf(damaged|missing-item|not-received|late|cold-chain-breach|courier-conduct|recipient-conduct|vehicle-accident|safety)",
+      "deliveryId": "optional(id)",
+      "merchantId": "optional(id)"
+    }
+  },
+  {
+    "type": "incidents.incident-opened.v1",
+    "aggregateType": "incident",
+    "fields": {
+      "incidentId": "id",
+      "type": "enumOf(damaged|missing-item|not-received|late|cold-chain-breach|courier-conduct|recipient-conduct|vehicle-accident|safety)",
+      "deliveryId": "optional(id)",
+      "merchantId": "optional(id)",
+      "source": "enumOf(panel|courier|merchant|tracking)"
+    }
+  },
+  {
+    "type": "incidents.incident-resolved.v1",
+    "aggregateType": "incident",
+    "fields": {
+      "incidentId": "id",
+      "type": "enumOf(damaged|missing-item|not-received|late|cold-chain-breach|courier-conduct|recipient-conduct|vehicle-accident|safety)",
+      "deliveryId": "optional(id)",
+      "merchantId": "optional(id)",
+      "resolution": "enumOf(credit|no-credit)"
+    }
+  },
+  {
     "type": "payouts.line-failed.v1",
     "aggregateType": "payout-line",
     "fields": {
