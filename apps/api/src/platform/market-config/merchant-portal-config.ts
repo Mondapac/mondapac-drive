@@ -21,6 +21,8 @@ export const merchantPortalSchema = z.strictObject({
     billing: z.boolean(),
   }),
   maxImportRows: z.number().int().min(1).max(1000),
+  /** Rows one store may import an hour, dry runs included. */
+  importRowsPerHour: z.number().int().min(1).max(100_000),
   verifyLinkHours: z.number().int().min(1).max(72),
   inviteLinkHours: z.number().int().min(1).max(168),
   maxTeamMembers: z.number().int().min(1).max(200),
@@ -47,6 +49,7 @@ export const MERCHANT_PORTAL_CLOSED: MerchantPortalConfig = Object.freeze({
     billing: false,
   }),
   maxImportRows: 200,
+  importRowsPerHour: 2000,
   verifyLinkHours: 24,
   inviteLinkHours: 72,
   maxTeamMembers: 20,

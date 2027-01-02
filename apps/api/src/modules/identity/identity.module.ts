@@ -1,3 +1,4 @@
+import { API_KEY_PROFILES } from '../../platform/api-key-policy';
 import { Module, type FactoryProvider, type InjectionToken } from '@nestjs/common';
 import type { Clock } from '@mondapac-drive/shared-kernel';
 import {
@@ -83,8 +84,10 @@ import {
   AcceptMerchantInvitation,
   MerchantSignUp,
   VerifyMerchantEmail,
+  PurgeStaleSignUps,
   ViewPortalConfig,
 } from './application/use-cases/portal-onboarding.use-case';
+import { purgeStaleSignUpsJob } from './presentation/jobs/purge-stale-sign-ups.job';
 import {
   ChangeTeamRole,
   InviteTeamMember,
@@ -104,6 +107,7 @@ import {
   ApproveMerchant,
   DeclineMerchant,
   InviteMerchantOwner,
+  ResetPortalSecondFactor,
   ListMerchantsForReview,
 } from './application/use-cases/portal-review.use-case';
 import { SendMerchantNoticeMail } from './application/use-cases/send-merchant-notice-mail.use-case';
@@ -211,6 +215,7 @@ import { identityMailSubscriptions } from './presentation/subscribers/mail.subsc
  * same port.
  */
 const PORT = {
+  apiKeyProfiles: API_KEY_PROFILES,
   unitOfWork: UNIT_OF_WORK,
   accounts: ACCOUNT_REPOSITORY,
   adminAccounts: ADMIN_ACCOUNT_READER,
@@ -455,6 +460,7 @@ function useCaseProvider<D, U>(
       clock: true,
       policy: true,
       ids: true,
+      hasher: true,
     }),
     useCaseProvider(ConfirmPortalSecondFactor, {
       unitOfWork: true,
@@ -680,6 +686,7 @@ function useCaseProvider<D, U>(
       policy: true,
       clock: true,
       ids: true,
+      apiKeyProfiles: true,
     }),
     useCaseProvider(RevokePortalApiKey, {
       unitOfWork: true,
@@ -715,6 +722,8 @@ function useCaseProvider<D, U>(
       invitations: true,
       throttles: true,
       keys: true,
+      factors: true,
+      challenges: true,
     }),
     useCaseProvider(ApproveMerchant, {
       unitOfWork: true,
@@ -735,6 +744,8 @@ function useCaseProvider<D, U>(
       invitations: true,
       throttles: true,
       keys: true,
+      factors: true,
+      challenges: true,
     }),
     useCaseProvider(DeclineMerchant, {
       unitOfWork: true,
@@ -755,6 +766,8 @@ function useCaseProvider<D, U>(
       invitations: true,
       throttles: true,
       keys: true,
+      factors: true,
+      challenges: true,
     }),
     useCaseProvider(InviteMerchantOwner, {
       unitOfWork: true,
@@ -775,6 +788,30 @@ function useCaseProvider<D, U>(
       invitations: true,
       throttles: true,
       keys: true,
+      factors: true,
+      challenges: true,
+    }),
+    useCaseProvider(ResetPortalSecondFactor, {
+      unitOfWork: true,
+      accounts: true,
+      grants: true,
+      effectiveKeys: true,
+      merchants: true,
+      memberships: true,
+      sessions: true,
+      sessionTokens: true,
+      audit: true,
+      policy: true,
+      clock: true,
+      ids: true,
+      roles: true,
+      assignments: true,
+      outbox: true,
+      invitations: true,
+      throttles: true,
+      keys: true,
+      factors: true,
+      challenges: true,
     }),
     useCaseProvider(SendMerchantNoticeMail, {
       unitOfWork: true,
@@ -782,6 +819,13 @@ function useCaseProvider<D, U>(
       composer: true,
       transport: true,
       policy: true,
+    }),
+    useCaseProvider(PurgeStaleSignUps, {
+      unitOfWork: true,
+      merchants: true,
+      audit: true,
+      policy: true,
+      clock: true,
     }),
     useCaseProvider(ViewPortalConfig, {
       policy: true,
@@ -1387,10 +1431,11 @@ function useCaseProvider<D, U>(
     },
     registerJobsFrom(
       'identity',
-      [PurgeExpired, SeedRoles],
-      (purge: PurgeExpired, seedRoles: SeedRoles) => [
+      [PurgeExpired, SeedRoles, PurgeStaleSignUps],
+      (purge: PurgeExpired, seedRoles: SeedRoles, stale: PurgeStaleSignUps) => [
         purgeExpiredJob(purge),
         seedRolesJob(seedRoles),
+        purgeStaleSignUpsJob(stale),
       ],
     ),
     registerSubscriptionsFrom(

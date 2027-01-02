@@ -73,7 +73,7 @@ export type IdentityMail =
        */
       readonly template: 'second-factor-changed';
       readonly population: Population;
-      readonly change: 'replaced' | 'reset' | 'locked';
+      readonly change: 'activated' | 'replaced' | 'reset' | 'locked';
       /** When it changed: written in the Market's time zone and locale. */
       readonly changedAt: Temporal.Instant;
     };

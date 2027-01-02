@@ -439,6 +439,14 @@ export const MerchantReviewedAudit = defineAuditAction({
   after: { state: auditField.enumOf(MERCHANT_STATES) },
 });
 
+/** A sign-up nobody verified was deleted: replaced by a newer one, or purged. */
+export const MerchantSignUpDiscardedAudit = defineAuditAction({
+  action: 'identity.merchant.sign-up-discarded',
+  targetType: 'identity.merchant',
+  actors: ['anonymous', 'system'],
+  after: { state: auditField.enumOf(MERCHANT_STATES), boundSubjectId: auditField.id() },
+});
+
 /** The owner changed the store's name or phone. Never the values. */
 export const MerchantProfileUpdatedAudit = defineAuditAction({
   action: 'identity.merchant.profile-updated',
@@ -499,4 +507,5 @@ export const IDENTITY_AUDIT_ACTIONS: readonly AuditActionDefinition[] = Object.f
   MerchantProfileUpdatedAudit,
   MerchantTeamChangedAudit,
   PortalSecondFactorAudit,
+  MerchantSignUpDiscardedAudit,
 ]);

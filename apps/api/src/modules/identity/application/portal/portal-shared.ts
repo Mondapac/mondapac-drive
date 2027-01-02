@@ -5,12 +5,17 @@ import type {
   MarketContext,
   Temporal,
 } from '@mondapac-drive/shared-kernel';
+import type { AuditWriter } from '../../../../platform/audit/audit-writer';
 import type { OutboxWriter } from '../../../../platform/events/outbox-writer';
+import { MerchantSignUpDiscardedAudit } from '../../domain/audit';
 import type { Account } from '../../domain/account';
 import { MerchantNoticeRequested, type MerchantNotice } from '../../domain/events';
 import { OneTimeLink } from '../../domain/one-time-link';
 import type { AccountRepository } from '../ports/account.repository';
-import type { MerchantMembershipRepository } from '../ports/merchant.repository';
+import type {
+  MerchantMembershipRepository,
+  MerchantRepository,
+} from '../ports/merchant.repository';
 import type { OneTimeLinkRepository } from '../ports/one-time-link.repository';
 import type { RoleAssignmentRepository, RoleRepository } from '../ports/role.repository';
 import { PORTAL_ROLE_CODES, type PortalRoleCode } from '../../contracts/portal-keys';
@@ -127,3 +132,27 @@ export const activeOwners = (members: readonly PortalMember[]): PortalMember[] =
       member.account.state.status === 'active' &&
       member.account.isEmailVerified,
   );
+
+/**
+ * Deletes a sign-up nobody verified, in the caller's unit, and audits it. False, and nothing
+ * deleted, when the store is not one ({@link MerchantRepository.discardSignUp}).
+ */
+export async function discardStaleSignUp(
+  deps: {
+    readonly merchants: Pick<MerchantRepository, 'findById' | 'discardSignUp'>;
+    readonly audit: AuditWriter;
+  },
+  context: CallContext,
+  merchantId: Id<'Merchant'>,
+): Promise<boolean> {
+  const { market } = context;
+  const merchant = await deps.merchants.findById(market, merchantId);
+  if (merchant === null || !(await deps.merchants.discardSignUp(market, merchantId))) return false;
+  await deps.audit.record(
+    context,
+    MerchantSignUpDiscardedAudit.entry(merchantId, {
+      after: { state: merchant.state.state, boundSubjectId: merchantId },
+    }),
+  );
+  return true;
+}

@@ -63,6 +63,7 @@ export const MAIL_KEYS = [
   'identity.mail.verify-email.merchant-user.action',
   'identity.mail.second-factor-changed.merchant-user.subject',
   'identity.mail.second-factor-changed.merchant-user.heading',
+  'identity.mail.second-factor-changed.merchant-user.body.activated',
   'identity.mail.second-factor-changed.merchant-user.body.replaced',
   'identity.mail.second-factor-changed.merchant-user.body.reset',
   'identity.mail.second-factor-changed.merchant-user.body.locked',

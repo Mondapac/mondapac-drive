@@ -30,10 +30,11 @@ import {
 } from './application/use-cases/api-access.use-case';
 import { ListKeyProfiles, SetKeyProfile } from './application/use-cases/key-profiles.use-case';
 import { IssueDeliveryTrackingLink } from './application/use-cases/tracking-link.use-case';
+import { DefaultKeyProfiles } from './infrastructure/default-key-profiles';
 import { MERCHANT_API_PERMISSIONS } from './contracts/permissions';
 import { MERCHANT_API_AUDIT_ACTIONS } from './domain/audit-actions';
 import { merchantApiProviders } from './infrastructure/merchant-api-providers';
-import { API_KEY_POLICY } from '../../platform/api-key-policy';
+import { API_KEY_POLICY, API_KEY_PROFILES } from '../../platform/api-key-policy';
 import { MerchantApiKeyPolicy } from './presentation/api-key-policy.adapter';
 import { registerJobsFrom } from '../../platform/scheduler/job-registry';
 import { idempotencyPurgeJob } from './presentation/jobs/merchant-api.jobs';
@@ -113,7 +114,13 @@ function useCase<U>(
       inject: [AuthoriseApiCall],
       useFactory: (authorise: AuthoriseApiCall) => new MerchantApiKeyPolicy(authorise),
     },
+    {
+      provide: API_KEY_PROFILES,
+      inject: [KEY_PROFILES, CLOCK],
+      useFactory: (profiles: KeyProfileRepository, clock: Clock) =>
+        new DefaultKeyProfiles(profiles, clock),
+    },
   ],
-  exports: [API_KEY_POLICY],
+  exports: [API_KEY_POLICY, API_KEY_PROFILES],
 })
 export class MerchantApiModule {}

@@ -3,7 +3,12 @@ import { err, ok } from '@mondapac-drive/shared-kernel';
 import type { CallContext, IdGenerator, Result } from '@mondapac-drive/shared-kernel';
 import type { AuditWriter } from '../../../../platform/audit/audit-writer';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
+import type { Account } from '../../domain/account';
 import { PortalSecondFactorAudit } from '../../domain/audit';
+import { MAX_PASSWORD_BYTES } from '../../domain/password-policy';
+import { blockAfterFailure, reservationVerdict } from '../../domain/throttle';
+import type { PasswordHasher, PasswordHasherBusy } from '../ports/password-hasher';
+import type { ThrottleCounter } from '../ports/throttle.repository';
 import { encodeBase32, otpauthUri } from '../../domain/otpauth';
 import { displayRecoveryCode } from '../../domain/recovery-code';
 import { SecondFactor } from '../../domain/second-factor';
@@ -33,6 +38,10 @@ export interface StartPortalSecondFactorOutput {
 }
 
 export type StartPortalSecondFactorFailure =
+  | { readonly code: 'password.current-incorrect' }
+  | { readonly code: 'request.throttled'; readonly retryAfterSeconds: number }
+  | PasswordHasherBusy
+  | { readonly code: 'access.unavailable' }
   | { readonly code: 'second-factor.unavailable' }
   | { readonly code: 'second-factor.already-active' }
   | { readonly code: 'access.denied' };
@@ -40,15 +49,25 @@ export type StartPortalSecondFactorFailure =
 export interface StartPortalSecondFactorDependencies extends SignedInFactorDependencies {
   readonly policy: IdentityMarketPolicy;
   readonly ids: IdGenerator;
+  readonly hasher: PasswordHasher;
+}
+
+export interface StartPortalSecondFactorInput {
+  /** The current password: a stolen session alone must not bind an authenticator. */
+  readonly password: string;
+  /** The client's address, for the sign-in counters. */
+  readonly origin: string;
 }
 
 /**
  * A signed-in portal person starts enrolling an authenticator app (package 106). Rule
- * `own-resources`: their own account only. Refused while the Market's setting is `off`, and over
- * an active factor (remove it first). A stale pending factor gives way to the new one.
+ * `own-resources`: their own account only. The current password is required and a wrong one
+ * counts on the sign-in counters, as a password change does (HF1). Refused while the Market's
+ * setting is `off`, and over an active factor (remove it first). A stale pending factor gives way
+ * to the new one.
  */
 export class StartPortalSecondFactor extends UseCase<
-  Record<string, never>,
+  StartPortalSecondFactorInput,
   StartPortalSecondFactorOutput,
   StartPortalSecondFactorFailure
 > {
@@ -66,6 +85,7 @@ export class StartPortalSecondFactor extends UseCase<
 
   protected async handle(
     context: CallContext,
+    input: StartPortalSecondFactorInput,
   ): Promise<Result<StartPortalSecondFactorOutput, StartPortalSecondFactorFailure>> {
     const { market, actor } = context;
     if (actor.kind !== 'authenticated' || actor.population !== 'merchant-user') {
@@ -81,6 +101,8 @@ export class StartPortalSecondFactor extends UseCase<
       { readOnly: true },
     );
     if (!account.ok || account.value === null) return err({ code: 'access.denied' });
+    const refused = await this.checkPassword(context, account.value, input);
+    if (refused !== null) return err(refused);
     const email = account.value.state.email.typed;
     const secret = this.deps.secrets.newSecret();
     let sealed: string;
@@ -122,6 +144,76 @@ export class StartPortalSecondFactor extends UseCase<
         return ok({ code: 'second-factor-enrolment-started', ...shown });
       },
     );
+  }
+
+  /**
+   * Null when the password is the account's. Reserved on the sign-in counters before the hash,
+   * verified outside any unit; a wrong one stays counted and blocks at the limit (6.8).
+   */
+  private async checkPassword(
+    context: CallContext,
+    account: Account,
+    input: StartPortalSecondFactorInput,
+  ): Promise<StartPortalSecondFactorFailure | null> {
+    const { market } = context;
+    const { throttles, keys, policy, unitOfWork, clock } = this.deps;
+    if (Buffer.byteLength(input.password, 'utf8') > MAX_PASSWORD_BYTES) {
+      return { code: 'password.current-incorrect' };
+    }
+    const rules = policy.signInThrottles(market);
+    const address = account.state.email.normalized;
+    const accountKey = keys.account(market, 'merchant-user', address);
+    const counters: readonly ThrottleCounter[] = [
+      {
+        kind: 'sign-in.account-origin',
+        keyHash: keys.accountOrigin(market, 'merchant-user', address, input.origin),
+        accountKey,
+        rule: rules.accountOrigin,
+      },
+      { kind: 'sign-in.account', keyHash: accountKey, accountKey, rule: rules.account },
+      {
+        kind: 'sign-in.origin',
+        keyHash: keys.origin(market, input.origin),
+        accountKey: null,
+        rule: rules.origin,
+      },
+    ];
+    const reserved = await unitOfWork.run(market, async () => {
+      const now = clock.now();
+      const reservations = await throttles.reserve(market, counters, now);
+      return ok(
+        reservations.map((reservation, index) => ({ reservation, rule: counters[index]!.rule })),
+      );
+    });
+    if (!reserved.ok) return { code: 'access.unavailable' };
+    const verdict = reservationVerdict(reserved.value, clock.now());
+    if (!verdict.allowed) {
+      return { code: 'request.throttled', retryAfterSeconds: verdict.retryAfterSeconds };
+    }
+    const verified = await this.deps.hasher.verify(
+      input.password,
+      account.state.credential.passwordHash,
+    );
+    const matches = verified.ok && verified.value.matches;
+    await unitOfWork.run(market, async () => {
+      // A busy hasher tried nothing: the attempt is given back, as is a right password's.
+      if (matches || !verified.ok) {
+        await throttles.release(
+          market,
+          reserved.value.map((r) => r.reservation),
+        );
+      } else {
+        const now = clock.now();
+        const blocks = reserved.value.flatMap(({ reservation, rule }) => {
+          const until = blockAfterFailure(reservation, rule, now);
+          return until === null ? [] : [{ reservation, until }];
+        });
+        if (blocks.length > 0) await throttles.block(market, blocks);
+      }
+      return ok(undefined);
+    });
+    if (!verified.ok) return verified.error;
+    return matches ? null : { code: 'password.current-incorrect' };
   }
 }
 

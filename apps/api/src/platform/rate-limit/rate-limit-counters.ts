@@ -19,6 +19,9 @@ export const SUBJECT_LIMIT_WINDOWS = Object.freeze({
   'communications-message': 600,
   // The requests of one merchant API key (public API v1, package 104).
   'merchant-api-key': 60,
+  // A store's portal: rows it imports an hour, and its quotes and bookings a minute (106).
+  'merchant-portal-import': 3600,
+  'merchant-portal-request': 60,
 } as const);
 export type SubjectLimitClass = keyof typeof SUBJECT_LIMIT_WINDOWS;
 
@@ -46,7 +49,7 @@ export interface RateLimitCount {
  * cannot be read or written rejects; the guard then fails closed.
  */
 export interface RateLimitCounters {
-  consume(limitClass: CountedClass, key: string): Promise<RateLimitCount>;
+  consume(limitClass: CountedClass, key: string, points?: number): Promise<RateLimitCount>;
 }
 
 /** Nest token of the {@link RateLimitCounters}. */

@@ -73,6 +73,79 @@ function restoreMerchant(row: {
 export class PrismaMerchantRepository implements MerchantRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  async listUnverifiedSignUps(
+    market: MarketContext,
+    before: Temporal.Instant,
+    limit: number,
+  ): Promise<Id<'Merchant'>[]> {
+    const tx = this.prisma.tx(market);
+    const stores = await tx.identityMerchant.findMany({
+      where: {
+        marketId: market.marketId,
+        signupSource: 'self',
+        state: { in: ['pending-verification', 'declined'] },
+        createdAt: { lt: toDate(before) },
+      },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+    });
+    const ids: Id<'Merchant'>[] = [];
+    // A declined store whose owner verified stays: its reason is theirs to read.
+    for (const { id } of stores) {
+      if (ids.length === limit) break;
+      if ((await this.verifiedPeople(market, id)) === 0) ids.push(id as Id<'Merchant'>);
+    }
+    return ids;
+  }
+
+  async discardSignUp(market: MarketContext, id: Id<'Merchant'>): Promise<boolean> {
+    const tx = this.prisma.tx(market);
+    const { marketId } = market;
+    const store = await tx.identityMerchant.findFirst({
+      where: {
+        marketId,
+        id,
+        signupSource: 'self',
+        state: { in: ['pending-verification', 'declined'] },
+      },
+      select: { id: true },
+    });
+    if (store === null || (await this.verifiedPeople(market, id)) > 0) return false;
+    const members = await tx.identityMerchantMembership.findMany({
+      where: { marketId, merchantId: id },
+      select: { accountId: true },
+    });
+    const accountIds = members.map((member) => member.accountId);
+    await tx.identityInvitation.deleteMany({ where: { marketId, merchantId: id } });
+    await tx.identitySession.deleteMany({ where: { marketId, merchantId: id } });
+    await tx.identityRoleAssignment.deleteMany({
+      where: { marketId, accountId: { in: accountIds } },
+    });
+    await tx.identityMerchantMembership.deleteMany({
+      where: { marketId, accountId: { in: accountIds } },
+    });
+    // Credentials, links, factors and challenges cascade with the account.
+    await tx.identityAccount.deleteMany({ where: { marketId, id: { in: accountIds } } });
+    await tx.identityMerchant.deleteMany({ where: { marketId, id } });
+    return true;
+  }
+
+  private async verifiedPeople(market: MarketContext, merchantId: string): Promise<number> {
+    const tx = this.prisma.tx(market);
+    const members = await tx.identityMerchantMembership.findMany({
+      where: { marketId: market.marketId, merchantId },
+      select: { accountId: true },
+    });
+    return tx.identityAccount.count({
+      where: {
+        marketId: market.marketId,
+        id: { in: members.map((member) => member.accountId) },
+        population: 'merchant-user',
+        emailVerifiedAt: { not: null },
+      },
+    });
+  }
+
   async findById(market: MarketContext, id: Id<'Merchant'>): Promise<Merchant | null> {
     const row = await this.prisma.tx(market).identityMerchant.findFirst({
       where: { marketId: market.marketId, id },

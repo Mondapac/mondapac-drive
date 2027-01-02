@@ -1,3 +1,4 @@
+import type { ApiKeyProfiles } from '../../../../platform/api-key-policy';
 import { err, ok } from '@mondapac-drive/shared-kernel';
 import type {
   CallContext,
@@ -287,6 +288,10 @@ export type IssuePortalApiKeyFailure =
   | { readonly code: 'api-key.limit' }
   | PortalKeyFailure;
 
+export interface IssuePortalApiKeyDependencies extends PortalAccountDependencies {
+  readonly apiKeyProfiles: ApiKeyProfiles;
+}
+
 /** A store owner issues a key of their own store, as an operator's issue does (package 106). */
 export class IssuePortalApiKey extends UseCase<
   { readonly label: string },
@@ -300,7 +305,7 @@ export class IssuePortalApiKey extends UseCase<
 
   constructor(
     gate: UseCaseGate,
-    private readonly deps: PortalAccountDependencies,
+    private readonly deps: IssuePortalApiKeyDependencies,
   ) {
     super(gate);
   }
@@ -350,6 +355,11 @@ export class IssuePortalApiKey extends UseCase<
             now,
           });
           await this.deps.sessions.add(market, session, issued.tokenHash);
+          // A managed key: the Market's API switch and limit hold on the older routes too.
+          await this.deps.apiKeyProfiles.createDefault(context, {
+            keyId: session.id,
+            merchantId: actor.merchantId,
+          });
           await this.deps.audit.record(
             context,
             ApiKeyIssuedAudit.entry(session.id, {

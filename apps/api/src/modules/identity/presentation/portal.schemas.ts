@@ -12,6 +12,7 @@ const code = text(64);
 
 export const signInBody = z.strictObject({ email, password });
 export const secondFactorSignInBody = z.strictObject({ challengeId: token, code });
+export const passwordBody = z.strictObject({ password });
 export const codeBody = z.strictObject({ code });
 export const emailBody = z.strictObject({ email });
 export const resetBody = z.strictObject({ token, password });

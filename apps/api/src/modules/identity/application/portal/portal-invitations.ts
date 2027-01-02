@@ -28,8 +28,8 @@ export type PortalInvitationRefusal =
 
 /**
  * Issues a `merchant-user` invitation in the caller's unit (package 106): the mail counted, then
- * one pending invitation per address. An earlier one of the same store is replaced (so inviting
- * again sends a new link); another store's is replaced only once it is stale.
+ * one pending invitation per store and address. An earlier one of the same store is replaced (so
+ * inviting again sends a new link); another store's is never seen or touched.
  */
 export async function issuePortalInvitation(
   deps: PortalInvitationDependencies,
@@ -44,7 +44,6 @@ export async function issuePortalInvitation(
 ): Promise<Result<Invitation, PortalInvitationRefusal>> {
   const { market } = context;
   const now = deps.clock.now();
-  const lifetime = deps.policy.invitationLifetimeMinutes(market, 'merchant-user')!;
   const budget = await reserveInvitationMail(
     deps,
     market,
@@ -60,11 +59,9 @@ export async function issuePortalInvitation(
     market,
     'merchant-user',
     input.email.normalized,
+    input.merchantId,
   );
   if (pending !== null) {
-    if (pending.state.merchantId !== input.merchantId && !pending.replaceableAt(now, lifetime)) {
-      return err({ code: 'invitation.already-pending' });
-    }
     pending.revoke(now);
     await deps.invitations.save(market, pending);
     await deps.outbox.append(context, pending.pendingEvents);

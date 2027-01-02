@@ -1,4 +1,4 @@
-import type { Id, MarketContext } from '@mondapac-drive/shared-kernel';
+import type { Id, MarketContext, Temporal } from '@mondapac-drive/shared-kernel';
 import type { Merchant, MerchantMembership, MerchantStateCode } from '../../domain/merchant';
 
 /**
@@ -18,6 +18,20 @@ export interface MerchantRepository {
 
   /** Stores a changed merchant at the version read; otherwise throws `StaleAggregateError`. */
   save(market: MarketContext, merchant: Merchant): Promise<void>;
+
+  /** Stores of a sign-up nobody verified, created before `before`, by id. */
+  listUnverifiedSignUps(
+    market: MarketContext,
+    before: Temporal.Instant,
+    limit: number,
+  ): Promise<Id<'Merchant'>[]>;
+
+  /**
+   * Deletes a self-signed store that is `pending-verification` or `declined` and whose people
+   * never verified an address, with its accounts, memberships, assignments, invitations and
+   * sessions. False, and nothing deleted, for any other store.
+   */
+  discardSignUp(market: MarketContext, id: Id<'Merchant'>): Promise<boolean>;
 }
 
 export interface MerchantMembershipRepository {

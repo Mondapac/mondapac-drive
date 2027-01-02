@@ -78,17 +78,21 @@ export class SendSecondFactorMail extends UseCase<
     // The changes the holder is mailed about (3.6: swap and reset; 6.8, HF2: the lock).
     const mailed = change === 'replaced' || change === 'reset' || change === 'locked';
 
-    const loaded = mailed
-      ? await unitOfWork.run(
-          market,
-          async () => ok(await accounts.findById(market, input.accountId as Id<'Account'>)),
-          { readOnly: true },
-        )
-      : ok(null);
+    // Activation is mailed to a store's person only (an admin activates during enrolment).
+    const loaded =
+      mailed || change === 'activated'
+        ? await unitOfWork.run(
+            market,
+            async () => ok(await accounts.findById(market, input.accountId as Id<'Account'>)),
+            { readOnly: true },
+          )
+        : ok(null);
     if (!loaded.ok) throw new Error('send-second-factor-mail: the read unit failed');
     const account = loaded.value;
+    const portalActivation =
+      change === 'activated' && account?.state.population === 'merchant-user';
 
-    if (account !== null && mailed) {
+    if (account !== null && (mailed || portalActivation)) {
       const composed = this.deps.composer.compose(market, {
         template: 'second-factor-changed',
         population: account.state.population,
@@ -109,7 +113,7 @@ export class SendSecondFactorMail extends UseCase<
     if (!marked.ok) throw new Error('send-second-factor-mail: the inbox unit failed');
     const output: SendSecondFactorMailOutput = !marked.value.handled
       ? { code: 'second-factor-mail.already-handled' }
-      : !mailed
+      : !mailed && !portalActivation
         ? { code: 'second-factor-mail.skipped', reason: 'change.silent' }
         : account === null
           ? { code: 'second-factor-mail.skipped', reason: 'account.gone' }

@@ -35,6 +35,8 @@ export interface InvitationRepository {
     market: MarketContext,
     kind: InvitationKind,
     emailNormalized: string,
+    /** A store's invitation is one per store and address; null for the other kinds. */
+    merchantId?: Id<'Merchant'> | null,
   ): Promise<Invitation | null>;
 
   /**

@@ -1,7 +1,7 @@
 -- Safety: a blocked statement fails instead of queueing.
 SET lock_timeout = '5s';
 
--- Reverses 20270101109980_settings_merchant_portal_section by removing `merchant-portal` alone. Fails while a
+-- Reverses 20270102091120_settings_merchant_portal_section by removing `merchant-portal` alone. Fails while a
 -- change of the section exists: changes are never deleted.
 DO $section$
 DECLARE

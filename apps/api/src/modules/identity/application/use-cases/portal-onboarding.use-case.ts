@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Logger } from '@nestjs/common';
-import { err, ok } from '@mondapac-drive/shared-kernel';
+import { err, ok, Temporal } from '@mondapac-drive/shared-kernel';
 import type { CallContext, Clock, Id, IdGenerator, Result } from '@mondapac-drive/shared-kernel';
 import type { AuditWriter } from '../../../../platform/audit/audit-writer';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
@@ -33,7 +33,11 @@ import {
 import { RoleAssignment } from '../../domain/role';
 import { reservationVerdict } from '../../domain/throttle';
 import type { FieldProblem } from '../field-problem';
-import { recordMerchantNotice, requestVerifyLink } from '../portal/portal-shared';
+import {
+  discardStaleSignUp,
+  recordMerchantNotice,
+  requestVerifyLink,
+} from '../portal/portal-shared';
 import type { AccountRepository } from '../ports/account.repository';
 import type { CommonPasswordList } from '../ports/common-password-list';
 import type { IdentityMarketPolicy } from '../ports/identity-market-policy';
@@ -105,9 +109,9 @@ const signUpOpen = (portal: MerchantPortalConfig): boolean =>
 /**
  * An outside store signs itself up (package 106). Rule `anonymous`, in the `approval` and `open`
  * sign-up modes only. The answer is the same whether or not the address has an account: a
- * verified owner is mailed that someone tried; an unverified one is replaced by the newer
- * sign-up (nobody proved the address yet) and mailed a new link. The password is hashed on every
- * path, so the paths cost alike. A new sign-up creates the store `pending-verification`, its
+ * verified owner is mailed that someone tried; while an unverified one's link lives, nothing
+ * changes; once it expired (or the store was declined unverified) the stale sign-up is deleted
+ * and this one starts afresh. The password is hashed on every path, so the paths cost alike. A new sign-up creates the store `pending-verification`, its
  * integration account, the owner's unverified account, the membership and the owner's role.
  */
 export class MerchantSignUp extends UseCase<
@@ -209,25 +213,25 @@ export class MerchantSignUp extends UseCase<
             await recordMerchantNotice(this.deps, context, accountId, 'sign-up-attempted', now);
             return ok('notified');
           }
+          // Nobody proved the address yet. While the mailed link lives, a newer sign-up
+          // changes nothing, so it cannot take over the pending one; after that the stale
+          // sign-up is deleted and this one starts afresh.
           const membership = await this.deps.memberships.findActiveByAccount(market, accountId);
-          const merchant =
-            membership === null
-              ? null
-              : await this.deps.merchants.findById(market, membership.merchantId);
-          if (merchant === null || merchant.state.state !== 'pending-verification') {
+          if (membership === null) return ok('ignored');
+          const merchant = await this.deps.merchants.findById(market, membership.merchantId);
+          if (merchant === null) return ok('ignored');
+          if (merchant.state.state === 'pending-verification') {
+            const link = await this.deps.links.findFor(market, accountId, 'verify-email');
+            const status = link?.statusAt(now);
+            const unsentUntil = merchant.state.createdAt.add({ hours: portal.verifyLinkHours });
+            const live =
+              status === 'issued' ||
+              (status === 'requested' && Temporal.Instant.compare(now, unsentUntil) < 0);
+            if (live) return ok('pending');
+          }
+          if (!(await discardStaleSignUp(this.deps, context, membership.merchantId))) {
             return ok('ignored');
           }
-          existing.renewPortalCredential({
-            displayName: displayName.value,
-            passwordHash: hashed.value,
-            verified: false,
-            now,
-          });
-          await this.deps.accounts.save(market, existing);
-          merchant.edit({ name: name.value, contactPhone: phone, businessNumber });
-          await this.deps.merchants.save(market, merchant);
-          await requestVerifyLink(this.deps, context, accountId, now);
-          return ok('replaced');
         }
 
         const system = await this.deps.roles.findSystemRole(market, 'merchant');
@@ -267,7 +271,8 @@ export class MerchantSignUp extends UseCase<
           [account, owner],
         ] as const) {
           const added = await this.deps.accounts.add(market, each);
-          if (!added.ok) throw new Error('MerchantSignUp: the account was refused');
+          // A concurrent sign-up of the same address: roll back and let the caller retry.
+          if (!added.ok) return err({ code: 'access.unavailable' });
           await this.deps.memberships.add(
             market,
             foundMerchantMembership({
@@ -610,8 +615,20 @@ export class AcceptMerchantInvitation extends UseCase<
           email.normalized,
         );
         if (account !== null) {
+          if (account.state.status !== 'active') return ok(false);
           const member = await this.deps.memberships.findActiveByAccount(market, account.state.id);
-          if (member !== null || account.state.status !== 'active') return ok(false);
+          if (member !== null) {
+            // An unverified sign-up elsewhere holds the address; the invitee proved it, so the
+            // stale store goes. A store somebody verified keeps its people.
+            const stale =
+              !account.isEmailVerified &&
+              member.merchantId !== merchantId &&
+              (await discardStaleSignUp(this.deps, context, member.merchantId));
+            if (!stale) return ok(false);
+            account = null;
+          }
+        }
+        if (account !== null) {
           account.renewPortalCredential({
             displayName: displayName.value,
             passwordHash: hashed.value,
@@ -744,5 +761,64 @@ export class ViewPortalConfig extends UseCase<Record<string, never>, PortalPubli
         secondFactor: portal.secondFactor,
       }),
     );
+  }
+}
+
+/** Grace after a verification link's life before the unverified sign-up is deleted. */
+const PURGE_GRACE_HOURS = 24;
+/** Sign-ups deleted per run; the hourly job catches up. */
+const PURGE_LIMIT = 200;
+
+export interface PurgeStaleSignUpsDependencies {
+  readonly unitOfWork: UnitOfWork;
+  readonly merchants: MerchantRepository;
+  readonly audit: AuditWriter;
+  readonly policy: IdentityMarketPolicy;
+  readonly clock: Clock;
+}
+
+/**
+ * Deletes the sign-ups nobody verified (package 106): older than the verification link's life
+ * plus a day, with their personal data. Rule `system`: the hourly job.
+ */
+export class PurgeStaleSignUps extends UseCase<
+  Record<string, never>,
+  { readonly discarded: number },
+  { readonly code: 'access.unavailable' }
+> {
+  static override readonly access: AccessDeclaration = {
+    name: 'identity.purge-stale-sign-ups',
+    rule: { kind: 'system' },
+  };
+
+  constructor(
+    gate: UseCaseGate,
+    private readonly deps: PurgeStaleSignUpsDependencies,
+  ) {
+    super(gate);
+  }
+
+  protected async handle(
+    context: CallContext,
+  ): Promise<Result<{ readonly discarded: number }, { readonly code: 'access.unavailable' }>> {
+    const { market } = context;
+    const hours = this.deps.policy.merchantPortal(market).verifyLinkHours + PURGE_GRACE_HOURS;
+    const before = this.deps.clock.now().subtract({ hours });
+    const found = await this.deps.unitOfWork.run(
+      market,
+      async () => ok(await this.deps.merchants.listUnverifiedSignUps(market, before, PURGE_LIMIT)),
+      { readOnly: true },
+    );
+    if (!found.ok) return err({ code: 'access.unavailable' });
+    let discarded = 0;
+    for (const merchantId of found.value) {
+      const done = await this.deps.unitOfWork.run(
+        market,
+        async () => ok(await discardStaleSignUp(this.deps, context, merchantId)),
+        { isolation: 'serializable' },
+      );
+      if (done.ok && done.value) discarded += 1;
+    }
+    return ok({ discarded });
   }
 }

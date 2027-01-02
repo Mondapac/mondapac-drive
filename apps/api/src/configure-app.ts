@@ -89,10 +89,15 @@ export function configureApp(app: NestExpressApplication): void {
     webhookParser(request, response, next);
   });
   // The merchant portal's CSV import (package 106) carries a file of at most 512 KiB as a JSON
-  // string, larger once escaped: a larger limit on a POST to that exact path only.
+  // string, larger once escaped: a larger limit on a POST to that exact path only, and only with a
+  // portal session cookie (checked by the guards afterwards); others keep the default limit.
   const importParser = json({ limit: '1100kb', strict: true, inflate: false });
   app.use(function merchantImportParser(request: Request, response: Response, next: NextFunction) {
-    if (request.method !== 'POST' || !MERCHANT_IMPORT_PATH.test(request.path)) {
+    if (
+      request.method !== 'POST' ||
+      !MERCHANT_IMPORT_PATH.test(request.path) ||
+      !request.headers.cookie?.includes('__Host-session-merchant-user-')
+    ) {
       next();
       return;
     }

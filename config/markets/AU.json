@@ -754,6 +754,7 @@
       "billing": false
     },
     "maxImportRows": 200,
+    "importRowsPerHour": 2000,
     "verifyLinkHours": 24,
     "inviteLinkHours": 72,
     "maxTeamMembers": 20,

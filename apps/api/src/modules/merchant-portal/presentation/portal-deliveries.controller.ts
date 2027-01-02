@@ -8,6 +8,7 @@ import {
   RoutePopulation,
 } from '../../../platform/call-context/route-population.decorator';
 import { MarketRegistry } from '../../../platform/market-config/market-registry';
+import { SubjectRateLimits } from '../../../platform/rate-limit/subject-rate-limits';
 import {
   BookDelivery,
   CancelBooking,
@@ -71,6 +72,7 @@ export class PortalDeliveriesController {
     private readonly cancelBooking: CancelBooking,
     private readonly trackingLink: IssueMerchantTrackingLink,
     private readonly importBookings: ImportBookings,
+    private readonly limits: SubjectRateLimits,
   ) {}
 
   @Post('quotes')
@@ -80,6 +82,7 @@ export class PortalDeliveriesController {
   async quote(@Call() context: CallContext, @Body() body: unknown) {
     const input = parsed(() => quoteBody.parse(body));
     this.scheduledAllowed(context, input.mode);
+    await this.countRequest(context);
     const { quote, serviceArea } = answer(await this.quoteDelivery.execute(context, input));
     return { object: 'quote', serviceArea: serviceArea.code, ...presentQuote(quote) };
   }
@@ -102,6 +105,7 @@ export class PortalDeliveriesController {
         : externalReference;
     const input = parsed(() => createDeliveryBody.parse({ ...rest, externalReference: reference }));
     this.scheduledAllowed(context, input.mode);
+    await this.countRequest(context);
     const { delivery, created } = answer(await this.bookDelivery.execute(context, input));
     res.status(created ? 201 : 200);
     return presentDelivery(delivery);
@@ -134,16 +138,23 @@ export class PortalDeliveriesController {
 
   @Get('deliveries/:id')
   @ReadsSession()
-  @ApiOperation({ summary: 'One delivery with its timeline and, while active, a tracking link' })
+  @ApiOperation({ summary: 'One delivery with its timeline' })
   async get(@Call() context: CallContext, @Param('id') id: string) {
+    const body = presentDelivery(await this.own(context, id));
+    return { ...body, timeline: body.history };
+  }
+
+  @Post('deliveries/:id/tracking-link')
+  @HttpCode(200)
+  @ReadsSession()
+  @ApiOperation({ summary: 'A new tracking link for an active delivery of the store' })
+  async tracking(@Call() context: CallContext, @Param('id') id: string) {
+    // The store's own delivery first: tracking does not know whose a delivery is.
     const delivery = await this.own(context, id);
-    let trackingUrl: string | null = null;
-    if (!FINAL.has(delivery.status)) {
-      const link = await this.trackingLink.execute(context, { deliveryId: delivery.id });
-      if (link.ok) trackingUrl = link.value.url;
-    }
-    const body = presentDelivery(delivery);
-    return { ...body, timeline: body.history, trackingUrl };
+    if (FINAL.has(delivery.status)) throw fail(422, 'tracking.ended');
+    await this.countRequest(context);
+    const link = answer(await this.trackingLink.execute(context, { deliveryId: delivery.id }));
+    return { url: link.url, expiresAt: link.expiresAt.toString() };
   }
 
   @Post('deliveries/:id/cancel')
@@ -223,7 +234,36 @@ export class PortalDeliveriesController {
       }
       return { row, externalReference, booking: booking.data };
     });
+    await this.count(context, 'merchant-portal-import', settings.importRowsPerHour, rows.length);
     return answer(await this.importBookings.execute(context, { rows, dryRun }));
+  }
+
+  /** The store's quotes and bookings a minute: the Market's per-key limit of the API. */
+  private async countRequest(context: CallContext): Promise<void> {
+    const market = this.markets.get(context.market.marketId);
+    const limit =
+      market.merchantApi?.defaultRequestsPerMinute ?? market.requestLimits.defaultPerMinute;
+    await this.count(context, 'merchant-portal-request', limit, 1);
+  }
+
+  /** Counts per store; over the limit is 429. A counter that cannot be read fails closed. */
+  private async count(
+    context: CallContext,
+    limitClass: 'merchant-portal-import' | 'merchant-portal-request',
+    limit: number,
+    points: number,
+  ): Promise<void> {
+    const { actor, market } = context;
+    // A caller without a store is refused by the use case; nothing to count.
+    if (actor.kind !== 'authenticated' || actor.merchantId === null) return;
+    const counted = await this.limits.count(
+      limitClass,
+      `${market.marketId}:${actor.merchantId}`,
+      points,
+    );
+    if (counted.count > limit) {
+      throw fail(429, 'request.throttled', { retryAfterSeconds: counted.retryAfterSeconds });
+    }
   }
 
   private async own(context: CallContext, id: string): Promise<MerchantDelivery> {

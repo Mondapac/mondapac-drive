@@ -26,7 +26,10 @@ const toOptionalInstant = (date: Date | null): Temporal.Instant | null =>
   date === null ? null : toInstant(date);
 
 /** The partial unique index of data design 3.10: one answer, `already-pending`. */
-const PENDING_KEYS: ReadonlySet<string> = new Set(['invitations_market_id_kind_email_pending_key']);
+const PENDING_KEYS: ReadonlySet<string> = new Set([
+  'invitations_market_id_kind_email_pending_key',
+  'invitations_market_id_kind_merchant_email_pending_key',
+]);
 
 const SELECTED = {
   id: true,
@@ -103,10 +106,12 @@ export class PrismaInvitationRepository implements InvitationRepository {
     market: MarketContext,
     kind: InvitationKind,
     emailNormalized: string,
+    merchantId: Id<'Merchant'> | null = null,
   ): Promise<Invitation | null> {
-    // On the partial unique key `invitations_market_id_kind_email_pending_key`.
+    // On the partial unique key `invitations_market_id_kind_email_pending_key`, or for a
+    // store's invitation `invitations_market_id_kind_merchant_email_pending_key`.
     const row = await this.prisma.tx(market).identityInvitation.findFirst({
-      where: { marketId: market.marketId, kind, emailNormalized, state: 'pending' },
+      where: { marketId: market.marketId, kind, emailNormalized, merchantId, state: 'pending' },
       select: SELECTED,
     });
     return row === null ? null : restore(row);

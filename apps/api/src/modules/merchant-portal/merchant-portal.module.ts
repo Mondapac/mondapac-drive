@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import type { IdGenerator } from '@mondapac-drive/shared-kernel';
 import { registerPermissions, USE_CASE_GATE, type UseCaseGate } from '../../platform/authz';
 import { ID_GENERATOR } from '../../platform/ids/ids.module';
+import { SubjectRateLimits } from '../../platform/rate-limit/subject-rate-limits';
 import { BookDelivery, DeliveryModule, QuoteDelivery } from '../delivery';
 import { NotificationsModule } from '../notifications';
 import { TrackingModule } from '../tracking';
@@ -21,6 +22,7 @@ import { PortalWebhooksController } from './presentation/portal-webhooks.control
   controllers: [PortalDeliveriesController, PortalWebhooksController],
   providers: [
     registerPermissions('merchant-portal', MERCHANT_PORTAL_PERMISSIONS),
+    SubjectRateLimits,
     {
       provide: ImportBookings,
       inject: [USE_CASE_GATE, QuoteDelivery, BookDelivery, ID_GENERATOR],

@@ -85,8 +85,8 @@ export class PostgresRateLimitCounters implements RateLimitCounters, OnModuleDes
     this.#purge.unref();
   }
 
-  async consume(limitClass: CountedClass, key: string): Promise<RateLimitCount> {
-    const counted = await this.#limiters[limitClass].consume(key);
+  async consume(limitClass: CountedClass, key: string, points = 1): Promise<RateLimitCount> {
+    const counted = await this.#limiters[limitClass].consume(key, points);
     return { count: counted.consumedPoints, msBeforeNext: counted.msBeforeNext };
   }
 

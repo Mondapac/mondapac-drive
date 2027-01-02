@@ -33,3 +33,18 @@ export type ApiKeyAdmission =
 export interface ApiKeyPolicy {
   admit(context: CallContext, request: ApiKeyRequest): Promise<ApiKeyAdmission>;
 }
+
+/**
+ * Gives a key a merchant issued itself (the portal) a profile, so it is a managed key on every
+ * route: the Market's API switch and the per-key limit hold for it. Called inside the unit that
+ * issues the key. Bound with {@link API_KEY_POLICY} by the merchant-api module.
+ */
+export const API_KEY_PROFILES = Symbol('API_KEY_PROFILES');
+
+export interface ApiKeyProfiles {
+  /** Every scope at the Market's default limit. */
+  createDefault(
+    context: CallContext,
+    key: { readonly keyId: string; readonly merchantId: string },
+  ): Promise<void>;
+}

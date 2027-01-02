@@ -23,13 +23,14 @@ import {
   ApproveMerchant,
   DeclineMerchant,
   InviteMerchantOwner,
+  ResetPortalSecondFactor,
   ListMerchantsForReview,
 } from '../application/use-cases/portal-review.use-case';
 import { MERCHANT_STATES, type MerchantStateCode } from '../domain/merchant';
 import { adminClient, adminFailure } from './admin.answer';
 import { fail } from './http-body';
 import { portalBody, portalId, settle } from './portal.answer';
-import { declineBody, inviteOwnerBody } from './portal.schemas';
+import { declineBody, emailBody, inviteOwnerBody } from './portal.schemas';
 
 /** The admin's review of outside stores (package 106). */
 @ApiTags('merchant-portal')
@@ -43,6 +44,7 @@ export class PortalReviewController {
     private readonly approve: ApproveMerchant,
     private readonly decline: DeclineMerchant,
     private readonly inviteOwner: InviteMerchantOwner,
+    private readonly resetFactor: ResetPortalSecondFactor,
   ) {}
 
   @Get('merchants')
@@ -143,5 +145,31 @@ export class PortalReviewController {
       outcome = result.ok ? result.value : adminFailure(response, result.error);
     }
     return settle(this.#logger, 'merchant-portal.admin.invite-owner', context, outcome);
+  }
+
+  @Post('merchants/:id/reset-second-factor')
+  @HttpCode(200)
+  @ReadsSession()
+  @ApiOperation({ summary: "Turn off a store person's second factor and end their sessions" })
+  async resetSecondFactor(
+    @Call() context: CallContext,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @Param('id') raw: string,
+    @Body() body: unknown,
+  ) {
+    const id = portalId(raw);
+    const input = portalBody(request, body, emailBody);
+    let outcome: object | HttpException;
+    if (id instanceof HttpException) outcome = id;
+    else if (input instanceof HttpException) outcome = input;
+    else {
+      const result = await this.resetFactor.execute(context, {
+        merchantId: id as Id<'Merchant'>,
+        email: input.email,
+      });
+      outcome = result.ok ? result.value : adminFailure(response, result.error);
+    }
+    return settle(this.#logger, 'merchant-portal.admin.reset-second-factor', context, outcome);
   }
 }

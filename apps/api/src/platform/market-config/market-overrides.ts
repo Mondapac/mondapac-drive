@@ -468,6 +468,7 @@ export function leavesOf(
         { path: 'merchantPortal.features.plugins', kind: 'boolean' },
         { path: 'merchantPortal.features.billing', kind: 'boolean' },
         integer('merchantPortal.maxImportRows'),
+        integer('merchantPortal.importRowsPerHour'),
         integer('merchantPortal.verifyLinkHours'),
         integer('merchantPortal.inviteLinkHours'),
         integer('merchantPortal.maxTeamMembers'),

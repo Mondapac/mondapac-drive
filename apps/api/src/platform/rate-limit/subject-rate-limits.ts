@@ -45,12 +45,12 @@ export class SubjectRateLimits {
     );
   }
 
-  async count(limitClass: SubjectLimitClass, subject: string): Promise<SubjectCount> {
+  async count(limitClass: SubjectLimitClass, subject: string, points = 1): Promise<SubjectCount> {
     if (typeof subject !== 'string' || subject.length === 0) {
       throw new TypeError('A rate-limit subject is a non-empty string');
     }
     const key = createHmac('sha256', this.#key).update(subject).digest('hex');
-    const counted = await this.counters.consume(limitClass, key);
+    const counted = await this.counters.consume(limitClass, key, points);
     return {
       count: counted.count,
       retryAfterSeconds: Math.max(1, Math.ceil(counted.msBeforeNext / 1000)),

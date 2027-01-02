@@ -53,6 +53,7 @@
   "identity.mail.verify-email.merchant-user.action": "[ZZ] Confirm my email",
   "identity.mail.second-factor-changed.merchant-user.subject": "[ZZ] Two-step sign-in changed on your Mondapac Drive store account",
   "identity.mail.second-factor-changed.merchant-user.heading": "[ZZ] Your two-step sign-in changed",
+  "identity.mail.second-factor-changed.merchant-user.body.activated": "[ZZ] Two-step sign-in was turned on for your Mondapac Drive store account on {time}. If this was not you, contact your store owner or support at once.",
   "identity.mail.second-factor-changed.merchant-user.body.replaced": "[ZZ] Your Mondapac Drive store account was moved to a new authenticator app on {time}.",
   "identity.mail.second-factor-changed.merchant-user.body.reset": "[ZZ] Two-step sign-in was turned off or reset for your Mondapac Drive store account on {time}.",
   "identity.mail.second-factor-changed.merchant-user.body.locked": "[ZZ] Too many wrong codes were entered for your Mondapac Drive store account. On {time} two-step sign-in was locked for a while; it unlocks by itself.",

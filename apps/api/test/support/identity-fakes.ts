@@ -322,6 +322,8 @@ export class IdentityFakes {
           .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : 1))
           .map((state) => Merchant.restore(state)),
       ),
+    listUnverifiedSignUps: () => Promise.resolve([]),
+    discardSignUp: () => Promise.resolve(false),
     listByState: (market, wanted) =>
       Promise.resolve(
         [...this.merchants.values()]
@@ -1078,13 +1080,14 @@ export class IdentityFakes {
           .slice(0, limit)
           .map((state) => Invitation.restore(state)),
       ),
-    findPendingFor: (market, kind, emailNormalized) => {
+    findPendingFor: (market, kind, emailNormalized, merchantId = null) => {
       const state = [...this.invitations.values()].find(
         (candidate) =>
           candidate.marketId === market.marketId &&
           candidate.state === 'pending' &&
           candidate.kind === kind &&
-          candidate.email?.normalized === emailNormalized,
+          candidate.email?.normalized === emailNormalized &&
+          candidate.merchantId === merchantId,
       );
       return Promise.resolve(state === undefined ? null : Invitation.restore(state));
     },

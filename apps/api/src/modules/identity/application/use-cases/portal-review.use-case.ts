@@ -3,10 +3,11 @@ import type { CallContext, Id, Result, Temporal } from '@mondapac-drive/shared-k
 import type { OutboxWriter } from '../../../../platform/events/outbox-writer';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
 import { PORTAL_MERCHANT_REVIEW_KEY } from '../../contracts/portal-keys';
-import { MerchantReviewedAudit } from '../../domain/audit';
+import { MerchantReviewedAudit, PortalSecondFactorAudit } from '../../domain/audit';
 import { parseDisplayName } from '../../domain/display-name';
 import { parseEmailAddress } from '../../domain/email-address';
 import {
+  hasForbiddenFormatting,
   MAX_DECLINE_REASON,
   type MerchantSignupSource,
   type MerchantStateCode,
@@ -26,6 +27,8 @@ import {
 import { activeOwners, portalMembers, recordMerchantNotice } from '../portal/portal-shared';
 import type { AccountRepository } from '../ports/account.repository';
 import { InvitationAlreadyPendingError } from '../ports/invitation.repository';
+import type { SecondFactorRepository } from '../ports/second-factor.repository';
+import type { SignInChallengeRepository } from '../ports/sign-in-challenge.repository';
 import type { RoleAssignmentRepository, RoleRepository } from '../ports/role.repository';
 
 /** The admin's review of outside stores (package 106). */
@@ -35,6 +38,8 @@ export interface MerchantReviewDependencies
   readonly roles: Pick<RoleRepository, 'findById' | 'findBySeedCode'>;
   readonly assignments: Pick<RoleAssignmentRepository, 'findByAccount'>;
   readonly outbox: OutboxWriter;
+  readonly factors: SecondFactorRepository;
+  readonly challenges: SignInChallengeRepository;
 }
 
 const RULE: AccessDeclaration['rule'] = {
@@ -188,10 +193,16 @@ export class DeclineMerchant extends UseCase<
   ) {
     const { market } = context;
     const reason = input.reason.trim();
-    if (reason.length < 1 || reason.length > MAX_DECLINE_REASON || !isWellFormedText(reason)) {
+    if (reason.length < 1 || reason.length > MAX_DECLINE_REASON) {
       return err({
         code: 'validation.failed' as const,
         fields: [{ path: 'reason', code: 'length' }],
+      });
+    }
+    if (!isWellFormedText(reason) || hasForbiddenFormatting(reason)) {
+      return err({
+        code: 'validation.failed' as const,
+        fields: [{ path: 'reason', code: 'characters' }],
       });
     }
     return asActingAdmin<
@@ -318,5 +329,78 @@ export class InviteMerchantOwner extends UseCase<
       if (!(error instanceof InvitationAlreadyPendingError)) throw error;
       return err({ code: 'invitation.already-pending' as const });
     }
+  }
+}
+
+export type ResetPortalSecondFactorFailure =
+  | { readonly code: 'merchant.unknown' }
+  | { readonly code: 'team.member-unknown' }
+  | { readonly code: 'second-factor.unavailable' }
+  | { readonly code: 'validation.failed'; readonly fields: readonly FieldProblem[] }
+  | MerchantAdminRefusal;
+
+/**
+ * An admin turns off the second factor of a store's person who lost their app and codes
+ * (package 106). Their sessions end, they are mailed, and it is audited.
+ */
+export class ResetPortalSecondFactor extends UseCase<
+  { readonly merchantId: Id<'Merchant'>; readonly email: string },
+  { readonly code: 'second-factor.reset' },
+  ResetPortalSecondFactorFailure
+> {
+  static override readonly access: AccessDeclaration = {
+    name: 'identity.reset-portal-second-factor',
+    rule: RULE,
+  };
+
+  constructor(
+    gate: UseCaseGate,
+    private readonly deps: MerchantReviewDependencies,
+  ) {
+    super(gate);
+  }
+
+  protected async handle(
+    context: CallContext,
+    input: { readonly merchantId: Id<'Merchant'>; readonly email: string },
+  ) {
+    const { market } = context;
+    const email = parseEmailAddress(input.email);
+    if (!email.ok) {
+      return err({
+        code: 'validation.failed' as const,
+        fields: [{ path: 'email', code: 'format' }],
+      });
+    }
+    return asActingAdmin<{ readonly code: 'second-factor.reset' }, ResetPortalSecondFactorFailure>(
+      this.deps,
+      context,
+      'identity.reset-portal-second-factor',
+      KEYS,
+      async () => {
+        const merchant = await this.deps.merchants.findById(market, input.merchantId);
+        if (merchant === null) return err({ code: 'merchant.unknown' });
+        const members = await portalMembers(this.deps, market, input.merchantId);
+        const member = members.find(
+          (m) => m.account.state.email.normalized === email.value.normalized,
+        );
+        if (member === undefined) return err({ code: 'team.member-unknown' });
+        const accountId = member.account.state.id;
+        const factor = await this.deps.factors.findByAccount(market, accountId);
+        if (factor === null) return err({ code: 'second-factor.unavailable' });
+        const now = this.deps.clock.now();
+        factor.recordReset(now);
+        await this.deps.factors.removeOf(market, accountId);
+        await this.deps.sessions.revokeAllOf(market, accountId, 'second-factor-reset', now, null);
+        await this.deps.challenges.voidAllOf(market, accountId);
+        await this.deps.outbox.append(context, factor.pendingEvents);
+        await this.deps.audit.record(
+          context,
+          PortalSecondFactorAudit.entry(accountId, { after: { active: false } }),
+        );
+        return ok({ code: 'second-factor.reset' });
+      },
+      () => ({ merchantId: input.merchantId }),
+    );
   }
 }

@@ -41,6 +41,7 @@ import { fail } from './http-body';
 import { portalBody, settle } from './portal.answer';
 import {
   codeBody,
+  passwordBody,
   emailBody,
   resetBody,
   secondFactorSignInBody,
@@ -188,12 +189,27 @@ export class MerchantUserSessionController {
   @HttpCode(200)
   @ReadsSession()
   @ApiOperation({ summary: 'Start enrolling an authenticator app; the secret is shown once' })
-  async enrol(@Call() context: CallContext, @Res({ passthrough: true }) response: Response) {
-    const result = await this.startFactor.execute(context, {});
+  async enrol(
+    @Call() context: CallContext,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @Body() body: unknown,
+  ) {
+    const input = portalBody(request, body, passwordBody);
+    const client = adminClient(request);
     response.setHeader('Cache-Control', 'no-store');
-    const outcome = result.ok
-      ? { otpauthUri: result.value.otpauthUri, secret: result.value.secret }
-      : adminFailure(response, result.error);
+    let outcome: object | HttpException;
+    if (input instanceof HttpException) outcome = input;
+    else if (client instanceof HttpException) outcome = client;
+    else {
+      const result = await this.startFactor.execute(context, {
+        password: input.password,
+        origin: client.origin,
+      });
+      outcome = result.ok
+        ? { otpauthUri: result.value.otpauthUri, secret: result.value.secret }
+        : adminFailure(response, result.error);
+    }
     return settle<object>(this.#logger, 'identity.portal-factor-enrol', context, outcome);
   }
 

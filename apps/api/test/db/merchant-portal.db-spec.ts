@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ok } from '@mondapac-drive/shared-kernel';
-import type { Clock, MarketContext } from '@mondapac-drive/shared-kernel';
+import type { Clock, Id, MarketContext } from '@mondapac-drive/shared-kernel';
 import request from 'supertest';
 import {
   ACCOUNT_REPOSITORY,
@@ -29,6 +29,18 @@ import { CLOCK } from '../../src/platform/clock/clock.module';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../src/platform/unit-of-work/unit-of-work';
 import { RATE_LIMIT_COUNTERS } from '../../src/platform/rate-limit/rate-limit-counters';
 import { MemoryRateLimitCounters } from '../support/memory-rate-limit-counters';
+import { testCallContext, testMarketContext } from '@mondapac-drive/shared-kernel/testing';
+import {
+  MERCHANT_API_SETTINGS,
+  type MerchantApiSettingsProvider,
+} from '../../src/modules/merchant-api/application/ports';
+import { PurgeStaleSignUps } from '../../src/modules/identity/application/use-cases/portal-onboarding.use-case';
+import {
+  TRACKING_REPOSITORY,
+  type TrackingRepository,
+} from '../../src/modules/tracking/application/ports';
+import { MarketRegistry } from '../../src/platform/market-config/market-registry';
+import { PLATFORM_TENANT_ID } from '../../src/platform/market-context/tenant';
 import { createTestApp } from '../support/test-app';
 import { panelHeaders, TEST_MARKETS } from '../support/test-config';
 import { TestActors, type AdminActor } from './actor-support';
@@ -132,10 +144,15 @@ describe('merchant portal (database integration)', () => {
         return minted.token;
       });
 
-    const invitationToken = (address: string) =>
+    const invitationToken = (address: string, store = merchantId) =>
       inUnit(async () => {
         const invitations = get<InvitationRepository>(INVITATION_REPOSITORY);
-        const invitation = await invitations.findPendingFor(market, 'merchant-user', address);
+        const invitation = await invitations.findPendingFor(
+          market,
+          'merchant-user',
+          address,
+          store as Id<'Merchant'>,
+        );
         const minted = get<LinkTokens>(INVITATION_TOKENS).issue();
         const sent = invitation!.dispatch(minted.tokenHash, get<Clock>(CLOCK).now(), 60);
         if (!sent.ok) throw new Error('invitation not dispatchable');
@@ -143,7 +160,7 @@ describe('merchant portal (database integration)', () => {
         return minted.token;
       });
 
-    const signUp = (address: string, name: string) =>
+    const signUp = (address: string, name: string, password = PASSWORD) =>
       server()
         .post('/merchant-portal/public/sign-up')
         .set(anonymous)
@@ -152,14 +169,14 @@ describe('merchant portal (database integration)', () => {
           businessNumber: approval ? ABN : null,
           displayName: 'Sam Owner',
           email: address,
-          password: PASSWORD,
+          password,
         });
 
-    const signIn = async (address: string): Promise<Session> => {
+    const signIn = async (address: string, password = PASSWORD): Promise<Session> => {
       const response = await server()
         .post('/identity/merchant-user/sign-in')
         .set(anonymous)
-        .send({ email: address, password: PASSWORD });
+        .send({ email: address, password });
       expect(response.body).toMatchObject({ code: 'signed-in' });
       const cookie = (response.headers['set-cookie'] as unknown as string[])[0]!.split(';')[0]!;
       return { headers: { ...anonymous, cookie, 'x-csrf-token': bodyOf(response).csrfToken } };
@@ -208,6 +225,7 @@ describe('merchant portal (database integration)', () => {
     // Every request counts from nothing: the anonymous limit is per client address, and this
     // spec signs in more often than one address may (the limiter has its own specs).
     beforeAll(async () => {
+      const shared = new MemoryRateLimitCounters();
       ({ app } = await createTestApp({
         panelOrigins: true,
         env: { DATABASE_URL: testDatabaseUrl(), HOSTED_MARKETS: TEST_MARKETS.join(',') },
@@ -216,7 +234,10 @@ describe('merchant portal (database integration)', () => {
             .overrideProvider(RATE_LIMIT_COUNTERS)
             .useValue({
               consume: (...args: Parameters<MemoryRateLimitCounters['consume']>) =>
-                new MemoryRateLimitCounters().consume(...args),
+                (args[0].startsWith('merchant-portal')
+                  ? shared
+                  : new MemoryRateLimitCounters()
+                ).consume(...args),
             })
             // No geocoding vendor in tests: a file's addresses are all placed here.
             .overrideProvider(GEOCODER)
@@ -224,6 +245,14 @@ describe('merchant portal (database integration)', () => {
               locate: () => Promise.resolve({ point: { lat: -27.47, lng: 153.02 } }),
             }),
       }));
+      // One client address signs many stores up here; the mail limits have their own specs.
+      const policy = app.get<IdentityMarketPolicy>(IDENTITY_MARKET_POLICY, { strict: false });
+      const limits = policy.mailThrottles(testMarketContext(code, PLATFORM_TENANT_ID));
+      jest.spyOn(policy, 'mailThrottles').mockReturnValue({
+        ...limits,
+        account: { ...limits.account, limit: 1000 },
+        origin: { ...limits.origin, limit: 1000 },
+      });
       const actors = new TestActors(app, code);
       await actors.seedRoles();
       market = actors.market;
@@ -290,7 +319,8 @@ describe('merchant portal (database integration)', () => {
         .set(owner.headers);
       expect(detail.status).toBe(200);
       expect(detail.body).toHaveProperty('timeline');
-      expect(detail.body).toHaveProperty('trackingUrl');
+      // Reading never mints a link.
+      expect(detail.body).not.toHaveProperty('trackingUrl');
 
       // The prefill is a booking body: sending it back books again.
       const prefill = await server()
@@ -374,11 +404,10 @@ describe('merchant portal (database integration)', () => {
             .set({ 'x-market-id': code, ...bearer })
         ).status,
       ).toBe(401);
-      for (const path of ['/v1/deliveries', '/delivery/deliveries']) {
-        const response = await server().get(path).set(owner.headers);
-        expect([401, 403, 404]).toContain(response.status);
-        expect(response.body).not.toHaveProperty('data');
-      }
+      const v1 = await server().get('/v1/deliveries').set(owner.headers);
+      expect(v1.status).toBe(401);
+      const older = await server().get(`/delivery/deliveries/${deliveryId}`).set(owner.headers);
+      expect(older.status).toBe(401);
     });
 
     it('holds each store role to its keys and keeps the last owner', async () => {
@@ -482,7 +511,7 @@ describe('merchant portal (database integration)', () => {
         .post('/merchant-portal/public/accept-invitation')
         .set(anonymous)
         .send({
-          token: await invitationToken(address),
+          token: await invitationToken(address, store.merchantId),
           displayName: 'Invited Owner',
           password: PASSWORD,
         });
@@ -496,6 +525,12 @@ describe('merchant portal (database integration)', () => {
     });
 
     it('enrols an authenticator app and then asks for its code at sign-in', async () => {
+      const wrong = await server()
+        .post('/identity/merchant-user/second-factor/enrol')
+        .set(owner.headers)
+        .send({ password: 'not the password at all' });
+      expect(wrong.status).toBeGreaterThanOrEqual(400);
+      expect(wrong.body).not.toHaveProperty('secret');
       // Enrolment needs the setting on; an enrolled factor is then asked for whatever it says.
       const policy = get<IdentityMarketPolicy>(IDENTITY_MARKET_POLICY);
       const settings = policy.merchantPortal(market);
@@ -505,7 +540,7 @@ describe('merchant portal (database integration)', () => {
       const enrol = await server()
         .post('/identity/merchant-user/second-factor/enrol')
         .set(owner.headers)
-        .send({});
+        .send({ password: PASSWORD });
       expect(enrol.status).toBeLessThan(300);
       const { secret } = enrol.body as { readonly secret: string };
       const now = get<Clock>(CLOCK).now().epochMilliseconds;
@@ -535,6 +570,321 @@ describe('merchant portal (database integration)', () => {
       owner = {
         headers: { ...anonymous, cookie, 'x-csrf-token': bodyOf(second).csrfToken },
       };
+    });
+
+    const openStore = async (who: string) => {
+      const address = email(who);
+      await signUp(address, `${who} ${randomUUID()}`);
+      await server()
+        .post('/merchant-portal/public/verify-email')
+        .set(anonymous)
+        .send({ token: await verificationToken(address) });
+      let session = await signIn(address);
+      const me = await server().get('/merchant-portal/me').set(session.headers);
+      const id = bodyOf(me).merchant.id;
+      if (approval) {
+        await server()
+          .post(`/merchant-portal/admin/merchants/${id}/approve`)
+          .set({ 'x-market-id': code, ...admin.headers })
+          .send({});
+        session = await signIn(address);
+      }
+      return { address, id, session };
+    };
+
+    /** Runs with the application clock `hours` ahead. */
+    const later = async <T>(hours: number, work: () => Promise<T>): Promise<T> => {
+      const clock = get<Clock>(CLOCK);
+      const ahead = clock.now().add({ hours });
+      const spy = jest.spyOn(clock, 'now').mockReturnValue(ahead);
+      try {
+        return await work();
+      } finally {
+        spy.mockRestore();
+      }
+    };
+
+    const verify = async (address: string) =>
+      server()
+        .post('/merchant-portal/public/verify-email')
+        .set(anonymous)
+        .send({ token: await verificationToken(address) });
+
+    const tryPassword = async (address: string, password: string) =>
+      bodyOf(
+        await server()
+          .post('/identity/merchant-user/sign-in')
+          .set(anonymous)
+          .send({ email: address, password }),
+      ).code;
+
+    it('never lets a second sign-up take over a pending one while its link lives', async () => {
+      const address = email('pending');
+      const attacker = 'another long passphrase 106';
+      await signUp(address, 'First');
+      await verificationToken(address);
+      // A second sign-up answers alike and changes nothing.
+      const accountId = (await inUnit(() => accountOf(address))).state.id;
+      expect((await signUp(address, 'Second', attacker)).status).toBe(202);
+      const kept = await inUnit(() => accountOf(address));
+      expect(kept.state.id).toBe(accountId);
+    });
+
+    it('replaces a sign-up only after its link expired', async () => {
+      const address = email('expired');
+      const second = 'another long passphrase 106';
+      await signUp(address, 'First');
+      await verificationToken(address);
+      const before = (await inUnit(() => accountOf(address))).state.id;
+      await later(100, () => signUp(address, 'Second', second).then((r) => r));
+      const after = (await inUnit(() => accountOf(address))).state.id;
+      expect(after).not.toBe(before);
+      await verify(address);
+      expect(await tryPassword(address, second)).toBe('signed-in');
+    });
+
+    it("keeps the first sign-up's password when a second one came before the mail was used", async () => {
+      const address = email('first-wins');
+      const attacker = 'another long passphrase 106';
+      await signUp(address, 'First');
+      await signUp(address, 'Second', attacker);
+      expect((await verify(address)).status).toBe(200);
+      expect(await tryPassword(address, attacker)).not.toBe('signed-in');
+      expect(await tryPassword(address, PASSWORD)).toBe('signed-in');
+    });
+
+    it('purges sign-ups nobody verified, a day after their link expired', async () => {
+      const address = email('stale');
+      await signUp(address, 'Stale');
+      const purge = () =>
+        app
+          .get(PurgeStaleSignUps, { strict: false })
+          .execute(testCallContext(market, 'system', `purge-${randomUUID()}`), {});
+      await purge();
+      await expect(inUnit(() => accountOf(address))).resolves.toBeDefined();
+      const done = await later(100, purge);
+      expect(done.ok && done.value.discarded).toBeGreaterThan(0);
+      await expect(inUnit(() => accountOf(address))).rejects.toThrow('no account');
+      // A verified store stays.
+      await expect(inUnit(() => accountOf(ownerEmail))).resolves.toBeDefined();
+    });
+
+    it('lets an invitee take an address a stranger only signed up with; stores never block each other', async () => {
+      const store = await openStore('inviter');
+      const rival = await openStore('rival');
+      const address = email('squatted');
+      await signUp(address, 'Squatter', 'another long passphrase 106');
+      const invite = (by: Session) =>
+        server()
+          .post('/merchant-portal/team/invitations')
+          .set(by.headers)
+          .send({ email: address, role: 'merchant-viewer' });
+      expect((await invite(rival.session)).status).toBe(201);
+      expect((await invite(store.session)).status).toBe(201);
+      const accepted = await server()
+        .post('/merchant-portal/public/accept-invitation')
+        .set(anonymous)
+        .send({
+          token: await invitationToken(address, store.id),
+          displayName: 'Real Person',
+          password: PASSWORD,
+        });
+      expect(accepted.body).toEqual({ code: 'accepted' });
+      const session = await signIn(address);
+      const me = await server().get('/merchant-portal/me').set(session.headers);
+      expect(bodyOf(me).merchant.id).toBe(store.id);
+    });
+
+    it('refuses control characters in a decline reason, and replaces a declined unverified sign-up', async () => {
+      const address = email('declined');
+      await signUp(address, 'To decline');
+      const accountId = (await inUnit(() => accountOf(address))).state.id;
+      const listed = await server()
+        .get('/merchant-portal/admin/merchants')
+        .query({ state: 'pending-verification' })
+        .set({ 'x-market-id': code, ...admin.headers });
+      const row = bodyOf(listed).items.find(
+        (item) => (item as unknown as { ownerEmail: string }).ownerEmail === address,
+      )!;
+      const decline = (reason: string) =>
+        server()
+          .post(`/merchant-portal/admin/merchants/${row.merchantId}/decline`)
+          .set({ 'x-market-id': code, ...admin.headers })
+          .send({ reason });
+      expect((await decline('bad \u202e reason')).status).toBe(400);
+      expect((await decline('Not a store')).status).toBe(200);
+      await signUp(address, 'Again');
+      expect((await inUnit(() => accountOf(address))).state.id).not.toBe(accountId);
+    });
+
+    it("keeps one store away from another's key, invitation, member and webhook", async () => {
+      const a = await openStore('iso-a');
+      const b = await openStore('iso-b');
+      const key = await server()
+        .post('/merchant-portal/keys')
+        .set(a.session.headers)
+        .send({ label: 'A' });
+      const invited = await server()
+        .post('/merchant-portal/team/invitations')
+        .set(a.session.headers)
+        .send({ email: email('iso-member'), role: 'merchant-viewer' });
+      const team = await server().get('/merchant-portal/team').set(a.session.headers);
+      const member = bodyOf(team).members[0]!.accountId;
+      const hook = await server()
+        .post('/merchant-portal/webhooks')
+        .set(a.session.headers)
+        .send({ url: 'https://hooks.example.com/a', eventTypes: ['delivery.booked'] });
+      const as = b.session.headers;
+      const attempts = [
+        () =>
+          server()
+            .post(`/merchant-portal/keys/${bodyOf(key).keyId}/revoke`)
+            .set(as)
+            .send({}),
+        () =>
+          server()
+            .delete(
+              `/merchant-portal/team/invitations/${(invited.body as { invitationId: string }).invitationId}`,
+            )
+            .set(as),
+        () =>
+          server()
+            .put(`/merchant-portal/team/${member}/role`)
+            .set(as)
+            .send({ role: 'merchant-viewer' }),
+        () => server().post(`/merchant-portal/team/${member}/remove`).set(as).send({}),
+        () =>
+          server()
+            .post(`/merchant-portal/webhooks/${bodyOf(hook).id}/rotate-secret`)
+            .set(as)
+            .send({}),
+        () =>
+          server()
+            .post(`/merchant-portal/webhooks/${bodyOf(hook).id}/disable`)
+            .set(as)
+            .send({}),
+      ];
+      for (const attempt of attempts) expect((await attempt()).status).toBe(404);
+    });
+
+    it("checks the delivery is the store's before it mints a tracking link", async () => {
+      const b = await openStore('track-b');
+      // Tracking's read: only issuing a link reaches it.
+      const link = jest.spyOn(get<TrackingRepository>(TRACKING_REPOSITORY), 'findDelivery');
+      try {
+        const post = (by: Session) =>
+          server()
+            .post(`/merchant-portal/deliveries/${deliveryId}/tracking-link`)
+            .set(by.headers)
+            .send({});
+        expect((await post(b.session)).status).toBe(404);
+        await server().get(`/merchant-portal/deliveries/${deliveryId}`).set(owner.headers);
+        expect(link).not.toHaveBeenCalled();
+        await post(owner);
+        expect(link).toHaveBeenCalledTimes(1);
+      } finally {
+        link.mockRestore();
+      }
+    });
+
+    it('holds a portal key to the API switch and limit on the older routes too', async () => {
+      const store = await openStore('keyed');
+      const issued = await server()
+        .post('/merchant-portal/keys')
+        .set(store.session.headers)
+        .send({ label: 'Own' });
+      const bearer = { 'x-market-id': code, authorization: `Bearer ${bodyOf(issued).key}` };
+      const older = () =>
+        server()
+          .post('/delivery/quotes')
+          .set(bearer)
+          .send({
+            pickup: { postcode: POSTCODE[code]!, point: { lat: -27.47, lng: 153.02 } },
+            dropoff: { postcode: POSTCODE[code]!, point: { lat: -27.49, lng: 153.02 } },
+            parcel,
+            mode: 'on_demand',
+          });
+      expect((await older()).status).toBe(200);
+      const provider = get<MerchantApiSettingsProvider>(MERCHANT_API_SETTINGS);
+      const settings = provider.get(market.marketId);
+      const spy = jest.spyOn(provider, 'get');
+      try {
+        spy.mockReturnValue({ ...settings, enabled: false });
+        const off = await older();
+        expect(off.status).toBe(503);
+        expect(bodyOf(off).code).toBe('api.disabled');
+        spy.mockReturnValue({ ...settings, defaultRequestsPerMinute: 1 });
+        expect((await older()).status).toBe(429);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it('limits the rows and requests of a store, and large bodies to a portal session', async () => {
+      const store = await openStore('limited');
+      const registry = app.get(MarketRegistry, { strict: false });
+      const config = registry.get(market.marketId);
+      const spy = jest.spyOn(registry, 'get').mockReturnValue({
+        ...config,
+        merchantPortal: { ...config.merchantPortal!, importRowsPerHour: 1 },
+        merchantApi: { ...config.merchantApi!, defaultRequestsPerMinute: 1 },
+      });
+      try {
+        const csv =
+          'externalReference,pickupAddress,pickupPostcode,pickupContactName,pickupContactPhone,' +
+          'dropoffAddress,dropoffPostcode,dropoffContactName,dropoffContactPhone,weightGrams,' +
+          'volumeLitres,temperature\n' +
+          'r1,a,1,b,+61400000000,c,1,d,+61400000000,1,1,ambient\n' +
+          'r2,a,1,b,+61400000000,c,1,d,+61400000000,1,1,ambient';
+        const imported = await server()
+          .post('/merchant-portal/imports')
+          .set(store.session.headers)
+          .send({ csv, dryRun: true });
+        expect(imported.status).toBe(429);
+        expect((await book(store.session)).status).toBe(201);
+        expect((await book(store.session)).status).toBe(429);
+      } finally {
+        spy.mockRestore();
+      }
+      const anonymousBig = await server()
+        .post('/merchant-portal/imports')
+        .set(anonymous)
+        .send({ csv: 'x'.repeat(100_000) });
+      expect(anonymousBig.status).toBe(413);
+    });
+
+    it("lets an admin reset a store person's second factor", async () => {
+      const store = await openStore('reset');
+      const policy = get<IdentityMarketPolicy>(IDENTITY_MARKET_POLICY);
+      const settings = policy.merchantPortal(market);
+      const spy = jest
+        .spyOn(policy, 'merchantPortal')
+        .mockReturnValue({ ...settings, secondFactor: 'optional' });
+      try {
+        const enrol = await server()
+          .post('/identity/merchant-user/second-factor/enrol')
+          .set(store.session.headers)
+          .send({ password: PASSWORD });
+        const { secret } = enrol.body as { readonly secret: string };
+        await server()
+          .post('/identity/merchant-user/second-factor/confirm')
+          .set(store.session.headers)
+          .send({ code: totp(secret, get<Clock>(CLOCK).now().epochMilliseconds) });
+      } finally {
+        spy.mockRestore();
+      }
+      expect(await tryPassword(store.address, PASSWORD)).toBe('second-factor-required');
+      const reset = () =>
+        server()
+          .post(`/merchant-portal/admin/merchants/${store.id}/reset-second-factor`)
+          .set({ 'x-market-id': code, ...admin.headers })
+          .send({ email: store.address });
+      expect((await reset()).status).toBe(200);
+      expect((await server().get('/merchant-portal/me').set(store.session.headers)).status).toBe(
+        401,
+      );
+      expect(await tryPassword(store.address, PASSWORD)).toBe('signed-in');
+      expect((await reset()).status).toBe(409);
     });
 
     it('stops a suspended store', async () => {

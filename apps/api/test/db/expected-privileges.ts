@@ -137,7 +137,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     'identity.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     // 20261025121200 (Hassan, WP2 review): UPDATE only of the columns the application writes.
     'identity.accounts': {
-      table: ['INSERT', 'SELECT'],
+      table: ['DELETE', 'INSERT', 'SELECT'],
       columnUpdate: [
         'display_name',
         'timezone',
@@ -163,7 +163,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
       columnUpdate: [],
     },
     'identity.merchants': {
-      table: ['INSERT', 'SELECT'],
+      table: ['DELETE', 'INSERT', 'SELECT'],
       columnUpdate: [
         'business_number',
         'contact_phone',
@@ -175,7 +175,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
       ],
     },
     'identity.merchant_memberships': {
-      table: ['INSERT', 'SELECT'],
+      table: ['DELETE', 'INSERT', 'SELECT'],
       columnUpdate: ['removed_at', 'state', 'version'],
     },
     'identity.roles': { table: ['DELETE', 'INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
