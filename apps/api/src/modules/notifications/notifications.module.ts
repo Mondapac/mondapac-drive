@@ -48,6 +48,7 @@ import {
   ListWebhookSubscriptions,
   RotateWebhookSecret,
 } from './application/use-cases/change-webhook-subscription.use-case';
+import { ReadNightDropText, SafetyModule } from '../safety';
 import { DispatchSms } from './application/use-cases/dispatch-sms.use-case';
 import { DispatchWebhooks } from './application/use-cases/dispatch-webhooks.use-case';
 import {
@@ -84,6 +85,7 @@ import {
   MerchantWebhookController,
 } from './presentation/notifications.controller';
 import { deliveryChangeSubscriptions } from './presentation/subscribers/delivery-change.subscriptions';
+import { incidentChangeSubscriptions } from './presentation/subscribers/incident-change.subscriptions';
 import { pushSubscriptions } from './presentation/subscribers/push.subscriptions';
 
 /** A merchant's change of its own subscription: the gate, the store, the signer, the audit. */
@@ -132,7 +134,7 @@ function subscriptionChange<U>(
  * operator re-sends a dead-lettered call. Webhook changes are audited.
  */
 @Module({
-  imports: [DeliveryModule, TrackingModule, IdentityModule, BillingModule],
+  imports: [DeliveryModule, TrackingModule, IdentityModule, BillingModule, SafetyModule],
   controllers: [
     MerchantWebhookController,
     AdminWebhookCallController,
@@ -272,6 +274,7 @@ function subscriptionChange<U>(
         NOTIFICATION_SETTINGS,
         UNIT_OF_WORK,
         CLOCK,
+        ReadNightDropText,
       ],
       useFactory: (
         gate: UseCaseGate,
@@ -282,6 +285,7 @@ function subscriptionChange<U>(
         settings: NotificationSettingsProvider,
         unitOfWork: UnitOfWork,
         clock: Clock,
+        night: ReadNightDropText,
       ) =>
         new DispatchSms(gate, {
           outbound,
@@ -291,6 +295,11 @@ function subscriptionChange<U>(
           settings,
           unitOfWork,
           clock,
+          // Package 91: the outside-light reminder of night drop-offs.
+          nightDropText: async (context, at) => {
+            const result = await night.execute(context, { at });
+            return result.ok ? result.value : null;
+          },
         }),
     },
     {
@@ -443,6 +452,8 @@ function subscriptionChange<U>(
         feeLine: RecordFeeLineNotice,
       ) => [
         ...deliveryChangeSubscriptions(record),
+        // Handoff 92: incidents of the merchant's deliveries as `delivery.incident.*` webhooks.
+        ...incidentChangeSubscriptions(record),
         ...pushSubscriptions(push, forget),
         ...messagePushSubscriptions(message),
         ...feeLineSubscriptions(feeLine),

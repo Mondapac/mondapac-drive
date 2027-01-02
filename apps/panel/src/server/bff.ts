@@ -81,9 +81,13 @@ const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
     // AI gateway lite (handoff 84): the report's AI summary on a click (reporting.report.view,
     // admins). A labelled suggestion: never stored, changes nothing.
     'reporting/admin/report/ai-summary',
+    // Incidents and claims (package 92): report one from the panel (incidents.incident.manage).
+    'incidents/admin/incidents',
     // Demand forecast (handoff 100): open a shift for gig couriers from a gap
     // (forecasting.open-shift.manage, audited; only while the forecast is on).
     'forecasting/admin/open-shifts',
+    // Courier safety (package 91, safety.zone.manage): mark an area unsafe.
+    'safety/admin/zones',
     // Merchant portal (package 106), its own population: sign-in (with the code step), sign-out,
     // the second factor and a password reset; anonymous sign-up, email verification and
     // invitation; and the portal's commands.
@@ -181,6 +185,9 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // each audited by the API (delivery.delivery.manage; the credit request
     // delivery.credit.request), the operator's tracking link (tracking.link.issue) and the
     // recipient's tracking SMS sent again (notifications.recipient-sms.resend).
+    // Package 93: a dispatcher lifts a stage's scan guard with a reason (audited;
+    // delivery.delivery.manage).
+    'delivery/admin/deliveries/:id/custody/override',
     'delivery/admin/deliveries/:id/notes',
     'delivery/admin/deliveries/:id/dropoff',
     'delivery/admin/deliveries/:id/fail',
@@ -222,10 +229,28 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'dispatch/admin/planner/routes/:id/delete',
     // Package 81 (dispatch.route.plan, audited): lock a planned route from auto-plan, or unlock.
     'dispatch/admin/planner/routes/:id/lock',
+    // Incidents and claims (package 92), each with the version read: take, note, evidence (a
+    // link), resolve, credit (above the threshold a second admin decides, never the proposer),
+    // close, reopen, and the courier's pay adjustment (also payouts.adjustment.record).
+    'incidents/admin/incidents/:id/assign',
+    'incidents/admin/incidents/:id/notes',
+    'incidents/admin/incidents/:id/evidence',
+    'incidents/admin/incidents/:id/resolve',
+    'incidents/admin/incidents/:id/credit',
+    'incidents/admin/incidents/:id/credit/decision',
+    'incidents/admin/incidents/:id/close',
+    'incidents/admin/incidents/:id/reopen',
+    'incidents/admin/incidents/:id/courier-adjustment',
     // Address memory (package 94, places.place.manage, audited): hide a courier's note.
     'places/admin/places/:id/notes/:id/hide',
     // Demand forecast (handoff 100): cancel an open shift before it starts (audited).
     'forecasting/admin/open-shifts/:id/cancel',
+    // Courier safety (package 91): acknowledge and resolve an alert, review a courier's report
+    // (safety.alert.respond), and end an unsafe zone (safety.zone.manage).
+    'safety/admin/alerts/:id/acknowledge',
+    'safety/admin/alerts/:id/resolve',
+    'safety/admin/reports/:id/review',
+    'safety/admin/zones/:id/end',
     // Merchant portal (package 106): team, deliveries, keys and webhooks of one's own merchant.
     'merchant-portal/team/:id/remove',
     'merchant-portal/deliveries/:id/cancel',
@@ -274,6 +299,10 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'dispatch/admin/deliveries/:id/rescue-options',
     // Package 81 (dispatch.route.view): a planned route's line on the planner map (read-only).
     'dispatch/admin/planner/routes/:id/line',
+    // Package 93 (delivery.delivery.view): a delivery's chain of custody, and its parcel
+    // labels as a PDF (same-origin only, below).
+    'delivery/admin/deliveries/:id/custody',
+    'delivery/admin/deliveries/:id/labels.pdf',
   ],
 };
 
@@ -284,6 +313,7 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
 const SAME_ORIGIN_GET: readonly string[] = [
   'fleet/admin/couriers/:id/documents/:id/file',
   'delivery/admin/deliveries/:id/proof-photos/:id',
+  'delivery/admin/deliveries/:id/labels.pdf',
 ];
 
 /**

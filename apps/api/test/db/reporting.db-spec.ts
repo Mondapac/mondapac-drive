@@ -427,8 +427,10 @@ describe('reporting (database integration)', () => {
       expect(
         (await get('/reporting/admin/report?range=custom&from=2026-02-30&to=2026-03-01')).status,
       ).toBe(400);
+      // A year ending yesterday: inside the look-back, longer than a custom period may be.
+      const yesterday = Temporal.Now.plainDateISO().subtract({ days: 1 });
       const tooLong = await get(
-        '/reporting/admin/report?range=custom&from=2025-01-01&to=2025-12-31',
+        `/reporting/admin/report?range=custom&from=${yesterday.subtract({ days: 364 }).toString()}&to=${yesterday.toString()}`,
       );
       expect(tooLong.status).toBe(400);
       expect(tooLong.body).toMatchObject({ code: 'report.period-too-long' });

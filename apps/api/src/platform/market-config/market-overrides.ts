@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { Temporal, type Clock, type MarketId } from '@mondapac-drive/shared-kernel';
 import { AI_MODEL_FAMILIES, AI_ROUTE_IDS } from '../ai/catalogue';
 import { ROUTE_KINDS } from '../ai/catalogue/route-catalogue';
+import { INCIDENT_TYPE_CODES } from './incidents-config';
 import { checkMarketConfig, type MarketConfig } from './market-config';
 
 // Settings changed at run time (package 69): versioned per-Market values over the defaults of
@@ -30,14 +31,17 @@ export const SETTING_SECTIONS = [
   'dispatch-pay-boost',
   'cold-chain-dispatch',
   'ai',
+  'incidents',
   'eta-watch',
   'seller-sla',
+  'scanning',
   'places',
   'forecasting',
   'quote-terms',
   'payouts-instant',
   'communications',
   'merchant-api',
+  'safety',
   'merchant-portal',
 ] as const;
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
@@ -373,10 +377,24 @@ export function leavesOf(
         { path: 'notifications.sms.arriving.enabled', kind: 'boolean' },
         integer('notifications.sms.arriving.radiusMetres'),
         { path: 'notifications.sms.translations', kind: 'json' },
+        // Package 91: the outside-light reminder of night drops, a text to recipients.
+        { path: 'safety.nightDrop.text', kind: 'text' },
       ];
     // The Market's AI settings (handoff 84): one senior admin, audited. The Market's own regions
     // (`ai.routing`) are file only; which route kinds may process outside them, and each
     // capability's routes in order, are settings (package 85, ADR-0003).
+    // Parcel scanning and labels (package 93): one operations admin, audited.
+    case 'scanning':
+      return [
+        { path: 'delivery.scanning.pickup', kind: 'text' },
+        { path: 'delivery.scanning.dropoff', kind: 'text' },
+        { path: 'delivery.scanning.allowManualEntry', kind: 'boolean' },
+        { path: 'delivery.scanning.labelFormat', kind: 'text' },
+        integer('delivery.scanning.maxParcels'),
+        integer('delivery.scanning.pointRetentionDays'),
+        { path: 'delivery.scanning.areas', kind: 'json' },
+        { path: 'delivery.scanning.merchants', kind: 'json' },
+      ];
     case 'ai':
       return [
         { path: 'ai.stopped', kind: 'boolean' },
@@ -387,6 +405,22 @@ export function leavesOf(
         { path: 'ai.models.write', kind: 'list' },
         { path: 'ai.outsideRegion', kind: 'list' },
         { path: 'ai.routes', kind: 'json' },
+      ];
+    // Incidents and claims (handoff 92): types on/off with their SLA hours, outside sources, and
+    // the money limits of an outcome. Two admins (the credit limits move money).
+    case 'incidents':
+      return [
+        // One switch and one SLA per type, so the panel edits them as plain fields.
+        ...INCIDENT_TYPE_CODES.flatMap((type) => [
+          { path: `incidents.types.${type}.enabled`, kind: 'boolean' as const },
+          integer(`incidents.types.${type}.slaHours`),
+        ]),
+        { path: 'incidents.sources.courier', kind: 'boolean' },
+        { path: 'incidents.sources.merchant', kind: 'boolean' },
+        { path: 'incidents.sources.tracking', kind: 'boolean' },
+        integer('incidents.credit.maxAmount'),
+        integer('incidents.credit.approvalThreshold'),
+        integer('incidents.courierAdjustment.maxAmount'),
       ];
     // The seller SLA (handoff 101): one admin (operations), audited; gating starts in shadow.
     case 'seller-sla':
@@ -455,6 +489,35 @@ export function leavesOf(
         { path: 'merchantApi.plugins.shopify', kind: 'boolean' },
         { path: 'merchantApi.plugins.woocommerce', kind: 'boolean' },
         { path: 'merchantApi.webhookHosts', kind: 'list' },
+      ];
+    // Courier safety (package 91): one admin, audited (operations); nothing here moves money.
+    case 'safety':
+      return [
+        { path: 'safety.emergency.enabled', kind: 'boolean' },
+        integer('safety.emergency.heartbeatSeconds'),
+        { path: 'safety.emergency.onCallEmails', kind: 'list' },
+        { path: 'safety.checkIn.state', kind: 'text' },
+        { path: 'safety.checkIn.nightStart', kind: 'text' },
+        { path: 'safety.checkIn.nightEnd', kind: 'text' },
+        integer('safety.checkIn.intervalMinutes'),
+        integer('safety.checkIn.graceMinutes'),
+        { path: 'safety.checkIn.flaggedPlaces', kind: 'boolean' },
+        { path: 'safety.reports.enabled', kind: 'boolean' },
+        integer('safety.reports.avoidDays'),
+        integer('safety.reports.avoidRadiusMetres'),
+        { path: 'safety.reports.avoidMode', kind: 'text' },
+        integer('safety.reports.flagDays'),
+        integer('safety.reports.flagRadiusMetres'),
+        { path: 'safety.zones.enabled', kind: 'boolean' },
+        integer('safety.zones.maxHours'),
+        integer('safety.zones.noticeRadiusMetres'),
+        { path: 'safety.longStop.state', kind: 'text' },
+        integer('safety.longStop.stillMinutes'),
+        integer('safety.longStop.stillRadiusMetres'),
+        integer('safety.longStop.stopRadiusMetres'),
+        integer('safety.longStop.answerMinutes'),
+        { path: 'safety.nightDrop.enabled', kind: 'boolean' },
+        integer('safety.positionRetentionHours'),
       ];
     case 'merchant-portal':
       return [

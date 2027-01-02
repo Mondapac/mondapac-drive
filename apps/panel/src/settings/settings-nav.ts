@@ -97,6 +97,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         view: ['settings.market.view'],
         manage: ['settings.operations.manage'],
       },
+      // Package 92: incident types, their due times, who may report, credit and pay limits.
+      {
+        id: 'incidents',
+        labelKey: 'settings.hub.link.incidents',
+        keywordsKey: 'settings.hub.words.incidents',
+        descriptionKey: 'settings.hub.about.incidents',
+        href: '/settings/incidents',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
       // Seller SLA and the order-ready signal (handoff 101): one admin, audited.
       {
         id: 'seller-sla',
@@ -104,6 +114,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         keywordsKey: 'settings.hub.words.seller-sla',
         descriptionKey: 'settings.hub.about.seller-sla',
         href: '/settings/seller-sla',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
+      // Package 93: when couriers scan parcels, typed codes and the labels Drive prints.
+      {
+        id: 'scanning',
+        labelKey: 'settings.hub.link.scanning',
+        keywordsKey: 'settings.hub.words.scanning',
+        descriptionKey: 'settings.hub.about.scanning',
+        href: '/settings/scanning',
         view: ['settings.market.view'],
         manage: ['settings.operations.manage'],
       },
@@ -124,6 +144,16 @@ export const settingsGroups: readonly SettingsGroup[] = [
         keywordsKey: 'settings.hub.words.communications',
         descriptionKey: 'settings.hub.about.communications',
         href: '/settings/communications',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
+      // Courier safety (package 91): emergency, check-ins, reports, unsafe zones; one admin.
+      {
+        id: 'safety',
+        labelKey: 'settings.hub.link.safety',
+        keywordsKey: 'settings.hub.words.safety',
+        descriptionKey: 'settings.hub.about.safety',
+        href: '/settings/safety',
         view: ['settings.market.view'],
         manage: ['settings.operations.manage'],
       },

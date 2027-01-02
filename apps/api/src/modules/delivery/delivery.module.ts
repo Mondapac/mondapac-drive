@@ -1,3 +1,4 @@
+import { DeliveryIncidentFacts } from './application/use-cases/incident-facts.use-case';
 import { Module, type FactoryProvider } from '@nestjs/common';
 import { IdentityModule } from '../identity';
 import type { Clock, IdGenerator } from '@mondapac-drive/shared-kernel';
@@ -49,6 +50,7 @@ import {
   DISTANCE_PROVIDER,
   GEOCODER,
   MARKET_SETTINGS,
+  PARCEL_CUSTODY,
   PROOF_PHOTOS,
   RECIPIENT_PINS,
   type CourierAccounts,
@@ -59,6 +61,7 @@ import {
   type DistanceProvider,
   type Geocoder,
   type MarketSettingsProvider,
+  type ParcelCustodyRepository,
   type ProofPhotoRepository,
   type RecipientPins,
 } from './application/ports';
@@ -96,6 +99,7 @@ import {
 } from './application/use-cases/dispatch-link.use-case';
 import { CancelBooking, ViewBooking } from './application/use-cases/merchant-deliveries.use-case';
 import { QuoteDelivery } from './application/use-cases/quote-delivery.use-case';
+import { DeliverySafetyView } from './application/use-cases/safety-read.use-case';
 import {
   ListBookings,
   SimulateCourierStep,
@@ -136,6 +140,15 @@ import {
   AdminSellerSlaController,
   MerchantSellerSlaController,
 } from './presentation/seller-sla.controller';
+import { parcelCustodyProviders } from './infrastructure/parcel-custody-providers';
+import { PurgeCustodyPoints } from './application/use-cases/parcel-custody.use-case';
+import { purgeCustodyPointsJob } from './presentation/jobs/purge-custody-points.job';
+import { registerJobsFrom } from '../../platform/scheduler/job-registry';
+import {
+  AdminCustodyController,
+  CourierParcelController,
+  MerchantLabelController,
+} from './presentation/parcel-custody.controller';
 
 const pricingProvider: FactoryProvider<DeliveryPricing> = {
   provide: DeliveryPricing,
@@ -315,10 +328,15 @@ function scorecardUseCase<U>(
     AdminSellerController,
     MerchantSellerSlaController,
     AdminSellerSlaController,
+    // Package 93: parcel scans, custody and labels.
+    CourierParcelController,
+    AdminCustodyController,
+    MerchantLabelController,
   ],
   providers: [
     registerPermissions('delivery', DELIVERY_PERMISSIONS),
     ...deliveryProviders,
+    ...parcelCustodyProviders,
     pricingProvider,
     {
       provide: QuoteDelivery,
@@ -336,6 +354,7 @@ function scorecardUseCase<U>(
         ID_GENERATOR,
         CLOCK,
         OUTBOX_WRITER,
+        PARCEL_CUSTODY,
         MARKET_SETTINGS,
       ],
       useFactory: (
@@ -346,8 +365,19 @@ function scorecardUseCase<U>(
         ids: IdGenerator,
         clock: Clock,
         outbox: OutboxWriter,
+        custody: ParcelCustodyRepository,
         markets: MarketSettingsProvider,
-      ) => new BookDelivery(gate, { pricing, deliveries, unitOfWork, ids, clock, outbox, markets }),
+      ) =>
+        new BookDelivery(gate, {
+          pricing,
+          deliveries,
+          unitOfWork,
+          ids,
+          clock,
+          outbox,
+          custody,
+          markets,
+        }),
     },
     deliveryUseCase(ViewBooking),
     deliveryUseCase(CancelBooking),
@@ -358,7 +388,13 @@ function scorecardUseCase<U>(
     deliveryUseCase(ViewAssignment),
     {
       provide: ReportAssignmentEvent,
-      inject: [...DELIVERY_DEPENDENCIES, RECIPIENT_PINS, PROOF_PHOTOS, READY_SIGNALS],
+      inject: [
+        ...DELIVERY_DEPENDENCIES,
+        RECIPIENT_PINS,
+        PROOF_PHOTOS,
+        READY_SIGNALS,
+        PARCEL_CUSTODY,
+      ],
       useFactory: (
         gate: UseCaseGate,
         deliveries: DeliveryRepository,
@@ -369,6 +405,7 @@ function scorecardUseCase<U>(
         pins: RecipientPins,
         photos: ProofPhotoRepository,
         readySignals: ReadySignalRepository,
+        custody: ParcelCustodyRepository,
       ) =>
         new ReportAssignmentEvent(gate, {
           deliveries,
@@ -379,6 +416,7 @@ function scorecardUseCase<U>(
           pins,
           photos,
           readySignals,
+          custody,
         }),
     },
     {
@@ -520,8 +558,10 @@ function scorecardUseCase<U>(
         }),
     },
     deliveryUseCase(DeliveryBillingView),
+    deliveryUseCase(DeliverySafetyView),
     deliveryUseCase(DeliveryReferences),
     deliveryUseCase(DeliveryReportView),
+    deliveryUseCase(DeliveryIncidentFacts),
     // Package 94: places' read, and the automatic arrival and its undo.
     deliveryUseCase(DeliveryPlacesView),
     deliveryUseCase(ViewStopsOfDeliveries),
@@ -550,6 +590,10 @@ function scorecardUseCase<U>(
     PersistenceModule.auditWriterFor('delivery'),
     registerAuditActions('delivery', DELIVERY_AUDIT_ACTIONS),
     registerEvents('delivery', DELIVERY_EVENTS),
+    // Package 93: courier positions in the custody log are cleared after the Market's retention.
+    registerJobsFrom('delivery', [PurgeCustodyPoints], (purge: PurgeCustodyPoints) => [
+      purgeCustodyPointsJob(purge),
+    ]),
     registerSubscriptionsFrom(
       'delivery',
       [RecordDispatchAssignment, RecordDispatchExhausted, RecordDispatchDecline],
@@ -566,6 +610,7 @@ function scorecardUseCase<U>(
     DeliveryReferences,
     DeliveryBillingView,
     DeliveryReportView,
+    DeliveryIncidentFacts,
     DeliveryPlacesView,
     ViewStopsOfDeliveries,
     RecordAutoArrival,
@@ -581,6 +626,7 @@ function scorecardUseCase<U>(
     ListBookings,
     UpdateBookingInstructions,
     SimulateCourierStep,
+    DeliverySafetyView,
   ],
 })
 export class DeliveryModule {}

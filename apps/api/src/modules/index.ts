@@ -8,12 +8,14 @@ import { DispatchModule } from './dispatch';
 import { FleetModule } from './fleet';
 import { ForecastingModule } from './forecasting';
 import { IdentityModule } from './identity';
+import { IncidentsModule } from './incidents';
 import { MerchantApiModule } from './merchant-api';
 import { MerchantPortalModule } from './merchant-portal';
 import { NotificationsModule } from './notifications';
 import { PayoutsModule } from './payouts';
 import { PlacesModule } from './places';
 import { ReportingModule } from './reporting';
+import { SafetyModule } from './safety';
 import { SettingsModule } from './settings';
 import { TrackingModule } from './tracking';
 
@@ -29,9 +31,11 @@ export const CORE_MODULES = [
   BillingModule,
   ReportingModule,
   SettingsModule,
+  IncidentsModule,
   PlacesModule,
   ForecastingModule,
   CommunicationsModule,
   MerchantApiModule,
+  SafetyModule,
   MerchantPortalModule,
 ];

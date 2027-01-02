@@ -33,6 +33,7 @@ import { IssueDeliveryTrackingLink } from './application/use-cases/tracking-link
 import { DefaultKeyProfiles } from './infrastructure/default-key-profiles';
 import { MERCHANT_API_PERMISSIONS } from './contracts/permissions';
 import { MERCHANT_API_AUDIT_ACTIONS } from './domain/audit-actions';
+import { MerchantDeliveryTrackingLinkController } from './presentation/delivery-tracking-link.controller';
 import { merchantApiProviders } from './infrastructure/merchant-api-providers';
 import { API_KEY_POLICY, API_KEY_PROFILES } from '../../platform/api-key-policy';
 import { MerchantApiKeyPolicy } from './presentation/api-key-policy.adapter';
@@ -82,7 +83,11 @@ function useCase<U>(
  */
 @Module({
   imports: [DeliveryModule, NotificationsModule, TrackingModule, IdentityModule],
-  controllers: [MerchantApiV1Controller, AdminKeyProfilesController],
+  controllers: [
+    MerchantApiV1Controller,
+    AdminKeyProfilesController,
+    MerchantDeliveryTrackingLinkController,
+  ],
   providers: [
     registerPermissions('merchant-api', MERCHANT_API_PERMISSIONS),
     registerAuditActions('merchant-api', MERCHANT_API_AUDIT_ACTIONS),

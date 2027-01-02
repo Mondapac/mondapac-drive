@@ -33,8 +33,10 @@ import type {
   PayoutOnboardingLink,
   VehicleInput,
 } from './schemas';
+import type { DeliveryParcels, ScanInput, ScanResult } from '../scan/schemas';
 import type { OpenShiftsApi } from '../open-shifts/api';
 import type { PlacesApi } from '../place-notes/api';
+import type { SafetyApi } from '../safety/api';
 
 /** Proof the courier collected at the door. The server checks the PIN, never the app. */
 export type ProofInput = { kind: 'pin'; pin: string } | { kind: 'photo'; photoRef: string };
@@ -68,7 +70,7 @@ export class ApiError extends Error {
  * Everything the app asks of the backend. Two adapters implement it: HTTP for the real API and
  * a mock that runs the app and its tests before the backend routes exist.
  */
-export interface CourierApi extends ChatApi, PlacesApi, OpenShiftsApi {
+export interface CourierApi extends ChatApi, PlacesApi, OpenShiftsApi, SafetyApi {
   signIn(input: SignInInput): Promise<CourierSession>;
   signOut(): Promise<void>;
   settings(): Promise<CourierSettings>;
@@ -130,6 +132,10 @@ export interface CourierApi extends ChatApi, PlacesApi, OpenShiftsApi {
   registerPushDevice(device: PushDevice): Promise<void>;
   /** Stops offer pushes to this session's device; idempotent. */
   removePushDevice(): Promise<void>;
+  /** A job's parcels, the scanning rules of its stops and whether they hold it back. */
+  parcels(deliveryId: string): Promise<DeliveryParcels>;
+  /** Records parcel codes the courier scanned or typed at a stop (handoff 93). */
+  scanParcels(deliveryId: string, input: ScanInput): Promise<ScanResult>;
 }
 
 /**

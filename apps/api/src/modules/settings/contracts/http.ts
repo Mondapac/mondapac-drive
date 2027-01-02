@@ -19,14 +19,17 @@ export type SettingSection =
   | 'dispatch-pay-boost'
   | 'cold-chain-dispatch'
   | 'ai'
+  | 'incidents'
   | 'eta-watch'
   | 'seller-sla'
+  | 'scanning'
   | 'places'
   | 'forecasting'
   | 'quote-terms'
   | 'payouts-instant'
   | 'communications'
   | 'merchant-api'
+  | 'safety'
   | 'merchant-portal';
 
 export type ChangeStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';

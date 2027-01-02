@@ -19,8 +19,9 @@ import {
   type DeliveryAccessDependencies,
 } from '../deliveries';
 import { refusingBrokenRules, type DeliveryFailure } from '../failure';
-import type { ProofPhotoRepository, RecipientPins } from '../ports';
+import type { ParcelCustodyRepository, ProofPhotoRepository, RecipientPins } from '../ports';
 import type { ReadySignalRepository } from '../ready-ports';
+import { scanRefusal } from './parcel-custody.use-case';
 import type { DeliveryRef } from './merchant-deliveries.use-case';
 
 /** The events a courier reports on its own assignment: progress, proof and the return. */
@@ -90,6 +91,8 @@ export interface ReportAssignmentDependencies extends DeliveryAccessDependencies
    * seller scorecard (and flagged for a dispatcher).
    */
   readonly readySignals?: ReadySignalRepository;
+  /** Parcel scans (package 93): pickup and delivery wait for them where the Market asks. */
+  readonly custody: ParcelCustodyRepository;
 }
 
 /** What the unit decided: the step was recorded, or a wrong PIN was counted. */
@@ -172,6 +175,14 @@ export class ReportAssignmentEvent extends UseCase<ReportInput, DeliveryState, D
             message: `Cannot record ${report.type} while the delivery is ${delivery.status}`,
           });
         }
+        // The parcel scans next (package 93), before a PIN attempt is counted.
+        const refusal = await scanRefusal(
+          { markets: this.deps.markets, custody: this.deps.custody },
+          market,
+          delivery,
+          report.type,
+        );
+        if (refusal !== undefined) return err(refusal);
         const now = this.deps.clock.now();
         let proof: ProofOfDelivery | undefined;
         if (offered?.kind === 'pin') {

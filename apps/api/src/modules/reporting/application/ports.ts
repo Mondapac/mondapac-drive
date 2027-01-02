@@ -35,8 +35,24 @@ export interface ReportFactStore {
       readonly cost: CourierCost | undefined;
     }[]
   >;
+  /**
+   * How many deliveries were booked in the period and not cancelled, in all and by seller
+   * (lower-case trimmed name) and by courier (handoff 92: incidents per 1000 deliveries).
+   */
+  volumes(
+    market: MarketContext,
+    since: Temporal.Instant,
+    until: Temporal.Instant,
+  ): Promise<DeliveryVolumes>;
 }
 export const REPORT_FACT_STORE = Symbol('ReportFactStore');
+
+/** Delivery counts of a period (see {@link ReportFactStore.volumes}). */
+export interface DeliveryVolumes {
+  readonly total: number;
+  readonly bySeller: ReadonlyMap<string, number>;
+  readonly byCourier: ReadonlyMap<string, number>;
+}
 
 /** The most deliveries one report reads. */
 export const REPORT_ROW_CAP = 100_000;

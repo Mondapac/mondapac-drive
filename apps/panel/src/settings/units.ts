@@ -9,6 +9,7 @@ export type Unit =
   | 'seconds'
   | 'minutes'
   | 'days'
+  | 'hours'
   | 'count'
   | 'km'
   | 'metres'
@@ -20,7 +21,11 @@ export type Unit =
   /** A list of host names, one per line. */
   | 'hosts'
   /** US micro-dollars (the AI caps), shown as dollars. */
-  | 'usd';
+  | 'usd'
+  /** A local clock time, `HH:MM`. */
+  | 'time'
+  /** A list of email addresses, typed with commas or one per line. */
+  | 'emails';
 
 /** Digits after the decimal point of a currency (2 for AUD, 0 for JPY). */
 export function exponentOf(currency: string): number {
@@ -61,7 +66,9 @@ function placesOf(unit: Unit, currency: string): number {
 export function displayOf(unit: Unit, value: unknown, currency: string): string | boolean {
   if (unit === 'hosts') return Array.isArray(value) ? value.join('\n') : '';
   if (unit === 'toggle') return value === true;
-  if (unit === 'text' || unit === 'choice') return typeof value === 'string' ? value : '';
+  if (unit === 'text' || unit === 'choice' || unit === 'time')
+    return typeof value === 'string' ? value : '';
+  if (unit === 'emails') return Array.isArray(value) ? value.join(', ') : '';
   if (typeof value !== 'number') return '';
   if (unit === 'percent' || unit === 'kmh' || unit === 'factor') return String(value);
   // Dollars with the cents always, and more places only when the value has them.
@@ -91,6 +98,11 @@ export function valueOf(unit: Unit, shown: string | boolean, currency: string): 
   if (typeof shown !== 'string') return null;
   if (unit === 'hosts') return hostsOf(shown);
   if (unit === 'text' || unit === 'choice') return shown;
+  if (unit === 'time') return /^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(shown) ? shown : null;
+  if (unit === 'emails') {
+    const list = shown.split(/[\s,;]+/u).filter((entry) => entry !== '');
+    return list.every((entry) => /^[^@]+@[^@]+\.[^@]+$/u.test(entry)) ? list : null;
+  }
   if (unit === 'percent' || unit === 'kmh' || unit === 'factor') {
     const parsed = scaledValue(shown, 2);
     return parsed === null ? null : parsed / 100;

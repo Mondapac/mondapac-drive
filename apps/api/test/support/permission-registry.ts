@@ -5,11 +5,13 @@ import {
 } from '../../src/modules/identity/application/access/effective-keys';
 import { AGENTS_PERMISSIONS } from '../../src/modules/agents/contracts/permissions';
 import { BILLING_PERMISSIONS } from '../../src/modules/billing/contracts/permissions';
+import { SAFETY_PERMISSIONS } from '../../src/modules/safety/contracts/permissions';
 import { SETTINGS_PERMISSIONS } from '../../src/modules/settings/contracts/permissions';
 import { COMMUNICATIONS_PERMISSIONS } from '../../src/modules/communications/contracts/permissions';
 import { DELIVERY_PERMISSIONS } from '../../src/modules/delivery/contracts/permissions';
 import { DISPATCH_PERMISSIONS } from '../../src/modules/dispatch/contracts/permissions';
 import { FLEET_PERMISSIONS } from '../../src/modules/fleet/contracts/permissions';
+import { INCIDENTS_PERMISSIONS } from '../../src/modules/incidents/contracts/permissions';
 import { IDENTITY_PERMISSIONS } from '../../src/modules/identity/contracts/permissions';
 import { MERCHANT_PORTAL_PERMISSIONS } from '../../src/modules/merchant-portal/contracts/permissions';
 import { NOTIFICATIONS_PERMISSIONS } from '../../src/modules/notifications/contracts/permissions';
@@ -37,10 +39,12 @@ export function realPermissionRegistry(): PermissionRegistry {
   registry.register('payouts', PAYOUTS_PERMISSIONS);
   registry.register('agents', AGENTS_PERMISSIONS);
   registry.register('billing', BILLING_PERMISSIONS);
+  registry.register('safety', SAFETY_PERMISSIONS);
   registry.register('reporting', REPORTING_PERMISSIONS);
   registry.register('places', PLACES_PERMISSIONS);
   registry.register('forecasting', FORECASTING_PERMISSIONS);
   registry.register('settings', SETTINGS_PERMISSIONS);
+  registry.register('incidents', INCIDENTS_PERMISSIONS);
   registry.register('communications', COMMUNICATIONS_PERMISSIONS);
   registry.register('merchant-portal', MERCHANT_PORTAL_PERMISSIONS);
   registry.seal();

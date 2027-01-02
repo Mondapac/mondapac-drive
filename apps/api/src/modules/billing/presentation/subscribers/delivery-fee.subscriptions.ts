@@ -3,6 +3,7 @@ import {
   DELIVERY_CREDIT_REQUESTED,
   DELIVERY_STATUS_CHANGED,
 } from '../../../delivery';
+import { INCIDENT_CREDIT_APPROVED } from './incidents-contract';
 import {
   subscription,
   type RegisteredSubscription,
@@ -19,6 +20,7 @@ import type { Result } from '@mondapac-drive/shared-kernel';
 export const DELIVERY_FEE_SUBSCRIBER = 'billing.delivery-fee';
 export const CANCELLATION_FEE_SUBSCRIBER = 'billing.cancellation-fee';
 export const CREDIT_SUBSCRIBER = 'billing.credit';
+export const INCIDENT_CREDIT_SUBSCRIBER = 'billing.incident-credit';
 
 /** A refusal throws, so the event is retried and, after its last attempt, dead-lettered. */
 function settled(name: string, result: Result<RecordedLine, { readonly code: string }>): void {
@@ -81,6 +83,25 @@ export function deliveryFeeSubscriptions(
             occurredAt: event.occurredAt,
             deliveryId: event.payload.deliveryId,
             requestId: event.payload.requestId,
+            amount: BigInt(event.payload.amount),
+          }),
+        );
+      },
+    }),
+    // Handoff 92: an incident's approved credit to the merchant, booked like a credit request
+    // under the credit's own id (one credit line per delivery; capped at what was billed).
+    subscription({
+      name: INCIDENT_CREDIT_SUBSCRIBER,
+      event: INCIDENT_CREDIT_APPROVED,
+      async handle(event, delivery, context) {
+        settled(
+          INCIDENT_CREDIT_SUBSCRIBER,
+          await credit.execute(context, {
+            event: delivery,
+            eventId: event.eventId,
+            occurredAt: event.occurredAt,
+            deliveryId: event.payload.deliveryId,
+            requestId: event.payload.creditId,
             amount: BigInt(event.payload.amount),
           }),
         );

@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import type { InboxCounts } from './inbox-counts.ts';
 
 /** Sources whose waiting items are urgent: their pill is red. */
-const CRITICAL = new Set(['deliveries-attention', 'dead-webhooks']);
+const CRITICAL = new Set(['deliveries-attention', 'dead-webhooks', 'safety-alerts']);
 
 /**
  * Hands the server's Inbox counts to the menu's badges (`NavItem.badgeSource`). Draws nothing; a

@@ -246,6 +246,16 @@
         "amount": 0,
         "dates": []
       }
+    },
+    "scanning": {
+      "pickup": "optional",
+      "dropoff": "optional",
+      "allowManualEntry": true,
+      "labelFormat": "qr",
+      "maxParcels": 20,
+      "pointRetentionDays": 30,
+      "areas": {},
+      "merchants": {}
     }
   },
   "routing": {
@@ -602,6 +612,22 @@
       "at-pickup": 5000
     }
   },
+  "incidents": {
+    "types": {
+      "damaged": { "enabled": true, "slaHours": 24 },
+      "missing-item": { "enabled": true, "slaHours": 24 },
+      "not-received": { "enabled": true, "slaHours": 24 },
+      "late": { "enabled": true, "slaHours": 48 },
+      "cold-chain-breach": { "enabled": true, "slaHours": 12 },
+      "courier-conduct": { "enabled": true, "slaHours": 48 },
+      "recipient-conduct": { "enabled": true, "slaHours": 48 },
+      "vehicle-accident": { "enabled": true, "slaHours": 4 },
+      "safety": { "enabled": true, "slaHours": 2 }
+    },
+    "sources": { "courier": true, "merchant": true, "tracking": false },
+    "credit": { "maxAmount": 20000, "approvalThreshold": 5000 },
+    "courierAdjustment": { "maxAmount": 20000 }
+  },
   "ai": {
     "routing": {
       "dataResidency": "in-market-region",
@@ -740,6 +766,47 @@
       }
     },
     "transcriptRetentionDays": 90
+  },
+  "safety": {
+    "emergency": {
+      "enabled": true,
+      "dialNumber": "000",
+      "heartbeatSeconds": 20,
+      "onCallEmails": []
+    },
+    "checkIn": {
+      "state": "shadow",
+      "nightStart": "20:00",
+      "nightEnd": "06:00",
+      "intervalMinutes": 15,
+      "graceMinutes": 5,
+      "flaggedPlaces": true
+    },
+    "reports": {
+      "enabled": true,
+      "avoidDays": 365,
+      "avoidRadiusMetres": 75,
+      "avoidMode": "last",
+      "flagDays": 180,
+      "flagRadiusMetres": 75
+    },
+    "zones": {
+      "enabled": true,
+      "maxHours": 72,
+      "noticeRadiusMetres": 2000
+    },
+    "longStop": {
+      "state": "shadow",
+      "stillMinutes": 12,
+      "stillRadiusMetres": 60,
+      "stopRadiusMetres": 150,
+      "answerMinutes": 5
+    },
+    "nightDrop": {
+      "enabled": true,
+      "text": "Please turn on an outside light for your courier."
+    },
+    "positionRetentionHours": 24
   },
   "merchantPortal": {
     "signUpMode": "approval",

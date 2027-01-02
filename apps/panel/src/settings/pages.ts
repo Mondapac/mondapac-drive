@@ -29,9 +29,12 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'service-areas',
   'operating-hours',
   'recipient-texts',
+  'incidents',
   'seller-sla',
+  'scanning',
   'quote-terms',
   'communications',
+  'safety',
   'rate-card',
   'surcharges',
   'dispatch-rules',
@@ -186,9 +189,32 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('payouts.instant.hours.from', 'text', 'instant-hours-from'),
     field('payouts.instant.hours.to', 'text', 'instant-hours-to'),
     // AI gateway lite (handoff 84): the emergency stop and the Market's caps in US dollars.
+    // Package 93: parcel scanning; the area and merchant overrides have their own editor.
+    {
+      ...field('delivery.scanning.pickup', 'choice', 'scan-pickup'),
+      choices: ['off', 'optional', 'required'],
+    },
+    {
+      ...field('delivery.scanning.dropoff', 'choice', 'scan-dropoff'),
+      choices: ['off', 'optional', 'required'],
+    },
+    field('delivery.scanning.allowManualEntry', 'toggle', 'scan-manual'),
+    {
+      ...field('delivery.scanning.labelFormat', 'choice', 'scan-label-format'),
+      choices: ['qr', 'code128'],
+    },
+    field('delivery.scanning.maxParcels', 'count', 'scan-max-parcels'),
+    field('delivery.scanning.pointRetentionDays', 'days', 'scan-point-retention'),
     field('ai.stopped', 'toggle', 'ai-stopped'),
     field('ai.caps.marketDayMicroUsd', 'usd', 'ai-market-day'),
     field('ai.caps.marketMonthMicroUsd', 'usd', 'ai-market-month'),
+    // Incidents and claims (package 92): who may report, and the money limits (two admins).
+    field('incidents.sources.courier', 'toggle', 'incident-source-courier'),
+    field('incidents.sources.merchant', 'toggle', 'incident-source-merchant'),
+    field('incidents.sources.tracking', 'toggle', 'incident-source-tracking'),
+    field('incidents.credit.maxAmount', 'money', 'incident-credit-max'),
+    field('incidents.credit.approvalThreshold', 'money', 'incident-credit-threshold'),
+    field('incidents.courierAdjustment.maxAmount', 'money', 'incident-adjustment-max'),
     // Seller SLA and the order-ready signal (handoff 101).
     {
       ...field('delivery.sellers.sla.readyGating', 'choice', 'seller-ready-gating'),
@@ -324,12 +350,49 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('communications.chat.messagesPer10Minutes', 'count', 'comms-rate'),
     field('communications.chat.redactContactDetails', 'toggle', 'comms-redact'),
     field('communications.transcriptRetentionDays', 'days', 'comms-retention'),
+    // Courier safety (package 91).
+    field('safety.emergency.enabled', 'toggle', 'safety-emergency-enabled'),
+    field('safety.emergency.heartbeatSeconds', 'seconds', 'safety-heartbeat'),
+    field('safety.emergency.onCallEmails', 'emails', 'safety-on-call'),
+    {
+      ...field('safety.checkIn.state', 'choice', 'safety-check-in-state'),
+      choices: FEATURE_STATES,
+    },
+    field('safety.checkIn.nightStart', 'time', 'safety-night-start'),
+    field('safety.checkIn.nightEnd', 'time', 'safety-night-end'),
+    field('safety.checkIn.intervalMinutes', 'minutes', 'safety-check-in-interval'),
+    field('safety.checkIn.graceMinutes', 'minutes', 'safety-check-in-grace'),
+    field('safety.checkIn.flaggedPlaces', 'toggle', 'safety-check-in-flagged'),
+    field('safety.reports.enabled', 'toggle', 'safety-reports-enabled'),
+    field('safety.reports.avoidDays', 'days', 'safety-avoid-days'),
+    field('safety.reports.avoidRadiusMetres', 'metres', 'safety-avoid-radius'),
+    {
+      ...field('safety.reports.avoidMode', 'choice', 'safety-avoid-mode'),
+      choices: ['last', 'exclude'],
+    },
+    field('safety.reports.flagDays', 'days', 'safety-flag-days'),
+    field('safety.reports.flagRadiusMetres', 'metres', 'safety-flag-radius'),
+    field('safety.zones.enabled', 'toggle', 'safety-zones-enabled'),
+    field('safety.zones.maxHours', 'hours', 'safety-zones-max-hours'),
+    field('safety.zones.noticeRadiusMetres', 'metres', 'safety-zones-notice-radius'),
+    {
+      ...field('safety.longStop.state', 'choice', 'safety-long-stop-state'),
+      choices: FEATURE_STATES,
+    },
+    field('safety.longStop.stillMinutes', 'minutes', 'safety-still-minutes'),
+    field('safety.longStop.stillRadiusMetres', 'metres', 'safety-still-radius'),
+    field('safety.longStop.stopRadiusMetres', 'metres', 'safety-stop-radius'),
+    field('safety.longStop.answerMinutes', 'minutes', 'safety-answer-minutes'),
+    field('safety.nightDrop.enabled', 'toggle', 'safety-night-drop-enabled'),
+    field('safety.nightDrop.text', 'text', 'safety-night-drop-text'),
+    field('safety.positionRetentionHours', 'hours', 'safety-retention'),
   ].map((spec) => [spec.path, spec]),
 );
 
 const VEHICLE = /^delivery\.rateCard\.vehicles\.([a-z]+)\.(baseFee|perKm)$/u;
 const PAY = /^payouts\.earnings\.vehicles\.([a-z]+)\.(perDelivery|perKm)$/u;
 const AREA = /^areas\.([a-z0-9-]+)\.deliveryEnabled$/u;
+const INCIDENT_TYPE = /^incidents\.types\.([a-z-]+)\.(enabled|slaHours)$/u;
 
 /** The field of a leaf, or null for a leaf this panel does not know (left out, never guessed). */
 export function fieldOf(
@@ -356,6 +419,16 @@ export function fieldOf(
       unit: 'money',
       labelKey: `settings.field.${id}`,
       helpKey: `settings.help.${id}`,
+    };
+  }
+  const incident = INCIDENT_TYPE.exec(path);
+  if (incident !== null) {
+    const on = incident[2] === 'enabled';
+    return {
+      path,
+      unit: on ? 'toggle' : 'hours',
+      labelKey: on ? 'settings.field.incident-type-on' : 'settings.field.incident-type-sla',
+      helpKey: on ? 'settings.help.incident-type-on' : 'settings.help.incident-type-sla',
     };
   }
   const area = AREA.exec(path);
@@ -518,6 +591,17 @@ export function cardsOf(
             'notifications.sms.templates.arriving',
           ].flatMap((path) => named(path)),
         ),
+        ...card('sms-night-drop', named('safety.nightDrop.text')),
+      ];
+    case 'safety':
+      return [
+        ...card('safety-emergency', having('safety.emergency.')),
+        ...card('safety-check-in', having('safety.checkIn.')),
+        ...card('safety-reports', having('safety.reports.')),
+        ...card('safety-zones', having('safety.zones.')),
+        ...card('safety-long-stop', having('safety.longStop.')),
+        ...card('safety-night-drop', named('safety.nightDrop.enabled')),
+        ...card('safety-data', named('safety.positionRetentionHours')),
       ];
     case 'seller-sla':
       return [
@@ -555,6 +639,21 @@ export function cardsOf(
       ];
     case 'service-areas':
       return card('areas', fields);
+    case 'incidents': {
+      const types = [
+        ...new Set(fields.flatMap((spec) => INCIDENT_TYPE.exec(spec.path)?.[1] ?? [])),
+      ];
+      return [
+        ...card('incident-sources', having('incidents.sources.')),
+        ...card('incident-money', [
+          ...having('incidents.credit.'),
+          ...having('incidents.courierAdjustment.'),
+        ]),
+        ...types.flatMap((type) =>
+          card(`incident-type-${type}`, having(`incidents.types.${type}.`)),
+        ),
+      ];
+    }
     case 'operating-hours':
     case 'courier-rules':
       return [];
@@ -641,6 +740,22 @@ export function cardsOf(
         ...card('eta-watch-rescue', rescue),
       ];
     }
+    case 'scanning':
+      return [
+        ...card(
+          'scan-checks',
+          named(
+            'delivery.scanning.pickup',
+            'delivery.scanning.dropoff',
+            'delivery.scanning.allowManualEntry',
+            'delivery.scanning.pointRetentionDays',
+          ),
+        ),
+        ...card(
+          'scan-labels',
+          named('delivery.scanning.labelFormat', 'delivery.scanning.maxParcels'),
+        ),
+      ];
     case 'forecasting':
       return [
         ...card('forecast-state', named('forecasting.state')),

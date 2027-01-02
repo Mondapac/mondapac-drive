@@ -79,6 +79,16 @@ export const adminNav: NavConfig = {
       group: 'inbox',
       anyOf: [AGENT_PERMISSION.conversationReply],
     },
+    // Package 91: courier safety alerts, reports and unsafe zones.
+    {
+      id: 'safety',
+      icon: 'shield-check',
+      labelKey: 'nav.safety',
+      href: '/safety',
+      group: 'inbox',
+      anyOf: ['safety.alert.view'],
+      badgeSource: 'safety-alerts',
+    },
     // Dispatch board (handoff 63): first in the Dispatch group, beside the live map.
     {
       id: 'dispatch-board',
@@ -130,6 +140,15 @@ export const adminNav: NavConfig = {
       href: '/sellers',
       group: 'deliveries',
       anyOf: ['delivery.seller.view'],
+    },
+    // Package 92: incidents and claims (damage, missing items, late, conduct, accidents).
+    {
+      id: 'incidents',
+      icon: 'alert-triangle',
+      labelKey: 'nav.incidents',
+      href: '/incidents',
+      group: 'deliveries',
+      anyOf: ['incidents.incident.view'],
     },
     // Package 101: the seller scorecard (prep, wait, not ready, cold chain at the pickup).
     {

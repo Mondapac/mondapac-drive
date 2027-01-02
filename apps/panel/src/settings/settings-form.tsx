@@ -57,6 +57,13 @@ import {
   smartValue,
   type SmartState,
 } from './smart-state.ts';
+import {
+  SCANNING_PATHS,
+  ScanOverridesEditor,
+  overridesFrom,
+  overridesValue,
+  type ScanOverrides,
+} from './scanning-editor.tsx';
 import { SmsTranslationsEditor } from './sms-translations-editor.tsx';
 import {
   TRANSLATIONS_PATH,
@@ -110,7 +117,10 @@ export function SettingsForm({
   map = null,
   aiFamilies = [],
   aiRoutes = [],
+  merchants = {},
 }: {
+  /** Settings > Scanning: merchant names by id, for the per-merchant overrides. */
+  readonly merchants?: Readonly<Record<string, string>>;
   /** Settings > AI: the approved catalogue's model families. */
   readonly aiFamilies?: readonly string[];
   /** Settings > AI: the approved catalogue's routes, with where each processes data. */
@@ -162,6 +172,11 @@ export function SettingsForm({
       ...courierRulesFrom({ vehicleTypes: typesLeaf?.value }, null).vehicleTypes,
     ]),
   ];
+  const scanningLeaves = page.leaves.filter((leaf) =>
+    Object.values<string>(SCANNING_PATHS).includes(leaf.path),
+  );
+  const scanningOf = (pick: 'value' | 'defaultValue'): Readonly<Record<string, ScanOverrides>> =>
+    Object.fromEntries(scanningLeaves.map((leaf) => [leaf.path, overridesFrom(leaf[pick])]));
   const smartLeaves = page.leaves.filter((leaf) => leaf.path in SMART_IDS);
   const aiPaths: readonly string[] = Object.values(AI_PATHS);
   const aiLeaves = page.leaves.filter((leaf) => aiPaths.includes(leaf.path));
@@ -212,6 +227,7 @@ export function SettingsForm({
     translationsFrom(translationsLeaf?.value),
   );
   const [rules, setRules] = useState<CourierRules>(() => rulesOf('value'));
+  const [scanning, setScanning] = useState(() => scanningOf('value'));
   const [smart, setSmart] = useState<SmartState>(() => smartOf('value'));
   const [ai, setAi] = useState<AiState>(() => aiOf('value'));
   const [comms, setComms] = useState<CommsState>(() => commsOf('value'));
@@ -244,8 +260,13 @@ export function SettingsForm({
   const aiDirty = aiLeaves.some(
     (leaf) => !same(aiValue(ai, leaf.path), aiValue(aiOf('value'), leaf.path)),
   );
+  const scanningDirty = scanningLeaves.some(
+    (leaf) =>
+      !same(overridesValue(scanning[leaf.path] ?? {}), overridesValue(overridesFrom(leaf.value))),
+  );
   const commsDirty = !same(comms, commsOf('value'));
   const dirty =
+    scanningDirty ||
     commsDirty ||
     smartDirty ||
     aiDirty ||
@@ -263,6 +284,7 @@ export function SettingsForm({
     setWindows(windowsFrom(windowsLeaf?.value));
     setBoundaries(boundariesOf('value'));
     setRules(rulesOf('value'));
+    setScanning(scanningOf('value'));
     setSmart(smartOf('value'));
     setAi(aiOf('value'));
     setComms(commsOf('value'));
@@ -289,6 +311,7 @@ export function SettingsForm({
     setWindows(windowsFrom(windowsLeaf?.defaultValue));
     setBoundaries(boundariesOf('defaultValue'));
     setRules(rulesOf('defaultValue'));
+    setScanning(scanningOf('defaultValue'));
     setSmart(smartOf('defaultValue'));
     setAi(aiOf('defaultValue'));
     setComms(commsOf('defaultValue'));
@@ -366,6 +389,10 @@ export function SettingsForm({
           values[DOCUMENTS_PATH] = value.documents;
         }
       }
+    }
+    for (const leaf of scanningLeaves) {
+      const value = overridesValue(scanning[leaf.path] ?? {});
+      if (!same(value, overridesValue(overridesFrom(leaf.defaultValue)))) values[leaf.path] = value;
     }
     for (const leaf of smartLeaves) {
       const value = smartValue(smart, leaf.path);
@@ -479,7 +506,21 @@ export function SettingsForm({
         />
       );
     }
-    if (spec.unit === 'text' || spec.unit === 'hosts') {
+    if (spec.unit === 'time') {
+      return (
+        <TextField
+          key={spec.path}
+          type="time"
+          label={label}
+          help={help}
+          value={String(shown[spec.path] ?? '')}
+          disabled={locked}
+          error={wrong[spec.path]}
+          onChange={(event) => setShown({ ...shown, [spec.path]: event.target.value })}
+        />
+      );
+    }
+    if (spec.unit === 'text' || spec.unit === 'emails' || spec.unit === 'hosts') {
       const id = `${formId}-${spec.path}`;
       return (
         <div key={spec.path} className="flex flex-col gap-1.5">
@@ -489,10 +530,11 @@ export function SettingsForm({
           <textarea
             id={id}
             rows={3}
-            maxLength={spec.unit === 'hosts' ? 13_000 : 400}
+            maxLength={spec.unit === 'hosts' ? 13_000 : spec.unit === 'emails' ? 2000 : 400}
             dir={spec.unit === 'hosts' ? 'ltr' : undefined}
             value={String(shown[spec.path] ?? '')}
             disabled={locked}
+            aria-invalid={wrong[spec.path] === undefined ? undefined : true}
             aria-describedby={`${id}-help`}
             onChange={(event) => setShown({ ...shown, [spec.path]: event.target.value })}
             className="w-full rounded-md border border-line-input bg-surface px-3 py-2 text-fg"
@@ -625,6 +667,24 @@ export function SettingsForm({
               error={wrong[WINDOWS_PATH]}
             />
           )}
+          {scanningLeaves.map((leaf) => {
+            const kind = leaf.path === SCANNING_PATHS.areas ? 'areas' : 'merchants';
+            return (
+              <ScanOverridesEditor
+                key={leaf.path}
+                kind={kind}
+                value={scanning[leaf.path] ?? {}}
+                onChange={(next) => setScanning({ ...scanning, [leaf.path]: next })}
+                disabled={locked}
+                keys={kind === 'areas' ? areaCodes : Object.keys(merchants)}
+                nameOf={(key) =>
+                  kind === 'areas'
+                    ? t('settings.scanning.areas.name', { area: key })
+                    : (merchants[key] ?? key)
+                }
+              />
+            );
+          })}
           {smartLeaves.some((leaf) => leaf.path === SMART_PATHS.eta) ? (
             <EtaEditor
               value={smart.eta}

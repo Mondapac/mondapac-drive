@@ -92,7 +92,7 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
 
     expect(roleOf('platform', 'dispatcher')).toMatchObject({
       kind: 'default',
-      seedVersion: 13,
+      seedVersion: 15,
       permissionKeys: [
         'communications.chat.dispatch',
         'communications.relay.manage',
@@ -120,10 +120,15 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
         'identity.courier-account.disable',
         'identity.courier-account.invite',
         'identity.courier-account.view',
+        'incidents.incident.manage',
+        'incidents.incident.view',
         'notifications.recipient-sms.resend',
         'places.place.view',
         'reporting.report.export',
         'reporting.report.view',
+        'safety.alert.respond',
+        'safety.alert.view',
+        'safety.zone.manage',
         'settings.dispatch.manage',
         'settings.market.view',
         'tracking.link.issue',
@@ -174,7 +179,7 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
       role.seedCode === 'dispatcher'
         ? {
             ...role,
-            seedVersion: 14,
+            seedVersion: 16,
             permissionKeys: ['delivery.delivery.view', 'identity.merchant.view'],
           }
         : role,
@@ -187,16 +192,16 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
 
     expect(roleOf('platform', 'dispatcher')).toMatchObject({
       id: before.id,
-      seedVersion: 14,
+      seedVersion: 16,
       version: before.version + 1,
       permissionKeys: ['delivery.delivery.view', 'identity.merchant.view'],
     });
     expect(fakes.audits).toEqual([
       {
         ...RoleSeedApplied.entry(before.id, {
-          before: { seedVersion: 13 },
+          before: { seedVersion: 15 },
           after: {
-            seedVersion: 14,
+            seedVersion: 16,
             addedKeys: ['identity.merchant.view'],
             removedKeys: [
               'communications.chat.dispatch',
@@ -224,10 +229,15 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
               'identity.courier-account.disable',
               'identity.courier-account.invite',
               'identity.courier-account.view',
+              'incidents.incident.manage',
+              'incidents.incident.view',
               'notifications.recipient-sms.resend',
               'places.place.view',
               'reporting.report.export',
               'reporting.report.view',
+              'safety.alert.respond',
+              'safety.alert.view',
+              'safety.zone.manage',
               'settings.dispatch.manage',
               'settings.market.view',
               'tracking.link.issue',
@@ -241,8 +251,8 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
     ]);
     expect(logged('identity.seed-roles.upgraded')?.[0]).toMatchObject({
       roleId: before.id,
-      fromSeedVersion: 13,
-      seedVersion: 14,
+      fromSeedVersion: 15,
+      seedVersion: 16,
     });
 
     // Applied once: the next run finds the role current and writes nothing.
@@ -282,7 +292,7 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
 
   it('never downgrades a role stored at a newer version (an older build running), and warns', async () => {
     await seedRoles(
-      seedWith((role) => (role.seedCode === 'operator' ? { ...role, seedVersion: 17 } : role)),
+      seedWith((role) => (role.seedCode === 'operator' ? { ...role, seedVersion: 19 } : role)),
     ).execute(system, {});
     fakes.audits.length = 0;
 
@@ -291,12 +301,12 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
       value: { created: 0, upgraded: 0 },
     });
 
-    expect(roleOf('platform', 'operator').seedVersion).toBe(17);
+    expect(roleOf('platform', 'operator').seedVersion).toBe(19);
     expect(fakes.audits).toEqual([]);
     expect(logged('identity.seed-roles.stored-newer')?.[0]).toMatchObject({
       seedCode: 'operator',
-      storedSeedVersion: 17,
-      seedVersion: 16,
+      storedSeedVersion: 19,
+      seedVersion: 18,
     });
   });
 
@@ -307,10 +317,10 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
     fakes.audits.length = 0;
 
     await seedRoles(
-      seedWith((role) => (role.seedCode === 'operator' ? { ...role, seedVersion: 16 } : role)),
+      seedWith((role) => (role.seedCode === 'operator' ? { ...role, seedVersion: 19 } : role)),
     ).execute(system, {});
 
-    expect(fakes.roles.get(stored.id)!.seedVersion).toBe(16);
+    expect(fakes.roles.get(stored.id)!.seedVersion).toBe(18);
     expect(fakes.audits).toEqual([]);
     expect(logged('identity.seed-roles.kind-mismatch')).toBeDefined();
   });
@@ -381,7 +391,7 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
 
     await expect(
       seedRoles(
-        seedWith((role) => (role.seedCode === 'operator' ? { ...role, seedVersion: 17 } : role)),
+        seedWith((role) => (role.seedCode === 'operator' ? { ...role, seedVersion: 19 } : role)),
         { roles: racing },
       ).execute(system, {}),
     ).resolves.toEqual({ ok: true, value: { created: 0, upgraded: 0 } });
@@ -404,14 +414,14 @@ describe.each(TEST_MARKETS)('SeedRoles in market %s (identity design 5.6; slice 
       seedRoles(
         seedWith((role) =>
           role.seedCode === 'operator' || role.seedCode === 'dispatcher'
-            ? { ...role, seedVersion: 17 }
+            ? { ...role, seedVersion: 19 }
             : role,
         ),
         { audit: refusing },
       ).execute(system, {}),
     ).resolves.toEqual({ ok: false, error: { code: 'seed.incomplete', failed: 1 } });
     // The other upgrade still applied, with its row; the failure is logged by code, no message.
-    expect(roleOf('platform', 'dispatcher').seedVersion).toBe(17);
+    expect(roleOf('platform', 'dispatcher').seedVersion).toBe(19);
     expect(fakes.audits.map((a) => [a.action, a.targetId])).toEqual([
       ['identity.role.seed-applied', roleOf('platform', 'dispatcher').id],
     ]);

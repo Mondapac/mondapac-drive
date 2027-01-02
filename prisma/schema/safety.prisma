@@ -1,0 +1,153 @@
+// Courier safety (package 91): alerts for ops (emergencies, missed check-ins, long stops),
+// check-in timers, courier safety reports, unsafe zones, couriers' emergency contacts and the one
+// latest position safety keeps of a courier on a job. Every model carries marketId and tenantId,
+// which the platform's market guard pins on every query. Couriers, deliveries and admins are
+// referenced by id only (no relation crosses a module schema). Points are WGS84 degrees.
+
+/// An alert for ops. kind: emergency | missed-check-in | long-stop; status: checking | open |
+/// acknowledged | resolved | cancelled (CHECKs). The last point is kept only while the alert is
+/// active (cleared on resolve).
+model SafetyAlert {
+  id             String    @id @db.Uuid
+  marketId       String    @map("market_id") @db.VarChar(8)
+  tenantId       String    @map("tenant_id")
+  kind           String    @db.VarChar(20)
+  status         String    @db.VarChar(16)
+  shadow         Boolean   @default(false)
+  courierId      String    @map("courier_id") @db.VarChar(64)
+  deliveryId     String?   @map("delivery_id") @db.Uuid
+  raisedAt       DateTime  @map("raised_at") @db.Timestamptz(6)
+  answerBy       DateTime? @map("answer_by") @db.Timestamptz(6)
+  lastLat        Float?    @map("last_lat")
+  lastLng        Float?    @map("last_lng")
+  lastAccuracy   Float?    @map("last_accuracy")
+  lastAt         DateTime? @map("last_at") @db.Timestamptz(6)
+  courierSafeAt  DateTime? @map("courier_safe_at") @db.Timestamptz(6)
+  acknowledgedBy String?   @map("acknowledged_by") @db.VarChar(64)
+  acknowledgedAt DateTime? @map("acknowledged_at") @db.Timestamptz(6)
+  resolvedBy     String?   @map("resolved_by") @db.VarChar(64)
+  resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz(6)
+  resolutionNote String?   @map("resolution_note") @db.VarChar(1000)
+  notifiedAt     DateTime? @map("notified_at") @db.Timestamptz(6)
+  version        Int
+
+  @@index([marketId, status, raisedAt])
+  @@index([marketId, courierId, status])
+  @@map("alerts")
+  @@schema("safety")
+}
+
+/// A check-in timer. status: active | ended | missed (CHECK); reason: night | flagged-address.
+model SafetyCheckIn {
+  id              String    @id @db.Uuid
+  marketId        String    @map("market_id") @db.VarChar(8)
+  tenantId        String    @map("tenant_id")
+  courierId       String    @map("courier_id") @db.VarChar(64)
+  deliveryId      String?   @map("delivery_id") @db.Uuid
+  reason          String    @db.VarChar(16)
+  status          String    @db.VarChar(8)
+  intervalMinutes Int       @map("interval_minutes")
+  dueAt           DateTime  @map("due_at") @db.Timestamptz(6)
+  startedAt       DateTime  @map("started_at") @db.Timestamptz(6)
+  endedAt         DateTime? @map("ended_at") @db.Timestamptz(6)
+  version         Int
+
+  @@index([marketId, status, dueAt])
+  @@index([marketId, courierId, status])
+  @@map("check_ins")
+  @@schema("safety")
+}
+
+/// A courier's safety report about a stop of their delivery. The address is the booked one,
+/// copied for the ops review; avoid_until is the courier's "don't send me there again" and
+/// flagged_until ops' flag of the place.
+model SafetyReport {
+  id              String    @id @db.Uuid
+  marketId        String    @map("market_id") @db.VarChar(8)
+  tenantId        String    @map("tenant_id")
+  courierId       String    @map("courier_id") @db.VarChar(64)
+  deliveryId      String    @map("delivery_id") @db.Uuid
+  kind            String    @db.VarChar(24)
+  stop            String    @db.VarChar(8)
+  note            String?   @db.VarChar(500)
+  address         String    @db.VarChar(500)
+  place           String    @db.VarChar(120)
+  serviceAreaCode String    @map("service_area_code") @db.VarChar(40)
+  lat             Float
+  lng             Float
+  avoidUntil      DateTime? @map("avoid_until") @db.Timestamptz(6)
+  status          String    @db.VarChar(10)
+  flaggedUntil    DateTime? @map("flagged_until") @db.Timestamptz(6)
+  createdAt       DateTime  @map("created_at") @db.Timestamptz(6)
+  reviewedBy      String?   @map("reviewed_by") @db.VarChar(64)
+  reviewedAt      DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  reviewNote      String?   @map("review_note") @db.VarChar(1000)
+  version         Int
+
+  @@index([marketId, status, createdAt])
+  @@index([marketId, courierId, avoidUntil])
+  @@index([marketId, serviceAreaCode])
+  @@map("reports")
+  @@schema("safety")
+}
+
+/// An unsafe zone: a whole service area, or a circle (centre + radius).
+model SafetyZone {
+  id              String    @id @db.Uuid
+  marketId        String    @map("market_id") @db.VarChar(8)
+  tenantId        String    @map("tenant_id")
+  serviceAreaCode String?   @map("service_area_code") @db.VarChar(40)
+  centerLat       Float?    @map("center_lat")
+  centerLng       Float?    @map("center_lng")
+  radiusMetres    Int?      @map("radius_metres")
+  reason          String    @db.VarChar(300)
+  startsAt        DateTime  @map("starts_at") @db.Timestamptz(6)
+  until           DateTime  @db.Timestamptz(6)
+  endedAt         DateTime? @map("ended_at") @db.Timestamptz(6)
+  createdBy       String    @map("created_by") @db.VarChar(64)
+  endedBy         String?   @map("ended_by") @db.VarChar(64)
+  version         Int
+
+  @@index([marketId, until])
+  @@map("zones")
+  @@schema("safety")
+}
+
+/// A courier's emergency contact (personal data of a third party): shown to ops on an alert.
+model SafetyContact {
+  marketId  String   @map("market_id") @db.VarChar(8)
+  tenantId  String   @map("tenant_id")
+  courierId String   @map("courier_id") @db.VarChar(64)
+  name      String   @db.VarChar(100)
+  phone     String   @db.VarChar(24)
+  relation  String?  @db.VarChar(40)
+  updatedAt DateTime @map("updated_at") @db.Timestamptz(6)
+
+  @@id([marketId, courierId])
+  @@map("contacts")
+  @@schema("safety")
+}
+
+/// The one latest position safety keeps of a courier on a job or with an open alert, with where
+/// they have stood still since when, and their job's stops (`stops`: [[lat, lng], ...]).
+/// Deleted after the settings' retention hours.
+model SafetyPosition {
+  marketId   String    @map("market_id") @db.VarChar(8)
+  tenantId   String    @map("tenant_id")
+  courierId  String    @map("courier_id") @db.VarChar(64)
+  deliveryId String?   @map("delivery_id") @db.Uuid
+  lat        Float
+  lng        Float
+  accuracy   Float?
+  recordedAt DateTime  @map("recorded_at") @db.Timestamptz(6)
+  anchorLat  Float     @map("anchor_lat")
+  anchorLng  Float     @map("anchor_lng")
+  stillSince DateTime  @map("still_since") @db.Timestamptz(6)
+  stops      Json
+  longStopAt DateTime? @map("long_stop_at") @db.Timestamptz(6)
+
+  @@id([marketId, courierId])
+  @@index([marketId, recordedAt])
+  @@map("positions")
+  @@schema("safety")
+}

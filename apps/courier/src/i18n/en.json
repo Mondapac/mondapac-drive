@@ -202,7 +202,7 @@
       "notificationBody": "Sharing your location with Mondapac dispatch."
     },
     "camera": {
-      "ios": "The camera is used to take a photo as proof of delivery and of your courier documents."
+      "ios": "The camera is used to scan parcel codes, and to take a photo as proof of delivery and of your courier documents."
     }
   },
   "errors": {
@@ -547,6 +547,41 @@
     },
     "noCode": "There is no code to show."
   },
+  "scan": {
+    "title": "Parcels",
+    "count": "{{done}} of {{total}} scanned",
+    "parcel": "Parcel {{number}}",
+    "rowLabel": "Parcel {{number}}, {{code}}, {{state}}",
+    "stateScanned": "scanned",
+    "stateNotScanned": "not scanned",
+    "open": "Scan parcels",
+    "close": "Close camera",
+    "cameraLabel": "Parcel scanner",
+    "cameraHint": "Hold each parcel's barcode or QR code inside the frame.",
+    "cameraDenied": "Camera access is off. Allow the camera, or enter the code by hand if that is offered.",
+    "allowCamera": "Allow camera",
+    "manual": "Enter code by hand",
+    "code": "Parcel code",
+    "reason": "Why it can't be scanned",
+    "addByHand": "Add parcel",
+    "missing": "Still to scan: {{codes}}",
+    "required": "Scan every parcel before you confirm.",
+    "complete": "All parcels scanned.",
+    "wrong": "{{code}} is not for this delivery.",
+    "otherDelivery": "{{code}}: this parcel is for delivery #{{number}}.",
+    "unreadable": "That is not a parcel code.",
+    "notSaved": "The scan was not saved. Check your signal and send it again.",
+    "sendAgain": "Send again",
+    "loadFailed": "The parcel list could not be loaded.",
+    "refusedRequired": "Scan every parcel first. If a code won't scan, call dispatch: they can override.",
+    "refusedWrong": "A parcel from another delivery was scanned. Check what you are handing over, or call dispatch: they can override.",
+    "callDispatch": "Call dispatch",
+    "checkAgain": "Check again",
+    "manualOff": "Entering codes by hand is switched off. Call dispatch.",
+    "reasonRequired": "Say why the code can't be scanned.",
+    "wrongStage": "Scanning is closed at this step.",
+    "tooMany": "Too many scans at this stop. Call dispatch."
+  },
   "openShifts": {
     "title": "Open shifts",
     "intro": "Extra shifts dispatch needs covered. Take one to plan your day; you can give it back before it starts with no penalty.",
@@ -677,6 +712,77 @@
       "closed": "This chat is closed.",
       "gone": "This delivery is no longer yours.",
       "throttled": "Too many messages. Wait a few minutes and try again."
+    }
+  },
+  "safety": {
+    "imOk": "I'm OK",
+    "done": "Done",
+    "notice": "Take care: {{reason}}. Until {{until}}.",
+    "emergency": {
+      "button": "Emergency",
+      "confirmTitle": "Are you in danger?",
+      "confirmBody": "Your location goes to Mondapac operations, then your phone calls {{number}}.",
+      "confirmBodyNoNumber": "Your location goes to Mondapac operations. Then call your local emergency number.",
+      "slide": "Slide for emergency",
+      "sharing": "Sharing your location with Mondapac operations",
+      "unsent": "Not sent to Mondapac yet. Trying again.",
+      "refused": "Mondapac could not take your emergency. Call for help now.",
+      "callLocal": "Call your local emergency number now.",
+      "call": "Call {{number}}",
+      "imSafe": "I'm safe now",
+      "markedSafe": "You told us you're safe. Operations will close this alert."
+    },
+    "longStop": {
+      "title": "Are you OK?",
+      "body": "You haven't moved for a while. Let us know you're all right.",
+      "help": "I need help"
+    },
+    "checkIn": {
+      "title": "Safety check-in",
+      "night": "Asked for night deliveries.",
+      "flagged": "Asked because this address was flagged.",
+      "dueIn": "Due in {{time}}",
+      "overdue": "Check-in overdue"
+    },
+    "report": {
+      "open": "Report safety issue",
+      "title": "Report a safety issue",
+      "where": "Where did it happen?",
+      "what": "What happened?",
+      "note": "Note (optional)",
+      "avoid": "Don't send me there again",
+      "avoidNote": "This never affects your rating, offers or pay.",
+      "send": "Send report",
+      "sent": "Report sent. Operations will look at it.",
+      "kinds": {
+        "aggressive-person": "Aggressive person",
+        "harassment": "Harassment",
+        "dangerous-animal": "Dangerous animal",
+        "unsafe-access": "Unsafe access",
+        "unsafe-area": "Unsafe area",
+        "other": "Something else"
+      }
+    },
+    "settings": {
+      "open": "Safety settings",
+      "title": "Safety"
+    },
+    "contact": {
+      "title": "Emergency contact",
+      "hint": "Operations can call this person if something happens to you on the road.",
+      "name": "Name",
+      "phone": "Phone number",
+      "relation": "Relationship (optional)",
+      "save": "Save contact",
+      "saved": "Contact saved.",
+      "remove": "Remove contact"
+    },
+    "avoids": {
+      "title": "My blocked places",
+      "empty": "No blocked places. You can block one when you report a safety issue.",
+      "remove": "Unblock {{place}}",
+      "added": "Blocked {{date}}",
+      "until": "Blocked until {{date}}"
     }
   }
 }

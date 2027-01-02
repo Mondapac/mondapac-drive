@@ -40,6 +40,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     extensions: [],
     agents: ['USAGE'],
     billing: ['USAGE'],
+    safety: ['USAGE'],
     delivery: ['USAGE'],
     identity: ['USAGE'],
     dispatch: ['USAGE'],
@@ -52,6 +53,7 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     places: ['USAGE'],
     communications: ['USAGE'],
     settings: ['USAGE'],
+    incidents: ['USAGE'],
     forecasting: ['USAGE'],
     merchant_api: ['USAGE'],
   },
@@ -125,6 +127,9 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     // Proof photos are append-only (20261026011000).
     'delivery.proof_photos': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    // Parcels and the custody log are append-only (20270101093000, package 93).
+    'delivery.parcels': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'delivery.custody_events': { table: ['INSERT', 'SELECT'], columnUpdate: ['lat', 'lng'] },
     'delivery.delivery_events': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
     'delivery.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
     // 20261027050000 (handoff 35): DELETE for platform.inbox-retention.
@@ -571,6 +576,39 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
     },
     'billing.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
     'billing.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
+    // Package 92: an incident changes only in its workflow columns; evidence and activity are
+    // append-only; the inbox is purged by the retention job.
+    'incidents.incidents': {
+      table: ['INSERT', 'SELECT'],
+      columnUpdate: [
+        'adjusted_at',
+        'adjusted_by',
+        'adjustment_amount',
+        'adjustment_entry_id',
+        'closed_at',
+        'closed_by',
+        'credit_amount',
+        'credit_currency',
+        'credit_decided_at',
+        'credit_decided_by',
+        'credit_id',
+        'credit_proposed_by',
+        'credit_status',
+        'due_at',
+        'owner_id',
+        'resolution',
+        'resolution_note',
+        'resolved_at',
+        'resolved_by',
+        'status',
+        'updated_at',
+        'version',
+      ],
+    },
+    'incidents.evidence': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'incidents.activity': { table: ['INSERT', 'SELECT'], columnUpdate: [] },
+    'incidents.outbox': { table: ['INSERT', 'SELECT'], columnUpdate: ['published_at'] },
+    'incidents.inbox': { table: ['DELETE', 'INSERT', 'SELECT'], columnUpdate: [] },
     // Handoff 90: masking sessions, chat, masked calls, reports and relays.
     'communications.sessions': {
       table: ['DELETE', 'INSERT', 'SELECT'],
@@ -607,6 +645,14 @@ export const EXPECTED_PRIVILEGES: ExpectedPrivileges = {
       table: ['DELETE', 'INSERT', 'SELECT'],
       columnUpdate: ['answer_body', 'answer_status', 'expires_at'],
     },
+    // Package 91: courier safety. Alerts, check-ins, reports and zones are never deleted;
+    // contacts and positions are deleted by the courier and the retention sweep.
+    'safety.alerts': { table: ['INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
+    'safety.check_ins': { table: ['INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
+    'safety.reports': { table: ['INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
+    'safety.zones': { table: ['INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
+    'safety.contacts': { table: ['DELETE', 'INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
+    'safety.positions': { table: ['DELETE', 'INSERT', 'SELECT', 'UPDATE'], columnUpdate: [] },
     // Package 71: reporting's read model; facts change by later events, courier pay is written once.
     'reporting.delivery_facts': {
       table: ['INSERT', 'SELECT'],
