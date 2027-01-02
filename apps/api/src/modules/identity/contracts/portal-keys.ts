@@ -5,6 +5,11 @@ import type { PermissionKey } from '../../../platform/authz';
 
 /** Admin: approve, decline and invite the owners of outside stores (platform scope). */
 export const PORTAL_MERCHANT_REVIEW_KEY = 'merchant-portal.merchant.review' as PermissionKey;
+/**
+ * Admin: turn off a store person's second factor (package 106, review N2). Not in any default
+ * role: the Platform Administrator holds it, or a custom role it grants.
+ */
+export const PORTAL_FACTOR_RESET_KEY = 'merchant-portal.second-factor.reset' as PermissionKey;
 /** A store owner: the team (merchant scope, as the two below). */
 export const PORTAL_TEAM_MANAGE_KEY = 'merchant-portal.team.manage' as PermissionKey;
 /** A store owner: the store's own name and phone. */

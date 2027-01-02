@@ -1217,6 +1217,18 @@
     }
   },
   {
+    "action": "identity.merchant-user.second-factor-reset",
+    "targetType": "identity.account",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "active": "boolean",
+      "boundSubjectId": "id",
+      "revokedSessions": "integer"
+    }
+  },
+  {
     "action": "identity.merchant.email-verified",
     "targetType": "identity.merchant",
     "targetId": "id",
@@ -1224,6 +1236,17 @@
     "before": null,
     "after": {
       "accountId": "id",
+      "boundSubjectId": "id",
+      "state": "enumOf(pending-verification|pending-approval|active|suspended|declined)"
+    }
+  },
+  {
+    "action": "identity.merchant.sign-up-discarded",
+    "targetType": "identity.merchant",
+    "targetId": "id",
+    "actors": ["anonymous", "system"],
+    "before": null,
+    "after": {
       "boundSubjectId": "id",
       "state": "enumOf(pending-verification|pending-approval|active|suspended|declined)"
     }

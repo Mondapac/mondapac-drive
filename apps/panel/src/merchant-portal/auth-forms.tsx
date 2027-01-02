@@ -413,12 +413,22 @@ function useToken() {
   return { token: link.state === 'present' ? link.token : null, fallback };
 }
 
-/** Confirms the address on a click, so a mail scanner that opens the link changes nothing. */
-export function VerifyEmail() {
+/**
+ * Confirms the address on a click, so a mail scanner that opens the link changes nothing. The
+ * owner sets the password here: only the holder of the mailbox knows the one that counts.
+ */
+export function VerifyEmail({
+  passwordMin,
+  passwordMax,
+}: {
+  readonly passwordMin: number;
+  readonly passwordMax: number;
+}) {
   const t = useTranslations();
   const call = useCall();
   const { token, fallback } = useToken();
   const [state, setState] = useState<string | null>(null);
+  const [password, setPassword] = useState('');
   if (fallback !== null) return fallback;
   if (state !== null) {
     return (
@@ -438,16 +448,33 @@ export function VerifyEmail() {
   }
   return (
     <Form
-      onSubmit={() =>
+      onSubmit={() => {
+        if (password.length < passwordMin || password.length > passwordMax) {
+          call.setProblem(
+            t('identity.common.help.password', { min: passwordMin, max: passwordMax }),
+          );
+          return;
+        }
         void call
-          .run<{ merchantState: string }>('merchant-portal/public/verify-email', { token })
+          .run<{
+            merchantState: string;
+          }>('merchant-portal/public/verify-email', { token, password })
           .then((result) => {
-            if (result?.ok === true) setState(result.body.merchantState);
-          })
-      }
+            if (result === null) return;
+            setPassword('');
+            if (result.ok) setState(result.body.merchantState);
+          });
+      }}
     >
       <p className="text-fg-secondary">{t('merchantPortal.verify.intro')}</p>
       {call.problem === null ? null : <ProblemBanner message={call.problem} />}
+      <PasswordField
+        label={t('merchantPortal.verify.password')}
+        help={t('identity.common.help.password', { min: passwordMin, max: passwordMax })}
+        autoComplete="new-password"
+        value={password}
+        onChange={setPassword}
+      />
       <Button type="submit" block loading={call.pending} disabled={call.blocked}>
         {t('merchantPortal.verify.submit')}
       </Button>

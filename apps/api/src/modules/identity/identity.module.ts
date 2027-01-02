@@ -519,6 +519,8 @@ function useCaseProvider<D, U>(
       keys: true,
       audit: true,
       policy: true,
+      hasher: true,
+      commonPasswords: true,
       clock: true,
     }),
     useCaseProvider(AcceptMerchantInvitation, {

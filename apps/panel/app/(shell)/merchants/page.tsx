@@ -78,6 +78,7 @@ export default async function MerchantsPage({
             csrfToken={session.csrfToken}
             canSuspend={keys.has(PERMISSION.merchantSuspend)}
             canInvite={canReview}
+            canResetFactor={keys.has(PERMISSION.merchantFactorReset)}
           />
         ) : (
           <LoadError message={t('identity.error.unknown')} retryLabel={t('load.retry')} />

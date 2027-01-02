@@ -12,12 +12,15 @@ export async function MerchantsTable({
   csrfToken,
   canSuspend,
   canInvite = false,
+  canResetFactor = false,
 }: {
   readonly merchants: readonly Merchant[];
   readonly csrfToken: string;
   readonly canSuspend: boolean;
   /** merchant-portal.merchant.review: invite the merchant's owner to the portal. */
   readonly canInvite?: boolean;
+  /** merchant-portal.second-factor.reset: turn off a store person's two-step sign-in. */
+  readonly canResetFactor?: boolean;
 }) {
   const t = await getTranslations();
   const locale = await getLocale();
@@ -78,7 +81,7 @@ export async function MerchantsTable({
                       csrfToken={csrfToken}
                     />
                   ) : null}
-                  {canInvite && merchant.state === 'active' ? (
+                  {canResetFactor && merchant.state === 'active' ? (
                     <ResetFactorButton
                       merchantId={merchant.merchantId}
                       name={merchant.name}

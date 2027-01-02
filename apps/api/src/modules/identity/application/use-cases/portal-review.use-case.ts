@@ -2,8 +2,8 @@ import { err, ok } from '@mondapac-drive/shared-kernel';
 import type { CallContext, Id, Result, Temporal } from '@mondapac-drive/shared-kernel';
 import type { OutboxWriter } from '../../../../platform/events/outbox-writer';
 import { UseCase, type AccessDeclaration, type UseCaseGate } from '../../../../platform/authz';
-import { PORTAL_MERCHANT_REVIEW_KEY } from '../../contracts/portal-keys';
-import { MerchantReviewedAudit, PortalSecondFactorAudit } from '../../domain/audit';
+import { PORTAL_FACTOR_RESET_KEY, PORTAL_MERCHANT_REVIEW_KEY } from '../../contracts/portal-keys';
+import { MerchantReviewedAudit, PortalSecondFactorResetAudit } from '../../domain/audit';
 import { parseDisplayName } from '../../domain/display-name';
 import { parseEmailAddress } from '../../domain/email-address';
 import {
@@ -350,7 +350,7 @@ export class ResetPortalSecondFactor extends UseCase<
 > {
   static override readonly access: AccessDeclaration = {
     name: 'identity.reset-portal-second-factor',
-    rule: RULE,
+    rule: { kind: 'permissions', allOf: [PORTAL_FACTOR_RESET_KEY] },
   };
 
   constructor(
@@ -376,7 +376,7 @@ export class ResetPortalSecondFactor extends UseCase<
       this.deps,
       context,
       'identity.reset-portal-second-factor',
-      KEYS,
+      [PORTAL_FACTOR_RESET_KEY],
       async () => {
         const merchant = await this.deps.merchants.findById(market, input.merchantId);
         if (merchant === null) return err({ code: 'merchant.unknown' });
@@ -391,12 +391,20 @@ export class ResetPortalSecondFactor extends UseCase<
         const now = this.deps.clock.now();
         factor.recordReset(now);
         await this.deps.factors.removeOf(market, accountId);
-        await this.deps.sessions.revokeAllOf(market, accountId, 'second-factor-reset', now, null);
+        const revokedSessions = await this.deps.sessions.revokeAllOf(
+          market,
+          accountId,
+          'second-factor-reset',
+          now,
+          null,
+        );
         await this.deps.challenges.voidAllOf(market, accountId);
         await this.deps.outbox.append(context, factor.pendingEvents);
         await this.deps.audit.record(
           context,
-          PortalSecondFactorAudit.entry(accountId, { after: { active: false } }),
+          PortalSecondFactorResetAudit.entry(accountId, {
+            after: { active: false, boundSubjectId: input.merchantId, revokedSessions },
+          }),
         );
         return ok({ code: 'second-factor.reset' });
       },

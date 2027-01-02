@@ -6190,10 +6190,11 @@
     },
     "verify": {
       "title": "Confirm your email",
-      "intro": "Confirm that this is your email address to finish creating the account.",
+      "intro": "Choose your password to confirm your email address and finish signing up. This is the password you will sign in with.",
       "submit": "Confirm my email",
       "active": "Your email is confirmed and your account is ready.",
-      "pending-approval": "Your email is confirmed. The Mondapac team will review your business and email you the answer."
+      "pending-approval": "Your email is confirmed. The Mondapac team will review your business and email you the answer.",
+      "password": "Your password"
     },
     "invitation": {
       "title": "Join your team",

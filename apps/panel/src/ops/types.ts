@@ -184,6 +184,7 @@ export const PERMISSION = {
   merchantSuspend: 'identity.merchant.suspend',
   apiKeyIssue: 'identity.merchant-api-key.issue',
   merchantReview: 'merchant-portal.merchant.review',
+  merchantFactorReset: 'merchant-portal.second-factor.reset',
   courierView: 'identity.courier-account.view',
   courierInvite: 'identity.courier-account.invite',
   courierDisable: 'identity.courier-account.disable',

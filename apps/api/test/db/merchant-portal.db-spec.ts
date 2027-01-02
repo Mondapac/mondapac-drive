@@ -234,7 +234,7 @@ describe('merchant portal (database integration)', () => {
             .overrideProvider(RATE_LIMIT_COUNTERS)
             .useValue({
               consume: (...args: Parameters<MemoryRateLimitCounters['consume']>) =>
-                (args[0].startsWith('merchant-portal')
+                (args[0].startsWith('merchant-portal') || args[0].startsWith('merchant-api-key')
                   ? shared
                   : new MemoryRateLimitCounters()
                 ).consume(...args),
@@ -275,7 +275,7 @@ describe('merchant portal (database integration)', () => {
       const verified = await server()
         .post('/merchant-portal/public/verify-email')
         .set(anonymous)
-        .send({ token: await verificationToken(ownerEmail) });
+        .send({ token: await verificationToken(ownerEmail), password: PASSWORD });
       expect(verified.body).toEqual({
         merchantState: approval ? 'pending-approval' : 'active',
       });
@@ -340,7 +340,7 @@ describe('merchant portal (database integration)', () => {
       await server()
         .post('/merchant-portal/public/verify-email')
         .set(anonymous)
-        .send({ token: await verificationToken(otherEmail) });
+        .send({ token: await verificationToken(otherEmail), password: PASSWORD });
       const other = await signIn(otherEmail);
       if (approval) {
         const me = await server().get('/merchant-portal/me').set(other.headers);
@@ -578,7 +578,7 @@ describe('merchant portal (database integration)', () => {
       await server()
         .post('/merchant-portal/public/verify-email')
         .set(anonymous)
-        .send({ token: await verificationToken(address) });
+        .send({ token: await verificationToken(address), password: PASSWORD });
       let session = await signIn(address);
       const me = await server().get('/merchant-portal/me').set(session.headers);
       const id = bodyOf(me).merchant.id;
@@ -608,7 +608,7 @@ describe('merchant portal (database integration)', () => {
       server()
         .post('/merchant-portal/public/verify-email')
         .set(anonymous)
-        .send({ token: await verificationToken(address) });
+        .send({ token: await verificationToken(address), password: PASSWORD });
 
     const tryPassword = async (address: string, password: string) =>
       bodyOf(
@@ -639,18 +639,43 @@ describe('merchant portal (database integration)', () => {
       await later(100, () => signUp(address, 'Second', second).then((r) => r));
       const after = (await inUnit(() => accountOf(address))).state.id;
       expect(after).not.toBe(before);
-      await verify(address);
-      expect(await tryPassword(address, second)).toBe('signed-in');
+      expect((await later(100, () => verify(address))).status).toBe(200);
+      // The password chosen on the verify page counts, never a sign-up's.
+      expect(await tryPassword(address, second)).not.toBe('signed-in');
+      expect(await tryPassword(address, PASSWORD)).toBe('signed-in');
     });
 
-    it("keeps the first sign-up's password when a second one came before the mail was used", async () => {
+    it('lets only the mailbox holder set the password: a squatter who signed up first cannot sign in', async () => {
       const address = email('first-wins');
-      const attacker = 'another long passphrase 106';
-      await signUp(address, 'First');
-      await signUp(address, 'Second', attacker);
+      const squatter = 'another long passphrase 106';
+      // The squatter signs up first with the victim's address; the victim's own sign-up changes
+      // nothing while the link lives, and the victim opens the mailed link.
+      await signUp(address, 'Squatter', squatter);
+      await signUp(address, 'Owner');
       expect((await verify(address)).status).toBe(200);
-      expect(await tryPassword(address, attacker)).not.toBe('signed-in');
+      expect(await tryPassword(address, squatter)).not.toBe('signed-in');
       expect(await tryPassword(address, PASSWORD)).toBe('signed-in');
+    });
+
+    it('refuses a verification without a password, and keeps the link usable', async () => {
+      const address = email('no-password');
+      await signUp(address, 'Owner');
+      const token = await verificationToken(address);
+      const bare = await server()
+        .post('/merchant-portal/public/verify-email')
+        .set(anonymous)
+        .send({ token });
+      expect(bare.status).toBe(400);
+      const weak = await server()
+        .post('/merchant-portal/public/verify-email')
+        .set(anonymous)
+        .send({ token, password: 'short' });
+      expect(weak.status).toBe(400);
+      const done = await server()
+        .post('/merchant-portal/public/verify-email')
+        .set(anonymous)
+        .send({ token, password: PASSWORD });
+      expect(done.status).toBe(200);
     });
 
     it('purges sign-ups nobody verified, a day after their link expired', async () => {

@@ -241,6 +241,23 @@ export class Account {
     });
   }
 
+  /**
+   * The owner of a self sign-up opened the mailed link and chose the password (package 106,
+   * review N1): the address is verified and the sign-up's password is replaced.
+   */
+  verifyWithPassword(passwordHash: string, now: Temporal.Instant): void {
+    const state = this.#state;
+    if (state.population !== 'merchant-user') {
+      throw new TypeError('Account.verifyWithPassword: portal accounts only');
+    }
+    this.#state = Object.freeze({
+      ...state,
+      emailVerifiedAt: state.emailVerifiedAt ?? now,
+      credential: Object.freeze({ passwordHash, changedAt: now }),
+      version: state.version + 1,
+    });
+  }
+
   /** The mailed verification link was used. A no-op when already verified. */
   verifyEmail(now: Temporal.Instant): void {
     if (this.#state.emailVerifiedAt !== null) return;

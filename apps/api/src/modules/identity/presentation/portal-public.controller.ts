@@ -23,7 +23,7 @@ import {
 } from '../application/use-cases/portal-onboarding.use-case';
 import { adminClient, adminFailure } from './admin.answer';
 import { portalBody, settle } from './portal.answer';
-import { acceptBody, signUpBody, tokenBody } from './portal.schemas';
+import { acceptBody, signUpBody, verifyBody } from './portal.schemas';
 
 /** Sign-up, email verification and invitations of the merchant portal (package 106). */
 @ApiTags('merchant-portal')
@@ -84,7 +84,7 @@ export class PortalPublicController {
     @Res({ passthrough: true }) response: Response,
     @Body() body: unknown,
   ) {
-    const input = portalBody(request, body, tokenBody);
+    const input = portalBody(request, body, verifyBody);
     const client = adminClient(request);
     let outcome: object | HttpException;
     if (input instanceof HttpException) outcome = input;

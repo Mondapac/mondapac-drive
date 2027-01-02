@@ -331,6 +331,12 @@ export class MerchantSignUp extends UseCase<
 
 export interface VerifyMerchantEmailInput {
   readonly token: string;
+  /**
+   * The owner's password, set here (security review N1): whoever first signed up with the address
+   * chose the sign-up password, so the person who holds the mailbox sets the one that counts.
+   * Personal: never logged or audited.
+   */
+  readonly password: string;
   readonly origin: string;
 }
 
@@ -341,6 +347,12 @@ export interface VerifyMerchantEmailOutput {
 
 export type VerifyMerchantEmailFailure =
   | { readonly code: 'link.rejected' }
+  | PasswordHasherBusy
+  | Extract<ReturnType<typeof checkNewPassword>, { ok: false }>['error']
+  | {
+      readonly code: 'validation.failed';
+      readonly fields: readonly { readonly path: string; readonly code: string }[];
+    }
   | { readonly code: 'request.throttled'; readonly retryAfterSeconds: number }
   | { readonly code: 'access.unavailable' };
 
@@ -355,6 +367,8 @@ export interface VerifyMerchantEmailDependencies {
   readonly keys: ThrottleKeys;
   readonly audit: AuditWriter;
   readonly policy: IdentityMarketPolicy;
+  readonly hasher: PasswordHasher;
+  readonly commonPasswords: CommonPasswordList;
   readonly clock: Clock;
 }
 
@@ -386,6 +400,9 @@ export class VerifyMerchantEmail extends UseCase<
     input: VerifyMerchantEmailInput,
   ): Promise<Result<VerifyMerchantEmailOutput, VerifyMerchantEmailFailure>> {
     const { market } = context;
+    if (Buffer.byteLength(input.password, 'utf8') > MAX_PASSWORD_BYTES) {
+      return err({ code: 'validation.failed', fields: [{ path: 'password', code: 'length' }] });
+    }
     const tokenHash = this.deps.linkTokens.hashOf(input.token);
     const origin: ThrottleCounter = {
       kind: 'sign-in.origin',
@@ -393,39 +410,56 @@ export class VerifyMerchantEmail extends UseCase<
       accountKey: null,
       rule: this.deps.policy.signInThrottles(market).origin,
     };
+    const rejected = { refused: { code: 'link.rejected' as const } };
+
+    // First read: is the link usable, and whose is it (for the password rules)? The password is
+    // hashed between the two units, never inside one.
+    type Read =
+      | { readonly refused: VerifyMerchantEmailFailure }
+      | { readonly email: string; readonly displayName: string };
+    const read = await this.deps.unitOfWork.run(market, async (): Promise<Result<Read, never>> => {
+      const now = this.deps.clock.now();
+      const [reservation] = await this.deps.throttles.reserve(market, [origin], now);
+      const verdict = reservationVerdict([{ reservation: reservation!, rule: origin.rule }], now);
+      if (!verdict.allowed) {
+        return ok({
+          refused: { code: 'request.throttled', retryAfterSeconds: verdict.retryAfterSeconds },
+        });
+      }
+      const found = await this.usable(context, tokenHash, now);
+      if (found === null) return ok(rejected);
+      await this.deps.throttles.release(market, [reservation!]);
+      return ok({
+        email: found.account.state.email!.normalized,
+        displayName: found.account.state.displayName ?? '',
+      });
+    });
+    if (!read.ok) return err({ code: 'access.unavailable' });
+    if ('refused' in read.value) return err(read.value.refused);
+    const checked = checkNewPassword(
+      input.password,
+      this.deps.policy.passwordRules(market),
+      { email: read.value.email, displayName: read.value.displayName },
+      (comparable) => this.deps.commonPasswords.isCommon(comparable),
+    );
+    if (!checked.ok) return err(checked.error);
+    const hashed = await this.deps.hasher.hash(input.password);
+    if (!hashed.ok) return err(hashed.error);
+
     const done = await this.deps.unitOfWork.run(
       market,
       async (): Promise<
         Result<VerifyMerchantEmailOutput | { readonly refused: VerifyMerchantEmailFailure }, never>
       > => {
         const now = this.deps.clock.now();
-        const [reservation] = await this.deps.throttles.reserve(market, [origin], now);
-        const verdict = reservationVerdict([{ reservation: reservation!, rule: origin.rule }], now);
-        if (!verdict.allowed) {
-          return ok({
-            refused: {
-              code: 'request.throttled',
-              retryAfterSeconds: verdict.retryAfterSeconds,
-            },
-          });
-        }
-        const rejected = ok({ refused: { code: 'link.rejected' as const } });
-        const link =
-          tokenHash === null ? null : await this.deps.links.findByTokenHash(market, tokenHash);
-        if (link === null || !link.usableFor('verify-email', now)) return rejected;
-        const account = await this.deps.accounts.findById(market, link.state.accountId);
-        if (account === null || account.state.population !== 'merchant-user') return rejected;
-        const membership = await this.deps.memberships.findActiveByAccount(
-          market,
-          account.state.id,
-        );
-        if (membership === null) return rejected;
-        const merchant = await this.deps.merchants.findById(market, membership.merchantId);
-        if (merchant === null || merchant.state.state !== 'pending-verification') return rejected;
+        const found = await this.usable(context, tokenHash, now);
+        if (found === null) return ok(rejected);
+        const { link, account, merchant } = found;
         if (!(await this.deps.links.consume(market, link.state.id, link.state.version, now))) {
-          return rejected;
+          return ok(rejected);
         }
-        account.verifyEmail(now);
+        // The sign-up's password is replaced: only the mailbox's holder knows the new one.
+        account.verifyWithPassword(hashed.value, now);
         await this.deps.accounts.save(market, account);
         const needsApproval = this.deps.policy.merchantPortal(market).signUpMode !== 'open';
         if (!merchant.verify(needsApproval, now).ok) throw new Error('VerifyMerchantEmail: state');
@@ -441,13 +475,28 @@ export class VerifyMerchantEmail extends UseCase<
             },
           }),
         );
-        await this.deps.throttles.release(market, [reservation!]);
         return ok({ code: 'email-verified', merchantState });
       },
       { isolation: 'serializable' },
     );
     if (!done.ok) return err({ code: 'access.unavailable' });
     return 'refused' in done.value ? err(done.value.refused) : ok(done.value);
+  }
+
+  /** The link, its unverified portal account and its `pending-verification` store, or null. */
+  private async usable(context: CallContext, tokenHash: Uint8Array | null, now: Temporal.Instant) {
+    const { market } = context;
+    const link =
+      tokenHash === null ? null : await this.deps.links.findByTokenHash(market, tokenHash);
+    if (link === null || !link.usableFor('verify-email', now)) return null;
+    const account = await this.deps.accounts.findById(market, link.state.accountId);
+    if (account === null || account.state.population !== 'merchant-user') return null;
+    if (account.state.email === null) return null;
+    const membership = await this.deps.memberships.findActiveByAccount(market, account.state.id);
+    if (membership === null) return null;
+    const merchant = await this.deps.merchants.findById(market, membership.merchantId);
+    if (merchant === null || merchant.state.state !== 'pending-verification') return null;
+    return { link, account, merchant };
   }
 }
 

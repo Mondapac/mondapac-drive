@@ -25,6 +25,8 @@ export const signUpBody = z.strictObject({
   phone: text(40).nullable().optional(),
 });
 export const tokenBody = z.strictObject({ token });
+/** `POST merchant-portal/public/verify-email`: the link's token and the owner's password. */
+export const verifyBody = z.strictObject({ token, password });
 export const acceptBody = z.strictObject({ token, displayName: text(400), password });
 export const merchantPatchBody = z.strictObject({
   name: text(400).optional(),

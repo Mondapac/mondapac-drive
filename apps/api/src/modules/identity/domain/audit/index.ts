@@ -475,6 +475,21 @@ export const PortalSecondFactorAudit = defineAuditAction({
   after: { active: auditField.boolean() },
 });
 
+/**
+ * An admin turned off a store person's second factor (package 106): its own action, so resets
+ * can be found apart from a person's own removal; bound to the store.
+ */
+export const PortalSecondFactorResetAudit = defineAuditAction({
+  action: 'identity.merchant-user.second-factor-reset',
+  targetType: 'identity.account',
+  actors: ['authenticated'],
+  after: {
+    active: auditField.boolean(),
+    boundSubjectId: auditField.id(),
+    revokedSessions: auditField.integer(),
+  },
+});
+
 /** Every audited action of identity, for its module's registration. */
 export const IDENTITY_AUDIT_ACTIONS: readonly AuditActionDefinition[] = Object.freeze([
   RoleSeeded,
@@ -507,5 +522,6 @@ export const IDENTITY_AUDIT_ACTIONS: readonly AuditActionDefinition[] = Object.f
   MerchantProfileUpdatedAudit,
   MerchantTeamChangedAudit,
   PortalSecondFactorAudit,
+  PortalSecondFactorResetAudit,
   MerchantSignUpDiscardedAudit,
 ]);
