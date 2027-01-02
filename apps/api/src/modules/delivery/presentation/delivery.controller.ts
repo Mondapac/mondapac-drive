@@ -96,6 +96,7 @@ const STATUS: Readonly<Record<string, number>> = Object.freeze({
   'address.geocoding-unavailable': 503,
   'delivery.pin-wrong': 422,
   'delivery.pin-locked': 423,
+  'delivery.photo-proof-required': 423,
   'proof-photo.too-large': 413,
   'proof-photo.unsupported-type': 415,
   'proof-photo.limit-reached': 409,

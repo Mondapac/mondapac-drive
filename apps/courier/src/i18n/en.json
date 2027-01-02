@@ -224,7 +224,8 @@
     "generic": "Something went wrong. Try again.",
     "pinNeedsSignal": "No signal. The PIN is checked online: try again when you have signal, or take a photo instead, which is sent later.",
     "assignmentGone": "This delivery is no longer yours to decline. Check with dispatch.",
-    "declineReasonRejected": "That reason can't be used here. Choose another."
+    "declineReasonRejected": "That reason can't be used here. Choose another.",
+    "photoProofRequired": "For now every delivery needs a photo. Take a photo of the parcel at the door."
   },
   "onboarding": {
     "title": "Set up your courier account",

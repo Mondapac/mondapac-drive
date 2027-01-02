@@ -170,6 +170,11 @@ describe('pages', () => {
       'payouts.earnings.waiting.freeMinutes',
       'payouts.earnings.waiting.perMinute',
       'payouts.earnings.waiting.maxPaidMinutes',
+      'integrity.signals.mock-location.mode',
+      'integrity.signals.no-stop.score',
+      'integrity.highScore',
+      'integrity.retentionDays',
+      'integrity.notDeliveredMinCount',
     ];
     for (const path of paths) {
       const spec = fieldOf(path);

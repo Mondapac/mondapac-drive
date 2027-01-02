@@ -88,7 +88,8 @@
     "communications": "Calls and chat",
     "api-clients": "API clients",
     "safety": "Safety",
-    "incidents": "Incidents"
+    "incidents": "Incidents",
+    "integrity": "Fraud review"
   },
   "home": {
     "title": "Dashboard",
@@ -1895,6 +1896,9 @@
         "report": "Incident rates",
         "courier-report": "Courier incident reports",
         "merchant-report": "Merchant claims"
+      },
+      "integrity": {
+        "case": "Fraud review cases"
       }
     },
     "delivery": {
@@ -2215,6 +2219,16 @@
       "report": {
         "view": {
           "label": "View incident rates"
+        }
+      }
+    },
+    "integrity": {
+      "case": {
+        "view": {
+          "label": "View fraud review cases and their evidence"
+        },
+        "decide": {
+          "label": "Decide fraud review cases: warn, require photo proof, suspend or dismiss"
         }
       }
     }
@@ -3065,7 +3079,8 @@
         "couriers": "Couriers",
         "ai": "AI assistant",
         "places": "Places",
-        "integrations": "Integrations"
+        "integrations": "Integrations",
+        "integrity": "Fraud and integrity"
       },
       "link": {
         "admins": "Admins",
@@ -3097,7 +3112,8 @@
         "merchant-api": "Merchant API",
         "scanning": "Parcel scanning",
         "safety": "Courier safety",
-        "incidents": "Incidents"
+        "incidents": "Incidents",
+        "integrity": "Fraud signals"
       },
       "about": {
         "admins": "Invite people to the panel and turn their access off",
@@ -3129,7 +3145,8 @@
         "merchant-api": "The public API for other store systems: access, limits, sandbox and plugins",
         "scanning": "When couriers scan parcels, typed codes, labels and per-area or per-merchant rules",
         "safety": "The emergency button, check-ins, safety reports, unsafe zones and long-stop checks for couriers",
-        "incidents": "Incident types and due times, who may report, credit and pay limits"
+        "incidents": "Incident types and due times, who may report, credit and pay limits",
+        "integrity": "Which fraud signals run (off, shadow or on), their scores and thresholds, and how long the data is kept"
       },
       "words": {
         "admins": "team, users, people, invite, staff",
@@ -3161,7 +3178,8 @@
         "merchant-api": "api, developer, shopify, woocommerce, webhook, sandbox, rate limit, integration",
         "scanning": "barcode, qr, label, parcel, custody, scan",
         "safety": "safety, emergency, sos, check-in, unsafe, zone, long stop, night, on-call",
-        "incidents": "incident, claim, damage, refund, credit, SLA, due time, accident"
+        "incidents": "incident, claim, damage, refund, credit, SLA, due time, accident",
+        "integrity": "fraud, cheating, mock location, gps, fake, device, shared, account, boost, tip, review, integrity"
       }
     },
     "optional": "optional",
@@ -3380,7 +3398,20 @@
       "incident-type-courier-conduct": "Courier conduct",
       "incident-type-recipient-conduct": "Recipient conduct",
       "incident-type-vehicle-accident": "Vehicle accident",
-      "incident-type-safety": "Safety"
+      "incident-type-safety": "Safety",
+      "integrity-review": "Review",
+      "integrity-trips": "Trip checks",
+      "integrity-accounts": "Devices, accounts and pay",
+      "integrity-mock-location": "Signal: Mock location",
+      "integrity-device-tampered": "Signal: Rooted or jailbroken phone",
+      "integrity-impossible-speed": "Signal: Impossible speed",
+      "integrity-far-drop-off": "Signal: Delivered far from the address",
+      "integrity-no-stop": "Signal: Delivered without stopping",
+      "integrity-shared-device": "Signal: One phone, several couriers",
+      "integrity-account-sharing": "Signal: One account, many phones",
+      "integrity-boost-abuse": "Signal: Declines that wait for a pay boost",
+      "integrity-tip-abuse": "Signal: Tips from one recipient",
+      "integrity-repeated-not-delivered": "Signal: Repeated \"not delivered\" at one address"
     },
     "field": {
       "base-fee": "Base fee",
@@ -3606,7 +3637,28 @@
       "incident-credit-threshold": "Credits above this need a second admin",
       "incident-adjustment-max": "Largest courier pay adjustment",
       "incident-type-on": "Can be reported",
-      "incident-type-sla": "Due within"
+      "incident-type-sla": "Due within",
+      "integrity-mode": "Mode",
+      "integrity-score": "Score",
+      "integrity-high-score": "High score",
+      "integrity-repeat-hours": "Repeat pause (hours)",
+      "integrity-photo-proof-days": "Photo proof period",
+      "integrity-retention-days": "Keep data for",
+      "integrity-mock-min-readings": "Mock readings needed",
+      "integrity-max-speed": "Highest believable speed (km/h)",
+      "integrity-speed-min-seconds": "Shortest gap checked",
+      "integrity-drop-off-max": "Drop-off distance limit",
+      "integrity-lookback": "Location look-back",
+      "integrity-stop-min-seconds": "Stop needed",
+      "integrity-stop-radius": "Stop radius",
+      "integrity-device-window": "Device window (hours)",
+      "integrity-max-devices": "Phones per courier",
+      "integrity-boost-window": "Pay boost window",
+      "integrity-boost-min": "Boost declines needed",
+      "integrity-tip-window": "Tip window",
+      "integrity-tip-min": "Tips needed",
+      "integrity-not-delivered-window": "\"Not delivered\" window",
+      "integrity-not-delivered-min": "\"Not delivered\" count needed"
     },
     "help": {
       "base-fee": "Charged once per delivery.",
@@ -3824,7 +3876,28 @@
       "incident-credit-threshold": "At or below it, the admin who resolves applies the credit at once.",
       "incident-adjustment-max": "Either way, per incident. Never automatic.",
       "incident-type-on": "Off: no new incidents of this type.",
-      "incident-type-sla": "Hours from the report until it should be resolved."
+      "incident-type-sla": "Hours from the report until it should be resolved.",
+      "integrity-mode": "Off: not checked. Shadow: recorded for tuning only. On: adds to a review case. A person always decides.",
+      "integrity-score": "Points this signal adds to the courier's case (0 to 100).",
+      "integrity-high-score": "A case at or above this score is marked high in the review queue.",
+      "integrity-repeat-hours": "The same signal about the same courier or address counts once in this many hours.",
+      "integrity-photo-proof-days": "How long \"require photo proof\" lasts once an admin decides it.",
+      "integrity-retention-days": "Signals, decided cases and device reports older than this are deleted.",
+      "integrity-mock-min-readings": "Mock location readings in one report before the signal fires.",
+      "integrity-max-speed": "A jump between two location points faster than this fires the signal.",
+      "integrity-speed-min-seconds": "Points closer together in time than this are not compared.",
+      "integrity-drop-off-max": "Marked delivered farther than this from the address (plus GPS accuracy).",
+      "integrity-lookback": "How far back the last location point may be when a delivery is marked delivered.",
+      "integrity-stop-min-seconds": "Time the courier must stay near the address before delivering.",
+      "integrity-stop-radius": "Distance from the address that counts as stopped there.",
+      "integrity-device-window": "Period in which phones and couriers are counted together.",
+      "integrity-max-devices": "More phones than this in the window fires \"one account, many phones\".",
+      "integrity-boost-window": "Period in which declines followed by a boosted accept are counted.",
+      "integrity-boost-min": "Count in the window before the signal fires.",
+      "integrity-tip-window": "Period in which tips from one recipient are counted.",
+      "integrity-tip-min": "Count in the window before the signal fires.",
+      "integrity-not-delivered-window": "Period in which failed deliveries at one address are counted.",
+      "integrity-not-delivered-min": "Failed deliveries at one address in the window before the signal fires."
     },
     "day": {
       "mon": "Monday",
@@ -3991,6 +4064,11 @@
       "safety-avoid-mode": {
         "last": "Offer it last",
         "exclude": "Never offer it"
+      },
+      "integrity-mode": {
+        "off": "Off",
+        "shadow": "Shadow (record only)",
+        "on": "On (open review cases)"
       }
     },
     "windows": {
@@ -6799,6 +6877,153 @@
       },
       "validation": {
         "failed": "Check the fields and try again."
+      }
+    }
+  },
+  "integrity": {
+    "title": "Fraud review",
+    "intro": "Signals that suggest cheating, grouped into one case per courier. Nothing happens to a courier until an admin decides; every decision is recorded.",
+    "settings-link": "Integrity settings: which signals run, their scores and thresholds",
+    "no-access": {
+      "title": "You don't have access to fraud review",
+      "body": "Your role doesn't include it."
+    },
+    "tabs": {
+      "label": "Fraud review views",
+      "open": "Open cases",
+      "decided": "Decided",
+      "tuning": "Signal tuning"
+    },
+    "caption": {
+      "open": "Open cases, highest score first",
+      "decided": "Decided cases, newest first"
+    },
+    "label": {
+      "courier": "Courier",
+      "score": "Score",
+      "signals": "Signals",
+      "decision": "Decision",
+      "decided-at": "Decided",
+      "decided-by": "Decided by",
+      "opened-at": "Opened",
+      "last-signal": "Last signal",
+      "signal": "Signal",
+      "evidence": "Evidence",
+      "delivery": "Delivery",
+      "detected-at": "Detected",
+      "mode": "Mode",
+      "count": "Count",
+      "reason": "Reason",
+      "photo-until": "Photo proof required until"
+    },
+    "high": "High score",
+    "points": "{score} points",
+    "status": {
+      "open": "Open",
+      "decided": "Decided"
+    },
+    "mode": {
+      "shadow": "Shadow (recorded only)",
+      "on": "On"
+    },
+    "decision": {
+      "warn": "Warned",
+      "require-photo": "Photo proof required",
+      "suspend": "Suspended",
+      "dismiss": "Dismissed"
+    },
+    "decision-long": {
+      "warn": "Warn the courier",
+      "require-photo": "Require a photo for every delivery for a while",
+      "suspend": "Suspend the courier",
+      "dismiss": "Dismiss: no cheating found"
+    },
+    "signal": {
+      "mock-location": "Mock location",
+      "device-tampered": "Rooted or jailbroken phone",
+      "impossible-speed": "Impossible speed",
+      "far-drop-off": "Delivered far from the address",
+      "no-stop": "Delivered without stopping",
+      "shared-device": "One phone, several couriers",
+      "account-sharing": "One account, many phones",
+      "boost-abuse": "Declines that wait for a pay boost",
+      "tip-abuse": "Tips from one recipient",
+      "repeated-not-delivered": "Repeated \"not delivered\" at one address",
+      "other": "Other signal"
+    },
+    "evidence": {
+      "kmh": "Speed (km/h)",
+      "limitKmh": "Limit (km/h)",
+      "metres": "Distance (m)",
+      "seconds": "Time (s)",
+      "limitMetres": "Limit (m)",
+      "accuracyMetres": "GPS accuracy (m)",
+      "stoppedSeconds": "Stopped (s)",
+      "neededSeconds": "Stop needed (s)",
+      "points": "Location points",
+      "readings": "Mock readings",
+      "minReadings": "Readings needed",
+      "hint": "Hint",
+      "couriers": "Couriers",
+      "windowHours": "Window (hours)",
+      "devices": "Phones",
+      "limit": "Limit",
+      "count": "Count",
+      "minCount": "Count needed",
+      "windowDays": "Window (days)",
+      "failures": "Failed deliveries"
+    },
+    "evidence-value": {
+      "root-or-jailbreak": "Root or jailbreak detected"
+    },
+    "empty": {
+      "open": {
+        "title": "No open cases",
+        "body": "No signal that is switched on has flagged a courier."
+      },
+      "decided": {
+        "title": "No decided cases",
+        "body": "Cases show here once an admin decides them."
+      },
+      "signals": {
+        "title": "No signals",
+        "body": "Nothing was flagged in this period."
+      }
+    },
+    "tuning": {
+      "intro": "Signals of the last {days} days. Shadow signals are only recorded, so you can see what a signal would flag before switching it on.",
+      "shadow-title": "Shadow signals",
+      "counts-caption": "Signals by kind and mode"
+    },
+    "case": {
+      "title": "Fraud review case",
+      "back": "Fraud review",
+      "heading": "Case: {name}",
+      "intro": "Every signal of this case with its evidence. Decide only after reading it; the courier is not affected until you do.",
+      "profile": "Open {name}'s profile",
+      "signals": "Signals"
+    },
+    "decide": {
+      "button": "Decide",
+      "title": "Decide this case",
+      "body": "Your decision and reason are recorded with your name. Suspending also suspends the courier.",
+      "decision": "Decision",
+      "choose": "Choose a decision.",
+      "reason": "Reason",
+      "reason-help": "3 to 500 characters. Kept with the case.",
+      "reason-invalid": "Write a reason of 3 to 500 characters.",
+      "message": "Send this reason to the courier as a message",
+      "message-help": "The courier reads it in the courier app, exactly as written above.",
+      "action": "Save decision",
+      "done": "Decision saved.",
+      "message-failed": "Decision saved, but the message to the courier was not sent. Send it from their profile.",
+      "suspended-case-open": "The courier is suspended, but the case is still open. Reload and record the decision again."
+    },
+    "error": {
+      "integrity": {
+        "conflict": "Someone decided this case at the same time. Reload the page.",
+        "case-state": "This case is already decided.",
+        "case-not-found": "This case no longer exists."
       }
     }
   }

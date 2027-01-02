@@ -34,6 +34,7 @@ import { PositionAtTime } from './application/use-cases/position-at-time.use-cas
 import { FindArrivingDeliveries } from './application/use-cases/find-arriving-deliveries.use-case';
 import { FollowDelivery } from './application/use-cases/follow-delivery.use-case';
 import { DeliveryTrail } from './application/use-cases/delivery-trail.use-case';
+import { DeliveryTrailForReview } from './application/use-cases/delivery-trail-for-review.use-case';
 import {
   IssueOperatorTrackingLink,
   IssueTrackingLink,
@@ -71,6 +72,8 @@ const PUBLIC_USE_CASES = [
   FindStopPresence,
   PositionAtTime,
   OwnLivePosition,
+  // Handoff 99: integrity's read of a delivered delivery's trail (rule `system`).
+  DeliveryTrailForReview,
   ResolveTrackingLink,
   IssueMerchantTrackingLink,
 ];
@@ -140,6 +143,12 @@ function positionUseCase<U>(
       inject: [USE_CASE_GATE, TRACKING_REPOSITORY, UNIT_OF_WORK],
       useFactory: (gate: UseCaseGate, tracking: TrackingRepository, unitOfWork: UnitOfWork) =>
         new DeliveryTrail(gate, { tracking, unitOfWork }),
+    },
+    {
+      provide: DeliveryTrailForReview,
+      inject: [USE_CASE_GATE, TRACKING_REPOSITORY, UNIT_OF_WORK],
+      useFactory: (gate: UseCaseGate, tracking: TrackingRepository, unitOfWork: UnitOfWork) =>
+        new DeliveryTrailForReview(gate, { tracking, unitOfWork }),
     },
     {
       provide: TrackDelivery,

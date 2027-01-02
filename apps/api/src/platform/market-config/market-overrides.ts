@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { Temporal, type Clock, type MarketId } from '@mondapac-drive/shared-kernel';
 import { AI_MODEL_FAMILIES, AI_ROUTE_IDS } from '../ai/catalogue';
 import { ROUTE_KINDS } from '../ai/catalogue/route-catalogue';
+import { INTEGRITY_NUMBERS, INTEGRITY_SIGNAL_KINDS } from './integrity-config';
 import { INCIDENT_TYPE_CODES } from './incidents-config';
 import { checkMarketConfig, type MarketConfig } from './market-config';
 
@@ -38,6 +39,7 @@ export const SETTING_SECTIONS = [
   'places',
   'forecasting',
   'quote-terms',
+  'integrity',
   'payouts-instant',
   'communications',
   'merchant-api',
@@ -464,6 +466,16 @@ export function leavesOf(
         integer('delivery.quoteTerms.pickupEtaMinutes'),
         integer('delivery.quoteTerms.averageSpeedKmh'),
         integer('delivery.quoteTerms.dropoffStopMinutes'),
+      ];
+    // Fraud and integrity signals (handoff 99): each signal's switch and score, the detectors'
+    // thresholds and the retention. One admin, audited.
+    case 'integrity':
+      return [
+        ...INTEGRITY_SIGNAL_KINDS.flatMap((kind) => [
+          { path: `integrity.signals.${kind}.mode`, kind: 'text' as const },
+          integer(`integrity.signals.${kind}.score`),
+        ]),
+        ...Object.keys(INTEGRITY_NUMBERS).map((name) => integer(`integrity.${name}`)),
       ];
     // Cash out now (handoff 97): money, so a second admin approves.
     case 'payouts-instant':

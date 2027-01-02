@@ -26,6 +26,7 @@ export type SettingSection =
   | 'places'
   | 'forecasting'
   | 'quote-terms'
+  | 'integrity'
   | 'payouts-instant'
   | 'communications'
   | 'merchant-api'

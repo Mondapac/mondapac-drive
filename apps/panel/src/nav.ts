@@ -195,6 +195,15 @@ export const adminNav: NavConfig = {
       group: 'couriers',
       anyOf: ['fleet.courier.view'],
     },
+    // Fraud and integrity review (handoff 99): cases a person decides, never automatic.
+    {
+      id: 'integrity',
+      icon: 'shield-check',
+      labelKey: 'nav.integrity',
+      href: '/integrity',
+      group: 'couriers',
+      anyOf: ['integrity.case.view'],
+    },
     {
       id: 'payouts',
       icon: 'wallet',

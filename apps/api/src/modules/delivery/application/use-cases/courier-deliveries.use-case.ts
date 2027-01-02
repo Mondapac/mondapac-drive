@@ -21,6 +21,7 @@ import {
 import { refusingBrokenRules, type DeliveryFailure } from '../failure';
 import type { ParcelCustodyRepository, ProofPhotoRepository, RecipientPins } from '../ports';
 import type { ReadySignalRepository } from '../ready-ports';
+import type { PhotoProofPolicy } from '../../contracts/photo-proof-policy';
 import { scanRefusal } from './parcel-custody.use-case';
 import type { DeliveryRef } from './merchant-deliveries.use-case';
 
@@ -91,6 +92,8 @@ export interface ReportAssignmentDependencies extends DeliveryAccessDependencies
    * seller scorecard (and flagged for a dispatcher).
    */
   readonly readySignals?: ReadySignalRepository;
+  /** Integrity's "photo proof only" for a courier (handoff 99); absent, a PIN is accepted. */
+  readonly photoProof?: PhotoProofPolicy;
   /** Parcel scans (package 93): pickup and delivery wait for them where the Market asks. */
   readonly custody: ParcelCustodyRepository;
 }
@@ -158,6 +161,10 @@ export class ReportAssignmentEvent extends UseCase<ReportInput, DeliveryState, D
     }
     const { market } = context;
     const settings = this.deps.markets.get(market.marketId);
+    // A reviewer asked this courier for photo proof (integrity, handoff 99): no PIN.
+    if (offered?.kind === 'pin' && (await this.deps.photoProof?.required(context)) === true) {
+      return err(PHOTO_PROOF_REQUIRED);
+    }
     const decided = await this.deps.unitOfWork.run(market, () =>
       refusingBrokenRules(async (): Promise<Result<ReportOutcome, DeliveryFailure>> => {
         const delivery = await this.deps.deliveries.findById(market, input.deliveryId);
@@ -265,6 +272,11 @@ async function recordPickupBreachIn(
     return ok(undefined);
   });
 }
+
+const PHOTO_PROOF_REQUIRED: DeliveryFailure = Object.freeze({
+  code: 'delivery.photo-proof-required',
+  message: 'Prove this delivery with a photo',
+});
 
 const PIN_LOCKED: DeliveryFailure = Object.freeze({
   code: 'delivery.pin-locked',

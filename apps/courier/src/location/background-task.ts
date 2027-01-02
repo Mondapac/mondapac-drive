@@ -17,6 +17,8 @@ export interface TaskDeps {
   readonly stopUpdates: () => Promise<void>;
   /** Forgets a session the server no longer accepts. */
   readonly clearSession: () => Promise<void>;
+  /** Counts mocked fixes for the integrity report (handoff 99); never blocks the pings. */
+  readonly integrity?: { noteFixes(fixes: readonly { mocked?: boolean }[]): Promise<void> };
 }
 
 /**
@@ -31,6 +33,7 @@ export async function handleLocationUpdate(body: TaskBody, deps: TaskDeps): Prom
     return;
   }
   const fixes = (body.data as { locations?: LocationFix[] } | undefined)?.locations ?? [];
+  void deps.integrity?.noteFixes(fixes);
   const pings = toPings(fixes);
   if (pings.length === 0) return;
   try {

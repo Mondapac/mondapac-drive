@@ -1,6 +1,7 @@
 import { DeliveryIncidentFacts } from './application/use-cases/incident-facts.use-case';
 import { Module, type FactoryProvider } from '@nestjs/common';
 import { IdentityModule } from '../identity';
+import { PhotoProofPolicies } from './contracts/photo-proof-policy';
 import type { Clock, IdGenerator } from '@mondapac-drive/shared-kernel';
 import { registerPermissions, USE_CASE_GATE, type UseCaseGate } from '../../platform/authz';
 import { registerAuditActions } from '../../platform/audit/audit-action-catalogue';
@@ -393,6 +394,7 @@ function scorecardUseCase<U>(
         RECIPIENT_PINS,
         PROOF_PHOTOS,
         READY_SIGNALS,
+        PhotoProofPolicies,
         PARCEL_CUSTODY,
       ],
       useFactory: (
@@ -405,6 +407,7 @@ function scorecardUseCase<U>(
         pins: RecipientPins,
         photos: ProofPhotoRepository,
         readySignals: ReadySignalRepository,
+        photoProof: PhotoProofPolicies,
         custody: ParcelCustodyRepository,
       ) =>
         new ReportAssignmentEvent(gate, {
@@ -416,6 +419,7 @@ function scorecardUseCase<U>(
           pins,
           photos,
           readySignals,
+          photoProof,
           custody,
         }),
     },
@@ -590,6 +594,7 @@ function scorecardUseCase<U>(
     PersistenceModule.auditWriterFor('delivery'),
     registerAuditActions('delivery', DELIVERY_AUDIT_ACTIONS),
     registerEvents('delivery', DELIVERY_EVENTS),
+    PhotoProofPolicies,
     // Package 93: courier positions in the custody log are cleared after the Market's retention.
     registerJobsFrom('delivery', [PurgeCustodyPoints], (purge: PurgeCustodyPoints) => [
       purgeCustodyPointsJob(purge),
@@ -605,6 +610,8 @@ function scorecardUseCase<U>(
     ),
   ],
   exports: [
+    // Handoff 99: integrity plugs its "photo proof only" decision in here.
+    PhotoProofPolicies,
     DeliveryDispatchView,
     DeliveryRecipients,
     DeliveryReferences,

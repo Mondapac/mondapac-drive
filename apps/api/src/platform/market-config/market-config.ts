@@ -12,6 +12,7 @@ import { incidentsSchema } from './incidents-config';
 import { aiSchema } from './ai-config';
 import { placesSchema } from './places-config';
 import { FORECASTING_DEFAULTS, forecastingSchema } from './forecasting-config';
+import { integritySchema } from './integrity-config';
 import { communicationsSchema } from './communications-config';
 import { merchantApiSchema } from './merchant-api-config';
 import { safetySchema } from './safety-config';
@@ -1376,6 +1377,11 @@ const marketSchema = z
     places: placesSchema,
     /** Demand forecast and shift suggestions (handoff 100, forecasting-config.ts). Absent: off. */
     forecasting: forecastingSchema.default(FORECASTING_DEFAULTS),
+    /**
+     * Fraud and integrity signals (handoff 99, integrity-config.ts): each signal's switch and
+     * score, the detectors' thresholds and the retention of their data.
+     */
+    integrity: integritySchema,
     /** The public merchant API v1 and store plugins (package 104, merchant-api-config.ts). */
     merchantApi: merchantApiSchema.optional(),
     /** Courier safety (package 91, safety-config.ts); absent: the defaults. */

@@ -136,6 +136,23 @@ export interface CourierApi extends ChatApi, PlacesApi, OpenShiftsApi, SafetyApi
   parcels(deliveryId: string): Promise<DeliveryParcels>;
   /** Records parcel codes the courier scanned or typed at a stop (handoff 93). */
   scanParcels(deliveryId: string, input: ScanInput): Promise<ScanResult>;
+  /**
+   * Reports this install to fraud review (`POST /integrity/courier/device`, handoff 99): its
+   * random install id, mocked fixes since the last report, the root or jailbreak hint.
+   */
+  reportIntegrityDevice(report: IntegrityDeviceReport): Promise<IntegrityStatus>;
+}
+
+/** What the app reports about its install (handoff 99); never a hardware id or a location. */
+export interface IntegrityDeviceReport {
+  readonly installId: string;
+  readonly mockReadings: number;
+  readonly tampered: boolean;
+}
+
+/** Whether an admin's decision requires a photo for every delivery for now. */
+export interface IntegrityStatus {
+  readonly photoProofRequired: boolean;
 }
 
 /**

@@ -475,3 +475,6 @@ export const courierRoute = z.object({
 export type CourierRouteResponse = z.infer<typeof courierRoute>;
 export type CourierRoute = NonNullable<CourierRouteResponse['route']>;
 export type RouteVisit = CourierRoute['visits'][number];
+
+/** `POST /integrity/courier/device` and `GET /integrity/courier/me` (handoff 99). */
+export const integrityStatus = z.object({ photoProofRequired: z.boolean() });

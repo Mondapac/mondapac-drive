@@ -223,6 +223,8 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'places/admin/places/:id/notes/:id/hide',
     // Demand forecast (handoff 100): cancel an open shift before it starts (audited).
     'forecasting/admin/open-shifts/:id/cancel',
+    // Fraud and integrity review (handoff 99): an admin's decision on a case, with a reason.
+    'integrity/admin/cases/:id/decision',
     // Courier safety (package 91): acknowledge and resolve an alert, review a courier's report
     // (safety.alert.respond), and end an unsafe zone (safety.zone.manage).
     'safety/admin/alerts/:id/acknowledge',

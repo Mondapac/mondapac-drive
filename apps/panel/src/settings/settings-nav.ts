@@ -362,6 +362,23 @@ export const settingsGroups: readonly SettingsGroup[] = [
       },
     ],
   },
+  // Fraud and integrity signals (handoff 99): each signal off, shadow or on; one admin, audited.
+  {
+    id: 'integrity',
+    labelKey: 'settings.hub.group.integrity',
+    icon: 'shield-check',
+    links: [
+      {
+        id: 'integrity',
+        labelKey: 'settings.hub.link.integrity',
+        keywordsKey: 'settings.hub.words.integrity',
+        descriptionKey: 'settings.hub.about.integrity',
+        href: '/settings/integrity',
+        view: ['settings.market.view'],
+        manage: ['settings.operations.manage'],
+      },
+    ],
+  },
   // The public merchant API v1 and the store plugins (package 104).
   {
     id: 'integrations',

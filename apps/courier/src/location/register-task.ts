@@ -6,6 +6,7 @@ import {
   loadSession,
   sessionSource,
 } from '../session/session-store';
+import { integrityReporter } from './integrity-reporter';
 import { handleLocationUpdate, LOCATION_TASK, type TaskBody } from './background-task';
 import { stopTracking } from './tracking';
 
@@ -18,5 +19,6 @@ TaskManager.defineTask<unknown>(LOCATION_TASK, (body: TaskBody) =>
     isOnline: isOnlineFlagSet,
     stopUpdates: stopTracking,
     clearSession,
+    integrity: integrityReporter,
   }),
 );

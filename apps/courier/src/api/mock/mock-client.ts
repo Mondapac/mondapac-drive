@@ -898,6 +898,10 @@ export function createMockCourierApi(options: MockOptions) {
       device = null;
       return Promise.resolve();
     },
+    reportIntegrityDevice() {
+      requireSession();
+      return Promise.resolve({ photoProofRequired: false });
+    },
   };
 
   /** What tests read back. */

@@ -25,6 +25,7 @@ import {
   offerAccepted,
   proofPhoto,
   pushDevice,
+  integrityStatus,
   type CourierStatus,
   type Job,
   courierMe,
@@ -92,6 +93,7 @@ export const ROUTES = {
     `/payouts/courier/me/statements?period=${period === 'year' ? 'year' : 'week'}&format=${format === 'csv' ? 'csv' : 'json'}`,
   deliveryPay: (id: string) => `/payouts/courier/me/deliveries/${segment(id)}/pay`,
   pushDevice: '/notifications/courier/me/push-device',
+  integrityDevice: '/integrity/courier/device',
   parcels: (id: string) => `/delivery/courier/deliveries/${segment(id)}/parcels`,
   scans: (id: string) => `/delivery/courier/deliveries/${segment(id)}/scans`,
   safetyStatus: (deliveryId: string | null) =>
@@ -339,6 +341,12 @@ export function createHttpCourierApi(options: Options): CourierApi {
       call('POST', () => ROUTES.scans(deliveryId), scanResult, input),
     ...createHttpPlacesApi(call, segment),
     ...createHttpOpenShiftsApi(call, segment),
+    reportIntegrityDevice: (report) =>
+      call('POST', ROUTES.integrityDevice, integrityStatus, {
+        installId: report.installId,
+        mockReadings: report.mockReadings,
+        tampered: report.tampered,
+      }),
     ...chatHttp(call, segment),
   };
 }

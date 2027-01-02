@@ -65,6 +65,9 @@ export type { DeliveryState } from '../domain/delivery';
 // Package 109: the proof summary the merchant may know of a delivered delivery.
 export { proofSummaryBody } from '../domain/proof-summary';
 export type { ProofSummary } from '../domain/proof-summary';
+// Handoff 99: where integrity plugs in "photo proof only" for a courier.
+export { PhotoProofPolicies } from './photo-proof-policy';
+export type { PhotoProofPolicy } from './photo-proof-policy';
 // The merchant's use cases, for the public merchant API v1 (package 104).
 export { QuoteDelivery } from '../application/use-cases/quote-delivery.use-case';
 export type { DeliveryFailure } from '../application/use-cases/quote-delivery.use-case';

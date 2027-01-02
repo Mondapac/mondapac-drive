@@ -70,6 +70,7 @@ const ZZ_FILE = JSON.parse(
   incidents: { credit: { maxAmount: number } };
   ai: unknown;
   places: unknown;
+  integrity: unknown;
   communications: unknown;
 };
 const DISPATCH = {
@@ -205,6 +206,7 @@ const VALID = {
   incidents: ZZ_FILE.incidents,
   ai: ZZ_FILE.ai,
   places: ZZ_FILE.places,
+  integrity: ZZ_FILE.integrity,
   // Pool numbers belong to the Market's own calling codes.
   communications: {
     ...(ZZ_FILE.communications as { masking: object }),

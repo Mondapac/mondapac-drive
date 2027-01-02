@@ -1041,6 +1041,29 @@
     }
   },
   {
+    "action": "integrity.case.decided",
+    "targetType": "integrity.case",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "decision": "enumOf(warn|require-photo|suspend|dismiss)",
+      "photoProofUntil": "optional(instant)",
+      "score": "integer",
+      "signalCount": "integer"
+    }
+  },
+  {
+    "action": "integrity.case.viewed",
+    "targetType": "integrity.case",
+    "targetId": "id",
+    "actors": ["authenticated"],
+    "before": null,
+    "after": {
+      "signalCount": "integer"
+    }
+  },
+  {
     "action": "merchant-api.key-profile.set",
     "targetType": "merchant-api.key",
     "targetId": "id",
@@ -1306,7 +1329,7 @@
     "after": {
       "effectiveFrom": "instant",
       "proposedBy": "id",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|incidents|eta-watch|seller-sla|scanning|places|forecasting|quote-terms|payouts-instant|communications|merchant-api|safety)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|incidents|eta-watch|seller-sla|scanning|places|forecasting|quote-terms|integrity|payouts-instant|communications|merchant-api|safety)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valuesDigest": "listOf(integer, max 8)"
     }
@@ -1320,7 +1343,7 @@
     "after": {
       "effectiveFrom": "instant",
       "resetToDefaults": "boolean",
-      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|incidents|eta-watch|seller-sla|scanning|places|forecasting|quote-terms|payouts-instant|communications|merchant-api|safety)",
+      "section": "enumOf(rate-card|dispatch-rules|service-level|scheduling|operating-hours|recipient-texts|service-areas|planner|courier-pay|courier-rules|surcharges|weather|sign-in|smart-dispatch|dispatch-pay-boost|cold-chain-dispatch|ai|incidents|eta-watch|seller-sla|scanning|places|forecasting|quote-terms|integrity|payouts-instant|communications|merchant-api|safety)",
       "status": "enumOf(pending|approved|rejected|withdrawn)",
       "valueCount": "integer",
       "valuesDigest": "listOf(integer, max 8)"
