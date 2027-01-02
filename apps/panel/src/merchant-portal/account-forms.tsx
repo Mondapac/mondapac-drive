@@ -83,6 +83,7 @@ export function SecondFactorCard({
   const [codes, setCodes] = useState<readonly string[] | null>(null);
   const [removing, setRemoving] = useState(false);
   const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
@@ -147,14 +148,36 @@ export function SecondFactorCard({
       </p>
       {problem === null ? null : <Banner tone="critical">{problem}</Banner>}
       {enrolled ? null : enrolment === null ? (
-        <div>
-          <Button
-            loading={pending}
-            onClick={() => void send<Enrolment>('enrol', {}).then((a) => setEnrolment(a))}
-          >
-            {t('merchantPortal.account.second-factor.set-up')}
-          </Button>
-        </div>
+        <form
+          method="post"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (password === '') {
+              setProblem(t('merchantPortal.account.second-factor.password-missing'));
+              return;
+            }
+            void send<Enrolment>('enrol', { password }).then((answer) => {
+              setPassword('');
+              setEnrolment(answer);
+            });
+          }}
+          className="flex max-w-md flex-col gap-4"
+        >
+          <TextField
+            label={t('merchantPortal.account.second-factor.password')}
+            help={t('merchantPortal.account.second-factor.password-help')}
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+          <div>
+            <Button type="submit" loading={pending}>
+              {t('merchantPortal.account.second-factor.set-up')}
+            </Button>
+          </div>
+        </form>
       ) : (
         <form
           method="post"

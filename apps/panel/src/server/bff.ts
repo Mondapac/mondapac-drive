@@ -229,6 +229,7 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     // Merchant portal (package 106): team, deliveries, keys and webhooks of one's own merchant.
     'merchant-portal/team/:id/remove',
     'merchant-portal/deliveries/:id/cancel',
+    'merchant-portal/deliveries/:id/tracking-link',
     'merchant-portal/keys/:id/revoke',
     'merchant-portal/webhooks/:id/rotate-secret',
     'merchant-portal/webhooks/:id/disable',
@@ -236,6 +237,7 @@ const ALLOWED_WITH_ID: Readonly<Record<string, readonly string[]>> = {
     'merchant-portal/admin/merchants/:id/approve',
     'merchant-portal/admin/merchants/:id/decline',
     'merchant-portal/admin/merchants/:id/invite-owner',
+    'merchant-portal/admin/merchants/:id/reset-second-factor',
   ],
   PATCH: ['merchant-portal/deliveries/:id/instructions'],
   PUT: [

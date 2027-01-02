@@ -300,6 +300,17 @@ describe('secrets shown once', () => {
     call.mockResolvedValueOnce({ ok: true, status: 200, body: { recoveryCodes: ['r1', 'r2'] } });
     show(<SecondFactorCard enrolled={false} required={false} csrfToken="c" />);
     press('Set up two-step sign-in');
+    expect(call).not.toHaveBeenCalled();
+    type('Current password', 'my password');
+    press('Set up two-step sign-in');
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith(
+        'POST',
+        'identity/merchant-user/second-factor/enrol',
+        { password: 'my password' },
+        'c',
+      ),
+    );
     await waitFor(() => expect(screen.getByTestId('totp-secret').textContent).toBe('ABC'));
     type('Code', '000000');
     press('Confirm code');

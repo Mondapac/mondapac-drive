@@ -1,7 +1,11 @@
 'use client';
 
-import { TextField } from '@mondapac-drive/ui';
+import { Button, LinkButton, TextField } from '@mondapac-drive/ui';
 import { useTranslations } from 'next-intl';
+import { useRef, useState } from 'react';
+import { callApi } from '../api/client.ts';
+import { safeLink } from './safe-link.ts';
+import { problemText } from './problem.ts';
 import { FormDialog } from './form-dialog.tsx';
 import { PHONE } from './form-check.ts';
 
@@ -100,5 +104,65 @@ export function InstructionsButton({
         </>
       )}
     />
+  );
+}
+
+/**
+ * Asks for a tracking link only when the person wants one (a link shows the courier's live
+ * location, so none is made on a page read). The link lives in this component's memory only.
+ */
+export function TrackingLinkButton({
+  id,
+  csrfToken,
+}: {
+  readonly id: string;
+  readonly csrfToken: string;
+}) {
+  const t = useTranslations();
+  const [link, setLink] = useState<{ url: string; expiresAt: string } | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const inFlight = useRef(false);
+
+  async function ask() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setPending(true);
+    setProblem(null);
+    const result = await callApi<{ url: string; expiresAt: string }>(
+      'POST',
+      `merchant-portal/deliveries/${id}/tracking-link`,
+      {},
+      csrfToken,
+    );
+    inFlight.current = false;
+    setPending(false);
+    if (!result.ok) {
+      setProblem(
+        result.failure.code === 'tracking.ended'
+          ? t('merchantPortal.delivery.tracking.ended')
+          : problemText(t, result.failure),
+      );
+      return;
+    }
+    const url = result.body === undefined ? null : safeLink(result.body.url);
+    if (url !== null && result.body !== undefined)
+      setLink({ url, expiresAt: result.body.expiresAt });
+  }
+
+  if (link !== null) {
+    return (
+      <LinkButton variant="secondary" href={link.url} target="_blank" rel="noreferrer">
+        {t('merchantPortal.delivery.tracking.open')}
+      </LinkButton>
+    );
+  }
+  return (
+    <span className="flex flex-col gap-1">
+      <Button variant="secondary" loading={pending} onClick={() => void ask()}>
+        {t('merchantPortal.delivery.tracking.button')}
+      </Button>
+      {problem === null ? null : <span className="text-sm text-fg-critical">{problem}</span>}
+    </span>
   );
 }

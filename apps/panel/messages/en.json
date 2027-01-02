@@ -788,6 +788,14 @@
       "reason": "Reason",
       "reason-help": "Sent to the owner and kept in the audit log.",
       "reason-required": "Enter a reason."
+    },
+    "reset-factor": {
+      "button": "Reset two-step sign-in",
+      "title": "Reset two-step sign-in for {name}",
+      "email": "Email of the store person",
+      "email-invalid": "Enter a valid email address.",
+      "send": "Reset",
+      "done": "Two-step sign-in was turned off and their sessions ended. They can set it up again."
     }
   },
   "webhooks": {
@@ -6376,6 +6384,12 @@
         "name-required": "Enter the contact name.",
         "phone-invalid": "Enter a phone number with digits only.",
         "done": "Instructions saved."
+      },
+      "tracking": {
+        "button": "Get tracking link",
+        "open": "Open tracking page",
+        "ended": "This delivery has ended, so it has no live tracking.",
+        "expires": "The link works until {at}."
       }
     },
     "team": {
@@ -6460,7 +6474,10 @@
         "remove": "Turn off",
         "codes-title": "Save your recovery codes",
         "codes-body": "Each code works once if you lose your phone. They are shown only now.",
-        "codes-done": "I saved them"
+        "codes-done": "I saved them",
+        "password": "Current password",
+        "password-help": "We ask for it so nobody with your open session can add their own app.",
+        "password-missing": "Enter your current password."
       }
     },
     "secret": {
@@ -6580,7 +6597,8 @@
         "rejected": "Choose a stronger password.",
         "length": "The password is too short or too long.",
         "common": "That password is too common. Choose another.",
-        "contains-identity": "Do not use your name or email address as the password."
+        "contains-identity": "Do not use your name or email address as the password.",
+        "current-incorrect": "That password is incorrect."
       },
       "sign-up": {
         "closed": "Merchant sign-up is closed."

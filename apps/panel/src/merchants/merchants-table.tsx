@@ -3,6 +3,7 @@ import { getLocale, getTranslations, getTimeZone } from 'next-intl/server';
 import { ActionButton } from '../ops/action-button.tsx';
 import type { Merchant } from '../ops/types.ts';
 import { InviteOwnerButton } from './invite-owner-button.tsx';
+import { ResetFactorButton } from './reset-factor-button.tsx';
 import { formatInstant } from '../shared/format.ts';
 
 /** The merchants of the Market with their state, a link to their keys, and suspend/reinstate. */
@@ -72,6 +73,13 @@ export async function MerchantsTable({
                   </LinkButton>
                   {canInvite && merchant.state === 'active' ? (
                     <InviteOwnerButton
+                      merchantId={merchant.merchantId}
+                      name={merchant.name}
+                      csrfToken={csrfToken}
+                    />
+                  ) : null}
+                  {canInvite && merchant.state === 'active' ? (
+                    <ResetFactorButton
                       merchantId={merchant.merchantId}
                       name={merchant.name}
                       csrfToken={csrfToken}

@@ -4,16 +4,14 @@ import type { ReactNode } from 'react';
 import { DeliveryStatusBadge } from '../deliveries/status-badge.tsx';
 import { formatMoney } from '../ops/money.ts';
 import { formatInstant } from '../shared/format.ts';
-import { CancelDeliveryButton, InstructionsButton } from './detail-actions.tsx';
+import { CancelDeliveryButton, InstructionsButton, TrackingLinkButton } from './detail-actions.tsx';
 import type { PortalRole } from './roles.ts';
 import type { Delivery, Proof, Stop } from './types.ts';
 
+const FINAL = ['DELIVERED', 'CANCELLED', 'RETURNED'];
 const CANCELLABLE = ['SCHEDULED', 'DISPATCHING', 'ASSIGNED', 'AT_PICKUP'];
 
-/** Only an http(s) link from the API is ever made clickable. */
-export function safeLink(url: string | null | undefined): string | null {
-  return typeof url === 'string' && /^https?:\/\//iu.test(url) ? url : null;
-}
+export { safeLink } from './safe-link.ts';
 
 export async function DetailView({
   delivery,
@@ -33,7 +31,7 @@ export async function DetailView({
   const zone = await getTimeZone();
   const at = (iso: string) => formatInstant(iso, locale, zone);
   const entries = delivery.timeline ?? delivery.history;
-  const tracking = safeLink(delivery.trackingUrl);
+  const trackable = !FINAL.includes(delivery.status);
   const mayChange = role !== 'viewer' && CANCELLABLE.includes(delivery.status);
   const stop = (title: string, s: Stop) => (
     <Card title={title}>
@@ -73,11 +71,7 @@ export async function DetailView({
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
-          {tracking === null ? null : (
-            <LinkButton variant="secondary" href={tracking} target="_blank" rel="noreferrer">
-              {t('merchantPortal.delivery.track')}
-            </LinkButton>
-          )}
+          {trackable ? <TrackingLinkButton id={delivery.id} csrfToken={csrfToken} /> : null}
           {role === 'viewer' ? null : (
             <LinkButton variant="secondary" href={`/merchant/book?again=${delivery.id}`}>
               {t('merchantPortal.delivery.book-again')}
