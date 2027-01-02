@@ -430,7 +430,7 @@ export class VerifyMerchantEmail extends UseCase<
       if (found === null) return ok(rejected);
       await this.deps.throttles.release(market, [reservation!]);
       return ok({
-        email: found.account.state.email!.normalized,
+        email: found.account.state.email.normalized,
         displayName: found.account.state.displayName ?? '',
       });
     });
