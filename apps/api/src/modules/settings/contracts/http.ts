@@ -19,6 +19,7 @@ export type SettingSection =
   | 'dispatch-pay-boost'
   | 'cold-chain-dispatch'
   | 'ai'
+  | 'incidents'
   | 'eta-watch'
   | 'seller-sla'
   | 'scanning'

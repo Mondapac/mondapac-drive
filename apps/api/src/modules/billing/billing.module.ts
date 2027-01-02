@@ -38,6 +38,7 @@ import {
   PrepareStatement,
   ViewStatement,
 } from './application/use-cases/statements.use-case';
+import { DeliveryCreditRoom } from './application/use-cases/credit-room.use-case';
 import { BILLING_PERMISSIONS } from './contracts/permissions';
 import { BILLING_AUDIT_ACTIONS } from './domain/audit-actions';
 import { BILLING_EVENTS } from './domain/events';
@@ -103,8 +104,9 @@ function useCase<U>(
 @Module({
   imports: [DeliveryModule],
   controllers: [AdminBillingController, MerchantBillingController],
-  // Notifications reads a recorded line to tell the merchant (package 109).
-  exports: [ViewFeeLineNotice],
+  // Incidents reads a delivery's credit room (handoff 92); notifications reads a recorded line
+  // to tell the merchant (package 109).
+  exports: [DeliveryCreditRoom, ViewFeeLineNotice],
   providers: [
     registerPermissions('billing', BILLING_PERMISSIONS),
     registerEvents('billing', BILLING_EVENTS),
@@ -120,6 +122,7 @@ function useCase<U>(
     useCase(ListStatementLines),
     useCase(PrepareStatement),
     useCase(IssueStatement),
+    useCase(DeliveryCreditRoom),
     useCase(ListMerchantFeeLines),
     useCase(ViewFeeLineNotice),
     registerSubscriptionsFrom(

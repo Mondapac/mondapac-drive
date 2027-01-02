@@ -117,6 +117,8 @@ const LEAD_KEYS = [
   'identity.courier-account.disable',
   'identity.courier-account.invite',
   'identity.courier-account.view',
+  'incidents.incident.manage',
+  'incidents.incident.view',
   'identity.platform-role.assign',
   'identity.platform-role.view',
   'notifications.recipient-sms.resend',

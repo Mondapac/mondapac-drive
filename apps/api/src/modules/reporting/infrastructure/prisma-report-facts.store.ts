@@ -282,4 +282,37 @@ export class PrismaReportFactStore implements ReportFactStore {
       cost: costById.get(row.deliveryId),
     }));
   }
+
+  async volumes(market: MarketContext, since: Temporal.Instant, until: Temporal.Instant) {
+    const tx = this.prisma.tx(market);
+    const where = {
+      marketId: market.marketId,
+      tenantId: market.tenantId,
+      bookedAt: { gte: toDate(since), lt: toDate(until) },
+      status: { not: 'CANCELLED' },
+    };
+    const total = await tx.reportingDeliveryFact.count({ where });
+    const sellers = await tx.reportingDeliveryFact.groupBy({
+      by: ['sellerName'],
+      where,
+      _count: { _all: true },
+    });
+    const couriers = await tx.reportingDeliveryFact.groupBy({
+      by: ['courierAccountId'],
+      where: { ...where, courierAccountId: { not: null } },
+      _count: { _all: true },
+    });
+    const bySeller = new Map<string, number>();
+    for (const row of sellers) {
+      const key = row.sellerName.trim().toLowerCase();
+      bySeller.set(key, (bySeller.get(key) ?? 0) + row._count._all);
+    }
+    return {
+      total,
+      bySeller,
+      byCourier: new Map(
+        couriers.map((row) => [row.courierAccountId ?? '', row._count._all] as const),
+      ),
+    };
+  }
 }

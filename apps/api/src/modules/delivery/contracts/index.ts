@@ -46,6 +46,9 @@ export type {
   DispatchStop,
 } from '../application/use-cases/system-reads.use-case';
 export type { WaitingSeconds } from '../domain/waiting-time';
+// For incidents (handoff 92): the facts an incident copies from the delivery it reports on.
+export { DeliveryIncidentFacts } from '../application/use-cases/incident-facts.use-case';
+export type { DeliveryForIncident } from '../application/use-cases/incident-facts.use-case';
 export {
   DeliveryPlacesView,
   ViewStopsOfDeliveries,

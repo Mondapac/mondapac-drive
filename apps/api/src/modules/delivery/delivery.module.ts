@@ -1,3 +1,4 @@
+import { DeliveryIncidentFacts } from './application/use-cases/incident-facts.use-case';
 import { Module, type FactoryProvider } from '@nestjs/common';
 import { IdentityModule } from '../identity';
 import type { Clock, IdGenerator } from '@mondapac-drive/shared-kernel';
@@ -560,6 +561,7 @@ function scorecardUseCase<U>(
     deliveryUseCase(DeliverySafetyView),
     deliveryUseCase(DeliveryReferences),
     deliveryUseCase(DeliveryReportView),
+    deliveryUseCase(DeliveryIncidentFacts),
     // Package 94: places' read, and the automatic arrival and its undo.
     deliveryUseCase(DeliveryPlacesView),
     deliveryUseCase(ViewStopsOfDeliveries),
@@ -608,6 +610,7 @@ function scorecardUseCase<U>(
     DeliveryReferences,
     DeliveryBillingView,
     DeliveryReportView,
+    DeliveryIncidentFacts,
     DeliveryPlacesView,
     ViewStopsOfDeliveries,
     RecordAutoArrival,

@@ -8,6 +8,7 @@ import { notificationsSchema } from './notifications-section';
 import { payoutsSchema } from './payouts-config';
 import { agentsSchema } from './agents-config';
 import { billingSchema } from './billing-config';
+import { incidentsSchema } from './incidents-config';
 import { aiSchema } from './ai-config';
 import { placesSchema } from './places-config';
 import { FORECASTING_DEFAULTS, forecastingSchema } from './forecasting-config';
@@ -1363,6 +1364,8 @@ const marketSchema = z
     agents: agentsSchema,
     /** Settlement of delivery fees with the merchant (billing-config.ts). */
     billing: billingSchema,
+    /** Incidents and claims (handoff 92, incidents-config.ts): types, SLA hours, money limits. */
+    incidents: incidentsSchema,
     /**
      * AI as an assistive capability (handoff 84, ai-config.ts): data residency, emergency stop,
      * switches, caps and models. Required, so every Market states where a model may process its

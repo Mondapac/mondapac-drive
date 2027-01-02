@@ -804,6 +804,50 @@ describe.each([AU, ZZ])('the seller SLA section in %s (handoff 101)', (market) =
   });
 });
 
+// Handoff 92: the incidents section (types, sources, money limits), two admins.
+describe.each([
+  ['AU', AU],
+  ['ZZ', ZZ],
+])('the incidents section in %s', (_code, market) => {
+  it('applies a change of a type and a limit', () => {
+    const { registry, overrides } = setup();
+    overrides.set(market, [
+      entry('incidents', {
+        'incidents.types.late.enabled': false,
+        'incidents.types.late.slaHours': 6,
+        'incidents.credit.approvalThreshold': 100,
+      }),
+    ]);
+    const config = registry.get(market);
+    expect(config.incidents.types.late).toEqual({ enabled: false, slaHours: 6 });
+    expect(config.incidents.credit.approvalThreshold).toBe(100);
+  });
+
+  it('refuses a threshold above the cap, a zero SLA and an unknown type', () => {
+    const { registry, overrides } = setup();
+    const defaults = registry.defaults(market);
+    expect(
+      overrides.preview(
+        market,
+        defaults,
+        'incidents',
+        { 'incidents.credit.approvalThreshold': defaults.incidents.credit.maxAmount + 1 },
+        [],
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      overrides.preview(market, defaults, 'incidents', { 'incidents.types.late.slaHours': 0 }, [])
+        .length,
+    ).toBeGreaterThan(0);
+    expect(
+      checkLeaves('incidents', { 'incidents.types.theft.enabled': true }, defaults, []),
+    ).toEqual(['incidents.types.theft.enabled: not a setting of incidents']);
+    expect(checkLeaves('incidents', { 'incidents.mode': 'on' }, defaults, [])).toEqual([
+      'incidents.mode: not a setting of incidents',
+    ]);
+  });
+});
+
 // Address memory and automatic arrival (package 94), on both Markets.
 describe.each([
   ['AU', AU],

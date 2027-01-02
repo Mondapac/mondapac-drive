@@ -25,6 +25,7 @@ export const SETTING_SECTIONS = [
   'dispatch-pay-boost',
   'cold-chain-dispatch',
   'ai',
+  'incidents',
   'eta-watch',
   'seller-sla',
   'scanning',
@@ -98,6 +99,8 @@ export function needsApproval(section: SettingSection): boolean {
     section === 'sign-in' ||
     section === 'dispatch-pay-boost' ||
     section === 'cold-chain-dispatch' ||
+    // Incidents (handoff 92): the credit limits and approval threshold move money.
+    section === 'incidents' ||
     // Automatic arrival starts the merchant's waiting fee (package 94, owner rule 3).
     section === 'places' ||
     section === 'payouts-instant'

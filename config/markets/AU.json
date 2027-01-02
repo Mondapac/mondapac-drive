@@ -601,6 +601,22 @@
       "at-pickup": 5000
     }
   },
+  "incidents": {
+    "types": {
+      "damaged": { "enabled": true, "slaHours": 24 },
+      "missing-item": { "enabled": true, "slaHours": 24 },
+      "not-received": { "enabled": true, "slaHours": 24 },
+      "late": { "enabled": true, "slaHours": 48 },
+      "cold-chain-breach": { "enabled": true, "slaHours": 12 },
+      "courier-conduct": { "enabled": true, "slaHours": 48 },
+      "recipient-conduct": { "enabled": true, "slaHours": 48 },
+      "vehicle-accident": { "enabled": true, "slaHours": 4 },
+      "safety": { "enabled": true, "slaHours": 2 }
+    },
+    "sources": { "courier": true, "merchant": true, "tracking": false },
+    "credit": { "maxAmount": 20000, "approvalThreshold": 5000 },
+    "courierAdjustment": { "maxAmount": 20000 }
+  },
   "ai": {
     "routing": {
       "dataResidency": "in-market-region",

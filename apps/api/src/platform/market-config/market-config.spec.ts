@@ -67,6 +67,7 @@ const ZZ_FILE = JSON.parse(
   identity: unknown;
   agents: unknown;
   billing: unknown;
+  incidents: { credit: { maxAmount: number } };
   ai: unknown;
   places: unknown;
   communications: unknown;
@@ -201,6 +202,7 @@ const VALID = {
   payouts: PAYOUTS,
   agents: ZZ_FILE.agents,
   billing: ZZ_FILE.billing,
+  incidents: ZZ_FILE.incidents,
   ai: ZZ_FILE.ai,
   places: ZZ_FILE.places,
   // Pool numbers belong to the Market's own calling codes.
@@ -472,6 +474,17 @@ describe('loadMarketConfigs', () => {
       'a cancellation share for a status that cannot be cancelled',
       { billing: { taxLabel: 'VAT', cancellationFeeBps: { 'picked-up': 100 } } },
       /billing\.cancellationFeeBps/,
+    ],
+    ['no incidents section', { incidents: undefined }, /incidents/],
+    [
+      'an incident approval threshold above the credit cap',
+      {
+        incidents: {
+          ...ZZ_FILE.incidents,
+          credit: { maxAmount: 100, approvalThreshold: 101 },
+        },
+      },
+      /incidents\.credit\.approvalThreshold/,
     ],
     ['no fleet section', { fleet: undefined }, /fleet/],
     [

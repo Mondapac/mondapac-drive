@@ -141,6 +141,15 @@ export const adminNav: NavConfig = {
       group: 'deliveries',
       anyOf: ['delivery.seller.view'],
     },
+    // Package 92: incidents and claims (damage, missing items, late, conduct, accidents).
+    {
+      id: 'incidents',
+      icon: 'alert-triangle',
+      labelKey: 'nav.incidents',
+      href: '/incidents',
+      group: 'deliveries',
+      anyOf: ['incidents.incident.view'],
+    },
     // Package 101: the seller scorecard (prep, wait, not ready, cold chain at the pickup).
     {
       id: 'seller-scorecard',

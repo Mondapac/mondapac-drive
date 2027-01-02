@@ -29,6 +29,7 @@ export const SETTING_PAGES: readonly SettingSection[] = [
   'service-areas',
   'operating-hours',
   'recipient-texts',
+  'incidents',
   'seller-sla',
   'scanning',
   'quote-terms',
@@ -206,6 +207,13 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
     field('ai.stopped', 'toggle', 'ai-stopped'),
     field('ai.caps.marketDayMicroUsd', 'usd', 'ai-market-day'),
     field('ai.caps.marketMonthMicroUsd', 'usd', 'ai-market-month'),
+    // Incidents and claims (package 92): who may report, and the money limits (two admins).
+    field('incidents.sources.courier', 'toggle', 'incident-source-courier'),
+    field('incidents.sources.merchant', 'toggle', 'incident-source-merchant'),
+    field('incidents.sources.tracking', 'toggle', 'incident-source-tracking'),
+    field('incidents.credit.maxAmount', 'money', 'incident-credit-max'),
+    field('incidents.credit.approvalThreshold', 'money', 'incident-credit-threshold'),
+    field('incidents.courierAdjustment.maxAmount', 'money', 'incident-adjustment-max'),
     // Seller SLA and the order-ready signal (handoff 101).
     {
       ...field('delivery.sellers.sla.readyGating', 'choice', 'seller-ready-gating'),
@@ -363,6 +371,7 @@ const FIXED: Readonly<Record<string, FieldSpec>> = Object.fromEntries(
 const VEHICLE = /^delivery\.rateCard\.vehicles\.([a-z]+)\.(baseFee|perKm)$/u;
 const PAY = /^payouts\.earnings\.vehicles\.([a-z]+)\.(perDelivery|perKm)$/u;
 const AREA = /^areas\.([a-z0-9-]+)\.deliveryEnabled$/u;
+const INCIDENT_TYPE = /^incidents\.types\.([a-z-]+)\.(enabled|slaHours)$/u;
 
 /** The field of a leaf, or null for a leaf this panel does not know (left out, never guessed). */
 export function fieldOf(
@@ -389,6 +398,16 @@ export function fieldOf(
       unit: 'money',
       labelKey: `settings.field.${id}`,
       helpKey: `settings.help.${id}`,
+    };
+  }
+  const incident = INCIDENT_TYPE.exec(path);
+  if (incident !== null) {
+    const on = incident[2] === 'enabled';
+    return {
+      path,
+      unit: on ? 'toggle' : 'hours',
+      labelKey: on ? 'settings.field.incident-type-on' : 'settings.field.incident-type-sla',
+      helpKey: on ? 'settings.help.incident-type-on' : 'settings.help.incident-type-sla',
     };
   }
   const area = AREA.exec(path);
@@ -599,6 +618,21 @@ export function cardsOf(
       ];
     case 'service-areas':
       return card('areas', fields);
+    case 'incidents': {
+      const types = [
+        ...new Set(fields.flatMap((spec) => INCIDENT_TYPE.exec(spec.path)?.[1] ?? [])),
+      ];
+      return [
+        ...card('incident-sources', having('incidents.sources.')),
+        ...card('incident-money', [
+          ...having('incidents.credit.'),
+          ...having('incidents.courierAdjustment.'),
+        ]),
+        ...types.flatMap((type) =>
+          card(`incident-type-${type}`, having(`incidents.types.${type}.`)),
+        ),
+      ];
+    }
     case 'operating-hours':
     case 'courier-rules':
       return [];

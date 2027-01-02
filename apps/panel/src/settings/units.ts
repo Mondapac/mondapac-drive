@@ -9,6 +9,7 @@ export type Unit =
   | 'seconds'
   | 'minutes'
   | 'days'
+  | 'hours'
   | 'count'
   | 'km'
   | 'metres'
@@ -21,7 +22,6 @@ export type Unit =
   | 'hosts'
   /** US micro-dollars (the AI caps), shown as dollars. */
   | 'usd'
-  | 'hours'
   /** A local clock time, `HH:MM`. */
   | 'time'
   /** A list of email addresses, typed with commas or one per line. */
